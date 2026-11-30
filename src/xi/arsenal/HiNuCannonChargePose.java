@@ -41,6 +41,7 @@ public final class HiNuCannonChargePose implements AutoCloseable {
             public float recoverySeconds(){return RECOVER_SECONDS;}
             // Moci_MechBodyController_RX93.DEFAULT_FRAME_TARGET=4, nine real leg frames.
             public int standingLegFrame(){return 4;}
+            public boolean preserveNativeLegs(){return true;}
         });
         try{RifleFiringPose.advance(ship,RifleFiringPose.Stage.PRESENTING,0);applyAll();}
         catch(RuntimeException|Error failure){try{lease.close();}catch(Exception cleanup){failure.addSuppressed(cleanup);}throw failure;}

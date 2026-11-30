@@ -30,9 +30,8 @@ public final class BeamRifleHost implements Moci_CombatSink {
     }
 
     /**
-     * 幂等创建：装配不满足（缺蓄力步枪）时返回 null 并记标记，避免每帧重复抛异常。
-     * 所有权契约：只有本地驾驶机体（或显式远程接管者）才装配 xi 步枪控制器；
-     * AI 载机在这里返回 null，保留原生武器语义（不建 host、不注册 sink、不接管禁火/姿态）。
+     * 两种驾驶模式均按舰注册；下一次总线更新才安装控制器，避免在武器迭代期间重排玩家武器组。
+     * 缺少配对武器等安装失败只报告一次，AI 的原生分组继续由引擎管理。
      */
     public static BeamRifleHost ensure(ShipAPI ship) {
         if (Global.getCurrentState() != com.fs.starfarer.api.GameState.COMBAT) return null;
@@ -46,18 +45,17 @@ public final class BeamRifleHost implements Moci_CombatSink {
         // （本地驾驶机体 = xi 语义；AI 载机 = 只做禁火/放行的原生语义）。
         if (!BeamRifleModes.hostEligible(ship)) return null;
         BeamRifleHost created = new BeamRifleHost(ship, engine);
-        try {
-            created.modes = new BeamRifleModes(ship);
-        } catch (RuntimeException | LinkageError failure) {
-            ship.getCustomData().put(UNAVAILABLE, Boolean.TRUE);
-            // 常驻诊断（可审计、可删除、与 devMode 无关）：装配失败一次记一条，绝不刷屏。
-            Global.getLogger(BeamRifleHost.class).warn("[MOCI-RIFLE] host install failed for "
-                    + describe(ship) + ": " + failure, failure);
-            return null;
-        }
+        // Native Ship.advance is iterating weapon groups here. Queue ownership only;
+        // construct the controller (which separates native groups) at the next bus phase.
         ship.getCustomData().put(KEY, created);
         Moci_CombatBus.register(created);
         return created;
+    }
+
+    /** While a safe bus-phase install is pending, prevent a cold-start uncharged beam; failed installs retain native fallback. */
+    static boolean pending(ShipAPI ship){
+        Object value=ship==null?null:ship.getCustomData().get(KEY);
+        return value instanceof BeamRifleHost host&&!host.closed&&host.modes==null;
     }
 
     /** 日志用的稳定短标识：船体 id + 舰船名。 */
@@ -67,7 +65,7 @@ public final class BeamRifleHost implements Moci_CombatSink {
 
     @Override
     public void advance(float amount, List<InputEventAPI> events) {
-        if (closed || modes == null) return;
+        if (closed) return;
         if (Global.getCombatEngine() != engine || !ship.isAlive() || ship.isHulk()
                 || !engine.isEntityInPlay(ship) || engine.isCombatOver()) {
             close();
@@ -75,6 +73,14 @@ public final class BeamRifleHost implements Moci_CombatSink {
         }
         // 所有权契约：控制权相对建号时翻转（玩家换乘走 / 远程接管失效）就立刻卸载，
         // 下一帧由武器回调按新语义重建控制器 —— 旧舰不会留着上一套状态机继续否决原生开火。
+        if(modes==null){
+            try{modes=new BeamRifleModes(ship);}
+            catch(RuntimeException|LinkageError failure){
+                ship.setCustomData(UNAVAILABLE,Boolean.TRUE);
+                Global.getLogger(BeamRifleHost.class).warn("[MOCI-RIFLE] deferred install failed for "+describe(ship),failure);
+                close();return;
+            }
+        }
         boolean owned = BeamRifleModes.controlOwned(ship, engine);
         if (modes.aiMode() == owned) {
             // 语义翻转（玩家按 U 自动驾驶 / 重新接管 / 远程接管失效）：卸载旧状态机，

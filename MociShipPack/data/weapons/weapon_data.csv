@@ -1275,7 +1275,7 @@ Moci_excelsior_auxglow,Moci_excelsior_auxglow,,,,1,1,,,,,,,,,,,,,10,,,,,,,,,,,,S
 独角兽2号机_背包,Moci_RX_0_2_backpack,,,0,0,1,,,0,360,0,,,,ENERGY,,0,0,0,,,,,,,1000000,,,,,SYSTEM,,,,,,,,,,,,,,,
 米加粒子炮,Moci_fw_xi_mega_particle,5,,0,2500,2000,,,1,90,0,,,,ENERGY,,600,1,0.2,2.3,10,0,0,,,10000,,,,,"FIRE_WHEN_INEFFICIENT, DO_NOT_CONSERVE","restricted, fw_xi_builtin",,精神力试制武装,,持续照射内置光束炮,,,,,,,每发照射含淡出2.5秒 · 原生蓄力1秒 · 单次持续火力,,,
 精神力浮游导弹,Moci_fw_xi_psycho_missile,5,,0,5000,,480,,1,360,0,4,0.16666667,4,HIGH_EXPLOSIVE,90,,0.5,6,1,0.001,0,0,,,,1450,180,12,1500,"DO_NOT_AIM, DO_NOT_CONSERVE, IGNORES_FLARES","restricted, fw_xi_builtin",,精神力试制武装,,全弹发射 · 单槽4发,,,,,,,,,,
-高能光束步枪·加强型,Moci_fw_xi_beam_rifle,,,0,1900,,375,,0,15,0,36,2.25,6,KINETIC,255,,0,1.35,1,0.001,,,,,,3200,,,,"SYSTEM, FIRE_WHEN_INEFFICIENT, DO_NOT_CONSERVE","restricted, fw_xi_builtin",,,,反护盾,高速,,,,,,点射间隔1.35秒；对结构伤害×2.25；选择对应蓄力组可长按蓄力、松开照射，与点射共用弹仓。,,,
+高能光束步枪·加强型,Moci_fw_xi_beam_rifle,,,0,1900,,375,,0,15,0,36,2.25,6,KINETIC,255,,0,0.16,1,0.001,,,,,,3200,,,,"SYSTEM, FIRE_WHEN_INEFFICIENT, DO_NOT_CONSERVE","restricted, fw_xi_builtin",,,,反护盾,高速,,,,,,短按一次点射一发，可快速连点；长按蓄力并在松手时照射，共用弹仓；对结构伤害×2.25。,,,
 精神力浮游导弹,Moci_fw_psycho_missile_5,5,,0,5000,,480,,1,360,0,5,0.20833333,5,HIGH_EXPLOSIVE,90,,0.5,6,1,0.001,0,0,,,,1450,180,12,1500,"DO_NOT_AIM, DO_NOT_CONSERVE, IGNORES_FLARES","restricted, fw_xi_builtin",,精神力试制武装,,全弹发射 · 单槽5发,,,,,,,,,,
 精神力浮游导弹,Moci_fw_psycho_missile_6,5,,0,5000,,480,,1,360,0,6,0.25,6,HIGH_EXPLOSIVE,90,,0.5,6,1,0.001,0,0,,,,1450,180,12,1500,"DO_NOT_AIM, DO_NOT_CONSERVE, IGNORES_FLARES","restricted, fw_xi_builtin",,精神力试制武装,,全弹发射 · 单槽6发,,,,,,,,,,
 柯西_左臂,Moci_fw_xi_salvo_arm_left,,,0,0,1,,,0,360,0,,,,ENERGY,,0,0,0,,,,,,,1000000,,,,,SYSTEM,"restricted, fw_xi_builtin",,,,,,,,,,,,,,
@@ -1301,4 +1301,6 @@ WR内置后向火箭弹,Moci_fw_zeta_rear_rocket,,,,1300,,120,,5,0,0,48,0,1,HIGH
 内置钢索飞弹,Moci_fw_zeta_tether_launcher,,,,1500,,120,,1,180,0,4,0.08,1,FRAGMENTATION,120,,0,0,1,1,,,,,,2200,1200,3,150,,"restricted, fw_zeta_builtin",,,,原生命中才挂接；牵引随质量/体型衰减，护盾可阻挡,,,,,,,,,,
 光束弹开,Moci_fw_zeta_beam_deflection,,,,1500,,0,,1,180,0,,,,ENERGY,0,,0,0,1,.35,,,,,,1,,,,"DO_NOT_AIM, DO_NOT_CONSERVE","restricted, fw_zeta_builtin",,,,超载限定 · 点按进入/退出3秒光束弹开,,,,,,,,,,
 海牛右臂 · 展开炮结构,Moci_fw_hinu_hand_arm,,,0,0,1,,,0,360,0,,,,ENERGY,,0,0,0,,,,,,,1000000,,,,,SYSTEM,,,,,,,,,,,,,,,
-呼唤重炮武装,Moci_fw_hinu_hand_cannon,,,0,6000,24000,,4000,10,5,0,1,0,1,ENERGY,,2000,0.15,0.5,2.2,8,,,,,10000,,,,,SYSTEM,MOCIBIT,,,,按住蓄力3秒 · 松开发射唯一一发,,,,,,,极粗长射程决战光束；每次呼唤仅一发，射后自动收炮。,唯一一发,,
+呼唤重炮武装,Moci_fw_hinu_hand_cannon,,,0,6000,24000,,4000,10,5,0,1,0,1,ENERGY,,2000,0.15,0.5,2.2,8,,,,,10000,,,,,SYSTEM,MOCIBIT,,,,点击开火蓄力3秒 · 自动发射唯一一发,,,,,,,极粗长射程决战光束；每次呼唤仅一发，射后自动收炮。,唯一一发,,
+狼王追击手炮,moci_wolf_grapple_cannon,,,75,600,,75,,4,30,2,,,,HIGH_EXPLOSIVE,50,,0,1,1,,0,15,3,10,,1250,,,10,,"restricted, no_drop, no_sell, no_drop_salvage",,,,反装甲,,,,,,,,,,0.75
+空手,Moci_fw_hinu_unarmed,,,,150,,0,,1,180,0,,,,ENERGY,0,,0,0,1,0.1,0,0,,,,1,,,,"DO_NOT_AIM, DO_NOT_CONSERVE","restricted, fw_hinu_builtin",,,,左键挥拳；按住W加强推进,,,,,,,命中击退并短暂宕机，散射增大、装填减慢；只受动作自身占用限制。,,TRUE,

@@ -14,8 +14,8 @@ import data.scripts.util.Moci_Util;
 
 public class Moci_MechProjDecoWeaponEffect_noHide implements EveryFrameWeaponEffectPlugin {
     boolean init = false;
-    WeaponAPI source;
-    WeaponAPI sourceMAIN;
+    protected WeaponAPI source;
+    protected WeaponAPI sourceMAIN;
     WeaponAPI sourceFollow; // 新增：FOLLOW武器引用
     private static final float FOLLOW_RATIO = 0.33f; // 新增跟随比例参数
     protected static final float DEFAULT_RECOIL_OFFSET_X = 0f;

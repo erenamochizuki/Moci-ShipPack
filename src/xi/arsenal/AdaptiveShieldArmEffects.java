@@ -29,7 +29,8 @@ public final class AdaptiveShieldArmEffects implements EveryFrameWeaponEffectPlu
     }
     @Override public void advanceAfter(float amount,CombatEngineAPI engine,WeaponAPI weapon) {
         if(original instanceof EveryFrameWeaponEffectPluginWithAdvanceAfter after)after.advanceAfter(amount,engine,weapon);
-        if(engine!=null&&!engine.isPaused()){AdaptiveShieldGuard.applyAfter(weapon);RifleFiringPose.apply(weapon);ZetaTetherPose.apply(weapon);ZetaBeamDeflection.applyPose(weapon);}
+        if(engine!=null&&!engine.isPaused()){AdaptiveShieldGuard.applyAfter(weapon);if(HiNuHandCannon.supports(weapon.getShip())&&"Moci_RX_93_v2_arm_left".equals(weapon.getId())&&weapon.getAnimation()!=null)weapon.getAnimation().setFrame(0);
+            RifleFiringPose.apply(weapon);ZetaTetherPose.apply(weapon);ZetaBeamDeflection.applyPose(weapon);if(HiNuHandCannon.supports(weapon.getShip()))RifleBracedPose.apply(weapon);}
     }
     /** Structural observers may unwrap this callback; observers must never advance the returned delegate. */
     public static EveryFrameWeaponEffectPlugin originalEffect(EveryFrameWeaponEffectPlugin effect) {

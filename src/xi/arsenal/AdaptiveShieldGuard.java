@@ -39,7 +39,7 @@ public final class AdaptiveShieldGuard {
         state.ordinaryPhase=false;
         Mount mount=state.declaration==null?null:state.declaration.mount(ship);
         ShipAPI shield=physicalShield(ship,mount);
-        if(mount==null||shield==null){if(!ensureDskShieldLayer(engine,ship))AdaptiveShieldVisualLayer.releaseParent(engine,ship);state.release("No declared live ARM_L / SHIELD_L structure");return;}
+        if(mount==null||shield==null){if(!ensureXiShieldLayer(engine,ship))AdaptiveShieldVisualLayer.releaseParent(engine,ship);state.release("No declared live ARM_L / SHIELD_L structure");return;}
         if(AdaptiveShieldVisualLayer.foldedForTransform(ship)){AdaptiveShieldVisualLayer.ensure(engine,ship,shield);state.release("Zeta transform owns the folded physical shield");return;}
         AdaptiveShieldVisualLayer.ensure(engine,ship,shield);
         String blocked=blocked(engine,ship,arm);
@@ -87,17 +87,15 @@ public final class AdaptiveShieldGuard {
         if(engine==null||ship==null)return;
         if(!ship.isAlive()||ship.isHulk()||engine.isCombatOver()){AdaptiveShieldVisualLayer.releaseParent(engine,ship);return;}
         for(WeaponAPI arm:ship.getAllWeapons())if(arm.getSlot()!=null&&"ARM_L".equals(arm.getSlot().getId())) {
-            Declaration declaration=config(engine).byWeapon.get(arm.getId());Mount mount=declaration==null?null:declaration.mount(ship);ShipAPI shield=physicalShield(ship,mount);
-            if(shield!=null)AdaptiveShieldVisualLayer.ensure(engine,ship,shield);else if(!ensureDskShieldLayer(engine,ship))AdaptiveShieldVisualLayer.releaseParent(engine,ship);
+            Declaration declaration=guardDeclaration(engine, ship, arm);Mount mount=declaration==null?null:declaration.mount(ship);ShipAPI shield=physicalShield(ship,mount);
+            if(shield!=null)AdaptiveShieldVisualLayer.ensure(engine,ship,shield);else if(!ensureXiShieldLayer(engine,ship))AdaptiveShieldVisualLayer.releaseParent(engine,ship);
             return;
         }
         AdaptiveShieldVisualLayer.releaseParent(engine,ship);
     }
-    /** DSK has the same physical shield as Xi but is a distinct skin absent
-     * from the ordinary guard declarations. Lease only its native visual layer;
-     * do not enable or steer the ordinary shield guard for this skin. */
-    private static boolean ensureDskShieldLayer(CombatEngineAPI engine,ShipAPI ship){
-        if(!DskRifleCurveV2.isDsk(ship))return false;
+    /** Keep the native shield foreground on Xi variants lacking a steering declaration. */
+    private static boolean ensureXiShieldLayer(CombatEngineAPI engine,ShipAPI ship){
+        if(!DskRifleCurveV2.isDsk(ship) && !XiRifleIdentity.isXi(ship))return false;
         for(ShipAPI child:ship.getChildModulesCopy())if(child!=null&&child.getParentStation()==ship&&child.getStationSlot()!=null
                 &&"SHIELD_L".equals(child.getStationSlot().getId())&&child.isAlive()&&!child.isHulk()
                 &&matchesHull(child,"Moci_RX_105_SHIELD_L")){
@@ -118,12 +116,21 @@ public final class AdaptiveShieldGuard {
     private static State state(CombatEngineAPI engine,ShipAPI ship,WeaponAPI arm) {
         Object existing=ship.getCustomData().get(STATE);
         if(existing instanceof State state&&state.arm==arm)return state;
-        State created=new State(ship,arm,config(engine).byWeapon.get(arm.getId()));ship.setCustomData(STATE,created);return created;
+        State created=new State(ship,arm,guardDeclaration(engine, ship, arm));ship.setCustomData(STATE,created);return created;
+    }
+    private static Declaration guardDeclaration(CombatEngineAPI engine, ShipAPI ship, WeaponAPI arm) {
+        // The ordinary Xi now mounts the arsenal salvo arm but retains its own shield calibration.
+        String id = arm.getId();
+        if ("Moci_fw_xi_salvo_arm_left".equals(id) && "Moci_RX_105".equals(ship.getHullSpec().getHullId())) {
+            id = "Moci_RX_105_arm_left";
+        }
+        return config(engine).byWeapon.get(id);
     }
     private static ShipAPI physicalShield(ShipAPI ship,Mount mount) {
         if(mount==null)return null;
         for(ShipAPI module:ship.getChildModulesCopy())if(module!=null&&module.getParentStation()==ship&&module.getStationSlot()!=null
                 &&"SHIELD_L".equals(module.getStationSlot().getId())&&module.isAlive()&&!module.isHulk()
+                &&(!(XiRifleIdentity.isXi(ship)||DskRifleCurveV2.isDsk(ship))||Global.getCombatEngine().isEntityInPlay(module))
                 &&matchesHull(module,mount.moduleHull))return module;
         return null;
     }

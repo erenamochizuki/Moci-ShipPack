@@ -273,15 +273,19 @@ public class Moci_HSITunnelController_new_RX93 implements EveryFrameWeaponEffect
         }
     }
 
+    protected Vector2f dockingOrigin(WeaponAPI weapon) { return weapon.getLocation(); }
+
     private static Vector2f getLocation(WeaponAPI weapon, int i) {
+        Vector2f origin = weapon.getEffectPlugin() instanceof Moci_HSITunnelController_new_RX93 controller
+                ? controller.dockingOrigin(weapon) : weapon.getLocation();
         Vector2f offset = offsetMap.get(i);
         if (offset == null) {
-            return weapon.getLocation();
+            return origin;
         } else {
             if (weaponSide == WeaponSide.LEFT) {
                 offset = new Vector2f(offset.x, -offset.y);
             }
-            return OffSetToLocation(weapon.getLocation(), weapon.getCurrAngle(), offset);
+            return OffSetToLocation(origin, weapon.getCurrAngle(), offset);
         }
     }
 

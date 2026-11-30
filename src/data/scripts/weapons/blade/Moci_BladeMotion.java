@@ -60,4 +60,14 @@ public interface Moci_BladeMotion {
      * 希望我方发布的光线挥砍进度（0~1），供火线/接触特效使用。
      */
     float collisionProgress(WeaponAPI weapon);
+
+    /** 是否使用原生接触推开和卡肉减速。持续抓取动作可关闭此项。 */
+    default boolean usesContactSlowdown(WeaponAPI weapon) {
+        return true;
+    }
+
+    /** 拖尾使用的原生挥次：-1 沿用武器生命周期，0 静默，正数标识一次挥砍。 */
+    default long trailSwing(WeaponAPI weapon) {
+        return -1L;
+    }
 }

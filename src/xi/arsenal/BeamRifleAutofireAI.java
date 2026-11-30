@@ -162,6 +162,14 @@ public final class BeamRifleAutofireAI implements AutofireAIPlugin {
 
     @Override
     public void advance(float amount) {
+        refreshIntent(amount);
+    }
+    /** Native selected linked AI groups skip autofire callbacks; share this installed cadence as a veto only. */
+    boolean allowsDirectAiFire() {
+        refreshIntent(0f);
+        return shouldFire();
+    }
+    private void refreshIntent(float amount) {
         WeaponAPI held = weapon;
         if (held == null) {
             target = null;

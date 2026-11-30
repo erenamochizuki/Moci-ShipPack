@@ -1,0 +1,48 @@
+{
+  "hullName": "Thrown HiNu shield",
+  "hullId": "Moci_fw_thrown_hinu_shield",
+  "hullSize": "FIGHTER",
+  "spriteName": "graphics/ships/Mobile_Suit/Moci_RX_93_v2/arms/RX_93_v2_arm_left_shield.png",
+  "style": "HIGH_TECH",
+  "height": 204,
+  "width": 90,
+  "center": [
+    24,
+    104
+  ],
+  "collisionRadius": 85,
+  "shieldCenter": [
+    0,
+    0
+  ],
+  "shieldRadius": 0,
+  "viewOffset": 0,
+  "builtInMods": [],
+  "builtInWeapons": {},
+  "weaponSlots": [],
+  "engineSlots": [],
+  "bounds": [
+    -18,
+    9.5,
+    -28,
+    7.5,
+    -36,
+    3.5,
+    -36,
+    -0.5,
+    -26,
+    -3.5,
+    -10.5,
+    -5.5,
+    15,
+    -4.5,
+    71,
+    -3.5,
+    78,
+    0.5,
+    73,
+    6.5,
+    14.5,
+    11
+  ]
+}

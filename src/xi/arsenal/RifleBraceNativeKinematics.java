@@ -8,7 +8,15 @@ public final class RifleBraceNativeKinematics {
     public static final float SHARED_FORWARD=13f;
     private RifleBraceNativeKinematics() {}
     public record Solution(boolean reachable,float bodyYaw,float leftAngle,float rightForward,float leftForward,
-            Vector2f rightOrigin,Vector2f leftOrigin,float supportError) {}
+            Vector2f rightOrigin,Vector2f leftOrigin,float supportError,float leftInward) {
+        public Solution(boolean reachable,float bodyYaw,float leftAngle,float rightForward,float leftForward,Vector2f rightOrigin,Vector2f leftOrigin,float supportError){this(reachable,bodyYaw,leftAngle,rightForward,leftForward,rightOrigin,leftOrigin,supportError,0);}
+    }
+    public static Solution solve(Vector2f body,Vector2f right,Vector2f left,Vector2f palm,
+            Vector2f support,Vector2f rightPalm,Vector2f gunGrip,Vector2f head,float facing,float aim,float restLeft,RifleBraceProfile profile){
+        if (profile == RifleBraceProfile.HINU)
+            return HiNuBraceKinematics.solve(body,right,left,palm,support,head,facing,aim,restLeft);
+        return solve(body,right,left,palm,support,facing,aim,restLeft);
+    }
 
     public static Solution solve(Vector2f body,Vector2f rightOrigin,Vector2f leftOrigin,
             Vector2f leftPalm,Vector2f gunSupport,float facing,float aim,float restLeft) {

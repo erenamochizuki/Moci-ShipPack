@@ -1,0 +1,206 @@
+package xi.arsenal;
+
+import com.fs.starfarer.api.combat.AutofireAIPlugin;
+import com.fs.starfarer.api.combat.ShipAPI;
+import com.fs.starfarer.api.combat.ShipCommand;
+import com.fs.starfarer.api.combat.WeaponAPI;
+import com.fs.starfarer.api.combat.WeaponGroupAPI;
+import com.fs.starfarer.api.loading.WeaponGroupType;
+import com.fs.starfarer.combat.entities.Ship;
+import com.fs.starfarer.combat.systems.WeaponGroup;
+import com.fs.starfarer.combat.systems.o00O;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** The pulse weapon owns the visible group. The installed beam advances outside weapon groups. */
+final class RifleUnifiedGroup implements AutoCloseable {
+    private record Snapshot(WeaponGroupAPI group, List<WeaponAPI> weapons, List<AutofireAIPlugin> ais,
+                            WeaponGroupType type, boolean auto) {}
+
+    private final ShipAPI ship;
+    private final UnicornMagnumGroups.Access access;
+    private final List<Snapshot> originals = new ArrayList<>();
+    private final Map<WeaponGroupAPI, List<WeaponAPI>> written = new IdentityHashMap<>();
+    private final Set<WeaponAPI> managed = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final List<WeaponGroupAPI> originalOrder;
+    private final boolean created;
+    private boolean closed;
+    final WeaponGroupAPI group, pulseGroup, chargeGroup;
+
+    RifleUnifiedGroup(ShipAPI ship, WeaponAPI pulse, WeaponAPI beam) {
+        this(ship, pulse, beam, nativeAccess(ship));
+    }
+
+    RifleUnifiedGroup(ShipAPI ship, WeaponAPI pulse, WeaponAPI beam, UnicornMagnumGroups.Access access) {
+        this.ship = ship;
+        this.access = access;
+        managed.add(pulse);
+        managed.add(beam);
+        originalOrder = List.copyOf(access.groups());
+        WeaponGroupAPI selected = ship.getSelectedGroupAPI();
+        WeaponGroupAPI reusable = null;
+        AutofireAIPlugin pulseAI = null;
+        boolean selectRifle = selected == null;
+
+        for (WeaponGroupAPI candidate : originalOrder) {
+            List<WeaponAPI> members = List.copyOf(candidate.getWeaponsCopy());
+            List<AutofireAIPlugin> ais = new ArrayList<>();
+            for (WeaponAPI member : members) {
+                AutofireAIPlugin ai = candidate.getAutofirePlugin(member);
+                ais.add(ai);
+                if (member == pulse && pulseAI == null) pulseAI = ai;
+                if (candidate == selected && managed.contains(member)) selectRifle = true;
+            }
+            originals.add(new Snapshot(candidate, members, ais, candidate.getType(), candidate.isAutofiring()));
+            if (reusable == null && members.contains(pulse) && members.stream().allMatch(managed::contains)) {
+                reusable = candidate;
+            }
+        }
+
+        try {
+            for (Snapshot snapshot : originals) {
+                for (int i = snapshot.weapons.size() - 1; i >= 0; i--) {
+                    if (managed.contains(snapshot.weapons.get(i))) snapshot.group.removeWeapon(i);
+                }
+            }
+            created = reusable == null;
+            group = created ? access.create() : reusable;
+            pulseGroup = chargeGroup = group;
+            group.setType(WeaponGroupType.LINKED);
+            access.append(group, pulse, pulseAI);
+            if (group.isAutofiring()) group.toggleOff();
+            for (Snapshot snapshot : originals) {
+                if (snapshot.group != group && snapshot.group.getWeaponsCopy().isEmpty()
+                        && snapshot.weapons.stream().anyMatch(managed::contains)) {
+                    access.groups().remove(snapshot.group);
+                }
+            }
+            if (!access.groups().contains(group)) access.groups().add(group);
+            for (WeaponGroupAPI original : originalOrder) written.put(original, List.copyOf(original.getWeaponsCopy()));
+            written.put(group, List.copyOf(group.getWeaponsCopy()));
+            access.refresh();
+
+            if (selected != null && !access.groups().contains(selected)) ship.resetSelectedGroup();
+            if (selectRifle) select(false);
+        } catch (RuntimeException | LinkageError failure) {
+            rollbackConstruction(selected, failure);
+            throw failure;
+        }
+    }
+
+    boolean select(boolean charge) {
+        int index = access.groups().indexOf(group);
+        if (index < 0) return false;
+        ship.giveCommand(ShipCommand.SELECT_GROUP, null, index);
+        return true;
+    }
+
+    Map<String, Object> status() {
+        int index = access.groups().indexOf(group);
+        return Map.of("unified", true, "pulseGroupIndex", index, "chargeGroupIndex", index,
+                "groupCount", access.groups().size(), "input", "CLICK_OR_HOLD_RELEASE");
+    }
+
+    private static boolean sameMembers(List<WeaponAPI> current, List<WeaponAPI> expected) {
+        if (current.size() != expected.size()) return false;
+        for (int i = 0; i < current.size(); i++) {
+            if (current.get(i) != expected.get(i)) return false;
+        }
+        return true;
+    }
+
+    private void rollbackConstruction(WeaponGroupAPI selected, Throwable failure) {
+        // Construction is synchronous on the combat thread. Only groups containing managed weapons
+        // could have been edited; an exception can occur before the post-install snapshots exist.
+        for (Snapshot snapshot : originals) {
+            if (snapshot.weapons.stream().noneMatch(managed::contains)) continue;
+            try {
+                restore(snapshot);
+            } catch (RuntimeException | LinkageError rollbackFailure) {
+                if (rollbackFailure != failure) failure.addSuppressed(rollbackFailure);
+            }
+        }
+        try {
+            access.groups().clear();
+            access.groups().addAll(originalOrder);
+            if (ship.getSelectedGroupAPI() != selected) {
+                int index = selected == null ? -1 : originalOrder.indexOf(selected);
+                if (index < 0) ship.resetSelectedGroup();
+                else ship.giveCommand(ShipCommand.SELECT_GROUP, null, index);
+            }
+            access.refresh();
+        } catch (RuntimeException | LinkageError rollbackFailure) {
+            if (rollbackFailure != failure) failure.addSuppressed(rollbackFailure);
+        }
+    }
+
+    private void restore(Snapshot snapshot) {
+        WeaponGroupAPI original = snapshot.group;
+        int count = original.getWeaponsCopy().size();
+        for (int i = count - 1; i >= 0; i--) original.removeWeapon(i);
+        for (int i = 0; i < snapshot.weapons.size(); i++) {
+            access.append(original, snapshot.weapons.get(i), snapshot.ais.get(i));
+        }
+        original.setType(snapshot.type);
+        if (original.isAutofiring() != snapshot.auto) {
+            if (snapshot.auto) original.toggleOn();
+            else original.toggleOff();
+        }
+    }
+
+    @Override
+    public void close() {
+        if (closed) return;
+        closed = true;
+        for (Snapshot snapshot : originals) {
+            WeaponGroupAPI original = snapshot.group;
+            List<WeaponAPI> members = original.getWeaponsCopy();
+            if (!sameMembers(members, written.get(original))) continue;
+            restore(snapshot);
+        }
+        if (created && group.getWeaponsCopy().stream().allMatch(managed::contains)) access.groups().remove(group);
+        List<WeaponGroupAPI> restored = new ArrayList<>(originalOrder);
+        for (WeaponGroupAPI current : access.groups()) {
+            if (!restored.contains(current)) restored.add(current);
+        }
+        access.groups().clear();
+        access.groups().addAll(restored);
+        access.refresh();
+    }
+
+    private static UnicornMagnumGroups.Access nativeAccess(ShipAPI ship) {
+        if (!(ship instanceof Ship nativeShip)) throw new IllegalArgumentException("Native ship required for rifle group");
+        return new UnicornMagnumGroups.Access() {
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            public List<WeaponGroupAPI> groups() {
+                return (List) nativeShip.getGroups();
+            }
+            public WeaponGroupAPI create() {
+                WeaponGroup group = new WeaponGroup();
+                group.setShip(nativeShip);
+                return group;
+            }
+            public void append(WeaponGroupAPI group, WeaponAPI weapon, AutofireAIPlugin ai) {
+                if (ai == null) {
+                    group.addWeaponAPI(weapon);
+                } else {
+                    WeaponGroup nativeGroup = (WeaponGroup) group;
+                    nativeGroup.getWeapons().add((o00O) weapon);
+                    try {
+                        nativeGroup.getAIPlugins().add(ai);
+                    } catch (RuntimeException | LinkageError failure) {
+                        nativeGroup.getWeapons().remove(nativeGroup.getWeapons().size() - 1);
+                        throw failure;
+                    }
+                }
+            }
+            public void refresh() {
+                nativeShip.setNeedsWeaponGroupUIUpdate(true);
+            }
+        };
+    }
+}

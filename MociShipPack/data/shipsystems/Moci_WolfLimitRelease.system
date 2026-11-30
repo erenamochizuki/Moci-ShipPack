@@ -1,0 +1,9 @@
+{
+  "id": "Moci_WolfLimitRelease",
+  "type": "ENGINE_MOD",
+  "aiType": "NONE",
+  "statsScript": "wolf.WolfLimitRelease",
+  "flameoutOnImpactChance": 0,
+  "clampTurnRateAfter": false,
+  "clampMaxSpeedAfter": false
+}

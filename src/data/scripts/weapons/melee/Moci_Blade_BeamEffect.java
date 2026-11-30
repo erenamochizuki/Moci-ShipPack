@@ -59,7 +59,8 @@ public class Moci_Blade_BeamEffect implements BeamEffectPlugin {
     // ========== 拖尾效果相关 ==========
     private float trailId; // 拖尾效果ID
     private float bladeEdgeTrailId; // 刀锋片状拖尾ID
-    private boolean trailInitialized = false; // 拖尾是否已初始化
+    private boolean trailInitialized = false; // 拖尾贴图是否已初始化
+    private long trailSwing = Long.MIN_VALUE;
     private SpriteAPI trailSprite; // 复用拖尾贴图，避免每帧重复取资源
     private SpriteAPI bladeEdgeTrailSprite; // 刀锋片状拖尾专用贴图
 
@@ -136,20 +137,11 @@ public class Moci_Blade_BeamEffect implements BeamEffectPlugin {
         // 全透明颜色 → 我方火花与沿线粒子静默消失。所以先让本帧特效使用原始颜色，末尾再隐藏。
         Moci_BladeMotion motion = Moci_BladeMotionRegistry.get(weapon);
 
-        // ========== 初始化拖尾效果ID ==========
+        // 两条拖尾共用贴图缓存，各自的轨迹 ID 在有效挥次切换时分配。
         if (!trailInitialized) {
-            trailId = MagicTrailPlugin.getUniqueID();
-            bladeEdgeTrailId = MagicTrailPlugin.getUniqueID();
             trailSprite = Global.getSettings().getSprite("fx", "base_trail_smooth");
             bladeEdgeTrailSprite = Global.getSettings().getSprite("fx", "Moci_blade_base_trail");
             trailInitialized = true;
-        }
-
-        // ========== 充能完成后启动粒子生成 ==========
-        if (weapon.getChargeLevel() >= 1f) {
-            if (!particleSystemActive) {
-                particleSystemActive = true;
-            }
         }
 
         beam.getDamage().setDamage(0); // 重置光束的伤害
@@ -164,6 +156,22 @@ public class Moci_Blade_BeamEffect implements BeamEffectPlugin {
         motionPresent = motion != null;
         boolean motionAction = motion != null && motion.isActionActive(weapon);
         boolean motionRay = motion != null && motion.rayPhase(weapon) != 0;
+        long visualSwing = motion == null ? -1 : motion.trailSwing(weapon);
+        boolean visualActive = visualSwing < 0 || (visualSwing > 0 && motionAction && motionRay);
+        if (visualActive && trailSwing != visualSwing) {
+            trailId = MagicTrailPlugin.getUniqueID();
+            bladeEdgeTrailId = MagicTrailPlugin.getUniqueID();
+            trailSwing = visualSwing;
+            trailInterval = new IntervalUtil(0.05f, 0.05f);
+            particleSystemActive = false;
+            ambientParticleBudget = 0f;
+        }
+        if (!visualActive) {
+            particleSystemActive = false;
+            ambientParticleBudget = 0f;
+        } else if (weapon.getChargeLevel() >= 1f) {
+            particleSystemActive = true;
+        }
 
         int collisionPhase = charged ? 1 : 0;
         int rayPhase = collisionPhase;
@@ -175,7 +183,7 @@ public class Moci_Blade_BeamEffect implements BeamEffectPlugin {
             boolean legacySwingGate = charged && weapon.isFiring()
                     && attackPhases.getCollisionPhase() != 0 && beam.getBrightness() >= 0.7f;
             float swingAmount = hitEffects.advanceSlowdown(amount, engine, weapon, beam,
-                    motion != null ? (motionAction && motionRay) : legacySwingGate);
+                    motion != null ? (motionAction && motionRay && motion.usesContactSlowdown(weapon)) : legacySwingGate);
             boolean motionOwnsAim = motion != null && motion.ownsAim(weapon);
             int nextAnimationPhase;
             float nextAnimationProgress;
@@ -213,7 +221,7 @@ public class Moci_Blade_BeamEffect implements BeamEffectPlugin {
         effectInterval.advance(amount);
 
         // ========== 武器开火时的额外粒子效果 ==========
-        if (weapon.isFiring()) {
+        if (visualActive && weapon.isFiring()) {
             // 25%概率在光束起点生成火花粒子
             if (Math.random() >= 0.75f && beam.getBrightness() >= 0.8f) {
                 for (int x = 0; x < 2; x++) {
@@ -233,9 +241,11 @@ public class Moci_Blade_BeamEffect implements BeamEffectPlugin {
             }
 
             // ========== 拖尾效果 ==========
-            trailInterval.advance(amount);
-
-            if (trailInterval.intervalElapsed() && beam.getBrightness() == 1f) {
+            boolean zetaSweep = visualSwing >= 0 && "MSZ_006_arm_left_gun_Sabre".equals(weapon.getId());
+            if (!zetaSweep) {
+                trailInterval.advance(amount);
+            }
+            if (!zetaSweep && trailInterval.intervalElapsed() && beam.getBrightness() == 1f) {
                 float angle = weapon.getCurrAngle() - 90f;
 
                 // 只在屏幕可见范围内生成拖尾
@@ -246,7 +256,7 @@ public class Moci_Blade_BeamEffect implements BeamEffectPlugin {
                     );
 
                     MagicTrailPlugin.addTrailMemberAdvanced(
-                        ship,
+                        visualSwing < 0 ? ship : null,
                         trailId,
                         trailSprite,
                         midpoint,
@@ -275,7 +285,7 @@ public class Moci_Blade_BeamEffect implements BeamEffectPlugin {
                 }
 
                 // 你提供的“beam末端片状拖尾”效果（做成可调参数版）
-                addBladeEdgeTrail(ship, beam);
+                addBladeEdgeTrail(ship, beam, visualSwing < 0);
             }
         }
 
@@ -437,7 +447,7 @@ public class Moci_Blade_BeamEffect implements BeamEffectPlugin {
      * 在光束末端生成一片沿光束方向展开的“刀锋片状拖尾”。
      * 对应你给的 addTrailMemberAdvanced 方案，并抽成可调参数。
      */
-    private void addBladeEdgeTrail(ShipAPI ship, BeamAPI beam) {
+    private void addBladeEdgeTrail(ShipAPI ship, BeamAPI beam, boolean linkTrailToShip) {
         if (!ENABLE_BLADE_EDGE_TRAIL || ship == null || beam == null || bladeEdgeTrailSprite == null) {
             return;
         }
@@ -459,7 +469,7 @@ public class Moci_Blade_BeamEffect implements BeamEffectPlugin {
         );
 
         MagicTrailPlugin.addTrailMemberAdvanced(
-            ship,                                   // linkedEntity：绑定实体（用于切断/跟随轨迹）
+            linkTrailToShip ? ship : null,          // 按挥次生成的刀痕在原地淡出
             bladeEdgeTrailId,                       // ID：同ID片段会连接成同一条拖尾
             bladeEdgeTrailSprite,                   // sprite：拖尾贴图
             end,                                    // position：片段生成位置（光束末端）

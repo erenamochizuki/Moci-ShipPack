@@ -1,35 +1,126 @@
 package xi.arsenal;
+
 import com.fs.starfarer.api.combat.ShipAPI;
-import com.fs.starfarer.api.Global;
-import org.lazywizard.lazylib.ui.LazyFont;
-import org.lwjgl.opengl.GL11;
-import java.awt.Color;
-import java.util.Locale;
-/** Draw in the real UI render callback; no advance-time drawing or MagicUI global cache. */
-final class HiNuHandHud {
-    private LazyFont.DrawableString text;
-    void render(ShipAPI ship,HiNuPsychoframeCharge charge,HiNuHandGroups groups,float remaining,float heldCharge,HiNuHandCannon.Phase phase,boolean spent,String reason){
-        if(text==null)try{text=LazyFont.loadFont("graphics/fonts/insignia15LTaa.fnt").createText();}catch(Exception e){throw new IllegalStateException("Hi-Nu HUD font unavailable",e);}
-        float value=((Number)charge.status().get("progress")).floatValue();
-        boolean charging=phase==HiNuHandCannon.Phase.CHARGING||phase==HiNuHandCannon.Phase.RELEASING;
-        float fill=charging?heldCharge/HiNuHandCannon.CHARGE_SECONDS:remaining>0?spent?0:1:value/100f;
-        int matrix=GL11.glGetInteger(GL11.GL_MATRIX_MODE);
-        GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
-        GL11.glMatrixMode(GL11.GL_PROJECTION);GL11.glPushMatrix();GL11.glLoadIdentity();
-        GL11.glOrtho(0,Global.getSettings().getScreenWidth(),0,Global.getSettings().getScreenHeight(),-1,1);
-        GL11.glMatrixMode(GL11.GL_MODELVIEW);GL11.glPushMatrix();GL11.glLoadIdentity();
-        try{
-            GL11.glDisable(GL11.GL_TEXTURE_2D);GL11.glDisable(GL11.GL_ALPHA_TEST);GL11.glDisable(GL11.GL_DEPTH_TEST);GL11.glEnable(GL11.GL_BLEND);GL11.glBlendFunc(GL11.GL_SRC_ALPHA,GL11.GL_ONE_MINUS_SRC_ALPHA);
-            rect(24,238,330,88,new Color(7,12,22,205));rect(36,275,306,12,new Color(48,46,65,240));rect(37,276,Math.max(1,304*Math.max(0,Math.min(1,fill))),10,new Color(175,133,255,255));
-            GL11.glEnable(GL11.GL_TEXTURE_2D);
-            line(charging?"决战重炮蓄力中":remaining>0?"决战重炮 · 仅一发":"精神感应框架激活中",36,314,new Color(210,189,255));
-            line(charging?String.format(Locale.ROOT,"%.1f / 3 秒",heldCharge):remaining>0?spent?"已释放":"1 / 1":String.format(Locale.ROOT,"%.1f / 100",value),230,314,Color.WHITE);
-            int index=((Number)groups.status().get("cannonGroupIndex")).intValue();
-            line(index>=0?"武器组 "+(index+1)+" · 呼唤重炮武装":reason,36,262,new Color(195,218,226));
-        }finally{
-            GL11.glMatrixMode(GL11.GL_MODELVIEW);GL11.glPopMatrix();GL11.glMatrixMode(GL11.GL_PROJECTION);GL11.glPopMatrix();GL11.glMatrixMode(matrix);GL11.glPopAttrib();
+import org.magiclib.subsystems.MagicSubsystem;
+import org.magiclib.subsystems.MagicSubsystemsManager;
+import java.util.*;
+
+/** Read-only view in the existing green subsystem HUD; no extra overlay or input owner. */
+final class HiNuHandHud implements AutoCloseable {
+    private ShipAPI ship;
+    private Display display;private ThrowDisplay throwDisplay;private StabDisplay stabDisplay;private ShieldGuardDisplay shieldGuard;private ShieldThrowDisplay shieldThrow;
+    void install(ShipAPI ship,HiNuHandCannon owner){
+        this.ship=ship;display=new Display(ship,owner);
+        MagicSubsystemsManager.addSubsystemToShip(ship,display);throwDisplay=new ThrowDisplay(ship,owner);MagicSubsystemsManager.addSubsystemToShip(ship,throwDisplay);stabDisplay=new StabDisplay(ship,owner);MagicSubsystemsManager.addSubsystemToShip(ship,stabDisplay);shieldGuard=new ShieldGuardDisplay(ship,owner);shieldThrow=new ShieldThrowDisplay(ship,owner);MagicSubsystemsManager.addSubsystemToShip(ship,shieldGuard);MagicSubsystemsManager.addSubsystemToShip(ship,shieldThrow);
+    }
+    void render(ShipAPI ship,HiNuPsychoframeCharge charge,HiNuHandGroups groups,float remaining,float held,
+                HiNuHandCannon.Phase phase,boolean spent,String reason) { /* MagicLib owns layout and rendering. */ }
+    public void close(){
+        var entries=MagicSubsystemsManager.getSubsystemsForShipCopy(ship);
+        if(entries!=null&&entries.contains(shieldGuard))MagicSubsystemsManager.removeSubsystemFromShip(ship,ShieldGuardDisplay.class);
+        if(entries!=null&&entries.contains(shieldThrow))MagicSubsystemsManager.removeSubsystemFromShip(ship,ShieldThrowDisplay.class);
+        if(entries!=null&&entries.contains(stabDisplay))MagicSubsystemsManager.removeSubsystemFromShip(ship,StabDisplay.class);
+        if(entries!=null&&entries.contains(throwDisplay))MagicSubsystemsManager.removeSubsystemFromShip(ship,ThrowDisplay.class);
+        if(entries!=null&&entries.contains(display))MagicSubsystemsManager.removeSubsystemFromShip(ship,Display.class);
+    }
+    public abstract static class ShieldDisplay extends MagicSubsystem {
+        final HiNuHandCannon owner;boolean keyHeld;ShieldDisplay(ShipAPI s,HiNuHandCannon o){super(s);owner=o;}
+        public boolean canAssignKey(){return true;}public boolean shouldActivateAI(float dt){return false;}public float getBaseActiveDuration(){return .1f;}public float getBaseCooldownDuration(){return 0;}
+        public boolean isKeyDown(){boolean down=super.isKeyDown(),edge=down&&!keyHeld;keyHeld=down;return edge;}public void advance(float dt,boolean paused){if(!super.isKeyDown())keyHeld=false;}
+        boolean player(){return ship.getShipAI()==null&&ship==com.fs.starfarer.api.Global.getCombatEngine().getPlayerShip();}
+        public String getExtraInfoText(){Map<String,Object> s=owner.shieldStatus();Map<?,?> t=s.get("thrown") instanceof Map<?,?> m&&!m.isEmpty()?m:s;return String.format(Locale.ROOT,"盾牌结构 %.0f / %.0f",(t.get("structure") instanceof Number n?n.floatValue():0),(t.get("maxStructure") instanceof Number n?n.floatValue():0));}
+    }
+    public static final class ShieldGuardDisplay extends ShieldDisplay {
+        ShieldGuardDisplay(ShipAPI s,HiNuHandCannon o){super(s,o);}public String getKey(){return "J";}public int getOrder(){return -30;}public boolean canActivate(){return player()&&owner.canShieldGuard();}public void onActivate(){owner.toggleShieldGuard();}public String getDisplayText(){return "盾冲";}public String getBriefText(){return "切换胸前持盾；按住W推进撞击";}public String getStateText(){return switch(String.valueOf(owner.shieldStatus().get("state"))){case "GUARD"->"持盾中 · W盾冲";case "RAISING"->"举盾";case "LOWERING"->"放下盾牌";case "ATTACHED"->"就绪";default->"盾牌离手或不可用";};}
+    }
+    public static final class ShieldThrowDisplay extends ShieldDisplay {
+        ShieldThrowDisplay(ShipAPI s,HiNuHandCannon o){super(s,o);}public String getKey(){return "K";}public int getOrder(){return -40;}public boolean canActivate(){Object p=ArmamentThrowApi.capabilities(ship).get("LEFT_SHIELD");return player()&&p instanceof Map<?,?> m&&Boolean.TRUE.equals(m.get("available"));}public void onActivate(){ArmamentThrowApi.request(ship,ArmamentThrowApi.Slot.LEFT_SHIELD,ship.getMouseTarget());}public String getDisplayText(){return "投掷盾牌";}public String getBriefText(){return "向准星掷出；擦碰存活盾体即可回收";}public String getStateText(){return switch(String.valueOf(owner.shieldStatus().get("state"))){case "FLOATING"->"盾牌漂浮 · 可回收";case "RETURNING"->"回收归位";case "LOST"->"盾牌已毁";case "THROWING"->"投掷中";default->"就绪";};}
+    }
+    public static final class StabDisplay extends MagicSubsystem {
+        private final HiNuHandCannon owner;private boolean keyHeld;
+        StabDisplay(ShipAPI ship,HiNuHandCannon owner){super(ship);this.owner=owner;}
+        public boolean canAssignKey(){return true;}
+        public boolean canActivate(){return ship.getShipAI()==null&&ship==com.fs.starfarer.api.Global.getCombatEngine().getPlayerShip()&&owner.canGrabStab();}
+        public boolean shouldActivateAI(float amount){return false;}
+        public boolean isKeyDown(){boolean down=super.isKeyDown(),pressed=down&&!keyHeld;keyHeld=down;return pressed;}
+        public void advance(float amount,boolean paused){if(!super.isKeyDown())keyHeld=false;}
+        public float getBaseActiveDuration(){return .1f;}
+        public float getBaseCooldownDuration(){return 0;}
+        public void onActivate(){owner.requestGrabStab();}
+        public int getOrder(){return -20;}
+        public String getDisplayText(){return "抓取穿刺";}
+        public String getStateText(){Object raw=ship.getCustomData().get(HiNuGrabStab.KEY);if(raw instanceof java.util.Map<?,?> m)return switch(String.valueOf(m.get("stage"))){case "REACH"->"伸手抓取";case "PULL"->"抓取回拉";case "ALIGN"->"对准刀轴";case "THRUST"->"直线穿刺";case "WITHDRAW"->"沿轴撤刀";case "DWELL"->"刺入目标";case "RECOVER"->"收刀归位";case "DRAIN"->"军刀冷却";default->"完成";};return owner.canGrabStab()?"就绪":owner.grabStabBlock();}
+        public String getBriefText(){return "右手抓取并拉近；左手军刀穿刺";}
+    }
+    public static final class ThrowDisplay extends MagicSubsystem {
+        private final HiNuHandCannon owner;private boolean keyHeld;
+        ThrowDisplay(ShipAPI ship,HiNuHandCannon owner){super(ship);this.owner=owner;}
+        public boolean canAssignKey(){return true;}
+        public boolean canActivate(){return ship.getShipAI()==null&&ship==com.fs.starfarer.api.Global.getCombatEngine().getPlayerShip()&&owner.canThrow();}
+        public boolean shouldActivateAI(float amount){return false;}
+        public boolean canUseWhileOverloaded(){return true;}
+        public boolean canUseWhileVenting(){return true;}
+        public boolean isKeyDown(){boolean down=super.isKeyDown(),pressed=down&&!keyHeld;keyHeld=down;return pressed;}
+        public void advance(float amount,boolean paused){if(!super.isKeyDown())keyHeld=false;}
+        public float getBaseActiveDuration(){return .1f;}
+        public float getBaseCooldownDuration(){return 0;}
+        public void onActivate(){ArmamentThrowApi.request(ship,ArmamentThrowApi.Slot.RIGHT_HAND,ship.getMouseTarget());}
+        public int getOrder(){return -10;}
+        public String getDisplayText(){return "丢枪骗锁";}
+        public String getStateText(){Map<String,Object> s=owner.status();if(Boolean.TRUE.equals(s.get("weaponLost")))return "武器已毁";Object raw=s.get("thrownWeapon");if(raw instanceof Map<?,?> t&&t.get("decoy") instanceof Map<?,?> d&&Boolean.TRUE.equals(d.get("active")))return "诱骗锁定中";return owner.canThrow()?"就绪":"右手占用或空手";}
+        public String getBriefText(){return "向准星掷出武器；存活时靠近拾回";}
+        public String getExtraInfoText(){Object raw=owner.status().get("thrownWeapon");if(raw instanceof Map<?,?> t&&!t.isEmpty())return String.format(java.util.Locale.ROOT,"武器结构 %.0f / %.0f",((Number)t.get("structure")).floatValue(),((Number)t.get("maxStructure")).floatValue());return null;}
+
+    }
+    public static final class Display extends MagicSubsystem {
+        private final HiNuHandCannon owner;
+        Display(ShipAPI ship,HiNuHandCannon owner){super(ship);this.owner=owner;}
+        public boolean canAssignKey(){return false;}
+        public boolean canActivate(){return false;}
+        public boolean shouldActivateAI(float amount){return false;}
+        public float getBaseActiveDuration(){return 0;}
+        public float getBaseCooldownDuration(){return 0;}
+        public String getKeyText(){return BLANK_KEY;}
+        public int getOrder(){return 90;}
+        private Map<String,Object> facts(){return owner.status();}
+        private String phase(){return String.valueOf(facts().get("phase"));}
+        private float number(String key){return ((Number)facts().get(key)).floatValue();}
+        public String getDisplayText(){
+            return switch(phase()){
+                case "READY","CHARGING","RELEASING","FIRING","RECOVERING" -> "决战重炮";
+                case "EMPTY","PICKING_UP" -> "右手武装回收";
+                default -> "精神感应框架激活中";
+            };
+        }
+        public String getStateText(){
+            return switch(phase()){
+                case "CHARGING" -> String.format(Locale.ROOT,"蓄力 %.1f / 3秒",number("heldCharge"));
+                case "READY" -> "就绪";
+                case "RELEASING" -> "释放中";
+                case "FIRING" -> "轰击中 · 1 / 1";
+                case "RECOVERING","RETRACTING" -> "收炮中";
+                case "THROWING","DEPLOYING" -> "武装展开中";
+                case "EMPTY" -> {Object raw=facts().get("unarmed");boolean active=raw instanceof java.util.Map<?,?> m&&Boolean.TRUE.equals(m.get("active"));Object stab=ship.getCustomData().get(HiNuGrabStab.KEY);if(stab instanceof Map<?,?> m&&!Set.of("DRAIN","DONE").contains(String.valueOf(m.get("stage"))))yield "抓取穿刺中";yield active?"挥拳中":Boolean.TRUE.equals(facts().get("weaponLost"))?"武器已毁 · 空手就绪":"空手就绪 · 靠近回收";}
+                case "PICKING_UP" -> "正在回收 · 可继续飞行";
+                default -> owner.charge().ready()?"就绪 · 选择重炮武器组":String.format(Locale.ROOT,"%.0f / 100",((Number)owner.charge().status().get("value")).floatValue());
+            };
+        }
+        public String getExtraInfoText(){
+            if(phase().equals("READY")||phase().equals("CHARGING")){
+                String block=String.valueOf(facts().get("fireBlock"));
+                return block.isEmpty()?String.format(Locale.ROOT,"剩余 %.0f秒",number("activeRemaining")):block;
+            }
+            return null;
+        }
+        public String getBriefText(){return phase().equals("EMPTY")?"点击挥拳；按住W加强推进":"点击蓄力；切组取消";}
+        public float getBarFill(){
+            return switch(phase()){
+                case "CHARGING","RELEASING" -> Math.min(1,number("heldCharge")/3);
+                case "READY" -> number("activeRemaining")/60;
+                case "PICKING_UP" -> 1;
+                case "FIRING","THROWING","DEPLOYING" -> 1;
+                default -> ((Number)owner.charge().status().get("value")).floatValue()/100;
+            };
         }
     }
-    private void line(String value,float x,float y,Color color){text.setText(value);text.setMaxWidth(308);text.setMaxHeight(22);text.setBaseColor(color);text.draw(x,y);}
-    private static void rect(float x,float y,float w,float h,Color color){GL11.glColor4ub((byte)color.getRed(),(byte)color.getGreen(),(byte)color.getBlue(),(byte)color.getAlpha());GL11.glBegin(GL11.GL_QUADS);GL11.glVertex2f(x,y);GL11.glVertex2f(x+w,y);GL11.glVertex2f(x+w,y+h);GL11.glVertex2f(x,y+h);GL11.glEnd();}
 }

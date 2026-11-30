@@ -1,4 +1,5 @@
 {
+    "MOCI_WOLF_BLUE": {"mode": "QUAD_STRIP", "contrailDuration": 0.72, "contrailWidthMult": 1.26, "contrailWidthAddedFractionAtEnd": -0.95, "contrailMinSeg": 1.8, "contrailMaxSpeedMult": 0.22, "contrailAngularVelocityMult": 0, "contrailColor": [48, 145, 255, 0], "type": "GLOW", "glowSprite": "graphics/fx/engineglow32b.png", "glowOutline": "graphics/fx/engineflame32b.png", "glowSizeMult": 0, "glowAlternateColor": [0, 0, 0, 0], "engineColor": [0, 0, 0, 0]},
 	    "MOCI_LION_TECH":{ # 引擎风格 ID，必改
 	    "engineColor":[100,165,255,255], # 引擎火焰颜色
 		"contrailParticleSizeMult":4, # 引擎航迹大小倍率

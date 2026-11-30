@@ -48,7 +48,7 @@ public final class RifleExecutionGate {
         boolean overloaded=target.getFluxTracker()!=null&&target.getFluxTracker().isOverloaded();
         float threshold=hullThreshold(source,target);
         boolean low=fraction<=threshold;
-        boolean undefended=!nativeShieldCovers(source,target)&&!physicalShieldPresent(engine,target);
+        boolean undefended=!filmShieldActive(target)&&!nativeShieldCovers(source,target)&&!physicalShieldPresent(engine,target);
         /* 超载单独成立；否则必须"结构达到处决线"与"无有效防护"同时成立。 */
         boolean allowed=overloaded||(low&&undefended);
         String reason=overloaded?"锁定目标超载，可处决"
@@ -111,6 +111,11 @@ public final class RifleExecutionGate {
         try{float rating=ship.getMutableStats().getArmorBonus().computeEffective(ship.getHullSpec().getArmorRating());
             return Float.isFinite(rating)?rating:-1f;}
         catch(RuntimeException failure){return -1f;}
+    }
+    /** A film shield absorbs hull hits independently of the native control arc. */
+    private static boolean filmShieldActive(ShipAPI target){
+        org.moci.filmshield.api.ShieldVisual visual=org.moci.filmshield.api.FilmShield.visual(target);
+        return visual!=null&&visual.isActive();
     }
     private static boolean nativeShieldCovers(ShipAPI source,ShipAPI target) {
         ShieldAPI shield=target.getShield();
