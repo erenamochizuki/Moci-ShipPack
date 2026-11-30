@@ -124,9 +124,10 @@ final class WolfCableRush {
     }
     // Compute rope tension in combat space, then convert to the target's local velocity.
     // Below the engine's hull-speed cap the target runs on its normal clock.
-    private boolean reelTarget(Vector2f line,float gap,float dt){
+    private boolean reelTarget(Vector2f line,float gap,float dt){return reelTarget(line,gap,dt,139f,155f);}
+    boolean reelTarget(Vector2f line,float gap,float dt,float stop,float reach){
         float accel=Math.min(8100f,6000000f/Math.max(1f,target.getMass()));
-        float travel=Math.max(0f,gap-139f);
+        float travel=Math.max(0f,gap-stop);
         float speed=Math.min(WINCH_SPEED,Math.min(travel*8.5f,(float)Math.sqrt(2f*accel*travel)));
         Vector2f v=target.getVelocity(),owner=ship.getVelocity();
         float ownerClock=ship.getMutableStats().getTimeMult().getModifiedValue();
@@ -146,7 +147,7 @@ final class WolfCableRush {
         }
         float clock=baseClock*winchTime;
         v.set(vx/clock,vy/clock);
-        return gap<=155f && Math.hypot(vx-owner.x*ownerClock,vy-owner.y*ownerClock)<155f;
+        return gap<=reach && Math.hypot(vx-owner.x*ownerClock,vy-owner.y*ownerClock)<155f;
     }
     private float charge, reachAge;
     private boolean advanceArmed(float dt){
