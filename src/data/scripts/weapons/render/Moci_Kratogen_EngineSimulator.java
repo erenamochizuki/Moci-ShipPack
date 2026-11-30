@@ -39,6 +39,7 @@ public class Moci_Kratogen_EngineSimulator extends BaseCombatLayeredRenderingPlu
 	private final ShipAPI ship;
 	private final ShipEngineAPI bindingEngine;
 	private Vector2f locationOverride;
+	private final Vector2f followLocation = new Vector2f();
 
 	private CombatEngineLayers glowLayer;
 	private EnumSet<CombatEngineLayers> layers;
@@ -256,10 +257,18 @@ public class Moci_Kratogen_EngineSimulator extends BaseCombatLayeredRenderingPlu
 
 		Vector2f location = bindingEngine.getLocation();
 		if (locationOverride != null) location = locationOverride;
-		entity.getLocation().set(location);
 
 		// 正确计算引擎朝向：基于引擎槽位的角度和舰船当前朝向
 		this.facing = bindingEngine.getEngineSlot().computeMidArcAngle(ship.getFacing());
+		// 引擎由 Moci_ShipEngineRenderer 接管时，喷口跟随 BODY，位置和朝向以它为准
+		if (locationOverride == null) {
+			float followed = Moci_ShipEngineRenderer.poseOf(ship, bindingEngine, followLocation);
+			if (!Float.isNaN(followed)) {
+				location = followLocation;
+				this.facing = followed;
+			}
+		}
+		entity.getLocation().set(location);
 
 		textureElapsed -= amount;
 		if (textureElapsed <= 0f) {
@@ -335,6 +344,13 @@ public class Moci_Kratogen_EngineSimulator extends BaseCombatLayeredRenderingPlu
 
 		Vector2f location = bindingEngine.getLocation();
 		if (locationOverride != null) location = locationOverride;
+		else {
+			float followed = Moci_ShipEngineRenderer.poseOf(ship, bindingEngine, followLocation);
+			if (!Float.isNaN(followed)) {
+				location = followLocation;
+				facing = followed;
+			}
+		}
 
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
 		GL11.glEnable(GL11.GL_BLEND);

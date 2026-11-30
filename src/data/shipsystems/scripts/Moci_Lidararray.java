@@ -331,7 +331,7 @@ public class Moci_Lidararray extends BaseShipSystemScript {
                 }
             } else {
                 for (ShipEngineControllerAPI.ShipEngineAPI eng : ENGINES) {
-                    ship.getEngineController().setFlameLevel(eng.getEngineSlot(), 0);
+                    data.scripts.weapons.render.Moci_ShipEngineRenderer.setFlameLevel(ship, eng.getEngineSlot(), 0);
                 }
             }
         }

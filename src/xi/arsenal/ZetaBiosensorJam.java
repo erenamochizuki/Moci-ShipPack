@@ -102,7 +102,7 @@ public final class ZetaBiosensorJam implements AutoCloseable {
                 for(WeaponAPI weapon:part.getAllWeapons())if(++weapons<=MAX_WEAPONS&&!weapon.isDecorative()){
                     weapon.setForceNoFireOneFrame(true);weapon.stopFiring();}
                 ShipEngineControllerAPI control=part.getEngineController();if(control!=null)
-                    for(ShipEngineControllerAPI.ShipEngineAPI drive:control.getShipEngines())control.setFlameLevel(drive.getEngineSlot(),0);
+                    for(ShipEngineControllerAPI.ShipEngineAPI drive:control.getShipEngines())data.scripts.weapons.render.Moci_ShipEngineRenderer.setFlameLevel(part,drive.getEngineSlot(),0);
                 part.setJitterUnder(this,PURPLE,.22f,3,1,3);
                 List<ShipAPI> children=part.getChildModulesCopy();if(children!=null)for(ShipAPI child:children)if(child!=null&&queue.size()<MAX_PARTS)queue.addLast(child);
             }

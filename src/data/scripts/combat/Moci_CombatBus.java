@@ -81,8 +81,6 @@ public final class Moci_CombatBus {
                 sinks = EMPTY;
             }
             clearBladeMotions("begin");
-            // 关节机体的喷口跟随 BODY 转动（r95 2e）。
-            xi.arsenal.BodyEngineSync.ensure(newEngine);
             LOG.info(PREFIX + "接管战斗 engine=" + idOf(newEngine) + "（前一场 engine=" + idOf(previous) + "）");
         }
     }
