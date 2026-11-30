@@ -5,9 +5,7 @@ import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipEngineControllerAPI;
-import com.fs.starfarer.loading.specs.EngineSlot;
-import com.fs.starfarer.loading.specs.W;
-import data.scripts.weapons.render.Moci_ShipEngineRenderer;
+import com.fs.starfarer.api.combat.EngineSlotAPI;
 import org.lwjgl.util.vector.Vector2f;
 
 /** Drives both engine slots and their exhaust on the animated backpack. */
@@ -25,16 +23,15 @@ public final class WolfBackpack extends BaseHullMod {
     private static float clamp(float x,float lo,float hi){return Math.max(lo,Math.min(hi,x));}
     private static final class Jet {
         final ShipEngineControllerAPI.ShipEngineAPI engine;
-        final EngineSlot slot;
+        final WolfNozzle slot;
         final Vector2f local;
         float level=.23f;
         Jet(ShipEngineControllerAPI.ShipEngineAPI engine) {
             this.engine=engine;
-            EngineSlot mount=(EngineSlot)engine.getEngineSlot();
+            EngineSlotAPI mount=engine.getEngineSlot();
             local=mount.computePosition(new Vector2f(),0);
             // Each nozzle has a visual mount of its own. The hull spec may be shared by two wolves.
-            slot=new EngineSlot(mount.getId(),new W(mount.getNode().o00000(),local),mount.getStyleId());
-            slot.setAngle(mount.getAngle());
+            slot=new WolfNozzle(local,mount.getAngle());
         }
     }
 
@@ -98,8 +95,6 @@ public final class WolfBackpack extends BaseHullMod {
             ship.addListener(new WolfImpactResponse.MountedArmGuns());
         Drive d=drive(ship);
         if(d==null)return;
-        Moci_ShipEngineRenderer.ensure(ship);
-        boolean comparing=Moci_ShipEngineRenderer.isComparing(ship);
         var controls=ship.getEngineController();
         float heading=ship.getFacing()+d.packAngle;
         double a=Math.toRadians(heading);
@@ -139,8 +134,7 @@ public final class WolfBackpack extends BaseHullMod {
             jet.level=clamp(d.power+(i==0?-1f:1f)*.49f*differential,.12f,1f);
             if(jet.engine.isDisabled() || jet.engine.isPermanentlyDisabled() || controls.isFlamedOut())jet.level=0;
             jet.slot.setAngle(180+d.packAngle+d.steer);
-            // 引擎绘制对照测试期间放开原生火焰，供与自绘影子比对。
-            if(!comparing)controls.setFlameLevel(jet.engine.getEngineSlot(),0f);
+            controls.setFlameLevel(jet.engine.getEngineSlot(),0f);
             d.exhaust.sample(i,dt,jet.level,motion,d.boost);
         }
         d.lastHeading=heading; d.lastPos.set(pos); d.lastVelocity.set(vel);
