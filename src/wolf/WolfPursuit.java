@@ -21,6 +21,7 @@ final class WolfPursuit {
     private final float[] spread;
     private WeaponAPI gun;
     private int nextShot;
+    boolean trackCenter, braced;
     final float[] correction = new float[2];
     final Vector2f[] pivots = {new Vector2f(), new Vector2f()};
 
@@ -115,7 +116,8 @@ final class WolfPursuit {
         pivots[side].set(pose[0], pose[1]);
         Vector2f pivot = localToWorld(pose[0], pose[1], facing);
         Vector2f rest = WolfGrip.rotate(pose[2]-pose[0], pose[3]-pose[1], facing-90f);
-        Vector2f aimPoint = target == null ? pilot.getMouseTarget() : cannonAim(target,pilot.getMouseTarget());
+        Vector2f aimPoint = target == null ? pilot.getMouseTarget()
+                : trackCenter || braced ? target.getLocation() : cannonAim(target,pilot.getMouseTarget());
         boolean aimingPart=target!=null && aimPoint!=null && Vector2f.sub(aimPoint,target.getLocation(),null).lengthSquared()>36f;
         if (aimPoint == null) aimPoint = Vector2f.add(pilot.getLocation(),WolfGrip.rotate(500f,0f,facing),null);
         Vector2f relative = target == null ? new Vector2f() : Vector2f.sub(target.getVelocity(), pilot.getVelocity(), null);
@@ -125,6 +127,8 @@ final class WolfPursuit {
             int i=(int)index;
             weight=aimWeights[i][side]+(index-i)*(aimWeights[Math.min(i+1,aimWeights.length-1)][side]-aimWeights[i][side]);
         }
+        if(braced && side==0 && target!=null)
+            weight=smooth((tick-timing[0])/Math.max(1,timing[1]-timing[0]));
         float speed = Math.max(1f, gun.getProjectileSpeed());
         for (int iteration = 0; iteration < 5; iteration++) {
             Vector2f.add(pivot, WolfGrip.rotate(rest.x, rest.y, turn), muzzle);
@@ -135,17 +139,28 @@ final class WolfPursuit {
             float lead = divisor > .001 ? (float)Math.min(gun.getRange()/speed, gap.lengthSquared()/divisor) : 0f;
             float desired = bearing(gap.translate(relative.x*lead, relative.y*lead));
             turn = weight * ((desired-barrel+900f)%360f-180f);
+            if(braced)turn=Math.max(-28f,Math.min(28f,turn));
         }
         // Recoil is relative to the tracked firing line; the next round starts on aim again.
         if (aimRecoil != null) {
             int i = (int)index;
             float from = aimRecoil[i][side];
             float to = aimRecoil[Math.min(i+1, aimRecoil.length-1)][side];
-            turn += weight * (from + (to-from)*(index-i) + drift(tick,side)*(aimingPart?.36f:1f));
+            float scatter=drift(tick,side)*(aimingPart?.36f:1f);
+            if(trackCenter && target!=null){
+                float distance=Vector2f.sub(target.getLocation(),muzzle,null).length();
+                float margin=(float)Math.toDegrees(Math.atan2(target.getCollisionRadius()*.18f,Math.max(1f,distance)));
+                scatter=Math.max(-margin,Math.min(margin,scatter));
+            }
+            turn += weight * (from + (to-from)*(index-i) + scatter);
         }
         correction[side] = turn;
         Vector2f.add(pivot, WolfGrip.rotate(rest.x, rest.y, turn), muzzle);
         return barrel+turn;
+    }
+
+    int nextShotFrame(){
+        return nextShot<shots.length?shots[nextShot][0]:Integer.MAX_VALUE;
     }
 
     void advance(float tick, float facing, ShipAPI target) {
