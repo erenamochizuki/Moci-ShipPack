@@ -161,7 +161,7 @@ final class WolfShieldContest extends BaseCombatLayeredRenderingPlugin {
         progress=.025f*(1f-work)+work*(.46f+.54f*work*(3f-2f*work));
         if(!hidden){skin.advance(dt,sh,at,progress);lightning.advance(dt,sh,at,progress);}
         if(wolf==engine.getPlayerShip())
-            engine.maintainStatusForPlayerShip(KEY,null,"撕裂护盾","连点左键拉开 · 空格放尾刃　"+Math.round(progress*100)+"%",false);
+            engine.maintainStatusForPlayerShip(KEY,null,"撕裂护盾","连点左键拉开 · 空格放尾刃  "+Math.round(progress*100)+"%",false);
         if(work>=1f){
             restoreShield();
             won=WolfShieldRip.tear(engine,target,at,overload,skin);
