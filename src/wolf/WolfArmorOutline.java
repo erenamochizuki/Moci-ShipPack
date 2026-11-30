@@ -10,6 +10,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.*;
 import javax.imageio.ImageIO;
+import org.lwjgl.util.vector.Vector2f;
 
 /** Give the native ray/ship collision solver the silhouette of the current solid pose. */
 final class WolfArmorOutline {
@@ -88,6 +89,35 @@ final class WolfArmorOutline {
     static boolean contains(String path,float x,float y){
         return shapes.computeIfAbsent(path,WolfArmorOutline::read).contains(x,y);
     }
+    static boolean intersects(String path,float x,float y,float radius){
+        return shapes.computeIfAbsent(path,WolfArmorOutline::read).intersects(x-radius,y-radius,2f*radius,2f*radius);
+    }
+    private static final Map<String,List<Line2D.Float>> edges=new HashMap<>();
+    static Vector2f closestEdge(String path,float x,float y){
+        var segments=edges.computeIfAbsent(path,key->{
+            var outline=shapes.computeIfAbsent(key,WolfArmorOutline::read);
+            var lines=new ArrayList<Line2D.Float>();
+            float[] v=new float[6];float ax=0,ay=0,firstX=0,firstY=0;
+            for(var it=outline.getPathIterator(null);!it.isDone();it.next()){
+                int kind=it.currentSegment(v);
+                if(kind==PathIterator.SEG_MOVETO){firstX=ax=v[0];firstY=ay=v[1];continue;}
+                float bx=kind==PathIterator.SEG_CLOSE?firstX:v[0],by=kind==PathIterator.SEG_CLOSE?firstY:v[1];
+                if(ax!=bx || ay!=by)lines.add(new Line2D.Float(ax,ay,bx,by));
+                ax=bx;ay=by;
+            }
+            return lines;
+        });
+        Vector2f point=new Vector2f(x,y);float best=Float.POSITIVE_INFINITY;
+        for(var edge:segments){
+            float dx=edge.x2-edge.x1,dy=edge.y2-edge.y1;
+            float u=Math.max(0f,Math.min(1f,((x-edge.x1)*dx+(y-edge.y1)*dy)/(dx*dx+dy*dy)));
+            float px=edge.x1+dx*u,py=edge.y1+dy*u;
+            float dist=(x-px)*(x-px)+(y-py)*(y-py);
+            if(dist<best){best=dist;point.set(px,py);}
+        }
+        return point;
+    }
+
     private static Area read(String path){
         try(var stream=Global.getSettings().openStream(path)){
             BufferedImage image=ImageIO.read(stream);

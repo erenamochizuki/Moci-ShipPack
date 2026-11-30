@@ -15,12 +15,13 @@
     "Moci_MobilitySubsystemHullmod",
     "Moci_wolf_beam_coating",
     "Moci_wolf_backpack",
+    "Moci_wolf_armament_selector",
     "Moci_MobileSuits"
   ],
   "builtInWeapons": {
     "ARM_L_SOURCE": "ASW_G_08_arm_left_gun",
     "ARM_R_SOURCE": "ASW_G_08_arm_right_gun",
-    "HEAD_SOURCE": "Moci_heavry_vulcan"
+    "HEAD_SOURCE": "ASW_G_08_head"
   },
   "weaponSlots": [
     {
@@ -44,7 +45,7 @@
     {
       "id": "HEAD_SOURCE",
       "size": "MEDIUM",
-      "type": "BUILT_IN",
+      "type": "DECORATIVE",
       "mount": "HIDDEN",
       "arc": 70,
       "angle": 0,

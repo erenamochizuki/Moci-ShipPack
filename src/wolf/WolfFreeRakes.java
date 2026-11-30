@@ -59,7 +59,7 @@ final class WolfFreeRakes {
         push.normalise();
         float sign=Math.signum(push.x*path.y-push.y*path.x);
         push.set(WolfGrip.rotate(push.x,push.y,sign*17f));
-        push.scale(distance);pushed=true;pushAge=0;
+        push.scale(distance*WolfArmaments.pushGain(pilot,0f));pushed=true;pushAge=0;
     }
 
     WolfFreeRakes(CombatEngineAPI engine,ShipAPI pilot,JSONObject clip) throws JSONException {
@@ -143,8 +143,7 @@ final class WolfFreeRakes {
     private void hitAt(Vector2f point,Vector2f path,int band,Vector2f[] origins,Vector2f[] travel,float frac){
         var nearby=engine.getShipGrid().getCheckIterator(point,6,6);
         while(nearby.hasNext()){
-            if(!(nearby.next() instanceof ShipAPI target) || target.getOwner()!=1-pilot.getOwner()
-                || !target.isAlive() || target.isPhased())continue;
+            if(!(nearby.next() instanceof ShipAPI target) || !WolfAim.solidEnemy(pilot,target))continue;
             float ds=Vector2f.sub(point,target.getLocation(),null).lengthSquared();
             ShieldAPI shield=target.getShield();
             boolean shieldHit=shield!=null && shield.isOn() && shield.isWithinArc(point)

@@ -182,7 +182,7 @@ final class WolfLunge {
         }
         if (sweptGrip) poseTime = swingTimeAtHull(amount, palm);
         boolean ready = age >= reachTime && reachTime - poseTime <= amount;
-        if (sweptGrip && ready && selected!=null && selected.isAlive()) {
+        if (sweptGrip && ready && WolfAim.solidEnemy(pilot,selected) && engine.isEntityInPlay(selected)) {
             Vector2f probe=new Vector2f(palm);
             float radius=selected.getCollisionRadius();
             for (float d=0;d<=planned;d+=1f) {
@@ -195,7 +195,7 @@ final class WolfLunge {
             }
         }
         for (ShipAPI ship : engine.getShips()) {
-            if (selected != null && ship != selected || ship.getOwner() != 1-pilot.getOwner() || !ship.isAlive() || ship.isHulk() || ship.isPhased() || ship.isPiece() || ship.isExpired() || !engine.isEntityInPlay(ship)) continue;
+            if ((selected != null && ship != selected) || !WolfAim.solidEnemy(pilot,ship) || !engine.isEntityInPlay(ship)) continue;
             Vector2f delta = Vector2f.sub(ship.getLocation(), palm, null);
             float radius = ship.getCollisionRadius();
             if (delta.lengthSquared() > (radius+planned+5f)*(radius+planned+5f)) continue;

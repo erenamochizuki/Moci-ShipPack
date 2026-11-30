@@ -8,6 +8,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 import org.lwjgl.util.vector.Vector2f;
 import wolf.WolfCombat.Button;
 import wolf.WolfCombat.Direction;
@@ -21,12 +22,92 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
     private WolfStyleGroups styleGroups;
     private WolfCombat combat;
     private WolfPose pose;
-    private WolfClawStrike maceReady, maceAttack;
+    private WolfClawStrike maceReady, maceAttack, maceSprint;
+    private float maceSprintWeight;
     private WolfHammerDrive hammerDrive;
+    private WolfHammerThrow thrown;
+    private WolfClawStrike throwRig;
+    private WolfCableRush cableRush;
+    private void releaseRush(){
+        if(cableRush==null)return;
+        boolean interrupted=cableRush.armed() && !cableRush.finished;
+        cableRush.release();cableRush=null;
+        if(interrupted){stopMaceAttack();combat.interrupt();}
+    }
+    private boolean startCableRush(){
+        ShipAPI victim=thrown.followTarget();
+        if(victim==null || cableQueued || bodyDisabled || evading || parry.active() || playingCannon()
+                || casting() || castQueued || strike.active() || combat.hasBodyMove() || !tail.castTether(victim))return false;
+        if(throwRig==null)throwRig=clip("mace-throw.json");
+        setSprint(false);stopBurst();hammerDrive.stop();combat.clearInput();
+        tailCastRequested=false;
+        keepThrowHeading=false;
+        cableRush=new WolfCableRush(engine,pilot,victim,tail,thrown,throwRig,WolfCableRush.Tow.RECOVER);
+        lastInput="尾刃追锤  穿刺";return true;
+    }
+    private void startTetherStrike(WolfAim aim){
+        combat.clearInput();
+        ShipAPI target=aim.target;
+        if(!WolfAim.attackable(engine,pilot,target) || !tail.castTether(target)){
+            combat.finishSegmentedMove();return;
+        }
+        boolean light=!target.isStation() && !target.isStationModule()
+                && (target.isFighter() || target.isFrigate() || new WolfMounts(target).mobileSuit);
+        setSprint(false);stopBurst();hammerDrive.stop();
+        tailCastRequested=false;nextMaceButton=null;
+        maceAttack=clip("mace-right-spin.json");
+        maceAttack.takeHammerFrom(maceReady,target);
+        maceAttack.lightPhase(WolfHammerSwing.TETHER_FINISH);
+        maceAttack.armCableStrike(light);
+        maceStage=14;
+        cableRush=new WolfCableRush(engine,pilot,target,tail,thrown,maceAttack,
+                light?WolfCableRush.Tow.WINCH:WolfCableRush.Tow.CHARGE);
+        lastInput=light?"尾刃牵引  拖回击飞":"尾刃突进  蓄力旋身锤";
+    }
+    private boolean cableQueued, keepThrowHeading;
+    private static final float THROW_HOLD_SECONDS=.50f;
+    private float throwHold=-1f;
+    private boolean watchPhysicalOne;
+
+    private void advanceThrowHold(float dt){
+        if(throwHold<0f)return;
+        if(!held.contains(Keyboard.KEY_1) || bodyDisabled || combat.style()!=Style.MACE ||
+                (watchPhysicalOne && (!org.lwjgl.opengl.Display.isActive() || !Keyboard.isKeyDown(Keyboard.KEY_1)))){
+            throwHold=-1f;
+            return;
+        }
+        throwHold+=dt;
+        if(throwHold>=THROW_HOLD_SECONDS && !evading && !parry.active() && !casting() && !castQueued &&
+                !playingCannon() && !combat.hasBodyMove() && maceAttack==null && maceReady!=null && maceReady.atLastPose()){
+            throwHold=-1f;
+            combat.press(Button.SPECIAL,Direction.BACK);
+        }
+    }
+    private int throwMouseX,throwMouseY;
+    private void beginThrowHeading(){
+        keepThrowHeading=true;
+        throwMouseX=Mouse.getX();throwMouseY=Mouse.getY();
+        pilot.setAngularVelocity(0f);
+    }
+    private void throwSteering(){
+        if(!keepThrowHeading)return;
+        // Compare physical mouse coordinates: the camera pans while the projectile flies.
+        boolean steering=mouseTurning() && Math.abs(Mouse.getX()-throwMouseX)+Math.abs(Mouse.getY()-throwMouseY)>2;
+        if(steering || (!mouseTurning() && inputAxis(Keyboard.KEY_A,Keyboard.KEY_D)!=0)
+                || thrown.phase==WolfHammerThrow.Phase.HELD || WolfAim.facingTarget(pilot)!=null){
+            keepThrowHeading=false;return;
+        }
+        pilot.blockCommandForOneFrame(ShipCommand.TURN_LEFT);
+        pilot.blockCommandForOneFrame(ShipCommand.TURN_RIGHT);
+    }
+    private static final int FRONT_TRIPLE_FINISH=6;
     private int maceStage;
     private Button nextMaceButton;
     private WolfTravelLegs travelLegs;
     private WolfHands hands;
+    private WolfHead head;
+    private WolfLimitApproach approach;
+    private ShipAPI arrivedTarget;
     private WolfTailBlade tail;
     private WolfCannonSequence cannon;
     private boolean cannonInput, cannonNext, rightDown;
@@ -71,10 +152,8 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
     private static final Stage[] SIDE_CHAIN={Stage.BEAT,Stage.DISMANTLE};
     private boolean castQueued, castInward;
     private float castTime;
-    private WolfTailBlade.Flight castFlight = WolfTailBlade.Flight.COMBO;
-    private WolfTailBlade.Flight spaceDirection;
     private boolean castReleased;
-    private WolfTailBlade.Flight nextTailCommand;
+    private boolean tailCastRequested;
     private Direction castFollowup, counterDirection;
     private float counterTime;
     private static final float COUNTER_WINDOW = .48f;
@@ -115,13 +194,12 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
         return tailGesture != null && tailGesture.active();
     }
     private boolean hasTarget(ShipAPI target) {
-        return target != null && target.isAlive() && !target.isPhased() && engine.isEntityInPlay(target);
+        return WolfAim.attackable(engine,pilot,target);
     }
     private WolfAim castAim() {
         return hasTarget(chainTarget) ? WolfAim.follow(pilot, chainTarget) : WolfAim.resolve(engine, pilot, 0f);
     }
-    private void requestCast(WolfTailBlade.Flight flight) {
-        castFlight = flight;
+    private void requestCast() {
         castQueued = true;
         castFollowup = combat.bufferedAttack();
         boolean inCombo = stage != null || strike.active() || combat.hasBodyMove() || castFollowup != null;
@@ -136,13 +214,15 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
         continueAfterCast = following;
         castTime = 0f;
         castReleased=false;
-        tailGesture = clip(castInward ? "tail-cast-in.json" : "tail-cast-out.json");
+        WolfClawStrike previous = visiblePose();
+        tailGesture = movementClip(castInward ? "tail-cast-in.json" : "tail-cast-out.json");
         tailGesture.beginAimed(castAim(), pilot.getFacing());
+        tailGesture.enterCarryFrom(previous);
         tail.liftForCast(0f);
         if (stage == null) combat.interrupt();
     }
     private void cancelCast() {
-        nextTailCommand=null;
+        tailCastRequested=false;
         if (casting()) tailGesture.cancel();
         if (tail != null) tail.clearLift();
         tailGesture = null;
@@ -155,9 +235,10 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
         castTime += amount;
         float fireAt = tailGesture.secondStrikeTime();
         if (castTime < fireAt) tail.liftForCast((castTime-.04f)/(fireAt-.065f));
-        tailGesture.advance(amount, () -> {
+        boolean link=stage!=null ? continueAfterCast && (nextSegmentQueued || leftDown) : castFollowup!=null || leftDown;
+        tailGesture.advance(amount,tailGesture.linkedStep(amount,link), () -> {
             castReleased=true;
-            if (!tail.fireCombo(castAim(),castFlight)) lastInput = "尾刃出路受阻";
+            if (!tail.fireCombo(castAim(),WolfTailBlade.Flight.AUTO)) lastInput = "尾刃出路受阻";
         }, () -> false);
         if (casting()) return;
         tailGesture = null;
@@ -277,6 +358,10 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
     static final float EVADE_PEAK_SPEED = 655f;
     private static final float EVADE_BRAKE_SPEED = 555f;
     private boolean sprinting, manualTravel, manualTurn;
+    private static final float GUARD_RELEASE_GRACE = .8f;
+    private static final float GUARD_FORWARD_FRACTION = .30f;
+    private float guardGrace;
+    private boolean guardBackTapped;
     private float opposingEvadeVelocity;
     private boolean bodyDisabled, guardDisabled, evading;
     private final Vector2f applied = new Vector2f();
@@ -291,6 +376,8 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
     }
 
     private boolean syncPilot() {
+        // The title screen can dispatch input before combat initialization.
+        if (engine == null) return false;
         ShipAPI next = engine.getPlayerShip();
         if (pilot == null && !supports(next)) return false;
         CombatUIAPI ui = engine.getCombatUI();
@@ -303,24 +390,32 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
                 cancelCast();
                 stopBurst();
                 cannon.cancel();
+                releaseRush();
+                if(thrown!=null)thrown.interrupt();
                 stopMaceAttack();
                 if (maceReady != null) maceReady.cancel();
                 if (evadePose != null) evadePose.cancel();
                 strike.cancel();
                 if (styleGroups != null) { styleGroups.detach(); styleGroups = null; }
+                approach.stop();arrivedTarget=null;
                 hands.detach();
                 tail.detach();
-                if (spriteKey != null) pilot.setSprite(originalSprite);
+                if (spriteKey != null) {
+                    if(WolfArmaments.giant(pilot) && (thrown.loose() || WolfMaceGuard.broken(pilot)))
+                        pilot.setSprite(Global.getSettings().getSprite(WolfClawStrike.ROOT+"claw_open/00.png"));
+                    else pilot.setSprite(originalSprite);
+                }
                 pilot.removeCustomData(WolfHammerDrive.KEY);
                 hammerDrive=null;
                 pilot.removeCustomData(CONTROLLER);
                 pilot.removeCustomData("moci.wolf.armed");
             }
-            spaceDirection=null;
+            tailCastRequested=false;
             nextMaceButton=null;
             maceStage=0;
-            maceReady=maceAttack=null;travelLegs=null;travel=null;travelForward=travelLeft=breathPhase=travelWeight=0;
+            maceReady=maceAttack=maceSprint=null;maceSprintWeight=0f;travelLegs=null;travel=null;travelForward=travelLeft=breathPhase=travelWeight=0;
             manualTravel = manualTurn = false;
+            throwHold=-1f;throwRig=null;thrown=null;cableQueued=keepThrowHeading=false;
             pilot = next;clips.clear();evadePose=null;endChain();leftDown=false;bodyDisabled=false;
             held.clear(); movementPresses.clear(); lastTap = -1; cooldown = 0f; spriteKey = null; lastInput = ""; aimFeedbackTime = 0f;
             if (pilot != null) {
@@ -329,12 +424,16 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
                 rightDown=cannonNext=cannonInput=false;
                 hammerDrive=new WolfHammerDrive(pilot);
                 pilot.setCustomData(WolfHammerDrive.KEY,hammerDrive);
+                head=WolfHead.of(pilot);
+                approach=new WolfLimitApproach(engine,pilot);
                 travelLegs = WolfTravelLegs.of(pilot);
                 parry=new WolfParry(engine,pilot);
                 originalSprite = pilot.getSpriteAPI();
                 combat = new WolfCombat(this::showTrainingStep, this::aimAttack);
                 combat.select(Style.CLAW);
                 styleGroups = WolfStyleGroups.attach(pilot);
+                thrown=WolfHammerThrow.of(pilot,engine);
+                if(styleGroups!=null)styleGroups.available(!thrown.loose() && !WolfMaceGuard.broken(pilot));
                 int count = 0;
                 for (String key : Global.getSettings().getSpriteKeys(ART)) if (key.startsWith("mace")) count++;
                 pose = new WolfPose(count);
@@ -357,23 +456,37 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
                         maceStage=1;
                         maceAttack=clip("mace-first-swing.json");
                         maceAttack.beginHeldSwing(aim.target);
-                        lastInput="锤型 1/3  左挥与返挥";
+                        lastInput="锤型 1  左挥与返挥";
                     }));
                 combat.bind("",Style.MACE,Button.SPECIAL,Direction.FRONT,
                     new WolfCombat.Move("maceTwoHand",0f,Float.POSITIVE_INFINITY,0f,0f,aim->{
                         combat.clearInput();
                         beginTwoHandMace(aim.target);
                     }));
-                combat.bind("",Style.MACE,Button.ATTACK,Direction.RIGHT,
-                        new WolfCombat.Move("maceSideRight",0f,Float.POSITIVE_INFINITY,0f,0f,aim->{
-                            combat.clearInput();
-                            nextMaceButton=null;
-                            maceStage=6;
-                            hammerDrive.sideAttack=true;
-                            maceAttack=clip("mace-side-rush.json");
-                            maceAttack.takeHammerFrom(maceReady,aim.target);
-                            lastInput="右侧格  旋锤突进";
-                        }));
+                combat.bind("",Style.MACE,Button.SPECIAL,Direction.BACK,
+                    new WolfCombat.Move("maceThrow",0f,Float.POSITIVE_INFINITY,0f,WolfHammerThrow.SPEED,aim->{
+                        combat.clearInput();thrown.begin();beginThrowHeading();
+                        throwRig=clip("mace-throw.json");
+                        throwRig.throwPose(thrown,0f);
+                        lastInput="投锤蓄势";
+                    }));
+                combat.bind("",Style.MACE,Button.ATTACK,Direction.BACK,
+                    new WolfCombat.Move("maceTetherStrike",0f,Float.POSITIVE_INFINITY,0f,0f,this::startTetherStrike));
+                WolfCombat.Move pursuit=new WolfCombat.Move("lightSidePursuit",0f,Float.POSITIVE_INFINITY,0f,0f,aim->{
+                    combat.clearInput();
+                    ShipAPI target=aim.target;
+                    if(!WolfAim.attackable(engine,pilot,target)){
+                        combat.finishSegmentedMove();
+                        return;
+                    }
+                    maceStage=7;
+                    maceAttack=clip("mace-first-swing.json");
+                    maceAttack.takeHammerFrom(maceReady,target);
+                    maceAttack.lightPhase(1);
+                    lastInput=target.isCapital()?"追击型锤法  起锤":"追击型锤法  击飞";
+                });
+                combat.bind("",Style.MACE,Button.ATTACK,Direction.LEFT,pursuit);
+                combat.bind("",Style.MACE,Button.ATTACK,Direction.RIGHT,pursuit);
                 bindGrapple(Direction.RIGHT, "clawDismemberRight");
                 bindGrapple(Direction.LEFT, "clawDismemberLeft");
                 bindClaw(Direction.BACK, new WolfCombat.Move("clawPounce", 0f, Float.POSITIVE_INFINITY, .45f, 0f, aim -> {
@@ -382,29 +495,34 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
                     beginStage(Stage.POUNCE, aim);
                 }));
                 tail=new WolfTailBlade(engine,pilot,
-                        () -> nextTailCommand!=null || castQueued || (casting() && !castReleased));
+                        () -> tailCastRequested || castQueued || (casting() && !castReleased));
                 cannon=new WolfCannonSequence(engine,pilot,tail);
                 engine.addLayeredRenderingPlugin(tail).getLocation().set(pilot.getLocation());
                 hands = new WolfHands(pilot, pose, this::visiblePose);
                 engine.addLayeredRenderingPlugin(hands).getLocation().set(pilot.getLocation());
+                if(WolfArmaments.giant(pilot) && !thrown.loose() && !WolfMaceGuard.broken(pilot)){
+                    combat.select(Style.MACE);
+                    maceReady=clip("mace-deploy-right-forward.json");
+                    maceReady.equippedPose();
+                    pose.advance(0f,Style.MACE);
+                    pilot.setCustomData("moci.wolf.armed",true);
+                    if(styleGroups!=null)styleGroups.select(true);
+                }
                 pilot.setCustomData(CONTROLLER, combat);
             }
         }
         if (pilot == null) return false;
         ShipSystemAPI system = pilot.getSystem();
         boolean released = system != null && WolfLimitRelease.ID.equals(system.getId()) && system.isStateActive();
-        if (combat.released() != released) {
-            stopStrike();
-            combat.setReleased(released);
-            lastInput = "";
-        }
+        combat.setReleased(released);
         if (engine.isPaused() || engine.isUIShowingDialog() ||
             (ui != null && (ui.isShowingCommandUI() || ui.isShowingDeploymentDialog()))) {
+            approach.stop();arrivedTarget=null;
             stopParry();
             manualTravel = manualTurn = false;
             counterDirection = null;
             nextMaceButton=null;
-            held.clear(); movementPresses.clear(); rightDown=cannonNext=false; leftDown = nextSegmentQueued = false; nextTailCommand=null; lastTap = -1; combat.clearInput(); stopBurst();
+            throwHold=-1f;held.clear(); movementPresses.clear(); rightDown=cannonNext=false; leftDown = nextSegmentQueued = false; tailCastRequested=false; lastTap = -1; combat.clearInput(); stopBurst();
             strike.coast();
             return false;
         }
@@ -415,6 +533,8 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
         if (disabled) { counterDirection = null; manualTravel = manualTurn = false; }
         if (guardDisabled && parry.active())stopParry();
         if (disabled && !bodyDisabled) {
+            releaseRush();
+            if(thrown.posing())thrown.interrupt();
             if(!parry.active())cancelBodyAttack();
             if (!evading) stopBurst();
             lastInput = "";
@@ -426,13 +546,24 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
     // Recover a release that did not reach the combat event queue, e.g. on loss of focus.
     private void reconcileMovementKeys() {
         if (!Keyboard.isCreated() || movementPresses.isEmpty()) return;
-        boolean released = movementPresses.removeIf(key -> {
+        movementPresses.removeIf(key -> {
             if (Keyboard.isKeyDown(key)) return false;
             held.remove(key);
+            guardKeyReleased(key);
             return true;
         });
-        if (released && parry.active() && !held.contains(Keyboard.KEY_W) && !held.contains(Keyboard.KEY_S))
-            stopParry();
+    }
+
+    private void guardKeyReleased(int key) {
+        if (!parry.active() || (key != Keyboard.KEY_S && key != Keyboard.KEY_W)) return;
+        if (parry.maceActive()) {
+            if (key == Keyboard.KEY_S && guardGrace <= 0f && !parry.settling()) {
+                guardGrace = GUARD_RELEASE_GRACE;
+                guardBackTapped = false;
+            }
+        } else if (!held.contains(Keyboard.KEY_S) && !held.contains(Keyboard.KEY_W)) {
+            parry.release();
+        }
     }
 
     private int axis(int positive, int negative) {
@@ -479,40 +610,33 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
     private int inputAxis(int positive, int negative) {
         return (inputHeld(positive) ? 1 : 0) - (inputHeld(negative) ? 1 : 0);
     }
-    // Modified key presses can be consumed before the combat plugin sees their down event.
-    private int travelAxis(int positive, int negative, boolean shiftDown) {
-        return shiftDown ? inputAxis(positive, negative) : axis(positive, negative);
+    // Thrust is continuous. A down event can belong to an overlay or a preceding move.
+    // Leave Alt/Ctrl shortcuts with the game unless the direction was already held.
+    private int travelAxis(int positive, int negative) {
+        if (Keyboard.isCreated() && (Keyboard.isKeyDown(Keyboard.KEY_LCONTROL)
+                || Keyboard.isKeyDown(Keyboard.KEY_RCONTROL) || Keyboard.isKeyDown(Keyboard.KEY_LMENU)
+                || Keyboard.isKeyDown(Keyboard.KEY_RMENU))) {
+            return axis(positive, negative);
+        }
+        return inputAxis(positive, negative);
     }
     private Direction clickedAttack() {
         int forward=inputAxis(Keyboard.KEY_W,Keyboard.KEY_S);
         int left=inputAxis(Keyboard.KEY_A,Keyboard.KEY_D);
-        if(combat.style()==Style.MACE){
-            int strafe=inputAxis(Keyboard.KEY_Q,Keyboard.KEY_E);
-            if(forward==0 && left==0 && strafe!=0)return strafe>0?Direction.STRAFE_LEFT:Direction.STRAFE_RIGHT;
-            return Direction.of(forward,left+strafe);
-        }
+        boolean mace=combat.style()==Style.MACE;
+        if(mace)left+=inputAxis(Keyboard.KEY_Q,Keyboard.KEY_E);
         if(forward!=0 && left!=0){
             // Keep moving diagonally while choosing the last pressed, still-held attack direction.
             int forwardKey=forward>0?Keyboard.KEY_W:Keyboard.KEY_S;
-            int lateralKey=left>0?Keyboard.KEY_A:Keyboard.KEY_D;
+            Direction lateral=left>0?Direction.LEFT:Direction.RIGHT;
             int last=forwardKey;
-            for(int key:held)if(key==forwardKey || key==lateralKey)last=key;
+            for(int key:held){
+                boolean lateralHeld=keyDirection(key)==lateral && (mace || key==Keyboard.KEY_A || key==Keyboard.KEY_D);
+                if(key==forwardKey || lateralHeld)last=key;
+            }
             return keyDirection(last);
         }
         return Direction.of(forward,left);
-    }
-    private WolfTailBlade.Flight tailKey(int key) {
-        return switch (key) {
-            case Keyboard.KEY_W -> WolfTailBlade.Flight.DIRECT;
-            case Keyboard.KEY_A -> WolfTailBlade.Flight.LEFT;
-            case Keyboard.KEY_D -> WolfTailBlade.Flight.RIGHT;
-            default -> null;
-        };
-    }
-    private WolfTailBlade.Flight tailDirection() {
-        int side=inputAxis(Keyboard.KEY_D,Keyboard.KEY_A);
-        if(side!=0)return side>0 ? WolfTailBlade.Flight.RIGHT : WolfTailBlade.Flight.LEFT;
-        return inputHeld(Keyboard.KEY_W) ? WolfTailBlade.Flight.DIRECT : WolfTailBlade.Flight.COMBO;
     }
     private Direction attackDirection() {
         return combat.style()==Style.CLAW || combat.style()==Style.MACE ? clickedAttack() : direction();
@@ -543,30 +667,51 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
             if (event.isKeyboardEvent() && event.isKeyUpEvent() && held.remove(event.getEventValue())) {
                 int released = event.getEventValue();
                 movementPresses.remove(released);
-                if (released==Keyboard.KEY_SPACE || (spaceDirection!=null && tailKey(released)==spaceDirection)) spaceDirection=null;
-                if ((released == Keyboard.KEY_W || released == Keyboard.KEY_S) && parry.active()
-                        && !held.contains(Keyboard.KEY_W) && !held.contains(Keyboard.KEY_S)) {
-                    stopParry();
-                    lastInput = "";
-                    updateBody();
-                }
+                if(released==Keyboard.KEY_1)throwHold=-1f;
+                guardKeyReleased(released);
                 event.consume();
                 continue;
             }
             if (event.isConsumed()) continue;
+            if(parry.settling() && (event.isKeyDownEvent() || event.isMouseDownEvent()))stopParry();
             if (event.isCtrlDown() || event.isAltDown()) continue;
+            if(cableRush!=null && (event.isLMBEvent() || event.isRMBEvent() || (event.isKeyboardEvent()
+                    && (keyDirection(event.getEventValue())!=Direction.NEUTRAL || event.getEventValue()==Keyboard.KEY_SPACE
+                    || (event.getEventValue()>=Keyboard.KEY_1 && event.getEventValue()<=Keyboard.KEY_3))))){
+                if(event.isRMBEvent() && event.isMouseDownEvent())rightDown=true;
+                event.consume();continue;
+            }
+            if(event.isRMBEvent() && event.isMouseDownEvent() && !rightDown && WolfArmaments.giant(pilot)
+                    && thrown.loose() && !inputHeld(Keyboard.KEY_S) && !guardDisabled){
+                rightDown=true;
+                if(!thrown.retrieving)cableQueued=true;
+                event.consume();continue;
+            }
+            if(event.isRMBEvent() && event.isMouseDownEvent() && !rightDown && startCableRush()){
+                rightDown=true;event.consume();continue;
+            }
             if (event.isKeyboardEvent() && (event.isKeyDownEvent() || event.isKeyUpEvent())) {
                 int key = event.getEventValue();
                 Direction pressed = keyDirection(key);
                 boolean shift = key == Keyboard.KEY_LSHIFT || key == Keyboard.KEY_RSHIFT;
                 boolean mode = key >= Keyboard.KEY_1 && key <= Keyboard.KEY_3;
+                if(thrown.loose() && event.isKeyDownEvent() && !event.isRepeat() && !guardDisabled &&
+                    ((key==Keyboard.KEY_SPACE && inputHeld(Keyboard.KEY_S)) ||
+                     (key==Keyboard.KEY_S && inputHeld(Keyboard.KEY_SPACE)))){
+                    held.add(key);
+                    if(key==Keyboard.KEY_S)movementPresses.add(key);
+                    if(!thrown.retrieving){
+                        cableQueued=true;tailCastRequested=false;
+                        if(castQueued || (casting() && !castReleased))cancelCast();
+                    }
+                    event.consume();continue;
+                }
+                if(thrown.posing() && (key==Keyboard.KEY_SPACE || mode)){event.consume();continue;}
                 if(key==Keyboard.KEY_SPACE){
-                    if(event.isKeyDownEvent() && !event.isRepeat()){
-                        held.add(key);
+                    if(event.isKeyDownEvent() && !event.isRepeat() && held.add(key)){
                         WolfShieldContest hold=WolfShieldContest.of(pilot);
                         if(hold!=null && !hold.done){hold.wantsBlade=true;event.consume();continue;}
-                        spaceDirection=tailDirection();
-                        nextTailCommand=spaceDirection;
+                        tailCastRequested=true;
                     }
                     event.consume();continue;
                 }
@@ -575,25 +720,44 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
                 if (event.isKeyDownEvent() && !event.isRepeat() && held.add(key)) {
                     if (pressed != Direction.NEUTRAL || shift) movementPresses.add(key);
                     if (pressed != Direction.NEUTRAL) {
-                        WolfTailBlade.Flight chord=tailKey(key);
-                        if (held.contains(Keyboard.KEY_SPACE) && chord!=null && chord!=spaceDirection) {
-                            // A direction added to this press before release steers its existing wind-up.
-                            if(spaceDirection==WolfTailBlade.Flight.COMBO && nextTailCommand==null
-                                    && (castQueued || (casting() && !castReleased))) castFlight=chord;
-                            else nextTailCommand=chord;
-                            spaceDirection=chord;
+                        if (parry.maceActive()) {
+                            if (key == Keyboard.KEY_S && guardGrace > 0f) {
+                                if (guardBackTapped) {
+                                    guardGrace = 0f;
+                                    guardBackTapped = false;
+                                    if (!bodyDisabled && !evading && cooldown <= 0f) {
+                                        stopBurst();
+                                        beginEmergencyBurst(Direction.BACK);
+                                        lastInput = "架防急退";
+                                    }
+                                } else guardBackTapped = true;
+                            }
+                            event.consume();
+                            continue;
                         }
+                        if(thrown.posing()){lastTap=-1;event.consume();continue;}
                         if(key==Keyboard.KEY_W && lastTap==Keyboard.KEY_S && tapWindow>0 &&
-                                !guardDisabled && !parry.active() && !evading && (combat.style()==Style.IDLE || combat.style()==Style.CLAW || combat.style()==Style.MACE)){
+                                !guardDisabled && !parry.active() && !evading && (combat.style()==Style.IDLE || combat.style()==Style.CLAW ||
+                                (combat.style()==Style.MACE && !thrown.loose() && !WolfMaceGuard.broken(pilot) && maceReady!=null && maceReady.atLastPose()))){
                             if(combat.style()==Style.IDLE)combat.select(Style.CLAW);
                             interruptForManeuver();
                             stopBurst();
                             if(evadePose!=null){evadePose.cancel();evadePose=null;}
-                            int side=parry.chooseSide();
-                            WolfClawStrike guard=clips.computeIfAbsent("parry:"+side,k->
-                                    new WolfClawStrike(pilot,"tail-cast-out.json",engine,"moci_shippack",side));
-                            parry.begin(side,guard);
-                            lastInput="偏折炮弹";lastTap=-1;
+                            if(combat.style()==Style.MACE){
+                                WolfClawStrike guard=clips.computeIfAbsent("parry:mace",k->
+                                        new WolfClawStrike(pilot,"mace-guard.json",engine));
+                                parry.beginMace(guard);
+                                guardGrace = held.contains(Keyboard.KEY_S) ? 0f : GUARD_RELEASE_GRACE;
+                                guardBackTapped = false;
+                                lastInput="横锤架防";
+                            }else{
+                                int side=parry.chooseSide();
+                                WolfClawStrike guard=clips.computeIfAbsent("parry:"+side,k->
+                                        new WolfClawStrike(pilot,"tail-cast-out.json",engine,"moci_shippack",side));
+                                parry.begin(side,guard);
+                                lastInput="偏折炮弹";
+                            }
+                            lastTap=-1;
                             updateBody();
                         } else if (lastTap == key && tapWindow > 0f) {
                             if(maceAttack!=null && !maceAttack.recallingSwing()){
@@ -603,17 +767,28 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
                         } else {
                             lastTap = key;
                             tapWindow = .24f;
-                            if (!bodyDisabled && !evading) combat.chord(attackDirection(), direction());
+                            if (!bodyDisabled && !evading) combat.chord(attackDirection(), combat.style()==Style.MACE ? clickedAttack() : direction());
                         }
                     }
                     if (mode) {
                         if(key==Keyboard.KEY_3){event.consume();continue;}
+                        if(key==Keyboard.KEY_1 && WolfArmaments.giant(pilot) && combat.style()==Style.MACE){
+                            if(!bodyDisabled && !thrown.loose()){
+                                throwHold=0f;
+                                watchPhysicalOne=Keyboard.isCreated() && Keyboard.isKeyDown(key);
+                            }
+                            event.consume();continue;
+                        }
                         Style selected = key==Keyboard.KEY_2 ? Style.MACE : Style.CLAW;
+                        if(thrown.posing() || (selected==Style.MACE && (thrown.loose() || WolfMaceGuard.broken(pilot)))){event.consume();continue;}
                         if ((playingCannon() || strike.active() || casting() || castQueued || parry.active()) && selected != combat.style()) {
                             stopStrike();
                             combat.interrupt();
                         }
+
                         if (combat.style() != selected) {
+                            (selected==Style.MACE ? WolfSound.CLAMP : WolfSound.RELEASE).play(pilot);
+                            approach.stop();arrivedTarget=null;
                             counterDirection = null;
                             combat.interrupt();
                             if (selected == Style.MACE && maceReady == null) {
@@ -622,7 +797,6 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
                                 pilot.setCustomData("moci.wolf.armed",true);
                             } else if (selected == Style.CLAW && maceAttack != null) {
                                 hammerDrive.stop();
-                                hammerDrive.endSide();
                                 maceAttack.recallSwing();
                             }
                         }
@@ -633,6 +807,7 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
                 event.consume();
             } else if ((event.isLMBEvent() || event.isRMBEvent()) && (event.isMouseDownEvent() || event.isMouseUpEvent())) {
                 if (event.isMouseDownEvent()) {
+                    if(thrown.posing()){event.consume();continue;}
                     Button button = event.isLMBEvent() ? Button.ATTACK : Button.SPECIAL;
                     if(button==Button.SPECIAL){
                         if(rightDown){event.consume();continue;}
@@ -648,7 +823,14 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
                         if(hold!=null && !hold.done){hold.click();event.consume();continue;}
                     }
                     if (bodyDisabled || evading || parry.active()) {
-                        if (!bodyDisabled && button == Button.ATTACK &&
+                        if(!bodyDisabled && !evading && parry.maceActive() && button==Button.ATTACK){
+                            Direction counter=clickedAttack();
+                            if(combat.hasRootMove(button,counter)){
+                                counterDirection=counter;
+                                counterTime=COUNTER_WINDOW;
+                                parry.release();
+                            }
+                        }else if (!bodyDisabled && button == Button.ATTACK &&
                                 (combat.style() == Style.CLAW || combat.style() == Style.IDLE)) {
                             if (combat.style() == Style.IDLE) combat.select(Style.CLAW);
                             counterDirection = clickedAttack();
@@ -684,7 +866,12 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
                     }
                     if (combat.style() == Style.IDLE) combat.select(Style.CLAW);
                     if (button == Button.ATTACK && combat.style() == Style.CANNON) combat.select(Style.CLAW);
-                    combat.press(button, button == Button.ATTACK || combat.style()==Style.MACE ? clickedAttack() : direction());
+                    Direction route = button == Button.ATTACK || combat.style()==Style.MACE ? clickedAttack() : direction();
+                    boolean tether = combat.style()==Style.MACE && route==Direction.BACK;
+                    if (!combat.hasBodyMove() && !strike.active() && !tether && !thrown.posing()
+                            && (button==Button.ATTACK || combat.style()==Style.MACE && route==Direction.FRONT)
+                            && combat.hasRootMove(button,route)) approach.begin(combat.style()==Style.MACE);
+                    combat.press(button,route);
                 }
                 event.consume();
             }
@@ -692,10 +879,14 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
     }
 
     private void setSprint(boolean active) {
-        if (sprinting == active) return;
+        if (!active && !sprinting) return;
+        if(active && !sprinting)WolfSound.BOOST.play(pilot);
         sprinting = active;
         if (active) {
-            pilot.getMutableStats().getMaxSpeed().modifyFlat(CONTROLLER, Math.max(0f, SHIFT_SPEED-pilot.getMaxSpeed()));
+            var speed = pilot.getMutableStats().getMaxSpeed();
+            float normalBoost = Math.max(0f, SHIFT_SPEED-WolfLimitRelease.cruisingBase(pilot.getMutableStats()));
+            float releasedBoost = WolfLimitRelease.SPRINT-WolfLimitRelease.CRUISE;
+            speed.modifyFlat(CONTROLLER, normalBoost+(releasedBoost-normalBoost)*WolfLimitRelease.level(pilot));
             pilot.setCustomData(WolfBackpack.BOOST, Boolean.TRUE);
         } else {
             pilot.getMutableStats().getMaxSpeed().unmodify(CONTROLLER);
@@ -705,8 +896,24 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
 
     private void stopParry(){if(parry!=null)parry.cancel();}
 
+    private void pursuitThrust(boolean active){
+        if(pilot==null)return;
+        var stats=pilot.getMutableStats();
+        String key="moci.wolf.lightPursuit";
+        if(active){
+            stats.getAcceleration().modifyMult(key,4f);
+            stats.getDeceleration().modifyMult(key,3f);
+            stats.getMaxSpeed().modifyMult(key,2.4f);
+            stats.getTurnAcceleration().modifyMult(key,2f);
+        }else{
+            stats.getAcceleration().unmodify(key);
+            stats.getDeceleration().unmodify(key);
+            stats.getMaxSpeed().unmodify(key);
+            stats.getTurnAcceleration().unmodify(key);
+        }
+    }
     private void stopMaceAttack() {
-        if(hammerDrive!=null)hammerDrive.endSide();
+        pursuitThrust(false);
         if(hammerDrive!=null)hammerDrive.stop();
         if(maceAttack!=null){
             maceAttack.cancel();
@@ -730,21 +937,74 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
         lastInput="双手 1/2  往返挥锤";
     }
 
+    private void beginRightHandLift(ShipAPI target,int stroke,boolean releaseLeft){
+        WolfClawStrike previous=maceAttack;
+        maceAttack=clip("mace-light-lift-"+stroke+".json");
+        maceAttack.takeHammerFrom(previous,target);
+        maceAttack.lightPhase(3+stroke);
+        if(maceStage==FRONT_TRIPLE_FINISH)maceAttack.frontFinisherStroke(releaseLeft);
+        previous.cancel();
+    }
+
     private void advanceMaceCombo(float amount) {
-        maceAttack.advanceMaceEquip(amount);
-        if(maceStage==6 && hammerDrive.abortSide){
-            hammerDrive.endSide();
-            hammerDrive.stop();
-            maceAttack.recallSwing();
-            return;
+        boolean queued=maceStage<=3 && (leftDown || nextMaceButton!=null || maceAttack.rakingHaft());
+        boolean automatic=(maceStage==4 || maceStage==5) && !maceAttack.lastSwingComplete() || maceStage>=7 && maceStage<14 ||
+                maceStage==FRONT_TRIPLE_FINISH && maceAttack.rightHandStroke()<3;
+        maceAttack.advanceMaceLink(amount,queued || automatic);
+        if(maceStage>=7 && maceStage<14 && maceAttack.lightConnected()){
+            ShipAPI target=maceAttack.hammerTarget();
+            if(target!=null && target.isAlive()){
+                WolfClawStrike previous=maceAttack;
+                maceStage++;
+                pursuitThrust(maceStage==8 || maceStage==9 || maceStage==13);
+                if(maceStage>=10 && maceStage<=12){
+                    beginRightHandLift(target,maceStage-9,false);
+                    lastInput=maceStage==10?"追击型锤法  右侧二砸":maceStage==11?"追击型锤法  右侧三砸":"追击型锤法  右侧四砸";
+                    return;
+                }
+                maceAttack=clip(maceStage==9?"mace-light-inward.json":maceStage==8?"mace-first-swing.json":maceStage==13?"mace-double-follow.json":"mace-right-spin.json");
+                if(maceStage==13)maceAttack.takeDoubleGripFrom(previous,target);
+                else maceAttack.takeHammerFrom(previous,target,maceStage==8);
+                if(previous!=maceAttack)previous.cancel();
+                maceAttack.lightPhase(maceStage-6);
+                lastInput=switch(maceStage){case 8 -> "追击型锤法  返挥";case 9 -> target.isCapital()?"追击型锤法  右侧起砸":"追击型锤法  再击飞";case 13 -> "追击型锤法  双手追击";default -> "追击型锤法  旋身截停";};
+                return;
+            }
         }
         if(maceStage==4 && maceAttack.atMirrorHandoff()){
             maceStage=5;
             lastInput="双手 2/2  右势镜像锤";
         }
+        // All three right-hand blows belong to one W-left finisher. A miss ends
+        // the live damage window and still lets the next physical swing play.
+        if(maceStage==FRONT_TRIPLE_FINISH){
+            int stroke=maceAttack.rightHandStroke();
+            if(stroke<3 && (maceAttack.lightConnected() || maceAttack.firstSwingComplete())){
+                beginRightHandLift(maceAttack.hammerTarget(),stroke+1,false);
+                lastInput=stroke==1?"锤型 4/4  右手再砸":"锤型 4/4  外展蓄力重砸";
+            }else if(stroke==3 && maceAttack.atLastPose()){
+                maceAttack.recallSwing();
+            }
+            return;
+        }
+        if(maceStage==3 && !maceAttack.rakingHaft() && maceAttack.firstSwingComplete()
+                && nextMaceButton!=Button.SPECIAL && (nextMaceButton==Button.ATTACK || leftDown)){
+            nextMaceButton=null;
+            maceStage=FRONT_TRIPLE_FINISH;
+            beginRightHandLift(maceAttack.hammerTarget(),1,true);
+            lastInput="锤型 4/4  右手连砸";
+            return;
+        }
         if(!maceAttack.readyToChain())return;
         boolean finisherQueued=nextMaceButton==Button.SPECIAL;
-        if(maceStage==3 && finisherQueued){
+        if (maceStage==3 && maceAttack.rakingHaft()) {
+            ShipAPI target=maceAttack.hammerTarget();
+            WolfClawStrike cut=maceAttack;
+            cut.cancel();
+            maceAttack=clip("mace-rake-follow.json");
+            maceAttack.continueRake(cut,target);
+            lastInput="锤型 3  转身挥锤";
+        } else if(maceStage==3 && finisherQueued){
             beginTwoHandMace(maceAttack.hammerTarget());
         }else if(maceStage<=2 && (finisherQueued || nextMaceButton==Button.ATTACK || leftDown)){
             // A left click advances one stage. A right click reserves the finisher through the thrust.
@@ -752,9 +1012,9 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
             ShipAPI target=maceAttack.hammerTarget();
             maceAttack.cancel();
             maceStage++;
-            maceAttack=clip(maceStage==2 ? "mace-right-spin.json" : "mace-left-haft-strike.json");
-            maceAttack.beginHeldSwing(target);
-            lastInput=maceStage==2 ? "锤型 2/3  回旋重锤" : "锤型 3/3  锤柄突刺";
+            maceAttack=clip(maceStage==2 ? "mace-right-spin.json" : "mace-haft-rake.json");
+            maceAttack.beginHeldSwing(target,maceStage==2);
+            lastInput=maceStage==2 ? "锤型 2  回旋重锤" : "锤型 3  锤柄穿刺侧划";
         }else if(maceAttack.atLastPose()){
             stopMaceAttack();
             combat.finishSegmentedMove();
@@ -763,6 +1023,8 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
     }
 
     private void cancelBodyAttack() {
+        if(approach!=null)approach.stop();
+        arrivedTarget=null;
         stopMaceAttack();
         if(playingCannon())cannon.cancel();
         counterDirection = null;
@@ -777,17 +1039,14 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
     }
 
     private void interruptForManeuver() {
-        WolfTailBlade.Flight pending=nextTailCommand;
-        if (pending==null && (castQueued || (casting() && !castReleased))) pending=castFlight;
+        boolean pending=tailCastRequested || castQueued || (casting() && !castReleased);
         cancelBodyAttack();
-        nextTailCommand=pending;
+        tailCastRequested=pending;
     }
 
     private void emergencyEvade(Direction direction) {
         stopBurst();
         interruptForManeuver();
-        evadeForward = direction.forward;
-        burstAxis.set(WolfGrip.rotate(direction.forward, direction.left, pilot.getFacing()));
         String file = switch(direction) {
             case FRONT -> "evade-front.json";
             case BACK -> "evade-back.json";
@@ -796,18 +1055,27 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
             default -> throw new IllegalArgumentException(direction.toString());
         };
         if (evadePose != null) evadePose.cancel();
-        evadePose = clip(file);
+        WolfClawStrike previous = visiblePose();
+        evadePose = movementClip(file);
         Vector2f forward = WolfGrip.rotate(100f,0f,pilot.getFacing());
         evadePose.lookAt(pilot.getLocation().x+forward.x,pilot.getLocation().y+forward.y);
         evadePose.begin();
+        evadePose.enterCarryFrom(previous);
+        beginEmergencyBurst(direction);
+        lastInput = "紧急闪避";
+        updateBody();
+    }
+
+    private void beginEmergencyBurst(Direction direction) {
+        WolfSound.BOOST.play(pilot);
+        evadeForward = direction.forward;
+        burstAxis.set(WolfGrip.rotate(direction.forward, direction.left, pilot.getFacing()));
         opposingEvadeVelocity = Math.min(0f, Vector2f.dot(pilot.getVelocity(), burstAxis));
         evading = true;
         burstRemaining = EVADE_DURATION;
         burstSpeed = EVADE_PEAK_SPEED;
         cooldown = EMERGENCY_COOLDOWN;
-        lastInput = "紧急闪避";
         applyBurst(0f);
-        updateBody();
     }
 
     private void stopBurst() {
@@ -828,7 +1096,7 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
     // Cancel only momentum that conflicts with the player's travel direction.
     // Positive speed along the requested axis still comes from the ship's own thrusters.
     private void brakeManualMotion(float dt, int forward, int strafe, int turn, boolean mouseAim) {
-        if (evading || strike.active() || parry.active() || playingCannon() || casting() || combat.hasBodyMove()) {
+        if (evading || strike.active() || (parry.active() && !parry.maceActive()) || playingCannon() || casting() || combat.hasBodyMove()) {
             manualTravel = manualTurn = false;
             return;
         }
@@ -847,12 +1115,22 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
         if (thrust) {
             double heading = Math.toRadians(pilot.getFacing());
             float cos = (float)Math.cos(heading), sin = (float)Math.sin(heading);
-            float invLength = 1f / (float)Math.hypot(forward, strafe);
-            float x = (forward*cos - strafe*sin) * invLength;
-            float y = (forward*sin + strafe*cos) * invLength;
-            float along = Math.max(0f, x*velocity.x + y*velocity.y);
-            unwantedX -= along*x;
-            unwantedY -= along*y;
+            if (parry.maceActive()) {
+                // Keep the brace's lateral momentum independent of its slow forward throttle.
+                float ahead = cos*velocity.x + sin*velocity.y;
+                float sideways = -sin*velocity.x + cos*velocity.y;
+                float keepAhead = forward > 0 ? Math.max(0f, Math.min(ahead, GUARD_FORWARD_FRACTION*pilot.getMaxSpeed())) : 0f;
+                float keepSide = strafe * Math.max(0f, strafe*sideways);
+                unwantedX -= cos*keepAhead - sin*keepSide;
+                unwantedY -= sin*keepAhead + cos*keepSide;
+            } else {
+                float invLength = 1f / (float)Math.hypot(forward, strafe);
+                float x = (forward*cos - strafe*sin) * invLength;
+                float y = (forward*sin + strafe*cos) * invLength;
+                float along = Math.max(0f, x*velocity.x + y*velocity.y);
+                unwantedX -= along*x;
+                unwantedY -= along*y;
+            }
         }
         float speed = (float)Math.hypot(unwantedX, unwantedY);
         if (speed > 0f) {
@@ -901,14 +1179,16 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
             return;
         }
         boolean shiftDown=inputHeld(Keyboard.KEY_LSHIFT) || inputHeld(Keyboard.KEY_RSHIFT);
-        int forward = parry.active() ? 0 : travelAxis(Keyboard.KEY_W, Keyboard.KEY_S, shiftDown);
-        int turn = travelAxis(Keyboard.KEY_A, Keyboard.KEY_D, shiftDown);
-        int strafe = travelAxis(Keyboard.KEY_Q, Keyboard.KEY_E, shiftDown);
+        boolean maceGuard = parry.maceActive();
+        boolean creep = maceGuard && shiftDown && !evading && !parry.settling();
+        int forward = parry.active() ? (creep ? 1 : 0) : travelAxis(Keyboard.KEY_W, Keyboard.KEY_S);
+        int turn = travelAxis(Keyboard.KEY_A, Keyboard.KEY_D);
+        int strafe = travelAxis(Keyboard.KEY_Q, Keyboard.KEY_E);
         if (strike.approaching() && turn == (leftRakes ? 1 : -1)) {
             turn = 0;
         }
         boolean nativeMouse = mouseTurning();
-        boolean trackTarget = WolfAim.facingTarget(pilot)!=null;
+        boolean trackTarget = !maceGuard && WolfAim.facingTarget(pilot)!=null;
         if (!shiftDown || Global.getSettings().isStrafeKeyAToggle()) travelMouseTurn = nativeMouse;
         boolean mouseAim=travelMouseTurn || trackTarget;
         if (mouseAim) strafe = Integer.signum(strafe + turn);
@@ -916,10 +1196,17 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
                 && !casting() && !playingCannon() && !combat.hasBodyMove());
         if (sprinting && forward==0 && strafe==0) forward=1;
         brakeManualMotion(amount, forward, strafe, turn, mouseAim);
+        // Limit only forward thrust. The side thrusters retain full authority even with Shift held.
+        if (creep) {
+            double heading = Math.toRadians(pilot.getFacing());
+            Vector2f velocity = pilot.getVelocity();
+            double ahead = velocity.x * Math.cos(heading) + velocity.y * Math.sin(heading);
+            if (ahead >= GUARD_FORWARD_FRACTION * pilot.getMaxSpeed()) forward = 0;
+        }
         legCommand = forward;
         axisCommand(forward, ShipCommand.ACCELERATE, ShipCommand.ACCELERATE_BACKWARDS);
         if(!mouseAim)axisCommand(turn, ShipCommand.TURN_LEFT, ShipCommand.TURN_RIGHT);
-        else if (sprinting && !trackTarget && !nativeMouse)
+        else if (maceGuard || (sprinting && !trackTarget && !nativeMouse))
             axisCommand(sprintMouseTurnCommand(), ShipCommand.TURN_LEFT, ShipCommand.TURN_RIGHT);
         axisCommand(strafe, ShipCommand.STRAFE_LEFT, ShipCommand.STRAFE_RIGHT);
         advanceBurst(amount);
@@ -1008,13 +1295,46 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
         updateBody();
     }
 
+    private boolean carryingMace() {
+        return combat.style()==Style.MACE && maceReady!=null && maceReady.atLastPose() && !thrown.loose();
+    }
+
+    private WolfClawStrike movementClip(String file) {
+        return clip(carryingMace() ? "mace-" + file : file);
+    }
+
+    private void advanceMaceSprint(float dt, boolean boosting, boolean advancing) {
+        if (!carryingMace() || maceAttack!=null || casting() || evading || parry.active()
+                || playingCannon() || bodyDisabled || thrown.posing() || cableRush!=null) {
+            maceSprintWeight=0f;
+            return;
+        }
+        // Forward travel samples the early part of the same gesture as boost.
+        float target=boosting ? 1f : advancing ? .36f : 0f;
+        maceSprintWeight = target>maceSprintWeight ? Math.min(target,maceSprintWeight+dt/.19f)
+                                                    : Math.max(target,maceSprintWeight-dt/.16f);
+        if (maceSprintWeight > 0f) {
+            if (maceSprint==null) maceSprint=WolfClawStrike.maceSprintRig(pilot,engine);
+            maceSprint.sampleSprint(maceSprintWeight,dt);
+        }
+    }
+
+    // Sample the whole action across clip changes. Travel and sustained guard are independent.
+    boolean cameraAttackActive() {
+        return maceAttack!=null || stage!=null || strike.active() || cableRush!=null ||
+                playingCannon() || casting() || (thrown!=null &&
+                (thrown.phase==WolfHammerThrow.Phase.WINDUP || thrown.phase==WolfHammerThrow.Phase.FOLLOW));
+    }
+
     private WolfClawStrike visiblePose() {
+        if(cableRush!=null && (cableRush.armed() || cableRush.posesArms()))return cableRush.rig;
+        if(thrown!=null && thrown.posing() && throwRig!=null)return throwRig;
         if(parry!=null && parry.active())return parry.pose;
         if (playingCannon()) return cannon.currentPose();
         if (casting()) return tailGesture;
         if(evadePose!=null && evadePose.active())return evadePose;
         if(maceReady!=null && !strike.active())
-            return maceAttack!=null ? maceAttack : maceReady;
+            return maceAttack!=null ? maceAttack : maceSprintWeight>0f && carryingMace() ? maceSprint : maceReady;
         if(strike.active() || travel==null || !travel.active())return strike;
         return travel;
     }
@@ -1024,10 +1344,9 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
                 && !casting() && !playingCannon() && !parry.active()
                 && (combat.style()==Style.IDLE || combat.style()==Style.CLAW)
                 && (pose.bodyKey().equals("wrist"));
-        boolean shiftDown=inputHeld(Keyboard.KEY_LSHIFT) || inputHeld(Keyboard.KEY_RSHIFT);
-        float forward=travelAxis(Keyboard.KEY_W,Keyboard.KEY_S,shiftDown);
-        float left=travelAxis(Keyboard.KEY_Q,Keyboard.KEY_E,shiftDown);
-        if(travelMouseTurn || WolfAim.facingTarget(pilot)!=null)left=Math.max(-1,Math.min(1,left+travelAxis(Keyboard.KEY_A,Keyboard.KEY_D,shiftDown)));
+        float forward=travelAxis(Keyboard.KEY_W,Keyboard.KEY_S);
+        float left=travelAxis(Keyboard.KEY_Q,Keyboard.KEY_E);
+        if(travelMouseTurn || WolfAim.facingTarget(pilot)!=null)left=Math.max(-1,Math.min(1,left+travelAxis(Keyboard.KEY_A,Keyboard.KEY_D)));
         float length=Math.max(1f,(float)Math.hypot(forward,left));
         float k=1f-(float)Math.exp(-dt/.16f);
         travelForward+=(forward/length-travelForward)*k;
@@ -1044,22 +1363,28 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
         travel.travelPose(travelForward,travelLeft,breathPhase,travelWeight,hands,pose);
     }
 
-    private void updateBody() {
+    private void updateBody(){updateBody(0f);}
+
+    private void updateBody(float dt) {
         if (!visiblePose().active() && pose.bodyKey().equals("wrist")) {
             if (travel == null) travel = WolfClawStrike.travelRig(pilot, engine);
             travel.travelPose(0f, 0f, breathPhase, 0f, hands, pose);
         }
-        boolean articulated = visiblePose().active();
+        WolfClawStrike visible=visiblePose();
+        boolean articulated=visible.active();
+        if(articulated)visible.advanceHead(dt);
+        else head.advance(dt,pilot.getFacing(),false,0f);
         boolean deployingTail=tail.active() && !articulated;
         String key = deployingTail ? "wireTailBody" : articulated ? "base" : pose.bodyKey();
         String category = articulated ? WolfClawStrike.ART : (pose.usesHandRig() ? WolfHands.ART : ART);
+        String path=articulated?Global.getSettings().getSpriteName(category,key):WolfHead.flatPath(key);
         if(!key.equals(spriteKey)){
-            if(deployingTail)pilot.setSprite(tail.body);else pilot.setSprite(category,key);
+            if(articulated)pilot.setSprite(category,key);else pilot.setSprite(head.flatSprite(key));
             pilot.getSpriteAPI().setCenter(92f,128f);
             spriteKey=key;
         }
         var outline=WolfArmorOutline.of(pilot);
-        outline.base(deployingTail?WolfTailBlade.ROOT+"body.png":Global.getSettings().getSpriteName(category,key));
+        outline.base(path);
         hands.layout(outline);
         outline.commit();
     }
@@ -1077,7 +1402,8 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
                 }
             }
         }
-        WolfAim aim = WolfAim.resolve(engine, pilot, projectileSpeed);
+        WolfAim aim = hasTarget(arrivedTarget) ? WolfAim.follow(pilot,arrivedTarget) : WolfAim.resolve(engine,pilot,projectileSpeed);
+        arrivedTarget=null;
         attackStartFacing = pilot.getFacing();
         if(button==Button.ATTACK && style!=Style.MACE){
             if(style==Style.CLAW)strike.lookAt(aim.pointX,aim.pointY);
@@ -1154,22 +1480,112 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
         legCommand = 0;
         advancePilot(amount);
         travelLegs.advance(amount, legCommand);
-        updateBody();
+        updateBody(engine.isPaused()?0f:amount);
+    }
+
+    private void advanceThrown(float dt){
+        if(thrown.phase==WolfHammerThrow.Phase.HELD)return;
+        boolean free=!evading && !parry.active() && !playingCannon() && !casting() && !castQueued
+                && stage==null && !strike.active() && !combat.hasBodyMove();
+        if(throwRig==null)throwRig=clip("mace-throw.json");
+        boolean wasLoose=thrown.loose();
+        thrown.animate(dt,throwRig,free && (cableRush==null || cableRush.canCatch()),cableRush!=null);
+        if(wasLoose!=thrown.loose()){
+            boolean armed=!thrown.loose();
+            combat.interrupt();
+            combat.select(armed?Style.MACE:Style.CLAW);
+            if(armed){
+                maceReady=clip("mace-deploy-right-forward.json");
+                maceReady.equippedPose();
+                pilot.setCustomData("moci.wolf.armed",true);
+                lastInput="已握住锤柄";
+            }else{
+                if(maceReady!=null)maceReady.cancel();
+                maceReady=null;
+                pilot.removeCustomData("moci.wolf.armed");
+                lastInput="战锤已投出";
+            }
+            if(styleGroups!=null){styleGroups.available(armed);styleGroups.select(armed);}
+        }
     }
 
     private void advancePilot(float amount) {
+        float rate = 1f + WolfLimitRelease.CADENCE*WolfLimitRelease.level(pilot);
+        float attackTime = amount*rate;
+        if(combat.style()==Style.MACE && WolfMaceGuard.broken(pilot)){
+            stopParry();
+            counterDirection=null;
+            nextMaceButton=null;
+            combat.interrupt();
+            combat.select(Style.CLAW);
+            if(maceReady!=null)maceReady.cancel();
+            maceReady=null;
+            pilot.removeCustomData("moci.wolf.armed");
+            if(styleGroups!=null)styleGroups.available(false);
+            lastInput="战锤损毁";
+        }
+        if(approach.target!=null){
+            if(!approach.canContinue()){
+                approach.stop();combat.clearInput();
+            }else if(approach.advance(amount)){
+                setSprint(false);
+                if(maceReady!=null && maceAttack==null)maceReady.advanceMaceEquip(amount);
+                else advanceTravel(amount);
+                advanceMaceSprint(amount, Boolean.TRUE.equals(pilot.getCustomData().get(WolfLimitApproach.BURN)), false);
+                return;
+            }else{
+                arrivedTarget=approach.target;approach.stop();
+            }
+        }
+        advanceThrowHold(amount);
         hammerDrive.advance(amount);
         guardWeapons();
+        if(cableRush!=null){
+            pilot.blockCommandForOneFrame(ShipCommand.TURN_LEFT);
+            pilot.blockCommandForOneFrame(ShipCommand.TURN_RIGHT);
+            var rush=cableRush;
+            advanceThrown(amount);
+            if(!rush.advance(amount)){
+                releaseRush();
+                if(rush.finished && rush.armed()){
+                    rush.rig.releaseCableWindup();
+                    lastInput="牵引旋身锤  主击";
+                }else if(rush.finished && maceReady!=null){
+                    maceAttack=clip("mace-right-spin.json");
+                    maceAttack.takeHammerFrom(throwRig,rush.target);
+                    maceAttack.lightPhase(WolfHammerSwing.TETHER_FINISH);maceStage=14;
+                    lastInput="尾刃追锤  旋身截击";
+                }
+            }
+            return;
+        }
+        throwSteering();
         ShipAPI facingTarget=WolfAim.facingTarget(pilot);
-        if(facingTarget!=null && !bodyDisabled && maceAttack==null) {
+        if(facingTarget!=null && !bodyDisabled && maceAttack==null && !parry.maceActive()) {
             pilot.setFacing(WolfAim.bearingTo(pilot,facingTarget));
             pilot.setAngularVelocity(0f);
+        }
+        if (parry.maceActive() && !parry.settling() && guardGrace > 0f) {
+            guardGrace = Math.max(0f, guardGrace - amount);
+            if (guardGrace == 0f) {
+                parry.release();
+                lastInput = "";
+            }
         }
         tapWindow -= amount; cooldown = Math.max(0f, cooldown-amount);
         if (evadePose != null) {
             if (strike.active()) evadePose.cancel();
             else evadePose.advance(amount, () -> {}, () -> false);
             if (!evadePose.active()) evadePose = null;
+        }
+        boolean urgent=thrown.needsRecovery();
+        if(urgent || (cableQueued && !bodyDisabled)){
+            if(!thrown.loose())cableQueued=false;
+            else if(tail.fetchHammer(thrown,urgent)){
+                cableQueued=false;tailCastRequested=false;
+                if(castQueued || (casting() && !castReleased))cancelCast();
+                lastInput=urgent?"投锤落空  尾刃急收":"尾刃回收战锤";
+            }
         }
         if (bodyDisabled) {
             advanceBurst(amount);
@@ -1196,9 +1612,11 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
             stopStrike();
             combat.interrupt();
         }
+        advanceThrown(amount);
+        style=combat.style();
         pose.advance(amount, style);
         if (maceAttack != null && maceAttack.recallingSwing()) {
-            if (maceAttack.advanceSwingRecall(amount)) {
+            if (maceAttack.advanceSwingRecall(attackTime)) {
                 stopMaceAttack();
                 if(style==Style.MACE) combat.finishSegmentedMove();
                 lastInput="";
@@ -1211,23 +1629,25 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
             }
         } else if (style==Style.MACE && maceReady!=null) {
             if(maceAttack==null)maceReady.advanceMaceEquip(amount);
-            else advanceMaceCombo(amount);
+            else advanceMaceCombo(attackTime);
         }
+        advanceMaceSprint(amount, sprinting, travelAxis(Keyboard.KEY_W,Keyboard.KEY_S)>0);
         advanceTravel(amount);
-        if(nextTailCommand!=null && tail.readyForCast() && !casting() && !castQueued &&
+        if(tailCastRequested && tail.readyForCast() && !casting() && !castQueued &&
                 !parry.active() && !evading && !playingCannon()){
-            requestCast(nextTailCommand);
-            nextTailCommand=null;
+            requestCast();
+            tailCastRequested=false;
         }
         aimFeedbackTime -= amount;
         if(parry.active()){
-            parry.advance(amount);
-            engine.maintainStatusForPlayerShip(CONTROLLER+".parry",null,"偏折炮弹",
-                    parry.side==0?"左臂架防":"右臂架防",false);
+            parry.advance(amount,counterDirection!=null);
+            if(parry.active() && !parry.maceActive())
+                engine.maintainStatusForPlayerShip(CONTROLLER+".parry",null,"偏折炮弹",parry.side==0?"左臂架防":"右臂架防",false);
             return;
         }
         if (playingCannon()) {
-            cannon.advance(amount);
+            boolean chain=cannonInput && cannon.canContinue() && clickedAttack()==Direction.BACK && (cannonNext || rightDown);
+            cannon.advance(attackTime,chain || counterDirection!=null);
             if(cannonInput && !cannon.active()){
                 if(clickedAttack()==Direction.BACK && (cannonNext || rightDown) && cannon.continueInput())cannonNext=false;
                 else cannonInput=cannonNext=false;
@@ -1235,7 +1655,7 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
             return;
         }
         if (casting()) {
-            advanceCast(amount);
+            advanceCast(attackTime);
             return;
         }
         if (strike.active()) {
@@ -1244,22 +1664,28 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
         }
         if (stage == Stage.FRENZY) advanceFrenzyFooting(amount);
         boolean hadStrike = strike.active();
-        float playback = stage == Stage.FRENZY ? amount * 1.30f : amount;
-        if (stage == Stage.BEAT && strike.grappling()) strike.advanceGripBeat(amount);
-        else strike.advance(playback, () -> {
-            if(stage==null && !strike.assistingSweep())aimAttack(Style.CLAW, 0f);
-            lastInput = "第一段连击  左爪";
-        }, () -> {
-            if(stage==Stage.FRENZY){
-                if(cyclesPlayed>=1+extraCycles)return false;
-                cyclesPlayed++;
+        float playback = stage == Stage.FRENZY ? attackTime * 1.30f : attackTime;
+        if (stage == Stage.BEAT && strike.grappling()) strike.advanceGripBeat(attackTime,castQueued || nextSegmentQueued || leftDown);
+        else {
+            boolean link=castQueued || (stage==null ? combat.bufferedAttack()!=null :
+                    stage==Stage.LEFT_GRIP || nextSegmentQueued || leftDown || stage==Stage.FRENZY && cyclesPlayed<1+extraCycles);
+            float linked=strike.linkedStep(playback,link);
+            if(stage==null)combat.advanceSweepRecovery(linked-playback);
+            strike.advance(playback,linked, () -> {
+                if(stage==null && !strike.assistingSweep())aimAttack(Style.CLAW, 0f);
+                lastInput = "第一段连击  左爪";
+            }, () -> {
+                if(stage==Stage.FRENZY){
+                    if(cyclesPlayed>=1+extraCycles)return false;
+                    cyclesPlayed++;
+                    return true;
+                }
+                if (castQueued || !combat.consumeClawRepeat(strike.cycleDuration())) return false;
+                if(!strike.assistingSweep())aimAttack(Style.CLAW, 0f);
+                lastInput = "第一段连击  右爪";
                 return true;
-            }
-            if (castQueued || !combat.consumeClawRepeat(strike.cycleDuration())) return false;
-            if(!strike.assistingSweep())aimAttack(Style.CLAW, 0f);
-            lastInput = "第一段连击  右爪";
-            return true;
-        });
+            });
+        }
         if(shieldFrenzy && stage==Stage.OPEN && strike.toreShield() && hasTarget(chainTarget)){
             strike.cancel();
             beginStage(Stage.FRENZY,WolfAim.follow(pilot,chainTarget));
@@ -1274,7 +1700,7 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
             boolean waitBoundary = castQueued && (combat.hasBodyMove() || strike.active());
             boolean ready=style==Style.MACE ? maceReady!=null && maceReady.atLastPose()
                     && (maceAttack==null || !maceAttack.recallingSwing()) : maceReady==null && pose.ready(style);
-            combat.advance(amount, ready && !waitBoundary);
+            combat.advance(amount, ready && !waitBoundary && !thrown.posing(),rate);
             if (castQueued && !strike.active() && !combat.hasBodyMove()) beginCast(false);
         }
         if (strike.missed()) lastInput = "抓空收势";
@@ -1297,8 +1723,9 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
             case BEAT -> "擒拿殴打 · 三连爪击";
             case DISMANTLE -> "擒拿收尾 · " + strike.finisherLabel();
         };
+        if(thrown.phase==WolfHammerThrow.Phase.LOOSE && !thrown.retrieving && !combat.hasBodyMove())detail=(thrown.followTarget()!=null?"右键 尾刃追锤  ":"")+"靠近锤柄拾取  S+空格 尾刃回收";
         if(tail.hovering() && !strike.active())detail="尾刃左侧待命";
-        engine.maintainStatusForPlayerShip(CONTROLLER, null, pilot.getHullSpec().getHullName() + (combat.released() ? "  限制全解  " : "  ") + STYLE_NAMES[style.ordinal()],
-            detail.isEmpty() ? (style==Style.MACE ? "W+左键 单手三段  W+右键 双手二段" : "近身格斗  S+右键 手炮") : detail, false);
+        engine.maintainStatusForPlayerShip(CONTROLLER, null, pilot.getHullSpec().getHullName() + (combat.released() ? "  限制解除  " : "  ") + STYLE_NAMES[style.ordinal()],
+            detail.isEmpty() ? (style==Style.MACE ? "W+左键 单手三段  W+右键 双手二段  S+右键 投锤" : "近身格斗  S+右键 手炮") : detail, false);
     }
 }

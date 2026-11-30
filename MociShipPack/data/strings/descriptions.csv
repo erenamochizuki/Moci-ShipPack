@@ -1,5 +1,5 @@
 id,type,text1,text2,text3,notes,
-Moci_WolfLimitRelease,SHIP_SYSTEM,解除狼王的机动限制，提高最高航速、加减速和转向能力。开启期间，方向配合近战输入可以发动特殊派生。再次使用系统恢复常态。,,,,
+Moci_WolfLimitRelease,SHIP_SYSTEM,平时双眼呈青绿色。启动时眼灯闪烁转红，红色电弧从双眼向外延伸。解除后巡航速度提高至380，冲刺速度提高至550，转向与急停能力大幅增强。连招攻速提高10%，击退与受击偏转增强8%，破甲打击强度提高8%。解除期间，近战可从舰体表面850距离内高速接敌。再次启动可恢复常态。,,,,
 Moci_AICore_ChatGPT,RESOURCE,呼号「和弦」。安装 ChatGPT 舰载AI系统后唤醒 ChatGPT Luna：可接管空缺的舰长席，也能为现任舰长协调火控。,,,,
 Moci_AICore_Claude,RESOURCE,呼号「守约」。安装 Claude 舰载AI系统后唤醒 Claude Haiku：擅长点防护卫与损管支援。,,,,
 Moci_AICore_DeepSeek,RESOURCE,呼号「潜标」。安装 DeepSeek 舰载AI系统后唤醒 DeepSeek Flash：擅长实弹射击与射程测绘，当前最终形态为 Pro。,,,,

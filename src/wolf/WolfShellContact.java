@@ -38,7 +38,7 @@ public final class WolfShellContact extends BaseEveryFrameCombatPlugin implement
         WolfClawSurface.Hit first=null;
         for(ShipAPI ship:engine.getShips()){
             if(ship==shot.getSource() || ship.isPhased() || ship.getCollisionClass()==CollisionClass.NONE)continue;
-            boolean enemy=ship.getOwner()!=shot.getOwner() && ship.isAlive() && !ship.isHulk();
+            boolean enemy=shot.getSource()!=null && WolfAim.solidEnemy(shot.getSource(),ship);
             float reach=Math.max(ship.getCollisionRadius(),enemy?WolfClawSurface.reach(ship):0);
             if(ship.getShield()!=null && ship.getShield().isOn())
                 reach=Math.max(reach,Misc.getDistance(ship.getLocation(),ship.getShield().getLocation())+ship.getShield().getRadius());
@@ -61,7 +61,7 @@ public final class WolfShellContact extends BaseEveryFrameCombatPlugin implement
             Vector2f point=first.point();
             engine.removePlugin(this);
             shot.setCollisionClass(CollisionClass.NONE);
-            engine.applyDamage(victim,point,shot.getDamageAmount(),shot.getDamageType(),shot.getEmpAmount(),false,false,shot.getSource());
+            engine.applyDamage(shot,victim,point,shot.getDamageAmount(),shot.getDamageType(),shot.getEmpAmount(),false,false,shot.getSource(),true);
             new WolfCannonImpact().onHit(shot,victim,point,false,null,engine);
             engine.removeEntity(shot);
         }else previous.set(now);

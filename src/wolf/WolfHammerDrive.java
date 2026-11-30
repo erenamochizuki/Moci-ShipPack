@@ -9,33 +9,12 @@ final class WolfHammerDrive {
     private final ShipAPI pilot;
     private float age=-1f, cooldown, approachBrake;
     private Vector2f manualAxis;
-    boolean sideAttack,abortSide;
-    private static final String SIDE_POWER=KEY+".side";
-
-    void sidePower(float thrust,float turn){
-        var stats=pilot.getMutableStats();
-        stats.getMaxSpeed().modifyMult(SIDE_POWER,1f+1.6f*thrust);
-        stats.getAcceleration().modifyMult(SIDE_POWER,1f+7f*thrust);
-        stats.getDeceleration().modifyMult(SIDE_POWER,1f+4f*Math.max(thrust,turn));
-        stats.getTurnAcceleration().modifyMult(SIDE_POWER,1f+4f*turn);
-        stats.getMaxTurnRate().modifyMult(SIDE_POWER,1f+1.7f*turn);
-        if(thrust>.28f)pilot.setCustomData(WolfBackpack.BOOST,Boolean.TRUE);
-        else if(!active())pilot.removeCustomData(WolfBackpack.BOOST);
-    }
-
-    void endSide(){
-        if(!sideAttack)return;
-        sideAttack=abortSide=false;
-        var stats=pilot.getMutableStats();
-        stats.getMaxSpeed().unmodify(SIDE_POWER);
-        stats.getAcceleration().unmodify(SIDE_POWER);
-        stats.getDeceleration().unmodify(SIDE_POWER);
-        stats.getTurnAcceleration().unmodify(SIDE_POWER);
-        stats.getMaxTurnRate().unmodify(SIDE_POWER);
-        pilot.removeCustomData(WolfBackpack.BOOST);
-    }
 
     WolfHammerDrive(ShipAPI pilot){this.pilot=pilot;}
+
+    boolean manualActive(){return active() && manualAxis!=null;}
+
+    boolean releaseAssist(){return active() && manualAxis==null && WolfLimitRelease.level(pilot)>0f;}
 
     boolean active(){return age>=0f;}
 
@@ -47,6 +26,7 @@ final class WolfHammerDrive {
 
     private void ignite(){
         // Plan the stop with the braking force available after the pulse has expired.
+        WolfSound.BOOST.play(pilot);
         approachBrake=Math.min(pilot.getDeceleration(),pilot.getAcceleration());
         age=0f;
         cooldown=WolfControls.EMERGENCY_COOLDOWN;
@@ -67,7 +47,7 @@ final class WolfHammerDrive {
     }
 
     boolean assist(ShipAPI target,Vector2f error,float seconds,float yawError){
-        if(!ready() || seconds<=0f || seconds>.85f || error.lengthSquared()<12f*12f)return false;
+        if(!ready() || seconds<=0f || seconds>.85f+.35f*WolfLimitRelease.level(pilot) || error.lengthSquared()<12f*12f)return false;
         // Compare the predicted miss at the authored beat to the displacement that
         // ordinary thrust can still supply. Include both ships' current velocity.
         float dx=error.x+(target.getVelocity().x-pilot.getVelocity().x)*seconds;
@@ -88,6 +68,7 @@ final class WolfHammerDrive {
         float level=(WolfControls.evadeTravel(end)-WolfControls.evadeTravel(age))
                 /(WolfControls.EVADE_PEAK_SPEED*dt);
         age=end;
+        if(manualAxis==null)level*=1f+.6f*WolfLimitRelease.level(pilot);
         var stats=pilot.getMutableStats();
         stats.getMaxSpeed().modifyMult(KEY,1f+1.5f*level);
         stats.getAcceleration().modifyMult(KEY,1f+8f*level);

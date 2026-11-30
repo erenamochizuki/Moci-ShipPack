@@ -145,6 +145,7 @@ final class WolfGrip implements DamageDealtModifier {
         float pilotMass=Math.max(1f,pilot.getMass()), targetMass=Math.max(1f,target.getMass());
         targetShare=target.isStation() || target.isStationModule() ? 0f : pilotMass/(pilotMass+targetMass);
         if(cannonThrow || shieldGrip)targetShare=0f;
+        WolfSound.CLAMP.play(pilot);
         madeContact=attached=attempted=true;
         if(!shieldGrip)WolfMeleeContact.hit(engine,target,anchor,65f,false,WolfMeleeContact.Kind.CLAW);
         if(!shieldGrip)beginContactEffects(candidate);
@@ -259,8 +260,7 @@ final class WolfGrip implements DamageDealtModifier {
     }
 
     private boolean targetLost() {
-        return !engine.isEntityInPlay(target) || !target.isAlive() || target.isHulk() || target.isExpired() ||
-            target.isPiece() || target.isPhased() || target.getOwner() != 1 - pilot.getOwner();
+        return !WolfAim.solidEnemy(pilot,target) || !engine.isEntityInPlay(target);
     }
 
     private void pin(Vector2f anchor,float facing) {

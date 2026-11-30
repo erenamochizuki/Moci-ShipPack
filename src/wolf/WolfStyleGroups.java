@@ -55,6 +55,20 @@ final class WolfStyleGroups {
         ship.setNeedsWeaponGroupUIUpdate(true);
     }
 
+    private WeaponGroup armedGroup;
+    void available(boolean available) {
+        if (armedGroup==null) armedGroup=ship.getGroups().get(1);
+        boolean present=ship.getGroups().contains(armedGroup);
+        if (present==available) return;
+        if (available) ship.getGroups().add(1,armedGroup);
+        else {
+            ship.getGroups().remove(armedGroup);
+            ship.resetSelectedGroup();
+            ship.giveCommand(ShipCommand.SELECT_GROUP,null,0);
+        }
+        ship.setNeedsWeaponGroupUIUpdate(true);
+    }
+
     void select(boolean armed) {
         int index = armed ? 1 : 0;
         if (ship.getSelectedGroup() != ship.getWeaponGroup(index))

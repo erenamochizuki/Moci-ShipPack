@@ -30,6 +30,7 @@ public final class WolfCannonSequence {
         clock=0;
         return true;
     }
+    boolean canContinue(){return section!=Section.ALTERNATING;}
     boolean continueInput(){
         if(section==Section.BURSTS && tail.readyForCast())return begin(Section.TAIL);
         if(section==Section.BURSTS || section==Section.TAIL)return begin(Section.ALTERNATING);
@@ -37,14 +38,15 @@ public final class WolfCannonSequence {
     }
     WolfClawStrike currentPose(){return pose;}
     public boolean active(){return pose!=null && pose.active();}
-    public void advance(float dt){
+    public void advance(float dt){advance(dt,false);}
+    void advance(float dt,boolean queued){
         if(!active() || dt<=0 || engine.isPaused())return;
         WolfAim aim=WolfAim.resolve(engine,ship,0);
         pose.lookAt(aim.pointX,aim.pointY);
         clock+=dt;
         float shot=pose.secondStrikeTime();
         if(section==Section.TAIL && clock<shot)tail.liftForCast((clock-.04f)/(shot-.065f));
-        pose.advance(dt,()->{if(section==Section.TAIL)tail.fireCombo(aim);},()->false);
+        pose.advance(dt,pose.linkedStep(dt,queued),()->{if(section==Section.TAIL)tail.fireCombo(aim);},()->false);
     }
     public void render(){if(active())pose.render();}
     public void cancel(){

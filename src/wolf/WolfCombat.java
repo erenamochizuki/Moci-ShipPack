@@ -74,8 +74,6 @@ public final class WolfCombat {
     public Style style() { return style; }
     public boolean released() { return released; }
     public void setReleased(boolean value) {
-        if (released == value) return;
-        interrupt();
         released = value;
     }
     public void select(Style selected) {
@@ -90,6 +88,9 @@ public final class WolfCombat {
     }
     public void bindReleased(Style style, Direction direction, Move move) {
         routes.put("released/" + key("", style, Button.ATTACK, direction), move);
+    }
+    boolean hasRootMove(Button button,Direction direction){
+        return routes.containsKey(key("",style,button,direction));
     }
     public void press(Button button, Direction direction) {
         if (style == Style.IDLE) return;
@@ -135,6 +136,9 @@ public final class WolfCombat {
     void finishGrapple() {
         if (current != null && (current.id.equals("clawGrappleRight") || current.id.equals("clawGrappleLeft") || current.id.equals("clawDismemberRight") || current.id.equals("clawDismemberLeft"))) age = current.duration;
     }
+    void advanceSweepRecovery(float extra) {
+        if(current!=null && current.id.equals("clawSweep"))age+=extra;
+    }
     boolean consumeClawRepeat(float cycleDuration) {
         Intent next = buffer.peekFirst();
         if (current == null || !current.id.equals("clawSweep") || next == null || next.chordTime > 0f ||
@@ -146,10 +150,11 @@ public final class WolfCombat {
     public void interrupt() {
         clearInput(); current = null; previous = ""; remainingLink = 0f; chainStep = 0;
     }
-    public void advance(float seconds, boolean equipped) {
+    public void advance(float seconds, boolean equipped) { advance(seconds,equipped,1f); }
+    void advance(float seconds, boolean equipped,float attackRate) {
         for (Intent intent : buffer) intent.chordTime -= seconds;
         if (current != null) {
-            age += seconds;
+            age += seconds*attackRate;
             if (!active && age >= current.startup) activate();
             if (age >= current.duration) {
                 previous = current.id; remainingLink = current.linkWindow; current = null;
