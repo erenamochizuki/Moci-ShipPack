@@ -1,7 +1,6 @@
 package data.scripts.weapons.render;
 
 import java.awt.Color;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.IdentityHashMap;
@@ -13,7 +12,6 @@ import org.apache.log4j.Logger;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.util.vector.Vector2f;
 
-import com.fs.starfarer.api.GameState;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseCombatLayeredRenderingPlugin;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
@@ -25,26 +23,20 @@ import com.fs.starfarer.api.combat.ShipEngineControllerAPI.ShipEngineAPI;
 import com.fs.starfarer.api.combat.ShipSystemAPI;
 import com.fs.starfarer.api.combat.ShipSystemSpecAPI;
 import com.fs.starfarer.api.combat.ViewportAPI;
-import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.graphics.SpriteAPI;
-import com.fs.starfarer.api.loading.WeaponSlotAPI;
-
-import data.scripts.weapons.mech.Moci_MechTransformController;
 
 /**
  * 舰船引擎火焰 / 辉光 / 尾迹的自绘版，逐行复刻原版 0.98a 的绘制（规格见
  * docs/superpowers/plans/2026-12-01-原版引擎绘制规格.md；来源是原版引擎控制器的反编译）。
  *
- * <p>用途：关节机甲的喷口要跟随 BODY 转动，而原版喷口位置没有公开的写入口。
- * 这里只用公开接口：关掉原生火焰（{@link ShipAPI#setRenderEngines}），尾迹宽度在
- * 舰船加入战斗前置零，然后按原版公式自己画在算好的位置上。</p>
- *
- * <p>三种模式（LunaLib 设置 {@code Moci_engineRenderMode}）：
+ * <p>只用公开接口，不用反射。当前只挂在狼王（{@value #WOLF_HULL}）上做对照测试：</p>
  * <ul>
- *   <li>takeover：接管并跟随 BODY（默认）；</li>
- *   <li>compare：原生照常绘制，自绘版画在舰船左侧作为“对照影子”，不跟随 BODY，用来肉眼比对是否一致；</li>
- *   <li>native：完全不介入。</li>
- * </ul></p>
+ *   <li>compare：原生照常，自绘版画在舰船左侧作为“对照影子”，用来肉眼比对是否一致；
+ *       狼王背包平时把原生电平压成 0，对照期间改为放开（见 WolfBackpack）。</li>
+ *   <li>native（默认）：不挂载。</li>
+ * </ul>
+ * <p>接管模式（TAKEOVER）保留在代码里但设置不开放：用 {@link ShipAPI#setRenderEngines} 关原生火焰，
+ * 每帧把原生电平压到 0 来停掉原生尾迹（电平低于 0.4 时原版不发粒子、不加带状尾迹点）。</p>
  */
 public final class Moci_ShipEngineRenderer extends BaseCombatLayeredRenderingPlugin {
 
@@ -52,7 +44,7 @@ public final class Moci_ShipEngineRenderer extends BaseCombatLayeredRenderingPlu
     private static final String PREFIX = "[MOCI-ENGINE] ";
 
     public static final String KEY = "moci_ship_engine_renderer";
-    private static final String PREP_KEY = "moci_ship_engine_renderer_prep";
+    public static final String WOLF_HULL = "Moci_ASW_G_08";
     private static final String SETTING_ID = "Moci_engineRenderMode";
 
     public enum Mode { TAKEOVER, COMPARE, NATIVE }
@@ -68,9 +60,9 @@ public final class Moci_ShipEngineRenderer extends BaseCombatLayeredRenderingPlu
     private static final String TEX_PARTICLE = "graphics/fx/particlealpha32sq.png";
     private static final String TEX_SMOKE = "graphics/fx/smoke32.png";
 
-    // ================================================================== 准备与挂载
+    // ================================================================== 挂载
 
-    /** 舰船加入战斗前尾迹参数的原值（接管模式会把引擎槽的尾迹宽度置零）。 */
+    /** 尾迹参数：EngineSlotAPI 的公开 getter。 */
     private static final class ContrailParams {
         final float width, duration, widthMult, speedMult, angVelMult, minSeg, spawnDist;
         final Color color;
@@ -87,70 +79,35 @@ public final class Moci_ShipEngineRenderer extends BaseCombatLayeredRenderingPlu
         }
     }
 
-    private static final class Prep {
-        final Mode mode;
-        final Map<EngineSlotAPI, ContrailParams> originals;
-
-        Prep(Mode mode, Map<EngineSlotAPI, ContrailParams> originals) {
-            this.mode = mode;
-            this.originals = originals;
-        }
-    }
-
     public static Mode configuredMode() {
         try {
             String v = lunalib.lunaSettings.LunaSettings.getString("moci_shippack", SETTING_ID);
             if ("compare".equalsIgnoreCase(v)) return Mode.COMPARE;
-            if ("native".equalsIgnoreCase(v)) return Mode.NATIVE;
         } catch (Throwable ignored) {
             // 没装 LunaLib 或设置未注册：用默认
         }
-        return Mode.TAKEOVER;
+        return Mode.NATIVE;
     }
 
-    /**
-     * 在 {@code applyEffectsAfterShipCreation} 里调用（早于舰船加入战斗、原生尾迹注册）。
-     * 只处理带装饰 BODY 槽的关节机甲。
-     */
-    public static void prepare(ShipAPI ship) {
-        try {
-            if (ship == null || Global.getCurrentState() != GameState.COMBAT) return;
-            if (ship.getCustomData().containsKey(PREP_KEY) || ship.isFighter()) return;
-            Mode mode = configuredMode();
-            if (mode == Mode.NATIVE || !hasBodySlot(ship)) return;
-            List<EngineSlotAPI> slots = engineLocations(ship);
-            if (slots == null || slots.isEmpty()) return;
-            Map<EngineSlotAPI, ContrailParams> originals = new IdentityHashMap<>();
-            for (EngineSlotAPI s : slots) {
-                originals.put(s, new ContrailParams(s));
-            }
-            if (mode == Mode.TAKEOVER) {
-                for (EngineSlotAPI s : slots) {
-                    s.setContrailWidth(0f); // 原生尾迹注册时拷贝宽度 → 两种原生尾迹都不可见
-                }
-            }
-            ship.setCustomData(PREP_KEY, new Prep(mode, originals));
-        } catch (Throwable t) {
-            LOG.warn(PREFIX + "准备引擎接管失败，保留原生绘制：" + t);
-        }
-    }
-
-    /** 每帧可调；舰船已准备且引擎列表就绪后挂上渲染器。 */
+    /** 每帧可调（狼王背包船插里调用）；引擎列表就绪后挂上渲染器。 */
     public static void ensure(ShipAPI ship) {
         if (ship == null || ship.getCustomData().containsKey(KEY)) return;
-        Object p = ship.getCustomData().get(PREP_KEY);
-        if (!(p instanceof Prep prep)) return;
+        if (ship.getHullSpec() == null || !WOLF_HULL.equals(ship.getHullSpec().getHullId())) return;
+        Mode mode = configuredMode();
+        if (mode == Mode.NATIVE) {
+            ship.setCustomData(KEY, Boolean.FALSE);
+            return;
+        }
         CombatEngineAPI engine = Global.getCombatEngine();
         ShipEngineControllerAPI ec = ship.getEngineController();
         if (engine == null || ec == null || ec.getShipEngines().isEmpty()) return;
         try {
-            Moci_ShipEngineRenderer r = new Moci_ShipEngineRenderer(ship, prep);
+            Moci_ShipEngineRenderer r = new Moci_ShipEngineRenderer(ship, mode);
             ship.setCustomData(KEY, r);
             engine.addLayeredRenderingPlugin(r);
-            if (prep.mode == Mode.TAKEOVER) ship.setRenderEngines(false);
         } catch (Throwable t) {
             ship.setCustomData(KEY, Boolean.FALSE);
-            LOG.warn(PREFIX + "挂载引擎渲染器失败，保留原生火焰：" + ship.getHullSpec().getHullId() + " " + t);
+            LOG.warn(PREFIX + "挂载引擎渲染器失败：" + ship.getHullSpec().getHullId(), t);
         }
     }
 
@@ -159,67 +116,10 @@ public final class Moci_ShipEngineRenderer extends BaseCombatLayeredRenderingPlu
         return r instanceof Moci_ShipEngineRenderer own ? own : null;
     }
 
-    /**
-     * 供 Kratogen 等叠加光效查询某个喷口当前的世界位置；返回喷口朝向，未接管时返回 NaN。
-     */
-    public static float poseOf(ShipAPI ship, ShipEngineAPI engine, Vector2f out) {
+    /** 对照模式下原生喷口要照常显示，供狼王背包判断是否放开原生电平。 */
+    public static boolean isComparing(ShipAPI ship) {
         Moci_ShipEngineRenderer r = get(ship);
-        if (r == null || r.mode != Mode.TAKEOVER || r.failed) return Float.NaN;
-        for (Slot s : r.slots) {
-            if (s.engine == engine) {
-                r.updateBodyPose();
-                return r.pose(s, out);
-            }
-        }
-        return Float.NaN;
-    }
-
-    /** 代替 {@code ShipEngineControllerAPI.setFlameLevel}：原生与自绘的电平一起写。 */
-    public static void setFlameLevel(ShipAPI ship, EngineSlotAPI slot, float level) {
-        if (ship == null || ship.getEngineController() == null) return;
-        ship.getEngineController().setFlameLevel(slot, level);
-        Moci_ShipEngineRenderer r = get(ship);
-        if (r != null) {
-            for (Slot s : r.slots) if (s.api == slot) s.level = level;
-        }
-    }
-
-    /** 代替 {@code fadeToOtherColor}：记录原版用来混合火焰颜色的 effectLevel。 */
-    public static void fadeToOtherColor(ShipAPI ship, Object key, Color color, Color contrailColor,
-                                        float effectLevel, float maxBlend) {
-        if (ship == null || ship.getEngineController() == null) return;
-        ship.getEngineController().fadeToOtherColor(key, color, contrailColor, effectLevel, maxBlend);
-        Moci_ShipEngineRenderer r = get(ship);
-        if (r != null) {
-            r.colorBlend = effectLevel;
-            if (contrailColor != null) r.contrailShift.shift(key, contrailColor, maxBlend);
-        }
-    }
-
-    private static boolean hasBodySlot(ShipAPI ship) {
-        if (ship.getHullSpec() == null) return false;
-        for (WeaponSlotAPI slot : ship.getHullSpec().getAllWeaponSlotsCopy()) {
-            if ("BODY".equals(slot.getId()) && slot.isDecorative()) return true;
-        }
-        return false;
-    }
-
-    /** 引擎槽实现类上未混淆的 public 方法；只在加入战斗前（getShipEngines 还为空时）使用。 */
-    private static List<EngineSlotAPI> engineLocations(ShipAPI ship) {
-        try {
-            Method m = ship.getClass().getMethod("getEngineLocations");
-            Object v = m.invoke(ship);
-            if (!(v instanceof List<?> list)) return null;
-            List<EngineSlotAPI> out = new ArrayList<>();
-            for (Object o : list) {
-                if (!(o instanceof EngineSlotAPI s)) return null;
-                out.add(s);
-            }
-            return out;
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            LOG.warn(PREFIX + "无法读取引擎槽列表，保留原生绘制：" + e);
-            return null;
-        }
+        return r != null && r.mode == Mode.COMPARE && !r.failed;
     }
 
     // ================================================================== 状态
@@ -251,34 +151,19 @@ public final class Moci_ShipEngineRenderer extends BaseCombatLayeredRenderingPlu
     private boolean everAccel;
     private int omegaCounter;
 
-    // BODY 跟随（每帧更新一次）
-    private WeaponAPI body;
-    private boolean bodySearched;
-    private float bodyYaw;
-    private final Vector2f bodyPivot = new Vector2f(), bodyRest = new Vector2f();
-    private boolean bodyPoseValid;
-    private float bodyPoseStamp = -1f;
-
-    private Moci_ShipEngineRenderer(ShipAPI ship, Prep prep) {
+    private Moci_ShipEngineRenderer(ShipAPI ship, Mode mode) {
         this.ship = ship;
-        this.mode = prep.mode;
+        this.mode = mode;
         List<ShipEngineAPI> engines = ship.getEngineController().getShipEngines();
         Moci_EngineStyleCatalog.Style first = null;
-        int unmatched = 0;
         for (ShipEngineAPI e : engines) {
             EngineSlotAPI api = e.getEngineSlot();
             Moci_EngineStyleCatalog.Style style = Moci_EngineStyleCatalog.get(e.getStyleId(), api);
             if (first == null) first = style;
-            ContrailParams params = prep.originals.get(api);
-            if (params == null) params = matchOriginal(prep, api);
-            if (params == null) {
-                unmatched++;
-                params = new ContrailParams(api);
-            }
-            slots.add(new Slot(e, api, style, params));
+            slots.add(new Slot(e, api, style, new ContrailParams(api)));
         }
-        LOG.info(PREFIX + ship.getHullSpec().getHullId() + " 引擎自绘已挂载：模式=" + prep.mode
-                + " 喷口=" + slots.size() + " 未匹配原值=" + unmatched
+        LOG.info(PREFIX + ship.getHullSpec().getHullId() + " 引擎自绘已挂载：模式=" + mode
+                + " 喷口=" + slots.size()
                 + " 样式=" + (first == null ? "-" : first.id + "/" + first.mode));
         omega = first != null && first.omegaMode;
         withSpread = first == null || first.withSpread;
@@ -291,25 +176,11 @@ public final class Moci_ShipEngineRenderer extends BaseCombatLayeredRenderingPlu
         smokeTex = sprite(TEX_SMOKE);
 
         CombatEngineLayers shipLayer = ship.getLayer() == null ? CombatEngineLayers.FRIGATES_LAYER : ship.getLayer();
-        // 原版火焰画在船体贴图之后、武器之前；插件无法插到两者之间。机甲的 BODY 等是武器，
-        // 必须盖住喷口根部，所以画在舰船所在层的下一层。
+        // 原版火焰画在船体贴图之后、武器之前；插件插不进两者之间。机甲多由武器组成，
+        // 和旧的 Kratogen 光效一样画在舰船所在层的上一层。
         CombatEngineLayers[] all = CombatEngineLayers.values();
-        flameLayer = shipLayer.ordinal() > 0 ? all[shipLayer.ordinal() - 1] : shipLayer;
+        flameLayer = shipLayer.ordinal() + 1 < all.length ? all[shipLayer.ordinal() + 1] : shipLayer;
         layers = EnumSet.of(flameLayer, CombatEngineLayers.CONTRAILS_LAYER, CombatEngineLayers.BELOW_PLANETS);
-    }
-
-    /** 引擎槽对象若不是准备时那一个，按相对位置、角度、尺寸找回原值。 */
-    private static ContrailParams matchOriginal(Prep prep, EngineSlotAPI api) {
-        Vector2f p = api.computePosition(new Vector2f(), 0f);
-        for (Map.Entry<EngineSlotAPI, ContrailParams> e : prep.originals.entrySet()) {
-            EngineSlotAPI o = e.getKey();
-            if (Vector2f.sub(o.computePosition(new Vector2f(), 0f), p, null).lengthSquared() < 0.01f
-                    && Math.abs(o.getAngle() - api.getAngle()) < 0.01f
-                    && o.getLength() == api.getLength() && o.getWidth() == api.getWidth()) {
-                return e.getValue();
-            }
-        }
-        return null;
     }
 
     private static SpriteAPI sprite(String path) {
@@ -346,52 +217,11 @@ public final class Moci_ShipEngineRenderer extends BaseCombatLayeredRenderingPlu
 
     // ================================================================== 位置
 
-    /** 每帧一次：BODY 的支点与转角（不跟随时为 0）。 */
-    private void updateBodyPose() {
-        CombatEngineAPI e = engine != null ? engine : Global.getCombatEngine();
-        float stamp = e == null ? 0f : e.getTotalElapsedTime(true);
-        if (stamp == bodyPoseStamp) return;
-        bodyPoseStamp = stamp;
-        bodyPoseValid = false;
-        bodyYaw = 0f;
-        if (mode != Mode.TAKEOVER) return;
-        if (!bodySearched) {
-            bodySearched = true;
-            for (WeaponAPI w : ship.getAllWeapons()) {
-                if (w.getSlot() != null && "BODY".equals(w.getSlot().getId()) && w.isDecorative()) {
-                    body = w;
-                    break;
-                }
-            }
-            if (body != null) bodyRest.set(body.getSlot().getLocation());
-        }
-        if (body == null) return;
-        float facing = ship.getFacing();
-        boolean transformed = Boolean.TRUE.equals(ship.getCustomData().get(Moci_MechTransformController.CUSTOM_PARTS_HIDDEN))
-                || Boolean.TRUE.equals(ship.getCustomData().get(Moci_MechTransformController.CUSTOM_TRANSFORMED));
-        if (transformed) {
-            bodyPivot.set(bodyRest);
-        } else {
-            bodyYaw = shortest(facing + body.getSlot().getAngle(), body.getCurrAngle());
-            Vector2f origin = new Vector2f(body.getLocation());
-            Vector2f offset = body.getRenderOffsetForDecorativeBeamWeaponsOnly();
-            if (offset != null) Vector2f.add(origin, rotate(offset, facing), origin);
-            bodyPivot.set(rotate(Vector2f.sub(origin, ship.getLocation(), null), -facing));
-        }
-        bodyPoseValid = true;
-    }
-
-    /** 喷口世界坐标写入 out，返回喷口朝向（= 原版 computeMidArcAngle，加 BODY 转角）。 */
+    /** 喷口世界坐标写入 out，返回喷口朝向（= 原版 computeMidArcAngle）；对照模式整体平移到舰船左侧。 */
     private float pose(Slot s, Vector2f out) {
         float facing = ship.getFacing();
         Vector2f rel = s.api.computePosition(new Vector2f(), facing);
         float angle = s.api.computeMidArcAngle(facing);
-        if (bodyPoseValid) {
-            Vector2f local = rotate(rel, -facing);
-            Vector2f moved = Vector2f.add(bodyPivot, rotate(Vector2f.sub(local, bodyRest, null), bodyYaw), null);
-            rel = rotate(moved, facing);
-            angle += bodyYaw;
-        }
         if (mode == Mode.COMPARE) {
             Vector2f.add(rel, rotate(new Vector2f(0f, compareOffset()), facing), rel);
         }
@@ -420,10 +250,9 @@ public final class Moci_ShipEngineRenderer extends BaseCombatLayeredRenderingPlu
         if (engine == null || engine.isPaused() || amount <= 0f || failed) return;
         try {
             if (shipLive()) {
-                if (mode == Mode.TAKEOVER && ship.isRenderEngines()) ship.setRenderEngines(false);
+                if (mode == Mode.TAKEOVER) hideNative();
                 float timeMult = ship.getMutableStats().getTimeMult().getModifiedValue();
                 float dt = amount * (Float.isFinite(timeMult) && timeMult > 0f ? timeMult : 1f);
-                updateBodyPose();
                 readCommands();
                 advanceEngines();
                 advanceBoost();
@@ -447,10 +276,18 @@ public final class Moci_ShipEngineRenderer extends BaseCombatLayeredRenderingPlu
         }
     }
 
+    /** 接管模式：关原生火焰，并把原生电平压到 0 停掉原生尾迹（整船熄火过程中不压，免得改变熄火判定）。 */
+    private void hideNative() {
+        if (ship.isRenderEngines()) ship.setRenderEngines(false);
+        ShipEngineControllerAPI ec = ship.getEngineController();
+        if (ec.isFlamingOut()) return;
+        for (Slot s : slots) ec.setFlameLevel(s.api, 0f);
+    }
+
     private void fail(Throwable t) {
         failed = true;
         if (mode == Mode.TAKEOVER) ship.setRenderEngines(true);
-        LOG.warn(PREFIX + "引擎渲染器出错，已恢复原生火焰（尾迹本场不再显示）："
+        LOG.warn(PREFIX + "引擎渲染器出错，已停用（接管模式下恢复原生火焰）："
                 + ship.getHullSpec().getHullId(), t);
     }
 
@@ -658,7 +495,6 @@ public final class Moci_ShipEngineRenderer extends BaseCombatLayeredRenderingPlu
             if (layer == flameLayer && shipLive() && !ship.getEngineController().isDisabled()) {
                 if (!viewport.isNearViewport(ship.getLocation(), ship.getCollisionRadius() * 1.25f + 50f
                         + (mode == Mode.COMPARE ? compareOffset() : 0f))) return;
-                updateBodyPose();
                 renderFlames(ship.getCombinedAlphaMult());
             }
         } catch (Throwable t) {

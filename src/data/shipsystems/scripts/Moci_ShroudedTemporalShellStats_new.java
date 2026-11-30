@@ -143,7 +143,7 @@ public class Moci_ShroudedTemporalShellStats_new extends BaseShipSystemScript {
 		applyTime(ship, stats, id, shipTimeMult);
 
 		// 红色引擎效果 + 火焰延长
-		data.scripts.weapons.render.Moci_ShipEngineRenderer.fadeToOtherColor(ship, this, ENGINE_COLOR_RED, new Color(0, 0, 0, 0), effectLevel, 0.5f);
+		ship.getEngineController().fadeToOtherColor(this, ENGINE_COLOR_RED, new Color(0, 0, 0, 0), effectLevel, 0.5f);
 		ship.getEngineController().extendFlame(this, 2f * effectLevel, 0f, 0f);
 		
 		// 速度和机动性加成
