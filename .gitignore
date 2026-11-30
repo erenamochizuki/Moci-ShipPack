@@ -10,6 +10,11 @@
 !/.gitattributes
 !/.editorconfig
 !/pom.xml
+!/CONTRIBUTING.md
+!/AGENTS.md
+
+# ---- 协作用脚本（依赖收集等）----
+!/scripts/
 
 # ---- 本体：Java 源码 ----
 !/src/

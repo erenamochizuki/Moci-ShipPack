@@ -1,0 +1,71 @@
+# 参与开发指南
+
+「Moci的随意之作」（mod id `moci_shippack`）的协作说明：环境搭建、构建、分支流程和项目规则。
+使用 AI 编程工具的话，请让它先读本文件（Codex 等工具会自动读根目录的 `AGENTS.md`，那里指向本文件）。
+
+## 仓库里有什么
+
+| 目录 / 文件 | 内容 |
+|---|---|
+| `src/` | 全部 Java 源码（Maven 工程的 `sourceDirectory`） |
+| `MociShipPack/` | 中文版发布包：`mod_info.json`、`data/`、`graphics/`、`sounds/`。**`jars/` 不进 git**，由构建产物生成 |
+| `pom.xml` | Maven 构建（依赖路径可配置，见下文） |
+| `scripts/setup_libs.py` | 从游戏目录收集编译依赖 |
+
+不在仓库里的：编译依赖 jar（`lib/`、`lib97/`）、贴膜盾前置（独立仓库/独立 mod）、英文版发布包、美术源文件与动作制作工具。
+`.gitignore` 是白名单：根目录默认全部忽略，需要跟踪新的顶层目录时要在 `.gitignore` 里放行。
+
+## 环境
+
+- **JDK 17**（`release 17`）。用 JDK 21 编译产物也能运行，但会少一批 `Outer$1` 合成类，和正式发布的 jar 不一致，建议统一用 17。
+- **Maven 3.8+**。
+- **Starsector 0.98a**，并安装这些前置 mod：LazyLib、MagicLib、LunaLib、GraphicsLib、BoxUtil、Nexerelin、**Moci的贴膜盾前置 1.3.3 及以上，推荐 1.4.0**（1.2.0 之前的版本，例如 1.1.0，缺少本 mod 用到的接口，例如 `ShieldProfile.Builder.nativeShieldArc`，GN 盾会出错）。
+
+## 构建
+
+```bash
+# 1. 第一次：从游戏目录收集编译依赖到 lib/、lib97/（换了游戏版本或前置版本时重跑）
+python scripts/setup_libs.py "D:/Games/Starsector"
+
+# 2. 打包，产物是 target/moci-1.0-SNAPSHOT.jar
+mvn package
+
+# 3. 拷成发布包里的 jar（文件名固定）
+#    target/moci-1.0-SNAPSHOT.jar  ->  MociShipPack/jars/MociShipPack.jar
+```
+
+- 依赖放在别处时，用命令行覆盖：`mvn package -Dmoci.lib=D:/x/lib -Dmoci.lib97=D:/x/lib97 -Dmoci.filmshield.jar=D:/x/FilmShield.jar`。
+- 贴膜盾 jar：工作区里有同级目录 `Moci的贴膜盾前置/jars/FilmShield.jar` 时用它，没有时自动改用 `lib/FilmShield.jar`（`setup_libs.py` 会从游戏里拷过来）。
+- VS Code 的 Java 插件会抢写 `target/classes`，偶尔导致 Maven 报 “Nothing to compile” 并打进不完整的类。出现奇怪的 `Unresolved compilation problem` 时，先 `mvn clean package`。
+- 测试：把 `MociShipPack/` 放进游戏的 `mods/` 目录（文件夹名任意，例如 `Moci的随意之作`）。**替换 jar 前先关掉游戏**，运行中覆盖 jar 会导致 `NoClassDefFoundError … ZipFile invalid LOC header`。
+
+## 协作流程
+
+- **不要直接往 `main` 推送。** 每项工作开一个分支，完成后发 Pull Request 合进 `main`，由另一方审一遍再合。
+- `main` 要始终能编译、能进游戏。PR 说明里写清楚改了什么、在游戏里测了哪些情况、哪些还没测。
+- 一个 PR 只做一件事。数据表（`ship_data.csv`、`weapon_data.csv`、`hull_mods.csv` 等）多人同时改容易冲突，只改自己需要的行，不要整表重排或重新保存成别的格式。
+- 合并前先 `git pull --rebase origin main`（或把 `main` 合进自己的分支）解决冲突，再提交 PR。
+
+## 代码约定
+
+- **直接改源码。** 不交付「上游 jar + 字节码补丁」，不用 ASM 等工具改编译后的 class；要改的行为直接写进对应的 `.java`。
+- **不复制改名。** 不为了和旧版并存而复制出 `MociR95_*` 这类改名副本；直接改原类，数据文件里的类名保持不变。
+- **包结构。** 新类按功能放进 `src/data/...` 下对应子包（`hullmods/<功能>/`、`scripts/weapons/<mech|units|melee|beam|...>/` 等），不要往根目录平铺。类名以 `Moci_` 开头；例外：`xi.arsenal` 包、`wolf` 包沿用各自的命名。
+- **全限定类名写在数据里。** `.wpn`、`.ship`、`.system`、`hull_mods.csv`、`settings.json` 等引用的是完整类名，挪包或改名时要同步改数据，并用编译结果核对。
+- **音效 ID** 用 `sounds.json` 里的现行名字；新增音效用 `moci_<类别>_<名字>` 小写格式（类别如 `wpn`、`fx`、`sys`、`gacha`、`oth`）。
+- 不要往 `src/`、`MociShipPack/` 里放 `_old`、`_backup`、`- 副本`、`.bak`、PSD 等文件：`src/` 里的会被编进 jar，`MociShipPack/` 里的会随发布包发给玩家。旧版本靠 git 历史保留。
+
+## 项目规则
+
+- **禁止用 `devMode` 当开关。** 不要用 `Global.getSettings().isDevMode()`（或 `ENABLE_DEBUG_LOGS || devMode`）控制功能、关键逻辑或排查日志。需要常驻排查日志时，用项目内的明确开关或专用日志前缀（例如 `[MOCI-ENGINE]`）。
+- **反射能不用尽量不用。** 先找公开 API 的做法。游戏会拦截 mod 使用 `java.lang.reflect`（编译能过，进游戏才报 `SecurityException: File access and reflection are not allowed to scripts`）。非用不可时走 `java.lang.invoke.MethodHandles`（`Moci_Util` 里有现成写法），并做好查找失败时的降级，不能让战斗崩溃。
+- **混淆的类、字段、方法能不用尽量不用**（`com.fs.starfarer.*` 实现类里 `Ó00000`、`o00000`、`W` 这类名字）。游戏版本更新会让混淆名变化，届时功能失效或报错。非用不可时集中写在一处，注明依赖的游戏版本（当前 0.98a），查找失败要降级并写带前缀的日志。
+- **游戏里显示的文字只能用字库里有的字符**，否则显示成 `?`。适用于状态栏、HUD、对话、提示等显示给玩家的字符串和 `MociShipPack/data` 里的文本；日志和注释不受限。
+  - 不要用：全角空格、全角 `＋` `｜`、`「」『』《》`、箭头 `→←↑↓`、`✓✗` 等符号和表情、`± ² ≥ ≈`、数学减号 `−`、短破折号 `–`、零宽字符，以及部分生僻字（已知 `晖`、`內`、`舾`）。
+  - 可以用：半角空格、`+`、`|`、`“”` `‘’` `【】`、`·`、`×` `÷`、`～`、`°`、`％`、`—`、`…`，以及常用中文标点 `：；，。！？（）、`。
+- **数据驱动优先。** 作战小队、舰载 AI、抽卡等系统读 `MociShipPack/data/config/` 下的 CSV/JSON，新增条目优先改配置而不是改代码。
+- 不考虑旧存档兼容。
+
+## 与附属 mod 的关系
+
+维克多重工（`moci_shippack_expand_vectorindustries`）和涡族（`MociShipPackExpand_VortexClan`）是独立 mod，不在本仓库。往本体删改内容前，先确认这两个 mod 没在用；附属 mod 的文本不能和本体放在同一路径（游戏同路径只读一份）。
