@@ -45,6 +45,8 @@ final class HiNuHandGroups implements AutoCloseable {
     private final Map<WeaponGroupAPI, Snapshot> handWritten = new IdentityHashMap<>();
     private List<WeaponGroupAPI> handOrder = List.of(), expectedOrder = List.of();
     private WeaponGroupAPI cannonGroup;
+    private final WeaponAPI unarmed;
+    private WeaponGroupAPI emptyGroup;private Snapshot emptyWritten;private AutofireAIPlugin emptyAI;private boolean emptyShown,selectHandOnRestore,emptySelectionRetry;
     private Snapshot cannonWritten;
     private AutofireAIPlugin beamAI;
     private boolean shown, detached, orderConflict, closed;
@@ -58,6 +60,7 @@ final class HiNuHandGroups implements AutoCloseable {
         this.ship = Objects.requireNonNull(ship, "Missing Hi-Nu group ship");
         this.held = held;
         this.beam = Objects.requireNonNull(beam, "Missing Hi-Nu native cannon");
+        unarmed=ship.getAllWeapons().stream().filter(w->HiNuUnarmedCombat.WEAPON_ID.equals(w.getId())).findFirst().orElse(null);
         this.access = access == null ? nativeAccess(ship) : access;
         WeaponGroupAPI selected = ship.getSelectedGroupAPI();
         // Native deployment can automatically group an unlisted built-in.
@@ -66,12 +69,13 @@ final class HiNuHandGroups implements AutoCloseable {
             Snapshot before = snapshot(group);
             initial.add(before);
             for (int i = before.weapons.size() - 1; i >= 0; i--) {
+                if(before.weapons.get(i)==unarmed){if(emptyAI==null)emptyAI=before.ai.get(i);group.removeWeapon(i);continue;}
                 if (before.weapons.get(i) != beam) continue;
                 if (beamAI == null) beamAI = before.ai.get(i);
                 group.removeWeapon(i);
             }
             if (!before.weapons.isEmpty() && group.getWeaponsCopy().isEmpty()
-                    && identity(before.weapons, beam) >= 0) {
+                    && (identity(before.weapons, beam) >= 0||unarmed!=null&&identity(before.weapons,unarmed)>=0)) {
                 this.access.groups().remove(group);
             }
         }
@@ -81,6 +85,10 @@ final class HiNuHandGroups implements AutoCloseable {
     }
 
     /** Reveal the charged skill; actual player selection is a separate event. */
+    WeaponAPI unarmedWeapon(){return unarmed;}
+    boolean emptySelected(){return emptyShown&&ship.getSelectedGroupAPI()==emptyGroup;}
+    void showEmpty(){if(closed||unarmed==null)return;if(emptyShown){if(emptySelectionRetry){preserveSelection(emptyGroup,true);emptySelectionRetry=false;}return;}observeOrder();if(emptyGroup==null){emptyGroup=access.create();access.append(emptyGroup,unarmed,emptyAI);}emptyGroup.setType(WeaponGroupType.LINKED);if(emptyGroup.isAutofiring())emptyGroup.toggleOff();emptyWritten=snapshot(emptyGroup);access.groups().add(emptyGroup);emptyShown=true;emptySelectionRetry=true;expectedOrder=List.copyOf(access.groups());access.refresh();preserveSelection(emptyGroup,true);}
+    void hideEmpty(){if(!emptyShown)return;observeOrder();if(!sameMembersAndAi(emptyGroup,emptyWritten)){conflict();return;}WeaponGroupAPI selected=ship.getSelectedGroupAPI();if(selected==emptyGroup)selectHandOnRestore=true;access.groups().remove(emptyGroup);emptyShown=false;emptySelectionRetry=false;expectedOrder=List.copyOf(access.groups());access.refresh();preserveSelection(selected,true);}
     boolean showCannon() {
         if (closed) return false;
         observeOrder();
@@ -167,6 +175,7 @@ final class HiNuHandGroups implements AutoCloseable {
     /** Restore original group objects, member order, AI, type and autofire. */
     boolean restoreHand() {
         if (closed) return false;
+        boolean selectHand=emptySelected()||selectHandOnRestore;hideEmpty();
         if (!detached) return true;
         observeOrder();
         if (orderConflict) return false;
@@ -196,13 +205,15 @@ final class HiNuHandGroups implements AutoCloseable {
             }
         }
         detached = false;
+        selectHandOnRestore=false;
         restores++;
+        WeaponGroupAPI restoredHand=handOriginals.isEmpty()?null:handOriginals.get(0).group;
         handOriginals.clear();
         handWritten.clear();
         handOrder = List.of();
         expectedOrder = List.copyOf(access.groups());
         access.refresh();
-        preserveSelection(selected, true);
+        preserveSelection(selectHand&&restoredHand!=null?restoredHand:selected, true);
         return true;
     }
 
@@ -282,6 +293,7 @@ final class HiNuHandGroups implements AutoCloseable {
         observeOrder();
         Map<String, Object> row = new LinkedHashMap<>();
         row.put("cannonShown", shown);
+        row.put("emptyShown",emptyShown);row.put("emptySelected",emptySelected());row.put("emptyGroupIndex",identity(access.groups(),emptyGroup));
         row.put("cannonSelected", cannonSelected());
         row.put("cannonGroupIndex", identity(access.groups(), cannonGroup));
         row.put("handDetached", detached);
@@ -299,6 +311,7 @@ final class HiNuHandGroups implements AutoCloseable {
 
     @Override public void close() {
         if (closed) return;
+        hideEmpty();
         hideCannon();
         restoreHand();
         closed = true;

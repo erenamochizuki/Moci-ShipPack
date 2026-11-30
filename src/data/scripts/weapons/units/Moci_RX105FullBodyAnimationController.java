@@ -1,9 +1,13 @@
 package data.scripts.weapons.units;
 
 import com.fs.starfarer.api.combat.CombatEngineAPI;
-import com.fs.starfarer.api.combat.EveryFrameWeaponEffectPlugin;
+import com.fs.starfarer.api.combat.EveryFrameWeaponEffectPluginWithAdvanceAfter;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.WeaponAPI;
+import org.lwjgl.util.vector.Vector2f;
+import xi.arsenal.RifleBracedPose;
+import xi.arsenal.RifleFiringPose;
+import xi.arsenal.XiRifleIdentity;
 
 /**
  * RX-105 movement controller.
@@ -15,13 +19,14 @@ import com.fs.starfarer.api.combat.WeaponAPI;
  * - Forward commands advance legs toward high frames; reverse commands advance
  *   toward low frames.
  */
-public class Moci_RX105FullBodyAnimationController implements EveryFrameWeaponEffectPlugin {
+public class Moci_RX105FullBodyAnimationController implements EveryFrameWeaponEffectPluginWithAdvanceAfter {
     private static final String FRONT_SEQUENCE = "FRONT";
     private static final String BACK_SEQUENCE = "BACK";
     private static final int LEG_DEFAULT_FRAME = 3;
     private static final int BODY_DEFAULT_FRAME = 1;
     private static final int SHOULDER_DEFAULT_FRAME = 1;
     private static final int MOVEMENT_MAX_FRAME_TARGET = 7;
+    private static final float STANDING_SPEED = 2f;
 
     private boolean initialized = false;
     private int legDefaultFrame = LEG_DEFAULT_FRAME;
@@ -51,7 +56,9 @@ public class Moci_RX105FullBodyAnimationController implements EveryFrameWeaponEf
             initialized = true;
         }
 
-        if (!ship.isAlive() || ship.isHulk()) {
+        if (!ship.isAlive() || ship.isHulk() || XiRifleIdentity.isXi(ship) && !actuallyMoving(ship.getVelocity())) {
+            currentSequence = null;
+            timer = 0f;
             currentFrame = legDefaultFrame;
             setSafeFrame(weapon, currentFrame);
             syncOtherParts(ship, currentFrame);
@@ -106,6 +113,19 @@ public class Moci_RX105FullBodyAnimationController implements EveryFrameWeaponEf
 
         setSafeFrame(weapon, currentFrame);
         syncOtherParts(ship, currentFrame);
+    }
+
+    @Override
+    public void advanceAfter(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
+        if (engine == null || engine.isPaused() || weapon == null || weapon.getShip() == null) return;
+        if (!XiRifleIdentity.isXi(weapon.getShip())) return;
+        RifleFiringPose.apply(weapon);
+        RifleBracedPose.applyXiLeg(weapon);
+    }
+
+    static boolean actuallyMoving(Vector2f velocity) {
+        return velocity != null && Float.isFinite(velocity.x) && Float.isFinite(velocity.y)
+                && velocity.lengthSquared() > STANDING_SPEED * STANDING_SPEED;
     }
 
     private void syncOtherParts(ShipAPI ship, int legFrame) {

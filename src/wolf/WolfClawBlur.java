@@ -1,0 +1,199 @@
+package wolf;
+
+import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.combat.CombatEngineLayers;
+import com.fs.starfarer.api.combat.ShipAPI;
+import com.fs.starfarer.api.graphics.SpriteAPI;
+import java.awt.Color;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import org.lwjgl.util.vector.Vector2f;
+import org.magiclib.util.MagicRender;
+
+final class WolfClawBlur {
+    // Sample the original moving layers over a short shutter interval.
+    private final WolfArmExposure exposure = new WolfArmExposure();
+    private final float[] path = new float[WolfArmExposure.SAMPLES * 4];
+    private static final int CAPACITY=24;
+    private final float[][] history;
+    private final float[] times=new float[CAPACITY];
+    private final float[][] speeds=new float[CAPACITY][2];
+    private final int[] palms={-1,-1};
+    private final int[] sides;
+    private final boolean wholeBody;
+    private final int hammerShaft;
+    private final float freeSwingSmear;
+    private final float shutterTime, maxSmear;
+    private Vector2f liveOrigin;
+    private int latest,count;
+    private float rootX,rootY,rootDx,rootDy,lastDt;
+    private float exposureAge=Float.POSITIVE_INFINITY,hammerLoad;
+
+    private final float[][][] frames;
+    private final float[][] seam;
+    private final float width;
+    private final Color tint;
+    private final SpriteAPI[] brushes;
+
+    WolfClawBlur(JSONObject clip, int[] sides) throws JSONException {
+        this.sides=sides;
+        wholeBody=clip.optBoolean("wholeBodyMotionBlur", false);
+        // A fast hammer head covers much more ground than a fingertip in one exposure.
+        JSONObject swing=clip.optJSONObject("hammerSwing");
+        boolean hammer=swing!=null;
+        freeSwingSmear=hammer?(float)swing.optDouble("freeSwingSmear",14f):14f;
+        JSONObject grip=clip.optJSONObject("shaftGrip");
+        hammerShaft=hammer && grip!=null ? grip.optInt("shaft",-1) : -1;
+        shutterTime=hammer ? .023f : wholeBody ? .016f : .019f;
+        maxSmear=hammer ? 34f : 18f;
+        history=new float[CAPACITY][sides.length*3];
+        JSONArray parts=clip.getJSONArray("parts");
+        for(int i=0;i<parts.length();i++){
+            if(sides[i]>=0 && parts.getJSONObject(i).getString("file").endsWith("_palm.png"))palms[sides[i]]=i;
+        }
+
+        JSONObject style = clip.getJSONObject("blur");
+        width = (float)style.getDouble("width");
+        JSONArray color = style.getJSONArray("color");
+        tint = new Color(color.getInt(0), color.getInt(1), color.getInt(2), color.getInt(3));
+        JSONArray poses = clip.getJSONArray("blurFrames");
+        frames = new float[poses.length()][][];
+        for (int index = 0; index < frames.length; index++) frames[index] = readFrame(poses.getJSONArray(index));
+        seam = readFrame(clip.getJSONArray("blurSeam"));
+        brushes = new SpriteAPI[seam.length];
+        for (int digit = 0; digit < brushes.length; digit++) brushes[digit] = Global.getSettings().getSprite(WolfClawStrike.ROOT + "strike/blur.png");
+    }
+
+    void clear(){count=0;}
+
+    void capture(float dt, ShipAPI ship, float[] world,float exposureAge,float hammerLoad){
+        this.hammerLoad=hammerLoad;
+        this.exposureAge=exposureAge;
+        if(count>0 && dt<=0f)return;
+        float dx=ship.getLocation().x-rootX, dy=ship.getLocation().y-rootY;
+        if(dt>.10f || dx*dx+dy*dy>80f*80f)clear();
+        int old=latest;
+        latest=(old+1)%CAPACITY;
+        times[latest]=count==0?0f:times[old]+dt;
+        for(int side=0;side<2;side++){
+            int p=palms[side]*3;
+            float speed=0f;
+            if(count>0 && p>=0){
+                speed=(float)Math.hypot(world[p]-history[old][p]-dx,world[p+1]-history[old][p+1]-dy)/dt;
+            }
+            speeds[latest][side]=speed;
+        }
+        System.arraycopy(world,0,history[latest],0,world.length);
+        count=Math.min(CAPACITY,count+1);
+        rootDx=dx;rootDy=dy;lastDt=dt;
+        liveOrigin=ship.getLocation();
+        rootX=liveOrigin.x;
+        rootY=liveOrigin.y;
+    }
+
+    boolean drawMovingPart(SpriteAPI sprite, int part, float lowRow, float highRow, Color color, float alpha) {
+        return drawOffset(sprite,part,0,0,lowRow,highRow,color,alpha);
+    }
+
+    boolean drawOffset(SpriteAPI sprite,int part,float dx,float dy,float lowRow,float highRow,Color color,float alpha){
+        return drawOffset(sprite,sprite.getTextureId(),part,dx,dy,0f,lowRow,highRow,color,alpha,Float.POSITIVE_INFINITY);
+    }
+
+    boolean drawCarried(SpriteAPI sprite,int texture,int hand,float x,float y,float angle,float alpha,float heldTime){
+        int palm=palms[hand];
+        if(count<2 || palm<0 || heldTime<=0f)return false;
+        int p=palm*3;
+        float[] now=history[latest];
+        double basis=Math.toRadians(now[p+2]);
+        float c=(float)Math.cos(basis),s=(float)Math.sin(basis);
+        float dx=x-now[p],dy=y-now[p+1];
+        return drawOffset(sprite,texture,palm,dx*c+dy*s,-dx*s+dy*c,angle-now[p+2],
+            0f,1f,sprite.getColor(),alpha,heldTime);
+    }
+
+    private boolean drawOffset(SpriteAPI sprite,int texture,int part,float dx,float dy,float yaw,
+                               float lowRow,float highRow,Color color,float alpha,float maxShutter){
+        if (count < 2 || (!wholeBody && sides[part]<0)) return false;
+        int prior=(latest+CAPACITY-1)%CAPACITY,p=part*3;
+        float[] a0=history[prior],b0=history[latest];
+        float linear=(float)Math.hypot(b0[p]-a0[p]-(wholeBody?0f:rootDx),b0[p+1]-a0[p+1]-(wholeBody?0f:rootDy));
+        float rotation=(float)Math.abs(Math.toRadians((b0[p+2]-a0[p+2]+540f)%360f-180f));
+        float radius=Math.max(sprite.getWidth(),sprite.getHeight())*.5f+(float)Math.hypot(dx,dy);
+        float speed=(linear+radius*rotation)/lastDt;
+        if (!wholeBody) speed=Math.max(speeds[latest][sides[part]],speed);
+        if (speed < 55f) return false;
+        float ramp = Math.min(1f,(speed-55f)/230f);
+        // On steel contact keep the head's current silhouette inside the blur footprint.
+        float smear=maxSmear;
+        if(part==hammerShaft){
+            float lift=Math.max(0f,Math.min(1f,(exposureAge-.035f)/.09f));
+            smear=2f+(freeSwingSmear-2f)*lift*lift*(3f-2f*lift);
+            smear+=(.65f-smear)*hammerLoad;
+        }
+        // Expose the rotating shaft for slightly longer than the hands on a fast free swing.
+        float exposureTime=part==hammerShaft ? shutterTime+.008f*(1f-hammerLoad) : shutterTime;
+        float shutter = Math.min(exposureTime,smear/speed) * ramp*ramp*(3f-2f*ramp);
+        int oldest = (latest + CAPACITY - count + 1) % CAPACITY;
+        shutter = Math.min(exposureAge,Math.min(maxShutter,Math.min(shutter,times[latest]-times[oldest])));
+        if (shutter*speed < .4f) return false;
+        int newer = latest, offset = part*3;
+        float renderDx = wholeBody ? liveOrigin.x-rootX : 0f;
+        float renderDy = wholeBody ? liveOrigin.y-rootY : 0f;
+        for (int i = 0; i < WolfArmExposure.SAMPLES; i++) {
+            float stamp = times[latest] - shutter*(i+.5f)/WolfArmExposure.SAMPLES;
+            int older = (newer+CAPACITY-1)%CAPACITY;
+            while (older != oldest && times[older] > stamp) {
+                newer = older;
+                older = (newer+CAPACITY-1)%CAPACITY;
+            }
+            float u = (stamp-times[older])/(times[newer]-times[older]);
+            float[] a = history[older], b = history[newer];
+            double angle = Math.toRadians(a[offset+2]+((b[offset+2]-a[offset+2]+540f)%360f-180f)*u);
+            int tap = 4*i;
+            path[tap] = mix(a[offset],b[offset],u)+renderDx;
+            path[tap+1] = mix(a[offset+1],b[offset+1],u)+renderDy;
+            float c=(float)Math.cos(angle),s=(float)Math.sin(angle);
+            path[tap]+=dx*c-dy*s;
+            path[tap+1]+=dx*s+dy*c;
+            path[tap+2]=yaw==0f?c:(float)Math.cos(angle+Math.toRadians(yaw));
+            path[tap+3]=yaw==0f?s:(float)Math.sin(angle+Math.toRadians(yaw));
+        }
+        return exposure.draw(sprite,texture,path,lowRow,highRow,color,alpha);
+    }
+
+    private static float[][] readFrame(JSONArray rows) throws JSONException {
+        float[][] strokes = new float[rows.length()][5];
+        for (int digit = 0; digit < strokes.length; digit++) {
+            JSONArray values = rows.getJSONArray(digit);
+            for (int column = 0; column < strokes[digit].length; column++) strokes[digit][column] = (float)values.getDouble(column);
+        }
+        return strokes;
+    }
+
+    private static float mix(float first, float second, float fraction) { return first + (second - first) * fraction; }
+
+    void submit(ShipAPI ship, float facing, int frame, int following, float fraction, boolean atSeam) {
+        if (ship.isDoNotRender() || ship.isDoNotRenderSprite()) return;
+        double angle = Math.toRadians(facing - 90f);
+        float cosine = (float)Math.cos(angle), sine = (float)Math.sin(angle);
+        Vector2f origin = ship.getLocation();
+        float alpha = Math.min(1f, ship.getCombinedAlphaMult()) * tint.getAlpha();
+        float[][] current = atSeam ? seam : frames[frame];
+        for (int digit = 0; digit < brushes.length; digit++) {
+            float[] from = current[digit], to = frames[following][digit];
+            float dx = mix(from[2], to[2], fraction), dy = mix(from[3], to[3], fraction);
+            float length = (float)Math.hypot(dx, dy);
+            int opacity = Math.round(alpha * mix(from[4], to[4], fraction));
+            if (length < 1f || opacity <= 0) continue;
+            float centerX = mix(from[0], to[0], fraction) - dx / 2f;
+            float centerY = mix(from[1], to[1], fraction) - dy / 2f;
+            Vector2f position = new Vector2f(origin.x + centerX*cosine - centerY*sine, origin.y + centerX*sine + centerY*cosine);
+            float direction = facing - 90f + (float)Math.toDegrees(Math.atan2(dy, dx));
+            Color color = new Color(tint.getRed(), tint.getGreen(), tint.getBlue(), opacity);
+            SpriteAPI brush = brushes[digit];
+            MagicRender.singleframe(brush, position, new Vector2f(length, width), direction, color, false, CombatEngineLayers.BELOW_SHIPS_LAYER);
+            brush.setCenter(length / 2f, width / 2f);
+        }
+    }
+}

@@ -35,6 +35,10 @@ public final class PsychoframeSystem extends BaseShipSystemScript {
     }
     private static boolean member(String id){return id!=null&&BASES.contains(id);}
     public static Map<String,String> replacedSystems(){return Collections.unmodifiableMap(new LinkedHashMap<>(REPLACED));}
+    /** The runtime owns psychoframe overlays too; it must not depend on a Unicorn being present. */
+    @Override public void apply(MutableShipStatsAPI stats,String id,State state,float level){
+        if(stats!=null&&stats.getEntity() instanceof ShipAPI&&Global.getCombatEngine()!=null)UnicornNtdEnhancement.ensure(Global.getCombatEngine());
+    }
     @Override public StatusData getStatusData(int index,State state,float effectLevel){
         return switch(index){
             case 0->new StatusData("航速 +20% / 转向 +65% / 起步与急停 +80%",false);

@@ -33,16 +33,16 @@ public final class RifleExecutionPose implements AutoCloseable {
     public RifleExecutionPose(ShipAPI ship, WeaponAPI visiblePulse, float presentationPower) {
         this.ship = Objects.requireNonNull(ship, "Execution ship");
         pulse = Objects.requireNonNull(visiblePulse, "Execution visible rifle");
-        if (!DskRifleCurveV2.isDsk(ship))
-            throw new IllegalArgumentException("Execution sniper pose is restricted to Moci_DSK_105");
+        if (!DskRifleCurveV2.isDsk(ship)&&!XiRifleIdentity.isXi(ship))
+            throw new IllegalArgumentException("Execution sniper pose is restricted to supported RX-105 hulls");
         if (pulse.getShip() != ship || pulse.getSlot() == null ||
                 !"ARM_R_SOURCE".equals(pulse.getSlot().getId()) || pulse.isBeam() ||
                 !BeamRiflePalette.isOwnRifle(pulse.getId()))
-            throw new IllegalArgumentException("Execution requires this DSK's real visible pulse rifle");
+            throw new IllegalArgumentException("Execution requires this ship's real visible pulse rifle");
         if (!Float.isFinite(presentationPower) || presentationPower < 0)
             throw new IllegalArgumentException("Invalid execution presentation power");
         power = Math.min(1, presentationPower);
-        presentSeconds = DskRifleCurveV2.toPresentation(power).total();
+        presentSeconds = DskRifleCurveV2.isDsk(ship)?DskRifleCurveV2.toPresentation(power).total():RifleFiringPose.presentation(power).total();
         nativeAim = pulse.getCurrAngle();
         if (ship.getCustomData().containsKey(KEY))
             throw new IllegalStateException("Execution pose already owned");
@@ -55,6 +55,8 @@ public final class RifleExecutionPose implements AutoCloseable {
             public float presentationPower() { return power; }
             public int standingLegFrame() { return 3; }
             public boolean preserveNativeLegs() { return true; }
+            public boolean useQuinticMotionCurve(){return !DskRifleCurveV2.isDsk(ship);}
+            public float recoverySeconds(){return RECOVER_SECONDS;}
         });
         rigIdentity = ship.getCustomData().get(RIG_KEY);
         ship.setCustomData(KEY, this);

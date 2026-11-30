@@ -196,6 +196,32 @@ public final class Moci_BladeMotionRegistry {
         }
 
         @Override
+        public boolean usesContactSlowdown(WeaponAPI target) {
+            if (!usable()) {
+                return false;
+            }
+            try {
+                return delegate.usesContactSlowdown(target);
+            } catch (Throwable failure) {
+                onFailure(failure);
+                return false;
+            }
+        }
+
+        @Override
+        public long trailSwing(WeaponAPI target) {
+            if (!usable()) {
+                return -1L;
+            }
+            try {
+                return delegate.trailSwing(target);
+            } catch (Throwable failure) {
+                onFailure(failure);
+                return -1L;
+            }
+        }
+
+        @Override
         public float collisionProgress(WeaponAPI target) {
             if (!usable()) {
                 return 0f;

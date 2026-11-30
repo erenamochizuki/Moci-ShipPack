@@ -4,7 +4,7 @@
   "hullName": "Hi-v高达 · 右臂展开炮",
   "incompatibleWithBaseHull": true,
   "descriptionId": "Moci_RX_93_v2",
-  "descriptionPrefix": "普通海牛右臂展开炮试装型，可甩出右手武器，空手展开大炮，收炮后近距拾回原武器。",
+  "descriptionPrefix": "普通海牛右臂展开炮试装型，可甩出右手武器、召唤重炮；收炮后可用空手挥拳，按住W加强推进，靠近原武器拾回。",
   "tags": [
     "moci_ms",
     "Moci_fw_hinu_hand"
@@ -17,13 +17,20 @@
   ],
   "builtInWeapons": {
     "ARM_R": "Moci_fw_hinu_hand_arm",
-    "ARM_R_MAIN": "Moci_fw_hinu_hand_cannon"
+    "ARM_R_MAIN": "Moci_fw_hinu_hand_cannon",
+    "SHOULDER_R_SOURCE": "Moci_fw_hinu_unarmed"
   },
   "weaponSlotChanges": {
     "ARM_R_MAIN": {
       "type": "BUILT_IN",
       "mount": "HIDDEN",
       "size": "LARGE",
+      "arc": 360
+    },
+    "SHOULDER_R_SOURCE": {
+      "type": "BUILT_IN",
+      "mount": "HIDDEN",
+      "size": "SMALL",
       "arc": 360
     }
   }

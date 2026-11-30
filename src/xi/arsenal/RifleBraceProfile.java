@@ -12,14 +12,26 @@ public record RifleBraceProfile(String id,float width,float height,
             49,134,28,94,49,134,55,140);
     public static final RifleBraceProfile PENELOPE=new RifleBraceProfile("penelope-rifle",56,260,
             26,128,16,68,26,128,29,128);
+    public static final RifleBraceProfile HINU=new RifleBraceProfile("hinu-large-rifle",52,260,
+            38,83,23,78,38,83,30,65);
     public static RifleBraceProfile forWeapon(WeaponAPI gun){
         if(gun==null)return null;
         if(BeamRiflePalette.XI_WEAPON.equals(gun.getId()))return XI;
         if(BeamRiflePalette.PENELOPE_WEAPON.equals(gun.getId()))return PENELOPE;
+        if(HiNuHandCannon.supports(gun.getShip()) && (HiNuGripAnchors.RIFLE.weaponId().equals(gun.getId()) || HiNuGripAnchors.BAZOOKA.weaponId().equals(gun.getId())))return HINU;
         return null;
     }
+    public boolean scaledRig(){return this==HINU;}
+    public Vector2f rightLocal(SpriteAPI sprite){
+        if(this==HINU&&sprite.getWidth()>100)return onCanvas(sprite,208,540,116,223,sprite.getCenterX(),sprite.getCenterY());
+        return local(sprite,rightPalmX,rightPalmY,sprite.getCenterX(),sprite.getCenterY());
+    }
+    public Vector2f leftLocal(SpriteAPI sprite){return this==HINU?onCanvas(sprite,90,204,leftPalmX,leftPalmY,sprite.getCenterX(),sprite.getCenterY()):local(sprite,leftPalmX,leftPalmY,sprite.getCenterX(),sprite.getCenterY());}
     /** Forward/left point relative to actual sprite rotation centre. */
     public Vector2f local(SpriteAPI sprite,float x,float y,float centerX,float centerY){
+        return onCanvas(sprite,width,height,x,y,centerX,centerY);
+    }
+    private static Vector2f onCanvas(SpriteAPI sprite,float width,float height,float x,float y,float centerX,float centerY){
         float cx=centerX<0?sprite.getWidth()/2:centerX,cy=centerY<0?sprite.getHeight()/2:centerY;
         return new Vector2f((height-y)*sprite.getHeight()/height-cy,cx-x*sprite.getWidth()/width);
     }

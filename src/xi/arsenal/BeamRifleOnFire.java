@@ -15,6 +15,7 @@ public final class BeamRifleOnFire implements OnFireEffectPlugin {
     @Override public void onFire(DamagingProjectileAPI projectile, WeaponAPI weapon, CombatEngineAPI engine) {
         if (Boolean.TRUE.equals(projectile.getCustomData().get("xi.arsenal.rifle.fireVisual"))) return;
         projectile.setCustomData("xi.arsenal.rifle.fireVisual", Boolean.TRUE);
+        BeamRifleModes.nativePulseFired(weapon,projectile);
         Vector2f muzzle = new Vector2f(projectile.getSpawnLocation());
         Vector2f inherited = new Vector2f(weapon.getShip().getVelocity());
         BeamRiflePalette palette = BeamRiflePalette.forWeapon(weapon.getId());
@@ -29,6 +30,7 @@ public final class BeamRifleOnFire implements OnFireEffectPlugin {
         shot.put("nativeFirePointWorld", List.of(nativePoint.x, nativePoint.y));
         shot.put("spawnToVisibleMuzzle", Vector2f.sub(muzzle, visible, null).length());
         shot.put("sourceAngle", weapon.getCurrAngle());
+        shot.put("executionSpreadDegrees",projectile.getCustomData().getOrDefault(XiPulseExecutionSpread.KEY,0f));shot.put("projectileFacing",projectile.getFacing());
         shot.put("barrelCenter", List.of(BeamRifleMount.visibleGunSprite(weapon).getCenterX(), BeamRifleMount.visibleGunSprite(weapon).getCenterY()));
         shot.put("rifleColor", List.of(palette.primary.getRed(), palette.primary.getGreen(), palette.primary.getBlue(), 255));
         BeamRifleVisuals.event(engine, "shots", shot);

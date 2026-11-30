@@ -16,10 +16,9 @@ public final class BeamRifleChargeEffect implements EveryFrameWeaponEffectPlugin
      *  AI 载机的原生开火指令不归 xi 语义接管（否则会永久哑火）。 */
     @Override public void init(WeaponAPI weapon){if(bound!=null&&bound!=weapon)throw new IllegalStateException("Charge rifle callback shared between weapons");if(!BeamRifleModes.isCharge(weapon))throw new IllegalArgumentException("Owned charge rifle required");bound=weapon;weapon.ensureClonedSpec();for(var offsets:List.of(weapon.getSpec().getTurretFireOffsets(),weapon.getSpec().getHardpointFireOffsets(),weapon.getSpec().getHiddenFireOffsets()))for(int i=0;i<offsets.size();i++)offsets.set(i,new Vector2f(offsets.get(i)));if(BeamRifleModes.controlOwned(weapon.getShip()))weapon.setForceNoFireOneFrame(true);}
     @Override public void advance(float amount,CombatEngineAPI engine,WeaponAPI weapon){if(bound==null)init(weapon);if(closed||engine==null||engine.isPaused())return;this.engine=engine;visualTime+=Math.max(0,amount);
-        // 所有权契约分两层：禁火/放行闸门只归本地驾驶机体；光学层两者都要装，
-        // 否则 AI 舰的蓄力过程完全不可见（用户实测「AI 不蓄力就打激光」的视觉成因）。
-        boolean owned=BeamRifleModes.controlOwned(weapon.getShip(),engine);
-        if(owned)BeamRifleModes.beforeWeapon(weapon);
+        // AI 由原生武器组扣扳机；控制器只否决未到节拍的射击。两种驾驶模式都安装光学层。
+        BeamRifleHost.ensure(weapon.getShip());
+        BeamRifleModes.beforeWeapon(weapon);
         if(!rendered){engine.addLayeredRenderingPlugin(new Visual());rendered=true;}}
     @Override public void advanceAfter(float amount,CombatEngineAPI engine,WeaponAPI weapon){if(!closed&&!engine.isPaused()){
         BeamRifleModes.afterWeapon(weapon);BeamRifleModes own=BeamRifleModes.instance(weapon.getShip());

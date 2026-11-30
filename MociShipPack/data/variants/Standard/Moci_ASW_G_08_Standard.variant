@@ -1,0 +1,16 @@
+{
+    "displayName": "标准",
+    "variantId": "Moci_ASW_G_08_Standard",
+    "hullId": "Moci_ASW_G_08",
+    "goalVariant": false,
+    "fluxCapacitors": 10,
+    "fluxVents": 10,
+    "hullMods": [],
+    "permaMods": [],
+    "sMods": [],
+    "weaponGroups": [
+        {"mode":"LINKED","autofire":false,"weapons":{"ARM_L_SOURCE":"ASW_G_08_arm_left_gun","ARM_R_SOURCE":"ASW_G_08_arm_right_gun"}},
+        {"mode":"LINKED","autofire":true,"weapons":{"HEAD_SOURCE":"Moci_heavry_vulcan"}}
+    ],
+    "wings": []
+}

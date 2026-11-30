@@ -118,10 +118,11 @@ public final class RifleFiringPose {
         Pose pose = state(ship);
         if (pose != null) { for (Part part : pose.parts.values()) pose.apply(part);pose.leftAttachments.applyAll(); pose.applyShieldLinks(); }
     }
-    public static String blockedReason(ShipAPI ship) {
+    public static String blockedReason(ShipAPI ship) { return blockedReason(ship,Set.of()); }
+    public static String blockedReason(ShipAPI ship,Set<String> ownedBladeKeys) {
         if (FullSalvoPose.isBlockingRifle(ship)) return "导弹齐射姿势正在占用双臂";
         if (Boolean.TRUE.equals(ship.getCustomData().get("xi.arsenal.pose.blockRifle"))) return "高优先动作正在占用步枪姿态";
-        for (String key : BLADE_KEYS) if (Boolean.TRUE.equals(ship.getCustomData().get(key))) return "原生光剑动作正在占用双臂";
+        for (String key : BLADE_KEYS) if (!ownedBladeKeys.contains(key)&&Boolean.TRUE.equals(ship.getCustomData().get(key))) return "原生光剑动作正在占用双臂";
         for (String key : TRANSFORM_KEYS) if (Boolean.TRUE.equals(ship.getCustomData().get(key))) return "原生变形动作正在占用机体";
         Object transform = ship.getCustomData().get("MOCI_MSZ_006_TRANSFORM_STATE");
         if (transform != null && !"NORMAL".equals(String.valueOf(transform))) return "原生变形尚未结束";
@@ -162,7 +163,7 @@ public final class RifleFiringPose {
     }
     private static int standingFrame(ShipAPI ship) { RifleReleaseRig external=rig(ship);if(external!=null)return external.standingLegFrame();WeaponAPI source=sourceFor(ship);return source!=null&&BeamRiflePalette.PENELOPE_WEAPON.equals(source.getId())?4:3; }
     private static StandingLeg legState(ShipAPI ship) { Object value = ship.getCustomData().get(LEG_KEY); return value instanceof StandingLeg leg ? leg : null; }
-    private static void holdLegs(ShipAPI ship) { RifleReleaseRig current=rig(ship);if(current!=null&&current.preserveNativeLegs())return;StandingLeg leg = legState(ship); if (leg == null) { WeaponAPI weapon = ship.getAllWeapons().stream().filter(w -> w.getSlot() != null && "LEGS".equals(w.getSlot().getId())).findFirst().orElseThrow(() -> new IllegalStateException("Native rifle standing leg bone missing")); if (weapon.getAnimation() == null) throw new IllegalStateException("Native standing leg animation missing"); leg = new StandingLeg(weapon, standingFrame(ship)); ship.setCustomData(LEG_KEY, leg); } leg.apply(); }
+    private static void holdLegs(ShipAPI ship) { RifleReleaseRig current=rig(ship);if(XiRifleLegPose.supports(ship)||current!=null&&current.preserveNativeLegs())return;StandingLeg leg = legState(ship); if (leg == null) { WeaponAPI weapon = ship.getAllWeapons().stream().filter(w -> w.getSlot() != null && "LEGS".equals(w.getSlot().getId())).findFirst().orElseThrow(() -> new IllegalStateException("Native rifle standing leg bone missing")); if (weapon.getAnimation() == null) throw new IllegalStateException("Native standing leg animation missing"); leg = new StandingLeg(weapon, standingFrame(ship)); ship.setCustomData(LEG_KEY, leg); } leg.apply(); }
     private static void applyLegs(ShipAPI ship) { StandingLeg leg = legState(ship); if (leg != null) leg.apply(); }
     private static void releaseLegs(ShipAPI ship) { StandingLeg leg = legState(ship); if (leg != null) { leg.restore(); ship.removeCustomData(LEG_KEY); } }
     private static Pose state(ShipAPI ship) {
@@ -226,9 +227,11 @@ public final class RifleFiringPose {
         final BackpackAnchors backpackAnchors;
         Vector2f writtenRenderOffset; float writtenOffsetX, writtenOffsetY;
         Part(WeaponAPI weapon, ShipAPI ship) {
-            this.weapon = weapon; slot = weapon.getSlot().getId(); relativeAngle = shortest(weapon.getCurrAngle() - ship.getFacing());
+            this.weapon = weapon; slot = weapon.getSlot().getId();
+            relativeAngle = "LEGS".equals(slot) && XiRifleLegPose.supports(ship)
+                    ? weapon.getSlot().getAngle() : shortest(weapon.getCurrAngle() - ship.getFacing());
             restPivot = rotate(Vector2f.sub(weapon.getLocation(), ship.getLocation(), null), -ship.getFacing());
-            frameSafeOffset = slot.equals("LEGS") || SHOULDERS.contains(slot) || slot.equals("BACKPACK")&&weapon.isDecorative()&&weapon.isBeam();
+            frameSafeOffset = slot.equals("ARM_L")&&HiNuHandCannon.supports(ship) || slot.equals("LEGS") || SHOULDERS.contains(slot) || slot.equals("BACKPACK")&&weapon.isDecorative()&&weapon.isBeam();
             if (frameSafeOffset && (!weapon.isDecorative() || !weapon.isBeam())) throw new IllegalStateException("Animated leg/shoulder pose requires its original decorative beam: " + slot);
             originalRenderOffset = frameSafeOffset ? weapon.getRenderOffsetForDecorativeBeamWeaponsOnly() : null;
             baseRenderOffset = originalRenderOffset == null ? new Vector2f() : new Vector2f(originalRenderOffset);
@@ -276,6 +279,7 @@ public final class RifleFiringPose {
                 String slot = w.getSlot().getId();
                 if (slot.equals("BODY") || slot.equals("BODY_ARMOR") || slot.equals("LEGS") && (external==null || !external.preserveNativeLegs()) || SHOULDERS.contains(slot) || slot.equals("ARM_L") || slot.equals("ARM_R") || slot.equals("HEAD") || slot.equals("BACKPACK")) {
                     Part part = new Part(w, ship); parts.put(w, part); bySlot.put(slot, part);
+                    if(external!=null&&XiRifleIdentity.isXi(ship)&&(slot.equals("BODY")||slot.equals("BODY_ARMOR")||SHOULDERS.contains(slot)||slot.equals("BACKPACK")))part.relativeAngle=w.getSlot().getAngle();
                 }
             }
             if (!bySlot.containsKey("BODY") || !bySlot.containsKey("ARM_R") || !bySlot.containsKey("HEAD")) throw new IllegalStateException("Rifle release requires real body, right-arm and head bones");
@@ -442,6 +446,10 @@ public final class RifleFiringPose {
             } else if (slot.equals("HEAD")) {
                 float hb = headBlend();
                 float from = ship.getFacing() + part.relativeAngle; part.angle(from + shortest(headAngle() - from) * hb); shift = orbit(part);
+            } else if (slot.equals("LEGS") && XiRifleLegPose.supports(ship)) {
+                float yaw = XiRifleLegPose.yaw(ship, bodyYaw());
+                part.angle(ship.getFacing() + part.relativeAngle + yaw);
+                shift = orbit(part, yaw);
             } else if (dsk) {
                 // ── DS柯西：腿站住 / 上身拧 / 重部件拖尾 / 后坐后仰 ──────────────
                 boolean leg = slot.equals("LEGS");
@@ -477,6 +485,10 @@ public final class RifleFiringPose {
             // 接管方自己会在本帧写这些骨骼与机体可见性，我们只放掉租约并入账。
             boolean handoff = handingOff();
             Throwable failure = null;
+            if (handoff && XiRifleLegPose.supports(ship)) {
+                Part leg = bySlot.get("LEGS");
+                if (leg != null) leg.restore(ship);
+            }
             if (!handoff) for (AutoCloseable item : restorations()) try { item.close(); } catch (Throwable error) { if (error instanceof VirtualMachineError fatal) throw fatal; if (failure == null) failure = error; else failure.addSuppressed(error); }
             if (ship.getCustomData().get(KEY + ".bitmapLease") == this) { if (!handoff && ship.isDoNotRenderSprite()) ship.setDoNotRenderSprite(baseWasHidden); ship.removeCustomData(KEY + ".bitmapLease"); }
             blend = 0; active = false;

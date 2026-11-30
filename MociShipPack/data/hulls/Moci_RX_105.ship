@@ -26,9 +26,9 @@
     "Moci_GNShield"
   ],
   "builtInWeapons": {
-    "ARM_L": "Moci_RX_105_arm_left",
-    "ARM_R": "Moci_RX_105_arm_right",
-    "ARM_R_SOURCE": "RX_105_arm_right_gun_rifle",
+    "ARM_L": "Moci_fw_xi_salvo_arm_left",
+    "ARM_R": "Moci_fw_xi_salvo_arm_right",
+    "ARM_R_SOURCE": "Moci_fw_xi_beam_rifle",
     "BODY": "Moci_RX_105_body",
     "HEAD": "Moci_RX_105_head",
     "HEAD_SOURCE": "RX_105_head_vulcan",
@@ -36,7 +36,8 @@
     "SHOULDER_L": "Moci_RX_105_shoulder_left",
     "SHOULDER_L_UNDER": "Moci_RX_105_shoulder_left_under",
     "SHOULDER_R": "Moci_RX_105_shoulder_right",
-    "SHOULDER_R_UNDER": "Moci_RX_105_shoulder_right_under"
+    "SHOULDER_R_UNDER": "Moci_RX_105_shoulder_right_under",
+    "ARSENAL_RIFLE_CHARGE": "Moci_fw_xi_rifle_charge"
   },
   "weaponSlots": [
     {
