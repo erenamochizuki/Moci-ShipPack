@@ -357,7 +357,7 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
                         maceStage=1;
                         maceAttack=clip("mace-first-swing.json");
                         maceAttack.beginHeldSwing(aim.target);
-                        lastInput="锤型 1/3　左挥与返挥";
+                        lastInput="锤型 1/3  左挥与返挥";
                     }));
                 combat.bind("",Style.MACE,Button.SPECIAL,Direction.FRONT,
                     new WolfCombat.Move("maceTwoHand",0f,Float.POSITIVE_INFINITY,0f,0f,aim->{
@@ -372,7 +372,7 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
                             hammerDrive.sideAttack=true;
                             maceAttack=clip("mace-side-rush.json");
                             maceAttack.takeHammerFrom(maceReady,aim.target);
-                            lastInput="右侧格　旋锤突进";
+                            lastInput="右侧格  旋锤突进";
                         }));
                 bindGrapple(Direction.RIGHT, "clawDismemberRight");
                 bindGrapple(Direction.LEFT, "clawDismemberLeft");
@@ -727,7 +727,7 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
         }
         maceStage=4;
         nextMaceButton=null;
-        lastInput="双手 1/2　往返挥锤";
+        lastInput="双手 1/2  往返挥锤";
     }
 
     private void advanceMaceCombo(float amount) {
@@ -740,7 +740,7 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
         }
         if(maceStage==4 && maceAttack.atMirrorHandoff()){
             maceStage=5;
-            lastInput="双手 2/2　右势镜像锤";
+            lastInput="双手 2/2  右势镜像锤";
         }
         if(!maceAttack.readyToChain())return;
         boolean finisherQueued=nextMaceButton==Button.SPECIAL;
@@ -754,7 +754,7 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
             maceStage++;
             maceAttack=clip(maceStage==2 ? "mace-right-spin.json" : "mace-left-haft-strike.json");
             maceAttack.beginHeldSwing(target);
-            lastInput=maceStage==2 ? "锤型 2/3　回旋重锤" : "锤型 3/3　锤柄突刺";
+            lastInput=maceStage==2 ? "锤型 2/3  回旋重锤" : "锤型 3/3  锤柄突刺";
         }else if(maceAttack.atLastPose()){
             stopMaceAttack();
             combat.finishSegmentedMove();
@@ -1085,7 +1085,7 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
             pilot.setAngularVelocity(0f);
         }
         lastAim = aim.target == null ? "自由瞄准" :
-            (aim.source == WolfAim.Source.NATIVE_LOCK ? "原版锁定　" : "鼠标索敌　") + aim.target.getHullSpec().getHullName();
+            (aim.source == WolfAim.Source.NATIVE_LOCK ? "原版锁定  " : "鼠标索敌  ") + aim.target.getHullSpec().getHullName();
         aimFeedbackTime = .8f;
         return aim;
     }
@@ -1113,7 +1113,7 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
                 default: break;
             }
         }
-        lastInput = "第" + step + "段　" + action + DIR_NAMES[direction.ordinal()];
+        lastInput = "第" + step + "段  " + action + DIR_NAMES[direction.ordinal()];
     }
 
     private void advanceFrenzyFooting(float dt) {
@@ -1248,7 +1248,7 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
         if (stage == Stage.BEAT && strike.grappling()) strike.advanceGripBeat(amount);
         else strike.advance(playback, () -> {
             if(stage==null && !strike.assistingSweep())aimAttack(Style.CLAW, 0f);
-            lastInput = "第一段连击　左爪";
+            lastInput = "第一段连击  左爪";
         }, () -> {
             if(stage==Stage.FRENZY){
                 if(cyclesPlayed>=1+extraCycles)return false;
@@ -1257,7 +1257,7 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
             }
             if (castQueued || !combat.consumeClawRepeat(strike.cycleDuration())) return false;
             if(!strike.assistingSweep())aimAttack(Style.CLAW, 0f);
-            lastInput = "第一段连击　右爪";
+            lastInput = "第一段连击  右爪";
             return true;
         });
         if(shieldFrenzy && stage==Stage.OPEN && strike.toreShield() && hasTarget(chainTarget)){
@@ -1284,8 +1284,8 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
         if (aimFeedbackTime > 0f) engine.maintainStatusForPlayerShip(CONTROLLER + ".aim", null, "上一击瞄准", lastAim, false);
         String detail = style==Style.CLAW && maceReady!=null ? "收锤中" : !pose.ready(style) ? "换装中" : lastInput;
         if(stage!=null)detail=stage.segment + (switch(stage){
-            case POUNCE, SWEEP, BEAT, DISMANTLE -> "/2　";
-            default -> "/4　";
+            case POUNCE, SWEEP, BEAT, DISMANTLE -> "/2  ";
+            default -> "/4  ";
         }) + switch(stage){
             case OPEN -> "冲刺抓握 · 撕裂";
             case LEFT_GRIP -> "左手抓放 · 右爪横扫";
@@ -1298,7 +1298,7 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
             case DISMANTLE -> "擒拿收尾 · " + strike.finisherLabel();
         };
         if(tail.hovering() && !strike.active())detail="尾刃左侧待命";
-        engine.maintainStatusForPlayerShip(CONTROLLER, null, pilot.getHullSpec().getHullName() + (combat.released() ? "　限制全解　" : "  ") + STYLE_NAMES[style.ordinal()],
-            detail.isEmpty() ? (style==Style.MACE ? "W＋左键 单手三段　W＋右键 双手二段" : "近身格斗　S＋右键 手炮") : detail, false);
+        engine.maintainStatusForPlayerShip(CONTROLLER, null, pilot.getHullSpec().getHullName() + (combat.released() ? "  限制全解  " : "  ") + STYLE_NAMES[style.ordinal()],
+            detail.isEmpty() ? (style==Style.MACE ? "W+左键 单手三段  W+右键 双手二段" : "近身格斗  S+右键 手炮") : detail, false);
     }
 }
