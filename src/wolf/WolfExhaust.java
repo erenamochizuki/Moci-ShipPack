@@ -12,7 +12,7 @@ final class WolfExhaust extends BaseCombatLayeredRenderingPlugin {
     private final Ribbon[] flames;
     private final SpriteAPI texture,aperture;
 
-    WolfExhaust(ShipAPI ship,EngineSlotAPI left,EngineSlotAPI right) {
+    WolfExhaust(ShipAPI ship,WolfNozzle left,WolfNozzle right) {
         super(CombatEngineLayers.BELOW_SHIPS_LAYER);
         this.ship=ship;
         flames=new Ribbon[]{new Ribbon(left),new Ribbon(right)};
@@ -77,7 +77,7 @@ final class WolfExhaust extends BaseCombatLayeredRenderingPlugin {
     private static final class Ribbon {
         private static final float STEP=1f/100f, LIFE=.50f;
         private static final int SIZE=54;
-        private final EngineSlotAPI slot;
+        private final WolfNozzle slot;
         private final float[] x=new float[SIZE],y=new float[SIZE],dir=new float[SIZE],power=new float[SIZE],boosts=new float[SIZE];
         private final float[] cx=new float[SIZE+1],cy=new float[SIZE+1],level=new float[SIZE+1],ages=new float[SIZE+1],foreground=new float[SIZE+1],jet=new float[SIZE+1];
         private final Vector2f previous=new Vector2f();
@@ -85,7 +85,7 @@ final class WolfExhaust extends BaseCombatLayeredRenderingPlugin {
         private int newest,count;
         private boolean ready;
 
-        Ribbon(EngineSlotAPI slot){this.slot=slot;}
+        Ribbon(WolfNozzle slot){this.slot=slot;}
         void sample(ShipAPI ship,float dt,float strength,float boost) {
             Vector2f center=ship.getLocation();
             float angle=slot.computeMidArcAngle(ship.getFacing());

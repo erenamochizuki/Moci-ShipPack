@@ -33,4 +33,3 @@ Moci_UnicornEwKey,NTD 电子战键（独角兽）,Keycode,0,,驾驶带 NTD 电�
 moci_weaponSoundHeader,武器音效,Header,武器音效,,,,,机体设置
 Moci_YamatoMainGunAmmoSwitchKey,大和主炮弹药切换键,Keycode,48,,大和号主炮在玩家手操时切换脉冲镭射弹/三式高爆弹的按键（默认 B 键）。,,,机体设置
 Moci_gugacannonFireSound,百兆加农炮开火音效,Radio,gigacannon_fire,"gigacannon_fire,Moci_gugugaga",切换百兆加农炮的开火音效。gigacannon_fire=默认音效，Moci_gugugaga=咕咕嘎嘎音效。,,,机体设置
-Moci_engineRenderMode,引擎绘制对照测试,Radio,native,"native,compare",测试用，下一场战斗生效。compare=狼王的原生喷口照常显示，另在机体左侧画一份自绘版喷口做对照；native=关闭（默认）。,,,机体设置
