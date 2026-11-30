@@ -39,6 +39,7 @@ import com.fs.starfarer.api.util.Misc;
 
 import data.scripts.combat.Moci_CollisionStateManager;
 import data.scripts.weapons.render.Moci_Kratogen_EngineSimulator;
+import data.scripts.weapons.render.Moci_ShipEngineRenderer;
 import data.scripts.util.Moci_TextLoader;
 import data.shipsystems.scripts.travel.Moci_MSLaunchTravelDrive;
 
@@ -290,6 +291,9 @@ public class Moci_MobileSuitsIDcard extends BaseLogisticsHullMod {
 
 	@Override
 	public void applyEffectsAfterShipCreation(ShipAPI ship, String id) {
+		// 关节机甲的引擎改为自绘并跟随 BODY；必须在舰船加入战斗前准备（原生尾迹那时注册）。
+		Moci_ShipEngineRenderer.prepare(ship);
+
 		// 检查是否应该禁用所有功能
 		if (shouldDisableAllEffects(ship.getMutableStats())) {
 			return;
@@ -325,6 +329,7 @@ public class Moci_MobileSuitsIDcard extends BaseLogisticsHullMod {
 		if (ship == null) {
 			return;
 		}
+		Moci_ShipEngineRenderer.ensure(ship);
 		if (!ship.isAlive() || ship.isHulk() || ship.getHitpoints() <= 0f) {
 			maintainMobileSuitCollision(ship);
 			killChildModules(ship);

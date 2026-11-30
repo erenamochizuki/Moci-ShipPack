@@ -1316,7 +1316,7 @@ public class Moci_MechTurretAI extends BasicShipAI {
                     ship.blockCommandForOneFrame(ShipCommand.STRAFE_LEFT);
 
                     for (ShipEngineControllerAPI.ShipEngineAPI eng : ship.getEngineController().getShipEngines()) {
-                        ship.getEngineController().setFlameLevel(eng.getEngineSlot(), 0f);
+                        data.scripts.weapons.render.Moci_ShipEngineRenderer.setFlameLevel(ship, eng.getEngineSlot(), 0f);
                     }
                     ship.getLocation().set(computeLoc());
 

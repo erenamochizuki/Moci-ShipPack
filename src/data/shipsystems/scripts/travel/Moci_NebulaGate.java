@@ -67,7 +67,7 @@ public class Moci_NebulaGate extends BaseShipSystemScript {
         // ENGINE_MOD 读的是本系统的配置；仅在撤退期间套用原版尾焰，不改变入场演出。
         ShipEngineControllerAPI engines=ship.getEngineController();
         if (retreatSpec.getEngineGlowColor()!=null)
-            engines.fadeToOtherColor(this,retreatSpec.getEngineGlowColor(),retreatSpec.getEngineGlowContrailColor(),level,retreatSpec.getEngineGlowMaxBlend());
+            data.scripts.weapons.render.Moci_ShipEngineRenderer.fadeToOtherColor(ship,this,retreatSpec.getEngineGlowColor(),retreatSpec.getEngineGlowContrailColor(),level,retreatSpec.getEngineGlowMaxBlend());
         engines.extendFlame(this,(retreatSpec.getEngineGlowLengthMult()-1f)*level,
                 (retreatSpec.getEngineGlowWidthMult()-1f)*level,(retreatSpec.getEngineGlowGlowMult()-1f)*level);
     }

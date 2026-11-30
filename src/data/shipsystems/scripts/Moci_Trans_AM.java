@@ -67,7 +67,7 @@ public class Moci_Trans_AM extends BaseShipSystemScript {
 		float shipTimeMult = 1f + (MAX_TIME_MULT - 1f) * effectLevel;
 		applyTime(ship, stats, id, shipTimeMult);
 
-		ship.getEngineController().fadeToOtherColor(this, JITTER_COLOR, new Color(0,0,0,0), effectLevel, 0.5f);
+		data.scripts.weapons.render.Moci_ShipEngineRenderer.fadeToOtherColor(ship, this, JITTER_COLOR, new Color(0,0,0,0), effectLevel, 0.5f);
 		ship.getEngineController().extendFlame(this, -0.25f, -0.25f, -0.25f);
 	}
 

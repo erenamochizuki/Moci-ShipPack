@@ -116,8 +116,8 @@ public class Moci_AdaptiveWeaponSystem extends BaseShipSystemScript {
             // - 次要颜色：透明黑色（用于颜色过渡）
             // - 主混合度：effectLevel（随系统激活程度从0到1变化）
             // - 次混合度：0.67（固定值，控制颜色过渡的平滑度）
-            ship.getEngineController().fadeToOtherColor(
-                this, 
+            data.scripts.weapons.render.Moci_ShipEngineRenderer.fadeToOtherColor(
+                ship, this, 
                 engineGlowColor, 
                 new Color(0, 0, 0, 0), 
                 effectLevel, 
