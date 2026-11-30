@@ -1,4 +1,5 @@
 {
+    "mociWolfHammerShieldPressure": 0.24,
 	"designTypeColors":{
 		"ATX设计":[255,125,125,255],
 		"原生种":[35,100,25,255],
