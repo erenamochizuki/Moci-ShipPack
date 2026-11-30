@@ -86,8 +86,7 @@ final class WolfRushDrive {
     }
 
     private boolean valid(ShipAPI other) {
-        return other!=null && other.isAlive() && !other.isHulk() && !other.isPhased() &&
-            !other.isPiece() && other.getOwner()==1-ship.getOwner() && engine.isEntityInPlay(other);
+        return WolfAim.solidEnemy(ship,other) && engine.isEntityInPlay(other);
     }
 
     void begin(ShipAPI other, float x, float y, float heading,float startFacing) {

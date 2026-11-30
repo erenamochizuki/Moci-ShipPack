@@ -13,7 +13,7 @@ import static org.lwjgl.opengl.GL11.*;
 public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
     public enum AfterAttack { RETRACT, HOVER }
 
-    enum Flight { AUTO, DIRECT, LEFT, RIGHT, COMBO, GAP }
+    enum Flight { AUTO, DIRECT, LEFT, RIGHT, COMBO, GAP, TETHER }
     private float liftFrame = -1f;
     private boolean liftedCast;
     private static final float UNFOLD=.46f;
@@ -88,6 +88,145 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
         root.translate(hoverVelocity.x*dt,hoverVelocity.y*dt);
     }
 
+    private enum Fetch { UNSEAT, OUT, PULL, OFFER, EXTRACT, DOCK }
+    private Fetch fetch;
+    private boolean rapidFetch, reversingFromHull;
+    private float unseatAngle;
+    private WolfHammerThrow cargo;
+    private float fetchTime,fetchDuration,entryAngle,launchAngle,loadAngle;
+    private final Vector2f fetchStart=new Vector2f(), fetchControl=new Vector2f();
+
+    private final WolfHammerSeat bite;
+    private boolean committedBite;
+
+    boolean fetchHammer(WolfHammerThrow hammer,boolean urgent){
+        if(!hammer.loose() || hammer.retrieving || fetch!=null || (!urgent && !readyForCast()))return false;
+        beginFetch(hammer,urgent,false);
+        return true;
+    }
+    Vector2f tetherEntryLocal(){return new Vector2f(embedded.localEntry);}
+    boolean fetchFromTether(WolfHammerThrow hammer){
+        if(!tetherSeated() || !hammer.loose() || hammer.retrieving || fetch!=null)return false;
+        unseatAngle=angle-embedded.victim.getFacing();
+        handOnCable=false;tetherTarget=null;
+        cargo=hammer;cargo.retrieving=true;
+        fetch=Fetch.UNSEAT;fetchTime=0;fetchDuration=.065f;
+        return true;
+    }
+    private void beginFetch(WolfHammerThrow hammer,boolean urgent,boolean fromHull){
+        boolean out=active();
+        Vector2f start=out?new Vector2f(tip):point(socket(),ship.getFacing()+180f,SHORT_SPAN[0]);
+        float heading=out?angle:ship.getFacing()+180f;
+        // Preserve the live tip and blade span when redirecting an already deployed tail.
+        float extension=out?(fullLength()?1f:unit(travel/Math.max(1f,artworkRun))):0f;
+        cancel();
+        rapidFetch=urgent;reversingFromHull=fromHull;
+        cargo=hammer;cargo.retrieving=true;
+        WolfSound.CABLE_OUT.play(ship);
+        fetch=Fetch.OUT;fetchTime=age=0;travel=previousTravel=extension*110f;
+        artworkRun=110f;flightSpeed=1400f;stopTime=dockTime=-1;hit=hullHit=false;
+        launchedFromHover=false;wireCount=0;step=0;entryAngle=launchAngle=angle=lastAngle=heading;
+        fetchStart.set(start);tip.set(start);root.set(point(start,angle,-bladeSpan(travel)));previous.set(root);
+        bite.reset();committedBite=false;
+        float gap=Misc.getDistance(start,cargo.center);
+        fetchDuration=urgent?.048f+gap/7000f:.10f+gap/2050f;
+        fetchControl.set(point(start,fromHull?heading+180f:heading,Math.min(135f,.12f*gap)));
+        ship.setCustomData(DEPLOYED,true);aimAtVisibleHead();
+    }
+    private static void curve(Vector2f a,Vector2f b,Vector2f c,Vector2f d,float u,Vector2f out){
+        float v=1-u;
+        out.set(v*v*v*a.x+3*v*v*u*b.x+3*v*u*u*c.x+u*u*u*d.x,
+                v*v*v*a.y+3*v*v*u*b.y+3*v*u*u*c.y+u*u*u*d.y);
+    }
+    private void aimAtVisibleHead(){
+        Vector2f origin=cargo.localPoint(fetchControl);
+        if(!bite.select(origin.x,origin.y)){
+            // If the shaft blocks the direct line, clear only its nearest shoulder.
+            float side=origin.x<0?-1f:1f;
+            bite.select(side*40f,Math.min(origin.y,38f));
+        }
+        committedBite=fetchDuration-fetchTime<.022f;
+    }
+    private void fetchStep(float dt){
+        age+=dt;fetchTime+=dt;
+        float u=unit(fetchTime/fetchDuration);
+        switch(fetch){
+            case UNSEAT -> {
+                if(!cargo.loose()){cancel();return;}
+                ShipAPI hull=embedded.victim;
+                Vector2f entry=WolfGrip.rotate(embedded.localEntry.x,embedded.localEntry.y,hull.getFacing());
+                entry.translate(hull.getLocation().x,hull.getLocation().y);
+                angle=hull.getFacing()+unseatAngle;
+                tip.set(point(entry,angle,seatedDepth-(seatedDepth+36f)*smooth(u)));
+                if(u>=1f){beginFetch(cargo,false,true);return;}
+            }
+            case OUT -> {
+                if(!cargo.loose()){cancel();return;}
+                Vector2f dest=cargo.worldPoint(bite.seat);
+                float face=cargo.angle+(float)Math.toDegrees(Math.atan2(bite.direction.y,bite.direction.x));
+                // The last tangent enters the first visible face along the arriving cable.
+                float lead=Math.min(240f,Misc.getDistance(fetchControl,dest)/3f);
+                Vector2f approach=point(dest,face,-lead);
+                float v=1-u;
+                float dx=v*v*(fetchControl.x-fetchStart.x)+2*v*u*(approach.x-fetchControl.x)+u*u*(dest.x-approach.x);
+                float dy=v*v*(fetchControl.y-fetchStart.y)+2*v*u*(approach.y-fetchControl.y)+u*u*(dest.y-approach.y);
+                float tangent=(float)Math.toDegrees(Math.atan2(dy,dx));
+                angle=reversingFromHull?launchAngle+turn(launchAngle,tangent)*smooth(fetchTime/.10f):tangent;
+                travel=Math.min(artworkRun,travel+1500f*dt);
+                curve(fetchStart,fetchControl,approach,dest,u,tip);
+                if(u>=1f){
+                    cargo.hooked=true;cargo.velocity.set(0,0);entryAngle=face-cargo.angle;angle=face;
+                    loadAngle=cargo.angle;fetchStart.set(tip);fetchTime=0;
+                    float gap=Misc.getDistance(cargo.center,ship.getLocation());
+                    fetchDuration=rapidFetch?.07f+gap/6000f:.11f+gap/2150f;
+                    WolfSound.REEL.at(ship,tip);
+                    fetch=Fetch.PULL;
+                }
+            }
+            case PULL, OFFER -> {
+                if(cargo.loose()){
+                    Vector2f hand=WolfGrip.rotate(53,15,ship.getFacing()-90f).translate(ship.getLocation().x,ship.getLocation().y);
+                    float gripYaw=ship.getFacing()-90f-54f;
+                    float t=fetch==Fetch.OFFER?1f:smooth(u);
+                    // Reel the puncture itself to the receiving hand. The body hangs from that point.
+                    Vector2f finalOffset=WolfGrip.rotate(bite.seat.x,bite.seat.y,gripYaw);
+                    float ax=fetchStart.x+(hand.x+finalOffset.x-fetchStart.x)*t;
+                    float ay=fetchStart.y+(hand.y+finalOffset.y-fetchStart.y)*t;
+                    cargo.angle=loadAngle+turn(loadAngle,gripYaw)*t;
+                    Vector2f offset=WolfGrip.rotate(bite.seat.x,bite.seat.y,cargo.angle);
+                    cargo.center.set(ax-offset.x,ay-offset.y);
+                    cargo.hauledPose(dt);
+                    if(u>=1 && fetch==Fetch.PULL){cargo.delivered=true;fetch=Fetch.OFFER;}
+                }
+                angle=cargo.angle+entryAngle;tip.set(cargo.worldPoint(bite.seat));
+                // The installed arm rig signals grip; the thumb closes before we withdraw.
+                if(!cargo.loose() && (cargo.phase==WolfHammerThrow.Phase.HELD || cargo.age>=WolfHammerThrow.FINGERS_CLOSED)){
+                    fetch=Fetch.EXTRACT;fetchTime=0;fetchDuration=.073f;
+                }
+            }
+            case EXTRACT -> {
+                angle=cargo.angle+entryAngle;
+                tip.set(point(cargo.worldPoint(bite.seat),angle,-28f*smooth(u)));
+                if(u>=1){
+                    cargo.releaseCable();fetchStart.set(tip);launchAngle=angle;
+                    fetchControl.set(point(tip,angle+180f,85f));
+                    WolfSound.CLAMP.play(ship);
+                    fetch=Fetch.DOCK;fetchTime=0;fetchDuration=.22f;
+                }
+            }
+            case DOCK -> {
+                float aft=ship.getFacing()+180f;
+                Vector2f end=point(socket(),aft,SHORT_SPAN[0]);
+                Vector2f bend=point(end,aft,65);
+                curve(fetchStart,fetchControl,bend,end,smooth(u),tip);
+                angle=launchAngle+turn(launchAngle,aft)*smooth(u);
+                travel=artworkRun*(1-smooth(u));
+                if(u>=1){cancel();return;}
+            }
+        }
+        root.set(point(tip,angle,-bladeSpan(travel)));
+    }
+
     private boolean hit,removed;
     private ShipAPI aimedShip;
     private SocketHit embedded;
@@ -102,6 +241,7 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
     WolfTailBlade(CombatEngineAPI engine,ShipAPI ship,java.util.function.BooleanSupplier manualCastPending) {
         super(CombatEngineLayers.ABOVE_SHIPS_LAYER);
         this.manualCastPending=manualCastPending;
+        bite=new WolfHammerSeat(WolfArmaments.giant(ship));
         this.engine=engine;
         this.ship=ship;
         shortTail[0]=load(WolfClawStrike.ROOT+"strike/tail.png");
@@ -204,11 +344,23 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
     }
 
     private boolean canAutoAttack(ShipAPI target) {
-        if(target==null || target.getOwner()!=1-ship.getOwner() || !target.isAlive() || target.isHulk()
-                || target.isPiece() || target.isPhased() || !engine.isEntityInPlay(target))
+        if(!WolfAim.attackable(engine,ship,target))
             return false;
         FogOfWarAPI fog=engine.getFogOfWar(ship.getOwner());
-        return (fog==null || fog.isVisible(target)) && Misc.getDistance(root,target.getLocation())<=ATTACK_RANGE;
+        return (fog==null || fog.isVisible(target)) && Misc.getDistance(ship.getLocation(),target.getLocation())-target.getCollisionRadius()<=ATTACK_RANGE;
+    }
+
+    private ShipAPI attackTarget(ShipAPI requested,Vector2f aim){
+        if(canAutoAttack(requested))return requested;
+        if(canAutoAttack(ship.getShipTarget()))return ship.getShipTarget();
+        ShipAPI nearest=null;
+        float best=Float.POSITIVE_INFINITY;
+        for(ShipAPI enemy:engine.getShips()){
+            if(!canAutoAttack(enemy))continue;
+            float distance=Misc.getDistance(aim,enemy.getLocation())-enemy.getCollisionRadius();
+            if(distance<best){best=distance;nearest=enemy;}
+        }
+        return nearest;
     }
 
     private ShipAPI hoverTarget() {
@@ -263,7 +415,7 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
                         readyBearing=test;break;
                     }
                 }
-                if(Float.isNaN(readyBearing)){pendingShot=null;return;}
+                if(Float.isNaN(readyBearing))readyBearing=desired;
             }
             desired=readyBearing;
         }
@@ -285,8 +437,40 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
         }
     }
 
+    private ShipAPI tetherTarget;
+    private final Vector2f tetherHand=new Vector2f();
+    private boolean handOnCable;
+    boolean castTether(ShipAPI target){
+        if(!readyForCast())return false;
+        if(!startCast(target.getLocation(),target,Flight.TETHER))return false;
+        tetherTarget=target;handOnCable=false;return true;
+    }
+    boolean tetherSeated(){
+        return tetherTarget!=null && embedded!=null && embedded.victim==tetherTarget && !reeling;
+    }
+    boolean tetherFlying(){return active() && stopTime<0 && shieldSlide==null;}
+    Vector2f cableEnd(){return new Vector2f(root);}
+    void gripCable(Vector2f hand){tetherHand.set(hand);handOnCable=true;}
+    void releaseCableHand(Vector2f port,float blend){
+        if(blend>=1f)handOnCable=false;
+        else tetherHand.translate((port.x-tetherHand.x)*blend,(port.y-tetherHand.y)*blend);
+    }
+    void letGoCable(){
+        if(tetherSeated()){
+            wireCount=0;
+            Vector2f port=socket();recordWire(port.x,port.y,age);recordWire(root.x,root.y,age);
+            retryReel=0;haulReady=false;
+        }
+        handOnCable=false;tetherTarget=null;
+    }
     private boolean startCast(Vector2f aim,ShipAPI target,Flight flight){
         if(active() && !hovering)return false;
+        if(flight!=Flight.GAP && flight!=Flight.TETHER){
+            ShipAPI acquired=attackTarget(target,aim);
+            if(acquired!=null && acquired!=target)aim=acquired.getLocation();
+            target=acquired;
+        }
+        path.reachLimit=flight==Flight.TETHER?Math.max(ATTACK_RANGE,Misc.getDistance(ship.getLocation(),aim)+950f):ATTACK_RANGE;
         launchedFromHover=hovering;
         if(!hovering)startStation();
         Vector2f start=hovering?new Vector2f(root):socket();
@@ -298,9 +482,16 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
             WolfShieldContest hold=WolfShieldContest.of(ship);
             if(hold==null || !path.planGap(start,heading,hold,engine,hovering))return false;
         }else{
-            boolean direct=(flight==Flight.DIRECT || (flight==Flight.AUTO && aligned)) && path.planDirect(start,heading,aim,target,ship,engine,hovering);
+            boolean direct=(flight==Flight.TETHER || flight==Flight.DIRECT || (flight==Flight.AUTO && aligned)) && path.planDirect(start,heading,aim,target,ship,engine,hovering);
+            // An aligned launch can still cross a live shield before it reaches the hull.
+            if (direct && flight==Flight.AUTO && path.crossesShield(path.partialShield(target))) direct=false;
             if(!direct && !path.plan(start,heading,aim,target,ship,engine,hovering,
-                    flight==Flight.RIGHT?-1:flight==Flight.LEFT?1:0, flight==Flight.COMBO))return false;
+                    flight==Flight.RIGHT?-1:flight==Flight.LEFT?1:0, flight==Flight.COMBO)){
+                if(target==null)return false;
+                if(!path.planDirect(start,heading,aim,target,ship,engine,hovering)
+                        && !path.planCloseCast(start,heading,aim,target,ship,hovering,
+                            path.obstacles(engine,ship,target),1,flight==Flight.RIGHT?-1f:1f))return false;
+            }
         }
         path.trackEntry(target);
         liftedCast = liftFrame >= 0;
@@ -323,6 +514,7 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
         hoverBlend=0;hoverOffset.set(0,0);
         reeling=false;haulReady=false;retryReel=0;reelProgress=0;winchTime=Float.POSITIVE_INFINITY;
 
+        WolfSound.CABLE_OUT.play(ship);
         age=0;haulRetries=0;travel=previousTravel=0;stopTime=-1;hit=false;blurDraws=0;
         embedded=null;hullHit=false;seatedDepth=0;
         angle=heading;
@@ -345,6 +537,8 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
         if(active() && !reeling && !hovering && !(hit && !hullHit))stayOut=state==AfterAttack.HOVER;
     }
     void cancel(){
+        if(cargo!=null)cargo.releaseCable();
+        handOnCable=false;tetherTarget=null;cargo=null;fetch=null;
         path.openGrip=null;
         liftedCast=false;liftFrame=-1f;
         deploying=autoAiming=false;pendingShot=null;pendingTarget=null;reeling=false;
@@ -393,10 +587,12 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
         private int used=3,pattern=-1,count;
         private boolean closeCast;
         private final Vector2f hullOffset=new Vector2f();
-        private float flightLimit;
+        private float flightLimit,reachLimit=ATTACK_RANGE;
+        private final Vector2f liveGoal=new Vector2f();
 
         void trackEntry(ShipAPI target) {
             flightLimit=rootLimit;
+            liveGoal.set(x[count-1],y[count-1]);
             hullOffset.set(0,0);
             if(target==null || openGrip!=null)return;
             // Close casts end just inside the selected armour plate.
@@ -481,7 +677,7 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
             float dx=aim.x-port.x,dy=aim.y-port.y;
             float range=(float)Math.hypot(dx,dy);
             float bearing=range<1?launchHeading:(float)Math.toDegrees(Math.atan2(dy,dx));
-            float reach=Math.max(85,Math.min(ATTACK_RANGE,range));
+            float reach=Math.max(85,Math.min(reachLimit,range));
             aimPoint.set(point(port,bearing,reach));
             float radius=target==null?35:Math.min(210,target.getCollisionRadius());
             float initialSide=random.nextBoolean()?1:-1;
@@ -696,7 +892,7 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
                 float side=i%2==0?1f:-1f;
                 float outward=shield.getFacing()+180f+side*opening*(.41f-.12f*(i/2));
                 Vector2f contact=exposedHullPoint(target,outward);
-                if(Misc.getDistance(port,contact)>ATTACK_RANGE)continue;
+                if(Misc.getDistance(port,contact)>reachLimit)continue;
                 float radius=shield.getRadius();
                 Vector2f entry=point(contact,outward,Math.max(80f,.45f*radius));
                 Vector2f gate=point(point(shield.getLocation(),outward,radius+115f),
@@ -720,7 +916,7 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
             float dx=aim.x-port.x,dy=aim.y-port.y,range=(float)Math.hypot(dx,dy);
             if(range<LONG_TIP+8f)return false;
             float bearing=(float)Math.toDegrees(Math.atan2(dy,dx));
-            float reach=Math.min(ATTACK_RANGE,range);
+            float reach=Math.min(reachLimit,range);
             aimPoint.set(point(port,bearing,reach));
             float span=fromHover?LONG_TIP:23f;
             Vector2f nose=point(port,heading,span);
@@ -865,7 +1061,7 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
         }
         private void lineTo(float endX,float endY){
             float sx=x[count-1],sy=y[count-1];
-            int n=(int)Math.ceil(Math.hypot(endX-sx,endY-sy)/6);
+            int n=Math.min(450,(int)Math.ceil(Math.hypot(endX-sx,endY-sy)/6));
             for(int i=1;i<=n;i++)add(sx+(endX-sx)*i/n,sy+(endY-sy)*i/n);
         }
         private boolean clearDrawing(ShipAPI carrier,boolean fromHover,java.util.List<CombatEntityAPI> obstacles){
@@ -953,25 +1149,23 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
             Vector2f offset=WolfGrip.rotate(hullOffset.x,hullOffset.y,target.getFacing());
             float px=target.getLocation().x+offset.x,py=target.getLocation().y+offset.y;
             // Short interception lead shrinks to zero at the actual contact point.
-            float lead=Math.min(.085f,(float)Math.hypot(px-tip.x,py-tip.y)/Math.max(850f,speed));
+            float lead=Math.min(.19f,(float)Math.hypot(px-tip.x,py-tip.y)/Math.max(850f,speed));
             float omega=(float)Math.toRadians(target.getAngularVelocity());
             float dx=px+(target.getVelocity().x-omega*offset.y)*lead-origin.x;
             float dy=py+(target.getVelocity().y+omega*offset.x)*lead-origin.y;
-            float scale=Math.min(1f,ATTACK_RANGE/Math.max(1f,(float)Math.hypot(dx,dy)));
-            float ex=origin.x+dx*scale-x[count-1]-drift.x;
+            float scale=Math.min(1f,reachLimit/Math.max(1f,(float)Math.hypot(dx,dy)));
+            liveGoal.set(origin.x+dx*scale,origin.y+dy*scale);
+            float ex=liveGoal.x-x[count-1]-drift.x;
             float ey=origin.y+dy*scale-y[count-1]-drift.y;
             float gain=Math.min(1f-(float)Math.exp(-dt/.020f),
-                    1500f*dt/Math.max(.001f,(float)Math.hypot(ex,ey)));
+                    Math.max(1850f,speed)*dt/Math.max(.001f,(float)Math.hypot(ex,ey)));
             drift.translate(ex*gain,ey*gain);
         }
-        void allowRunout(Vector2f tip,float heading,float travel){
-            if(flightLimit>rootLimit || travel<rootLimit)return;
-            float dx=x[count-1]+drift.x-tip.x,dy=y[count-1]+drift.y-tip.y;
-            double yaw=Math.toRadians(heading);
-            // A moving target can still be ahead at the original end of the wire payout.
-            // Budget one short continuation, without turning a miss into an orbit.
-            if(dx*Math.cos(yaw)+dy*Math.sin(yaw)>0f && dx*dx+dy*dy>1f)
-                flightLimit+=Math.min(420f,1.4f*(float)Math.hypot(dx,dy)+20f);
+        void allowRunout(Vector2f tip,float travel){
+            if(travel+1f<flightLimit)return;
+            float gap=Misc.getDistance(tip,liveGoal);
+            if(gap>1f)flightLimit=Math.min(rootLimit+reachLimit,
+                    travel+Math.max(60f,Math.min(420f,gap*1.5f)));
         }
         void at(float s,Vector2f p){
             int i=segment(s);
@@ -1010,7 +1204,7 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
 
     private void advanceBlade(float previousDistance){
         float span=bladeSpan(travel),nose=travel+span;
-        if (path.closeCast && travel<=path.rootLimit) {
+        if (path.closeCast && (path.openGrip!=null || travel<path.rootLimit-1f)) {
             // The close pass changes curvature twice. Place the tip by arc length
             // and align the art to its traveled tangent, including target drift.
             path.at(nose,tip);
@@ -1029,11 +1223,20 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
         // blade has zero steering authority, including during a slow release.
         float lead=Math.min(path.rootLimit+LONG_TIP,nose+30f);
         path.at(lead,ahead);
+        float terminal=aimedShip!=null && path.openGrip==null ?
+                smooth((nose-Math.max(path.strikeStart,path.rootLimit-175f))/95f):0f;
+        if(terminal>0f){
+            ahead.x+=(path.liveGoal.x-ahead.x)*terminal;
+            ahead.y+=(path.liveGoal.y-ahead.y)*terminal;
+        }
         float dx=ahead.x-tip.x,dy=ahead.y-tip.y;
         double radians=Math.toRadians(angle);
         float lateral=dy*(float)Math.cos(radians)-dx*(float)Math.sin(radians);
         float desired=2*lateral/Math.max(16f,dx*dx+dy*dy);
-        desired=Math.max(-1f/82f,Math.min(1f/82f,desired));
+        float radius=82f-56f*terminal;
+        if(terminal>0f && dx*Math.cos(radians)+dy*Math.sin(radians)<0f)
+            desired=Math.copySign(1f/radius,turn(angle,(float)Math.toDegrees(Math.atan2(dy,dx))));
+        desired=Math.max(-1f/radius,Math.min(1f/radius,desired));
         float previousBank=bank;
         bank+=(desired-bank)*(1-(float)Math.exp(-stepDistance/12f));
         float delta=(float)Math.toDegrees((bank+previousBank)*.5f*stepDistance);
@@ -1047,16 +1250,18 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
         if(ship.isPhased() || !ship.isAlive()){cancel();return;}
         previous.set(root);previousTravel=travel;lastAngle=angle;step=dt;
         // Resolve the visible bend with short steps even at the maximum burst speed.
+        if(fetch==Fetch.OUT && !committedBite)aimAtVisibleHead();
         float frequency=stopTime<0?Math.max(120f,flightSpeed/7f):120f;
         int steps=Math.max(1,(int)Math.ceil(dt*frequency));
         for(int i=0;i<steps && active();i++){
             float h=dt/steps;
             boolean casting=!deploying && !hovering && stopTime<0;
             advanceStep(h);
-            if(casting && active())recordWire(root.x,root.y,age);
+            if(casting && active() && fetch==null)recordWire(root.x,root.y,age);
         }
     }
     private void advanceStep(float dt){
+        if(fetch!=null){fetchStep(dt);return;}
         age+=dt;
         stationRate=steerRate(turn(stationHeading,ship.getFacing()),stationRate,3.6f,100f,320f,dt);
         stationHeading+=stationRate*dt;
@@ -1082,6 +1287,10 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
         if(shieldSlide!=null){advanceShieldSlide(dt);return;}
         if(dockTime>=0){advanceDock(dt);return;}
         if(stopTime>=0){
+            if(tetherSeated() && tetherTarget.isAlive() && !tetherTarget.isPhased() && engine.isEntityInPlay(tetherTarget)){
+                seatInHull(age-stopTime);
+                return;
+            }
             if(!haulReady && age>=stopTime+(hullHit?PIERCE+SEATED:HOLD) && age>=retryReel){
                 if(prepareHaul()){
                     winchTime=age;
@@ -1099,6 +1308,7 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
             if(!haulReady || age<retryReel)return;
             if(!reeling){
                 railEnd.set(root);
+                WolfSound.REEL.play(ship);
                 reeling=true;reelProgress=0;
                 reelDuration=Math.max(.16f,Math.min(.66f,.10f+(haulS[HAUL_SAMPLES]-hoverLength)/1800f));
             }
@@ -1173,7 +1383,10 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
         float launchSpeed=330f+140f*smooth(travel/85f)+TERMINAL_SPEED*smooth((travel-85f)/62f);
         float command=Math.min(launchedFromHover?TERMINAL_SPEED:launchSpeed,path.speedAt(travel+bladeSpan(travel)));
         float acceleration=travel<65f?3800f:27500f+38500f*smooth((travel-path.commit+170f)/90f);
-        flightSpeed+=Math.max(-16000f*dt,Math.min(acceleration*dt,command-flightSpeed));
+        // This cable shot follows the thrown hammer. Its arrival starts the player pull.
+        float tempo=tetherTarget==null?1f:1.30f;
+        flightSpeed+=Math.max(-16000f*tempo*tempo*dt,
+                Math.min(acceleration*tempo*tempo*dt,command*tempo-flightSpeed));
         Vector2f from=new Vector2f(tip);
         float oldX=root.x,oldY=root.y,oldAngle=angle,oldTravel=travel;
         travel=Math.min(path.flightLimit,travel+dt*flightSpeed);
@@ -1201,19 +1414,21 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
             if(contact.shield){
                 stayOut=false;
                 aimedShip=null;
+                WolfSound.DEFLECT.at(ship,contact.point);
                 shieldSlide=new ShieldSlide(contact,angle,flightSpeed,bladeSpan(travel));
                 if(carry>0)advanceShieldSlide(carry);
                 return;
             }
+            WolfSound.PIERCE.at(ship,contact.point);
             embedded=new SocketHit(contact,angle,bladeSpan(travel));
-            WolfImpactResponse.cable(contact.victim,contact.point,point(new Vector2f(),angle,1f),
+            WolfImpactResponse.cable(ship,contact.victim,contact.point,point(new Vector2f(),angle,1f),
                     350f,PIERCE+SEATED,embedded.pushDistance,false);
             hullHit=true;
             embedded.emit(engine,contact.point,angle+180f,false);
         }
         if(!hit && aimedShip!=null && path.openGrip==null)
-            path.allowRunout(tip,angle,travel);
-        boolean outsideReach=travel>=path.rootLimit && Misc.getDistance(path.origin,tip)>=ATTACK_RANGE;
+            path.allowRunout(tip,travel);
+        boolean outsideReach=travel>=path.rootLimit && Misc.getDistance(path.origin,tip)>=path.reachLimit;
         if(hit || travel>=path.flightLimit || (travel>=path.rootLimit && aimedShip==null) || outsideReach){
             stopTravel=travel;stopTime=age-carry;
             releaseTime=stopTime+TAKEUP+(embedded==null?HOLD:PIERCE+SEATED+EXTRACT);
@@ -1392,7 +1607,8 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
         for(ShipAPI other:engine.getShips()){
             if(other==ship || other.isPhased() || other.getCollisionClass()==CollisionClass.NONE
                 || CastPath.sameShip(other,intendedTarget) || !engine.isEntityInPlay(other))continue;
-            if(intendedTarget==null && other.getOwner()!=ship.getOwner())continue;
+            if(WolfAim.solidEnemy(ship,other) && (intendedTarget==null ||
+                    (stopTime<0f && !reeling && fetch==null && path.openGrip==null)))continue;
             if(segmentGap(other.getLocation(),tail.x,tail.y,nose.x,nose.y)<other.getCollisionRadius()+8f)return true;
         }
         for(CombatEntityAPI rock:engine.getAsteroids())
@@ -1532,9 +1748,14 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
         }
         if(!embedded.withdrew && pullAge>=0){
             embedded.withdrew=true;
-            WolfImpactResponse.cable(embedded.victim,entry,load,350f,.38f,embedded.pushDistance*1.15f,true);
+            WolfImpactResponse.cable(ship,embedded.victim,entry,load,350f,.38f,embedded.pushDistance*1.15f,true);
             engine.addLayeredRenderingPlugin(new WolfGripEffects.Withdrawal(engine,ship,embedded.victim,embedded.localEntry,embedded.localAngle));
             embedded.emit(engine,entry,(float)Math.toDegrees(Math.atan2(load.y,load.x)),true);
+        }
+        if(tetherSeated()){
+            Vector2f from=handOnCable?tetherHand:socket();
+            float facing=(float)Math.toDegrees(Math.atan2(entry.y-from.y,entry.x-from.x));
+            angle+=turn(angle,facing)*smooth((age-stopTime)/.13f);
         }
         tip.set(point(entry,angle,seatedDepth));
         root.set(point(tip,angle,-embedded.span));
@@ -1559,7 +1780,7 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
     private Contact damageFirst(Vector2f from,Vector2f to){
         ShipAPI victim=null;Vector2f nearest=null;float best=Float.POSITIVE_INFINITY;boolean shieldFirst=false;
         for(ShipAPI other:engine.getShips()){
-            if(other==ship || other.getOwner()==ship.getOwner() || !other.isAlive() || other.isPhased() || other.isPiece())continue;
+            if(!WolfAim.solidEnemy(ship,other))continue;
             ShieldAPI shield=other.getShield();Vector2f at=null;
             if(shield!=null && shield.isOn()){
                 at=shieldCrossing(from,to,shield);
@@ -1593,13 +1814,13 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
                 Vector2f center=victim.getShield().getLocation();
                 float inset=.5f/Math.max(1f,victim.getShield().getRadius());
                 Vector2f impact=new Vector2f(nearest).translate((center.x-nearest.x)*inset,(center.y-nearest.y)*inset);
-                engine.applyDamage(victim,impact,PUNCTURE_DAMAGE,DamageType.KINETIC,0,false,false,ship);
+                WolfLimitRelease.contactDamage(engine,ship,victim,impact,PUNCTURE_DAMAGE,DamageType.KINETIC,false);
             }else{
                 // Resolve damage just inside the plate; keep the socket and debris at the entry.
                 Vector2f axis=Vector2f.sub(to,from,null);
                 if(axis.lengthSquared()>0)axis.normalise();
                 Vector2f inside=new Vector2f(nearest).translate(axis.x*3f,axis.y*3f);
-                engine.applyDamage(victim,inside,PUNCTURE_DAMAGE,DamageType.HIGH_EXPLOSIVE,0,true,false,ship);
+                WolfLimitRelease.contactDamage(engine,ship,victim,inside,PUNCTURE_DAMAGE,DamageType.HIGH_EXPLOSIVE,true);
                 WolfClawSurface.hurt(victim,WolfClawSurface.componentAt(victim,nearest),nearest,PUNCTURE_DAMAGE);
             }
         }
@@ -1623,9 +1844,16 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
             }
             return;
         }
-        if(!above)drawWire(socket(),root,alpha);
+        if(!above){
+            Vector2f port=socket();
+            if(handOnCable){
+                drawWire(port,tetherHand,alpha);
+                drawWire(tetherHand,root,alpha);
+            }else drawWire(port,root,alpha);
+        }
         // Native hull alpha occludes the inserted portion and preserves gaps between parts.
         boolean under=hullHit && !reeling && !hovering && (embedded!=null || stopTravel-travel<20f);
+        if(fetch==Fetch.PULL || fetch==Fetch.OFFER || fetch==Fetch.EXTRACT)under=true;
         if(above==under)return;
         float blend=mixArt(travel);
         if(blend<1){
@@ -1738,6 +1966,13 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
     private void sampleWire(Vector2f a,Vector2f b,float span,float u,Vector2f out){
         if(u<=0){out.set(a);return;}
         if(u>=1){out.set(b);return;}
+        if(tetherSeated()){
+            float f=handOnCable?1f:smooth((age-stopTime)/.13f);
+            float x=a.x+(b.x-a.x)*u,y=a.y+(b.y-a.y)*u;
+            if(f>=1 || wireCount<2){out.set(x,y);return;}
+            flightWire(a,b,u,out);out.translate((x-out.x)*f,(y-out.y)*f);return;
+        }
+        if(fetch!=null){idleWire(a,b,u,out,angle);return;}
         if(reeling && dockTime>=0){
             // Rotate and shorten the last visible piece of paid cable with the
             // root. Once aligned, the small remaining span enters the socket.

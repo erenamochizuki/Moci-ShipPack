@@ -21,7 +21,7 @@ final class WolfClawBlur {
     private final float[][] speeds=new float[CAPACITY][2];
     private final int[] palms={-1,-1};
     private final int[] sides;
-    private final boolean wholeBody;
+    private final boolean wholeBody,weaponOnly;
     private final int hammerShaft;
     private final float freeSwingSmear;
     private final float shutterTime, maxSmear;
@@ -38,22 +38,24 @@ final class WolfClawBlur {
 
     WolfClawBlur(JSONObject clip, int[] sides) throws JSONException {
         this.sides=sides;
+        weaponOnly=clip.optBoolean("weaponBlurOnly",false);
         wholeBody=clip.optBoolean("wholeBodyMotionBlur", false);
         // A fast hammer head covers much more ground than a fingertip in one exposure.
         JSONObject swing=clip.optJSONObject("hammerSwing");
         boolean hammer=swing!=null;
-        freeSwingSmear=hammer?(float)swing.optDouble("freeSwingSmear",14f):14f;
+        boolean throwing=clip.optBoolean("throwExposure",false);
+        JSONObject style = clip.getJSONObject("blur");
+        freeSwingSmear=weaponOnly?(float)style.optDouble("weaponSmear",13):throwing?52f:hammer?(float)swing.optDouble("freeSwingSmear",14f):14f;
         JSONObject grip=clip.optJSONObject("shaftGrip");
-        hammerShaft=hammer && grip!=null ? grip.optInt("shaft",-1) : -1;
-        shutterTime=hammer ? .023f : wholeBody ? .016f : .019f;
-        maxSmear=hammer ? 34f : 18f;
+        hammerShaft=(hammer || throwing) && grip!=null ? grip.optInt("shaft",-1) : -1;
+        shutterTime=weaponOnly ? (float)style.optDouble("weaponShutterSeconds",.010) : throwing ? .033f : hammer ? .023f : wholeBody ? .016f : .019f;
+        maxSmear=throwing ? 28f : hammer ? 34f : 18f;
         history=new float[CAPACITY][sides.length*3];
         JSONArray parts=clip.getJSONArray("parts");
         for(int i=0;i<parts.length();i++){
             if(sides[i]>=0 && parts.getJSONObject(i).getString("file").endsWith("_palm.png"))palms[sides[i]]=i;
         }
 
-        JSONObject style = clip.getJSONObject("blur");
         width = (float)style.getDouble("width");
         JSONArray color = style.getJSONArray("color");
         tint = new Color(color.getInt(0), color.getInt(1), color.getInt(2), color.getInt(3));
@@ -66,6 +68,22 @@ final class WolfClawBlur {
     }
 
     void clear(){count=0;}
+
+    // The paired rake clips use the same ordered sprite rig. Keep only the
+    // outgoing shutter samples, with their actual render times and positions.
+    void copyRecent(WolfClawBlur previous){
+        count=Math.min(previous.count,4);
+        latest=count==0?0:count-1;
+        for(int i=0;i<count;i++){
+            int j=(previous.latest-count+1+i+CAPACITY)%CAPACITY;
+            System.arraycopy(previous.history[j],0,history[i],0,history[i].length);
+            System.arraycopy(previous.speeds[j],0,speeds[i],0,2);
+            times[i]=previous.times[j];
+        }
+        liveOrigin=previous.liveOrigin;
+        rootX=previous.rootX;rootY=previous.rootY;
+        rootDx=previous.rootDx;rootDy=previous.rootDy;lastDt=previous.lastDt;
+    }
 
     void capture(float dt, ShipAPI ship, float[] world,float exposureAge,float hammerLoad){
         this.hammerLoad=hammerLoad;
@@ -92,6 +110,14 @@ final class WolfClawBlur {
         rootY=liveOrigin.y;
     }
 
+    // A clip captures the rig before the shared neck advances for the frame.
+    void finishHeadSample(int offset, float[] world) {
+        if (count > 0) System.arraycopy(world, offset, history[latest], offset, 3);
+    }
+
+    // Borrowed until the next part is drawn. Lens emission uses the head's exact shutter.
+    float[] exposurePath() { return path; }
+
     boolean drawMovingPart(SpriteAPI sprite, int part, float lowRow, float highRow, Color color, float alpha) {
         return drawOffset(sprite,part,0,0,lowRow,highRow,color,alpha);
     }
@@ -114,7 +140,7 @@ final class WolfClawBlur {
 
     private boolean drawOffset(SpriteAPI sprite,int texture,int part,float dx,float dy,float yaw,
                                float lowRow,float highRow,Color color,float alpha,float maxShutter){
-        if (count < 2 || (!wholeBody && sides[part]<0)) return false;
+        if (count < 2 || (weaponOnly && part!=hammerShaft) || (!wholeBody && sides[part]<0)) return false;
         int prior=(latest+CAPACITY-1)%CAPACITY,p=part*3;
         float[] a0=history[prior],b0=history[latest];
         float linear=(float)Math.hypot(b0[p]-a0[p]-(wholeBody?0f:rootDx),b0[p+1]-a0[p+1]-(wholeBody?0f:rootDy));

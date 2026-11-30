@@ -50,7 +50,28 @@ public final class WolfAim {
             pilot.setShipTarget(null);
             return null;
         }
-        return target;
+        if (attackable(engine,pilot,target)) return target;
+        if (target.isPhased()) return null;
+        ShipAPI nearest = null;
+        float best = Float.POSITIVE_INFINITY;
+        for (ShipAPI child : target.getChildModulesCopy()) {
+            if (!attackable(engine,pilot,child)) continue;
+            Vector2f origin = pilot.getLocation();
+            float gap = hullGapSquared(child,origin,Vector2f.sub(child.getLocation(),origin,null).lengthSquared(),child.getCollisionRadius());
+            if (gap < best) { best = gap; nearest = child; }
+        }
+        return nearest;
+    }
+
+    // Modules can be struck while attached. Native targetability applies to selecting an
+    // aim point; an untargetable armor plate can still physically intercept a swing.
+    static boolean solidEnemy(ShipAPI pilot, ShipAPI target) {
+        return target != null && isEnemy(pilot.getOwner(), target) && target.isAlive()
+                && !target.isHulk() && !target.isPiece() && !target.isExpired() && !target.isPhased()
+                && target.getCollisionClass() != com.fs.starfarer.api.combat.CollisionClass.NONE;
+    }
+    static boolean attackable(CombatEngineAPI engine, ShipAPI pilot, ShipAPI target) {
+        return solidEnemy(pilot,target) && target.isTargetable() && engine.isEntityInPlay(target);
     }
 
     private static boolean isEnemy(int owner, ShipAPI ship) {
@@ -85,8 +106,7 @@ public final class WolfAim {
         ShipAPI best = null;
         float bestGap = margin*margin, bestCenter = Float.POSITIVE_INFINITY;
         for (ShipAPI ship : engine.getShips()) {
-            if (!isEnemy(owner, ship) || !ship.isAlive() || ship.isHulk() || ship.isPiece() ||
-                    ship.isPhased() || ship.isExpired() || !ship.isTargetable()) continue;
+            if (!solidEnemy(pilot,ship) || !ship.isTargetable()) continue;
             Vector2f center = ship.getLocation();
             float deltaX = center.x-cursor.x, deltaY = center.y-cursor.y;
             float distance = deltaX*deltaX + deltaY*deltaY;

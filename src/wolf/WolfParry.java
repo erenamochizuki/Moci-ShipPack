@@ -20,7 +20,7 @@ final class WolfParry {
     private Phase phase;
     private int firstSide;
     private boolean firstGuard;
-    private float age, elapsed, poseTick, atContact, tempo, driveWeight, gazeRest;
+    private float age, elapsed, poseTick, atContact, tempo, driveWeight;
     private float fromTwist, twist;
     private static final float CROSS_TIME=.29f, SIDE_TWIST=60f;
     private record Brush(DamagingProjectileAPI shot,float start,float bearing,float turn,float speed){}
@@ -126,6 +126,19 @@ final class WolfParry {
 
     WolfParry(CombatEngineAPI engine,ShipAPI ship){this.engine=engine;this.ship=ship;}
     boolean active(){return pose!=null;}
+    private WolfMaceGuard mace;
+    boolean maceActive(){return mace!=null;}
+    boolean settling(){return mace!=null && mace.releasing();}
+    void beginMace(WolfClawStrike guard){
+        WolfSound.CLAMP.play(ship);
+        pose=guard;brushes.clear();age=appliedLean=0;
+        pose.equippedPose();
+        mace=new WolfMaceGuard(engine,ship,pose);
+    }
+    void release(){
+        if(mace!=null)mace.release();
+        else cancel();
+    }
     int chooseSide(){
         ShipAPI enemy=WolfAim.nativeEnemyLock(engine,ship);
         var threat=nearestIncoming();
@@ -135,9 +148,10 @@ final class WolfParry {
         return local.y>=0?0:1;
     }
     void begin(int side,WolfClawStrike pose){
+        WolfSound.CLAW.play(ship);
         this.side=side;this.pose=pose;brushes.clear();
         age=elapsed=poseTick=atContact=twist=fromTwist=0;
-        phase=Phase.RECEIVE;firstSide=side;firstGuard=true;tempo=1;gazeRest=0;driveWeight=propulsionWeight();
+        phase=Phase.RECEIVE;firstSide=side;firstGuard=true;tempo=1;driveWeight=propulsionWeight();
         opponent=WolfAim.nativeEnemyLock(engine,ship);
         appliedLean=0;
         guardBearing=ship.getFacing();
@@ -159,10 +173,10 @@ final class WolfParry {
             if(appliedLean!=0)applyLean(0);
             pose.cancel();
         }
-        pose=null;brushes.clear();
+        mace=null;pose=null;brushes.clear();
     }
 
-    private boolean eligible(DamagingProjectileAPI p){
+    boolean eligible(DamagingProjectileAPI p){
         if(p.getOwner()==ship.getOwner() || p.getSource()==ship || p.didDamage() ||
                 p.isFading() || p.isExpired() || p.getCollisionClass()==CollisionClass.NONE ||
                 p.getExplosionSpecIfExplosion()!=null)return false;
@@ -192,7 +206,8 @@ final class WolfParry {
         float u=Math.min(1,Math.max(0,v));
         return u*u*(3-2*u);
     }
-    void advance(float dt){
+    void advance(float dt){advance(dt,false);}
+    void advance(float dt,boolean counterQueued){
         if(!active() || dt<=0)return;
         age+=dt;
         for(int i=brushes.size()-1;i>=0;i--){
@@ -204,6 +219,10 @@ final class WolfParry {
             }
             redirect(brush.shot,brush.bearing+brush.turn*ease(progress),brush.speed);
             if(progress>=1)brushes.remove(i);
+        }
+        if(mace!=null){
+            if(!mace.advance(dt,this,counterQueued))cancel();
+            return;
         }
         ShipAPI locked=WolfAim.nativeEnemyLock(engine,ship);
         if(locked!=null)opponent=locked;
@@ -222,7 +241,6 @@ final class WolfParry {
         }else tempo=1f;
         elapsed+=dt*tempo*(moving ? .78f+.22f*driveWeight : 1f);
         driveWeight+=(propulsionWeight()-driveWeight)*(1f-(float)Math.exp(-dt/.13f));
-        gazeRest=Math.max(0,gazeRest-dt);
         if(opponent==null && incoming!=null)opponent=incoming.getSource();
         Vector2f enemy=opponent!=null && opponent.isAlive()?opponent.getLocation():ship.getMouseTarget();
         float fireBearing=guardBearing;
@@ -297,10 +315,7 @@ final class WolfParry {
         else appliedLean=0;
         poseTick=tick;
         pose.guardPose(bank+tick,side,dt,poseFacing);
-        boolean touched=canContact && intercept(dt,phase==Phase.CROSS?-sign:sign);
-        if(touched)gazeRest=.09f;
-        boolean receiving=phase==Phase.RECEIVE || phase==Phase.CROSS;
-        pose.guardGaze(receiving && canContact && gazeRest==0 && incoming!=null?incoming.getLocation():enemy,dt);
+        if(canContact)intercept(dt,phase==Phase.CROSS?-sign:sign);
     }
 
     private float propulsionWeight(){
@@ -377,6 +392,18 @@ final class WolfParry {
         if(WolfClawSurface.hullOrShield(ship,touch,Vector2f.add(touch,path,null))!=null)bend=sweep;
         float exit=incomingAngle+bend,follow=sign*(4f+11f*leverage);
         float speed=incoming.length();
+        brush(first,touch,exit,follow,speed);
+        // The physics sweep tests the round's footprint; place sparks on the painted armor.
+        Vector2f toward=Vector2f.sub(center,touch,null);
+        if(toward.lengthSquared()>1){
+            float distance=toward.length();toward.normalise();
+            for(float step=0;step<distance && !pose.guardContains(touch,0,fraction);step++){
+                touch.translate(toward.x,toward.y);
+            }
+        }
+        contactSparks(touch,exit);
+    }
+    void brush(DamagingProjectileAPI first,Vector2f touch,float exit,float follow,float speed){
         brushes.add(new Brush(first,age,exit-follow,follow,speed));
         first.getLocation().set(touch);
         // Native ballistic rounds do not implement addDamagedAlready. Giving the
@@ -388,14 +415,9 @@ final class WolfParry {
             if(missile.getMissileAI() instanceof GuidedMissileAI guided)guided.setTarget(null);
         }
         redirect(first,exit-follow,speed);
-        // The physics sweep tests the round's footprint; place sparks on the painted armor.
-        Vector2f toward=Vector2f.sub(center,touch,null);
-        if(toward.lengthSquared()>1){
-            float distance=toward.length();toward.normalise();
-            for(float step=0;step<distance && !pose.guardContains(touch,0,fraction);step++){
-                touch.translate(toward.x,toward.y);
-            }
-        }
+    }
+    void contactSparks(Vector2f touch,float exit){
+        WolfSound.DEFLECT.at(ship,touch);
         engine.spawnDebrisSmall(touch,ship.getVelocity(),17,exit,80f,25f,95f,360f);
         for(int i=0;i<24;i++){
             Vector2f spark=WolfGrip.rotate(35+Misc.random.nextFloat()*185,0,exit+(Misc.random.nextFloat()-.5f)*100);

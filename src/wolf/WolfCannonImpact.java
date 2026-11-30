@@ -28,13 +28,13 @@ public final class WolfCannonImpact implements OnHitEffectPlugin {
         spec.setEffect((explosion, other, at, shield, applied, combat) -> {
             if (other instanceof ShipAPI nearby && applied != null) {
                 float power = applied.getTotalDamageToArmor()+applied.getDamageToHull()+applied.getDamageToShields();
-                WolfImpactResponse.shellHit(nearby,at,Vector2f.sub(at,explosion.getLocation(),null),power);
+                WolfImpactResponse.shellHit(shot.getSource(),nearby,at,Vector2f.sub(at,explosion.getLocation(),null),power);
             }
         });
         var blast = engine.spawnDamagingExplosion(spec, shot.getSource(), new Vector2f(point));
         blast.addDamagedAlready(target);
         if (!(target instanceof ShipAPI ship)) return;
-        WolfImpactResponse.shellHit(ship,point,WolfGrip.rotate(1f,0f,shot.getFacing()),impact);
+        WolfImpactResponse.shellHit(shot.getSource(),ship,point,WolfGrip.rotate(1f,0f,shot.getFacing()),impact);
         if(shieldHit)return;
         Vector2f axis=WolfGrip.rotate(1f,0f,shot.getFacing());
         Vector2f surface=new Vector2f(point);

@@ -62,6 +62,7 @@ final class WolfHands extends BaseCombatLayeredRenderingPlugin {
         if (isExpired() || ship.isDoNotRender() || ship.isDoNotRenderSprite()) return;
         WolfClawStrike strike = currentStrike == null ? null : currentStrike.get();
         if (strike != null && strike.active()) { strike.layout(outline); return; }
+        WolfHead.of(ship).drawFlat(outline);
         if (!pose.usesHandRig()) return;
         Vector2f location = ship.getLocation();
         float worldX = location.x, worldY = location.y;

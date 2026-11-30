@@ -6,6 +6,7 @@ import com.fs.starfarer.api.combat.listeners.DamageDealtModifier;
 import org.lwjgl.util.vector.Vector2f;
 import java.util.ArrayList;
 import java.awt.Color;
+import org.lazywizard.lazylib.combat.CombatUtils;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.util.Misc;
 import org.boxutil.config.BoxConfigs;
@@ -77,6 +78,34 @@ public final class WolfImpactResponse implements AdvanceableListener {
     }
     private final ArrayList<HammerPressure> pressures=new ArrayList<>();
 
+    private record Transfer(Vector2f direction,float impulse,float duration) {}
+    private Transfer launch;
+    private float launchAge;
+    static void transferHammerMomentum(ShipAPI attacker,ShipAPI target,Vector2f point,Vector2f direction,float impulse,boolean stop){
+        if(impulse<=0f || direction.lengthSquared()<.0001f || !target.isAlive() || target.isStation() || target.isStationModule())return;
+        Vector2f axis=new Vector2f(direction);
+        axis.normalise();
+        WolfImpactResponse response=responseFor(target);
+        float weight=WolfArmaments.impactWeight(attacker,target);
+        response.launch=new Transfer(axis,impulse*WolfArmaments.pushGain(attacker,weight),stop?.15f:.115f);
+        response.launchAge=0f;
+        float radius=Math.max(10f,target.getCollisionRadius());
+        float lever=(point.x-target.getLocation().x)*axis.y-(point.y-target.getLocation().y)*axis.x;
+        float moment=lever*(impulse/Math.max(1f,target.getMass()))/(radius*radius);
+        float degrees=16f*(float)Math.tanh(moment*.22f*WolfArmaments.turnGain(attacker,weight));
+        addPulse(target,new Pulse(0f,0f,degrees,.32f,false,true));
+    }
+    private void advanceLaunch(float dt){
+        if(launch==null)return;
+        float u=launchAge/launch.duration;
+        launchAge=Math.min(launch.duration,launchAge+dt);
+        float v=launchAge/launch.duration;
+        float share=v*v*(3f-2f*v)-u*u*(3f-2f*u);
+        // LazyLib takes the impulse in hundreds of mass × speed and divides by the live mass.
+        CombatUtils.applyForce(target,launch.direction,launch.impulse*share*.01f);
+        if(launchAge>=launch.duration)launch=null;
+    }
+
     private float lastSpin,lastTotalSpin;
     private final Vector2f shellVelocity=new Vector2f(),lastTotalVelocity=new Vector2f();
     private final ShipAPI target;
@@ -92,7 +121,7 @@ public final class WolfImpactResponse implements AdvanceableListener {
                 if ("ASW_G_08_arm_left_gun".equals(id) || "ASW_G_08_arm_right_gun".equals(id))
                 {
                     damage.getModifier().modifyMult("moci.wolf.armCannonDamage", CANNON_DAMAGE_MULT);
-                    shellHit(ship,point,WolfGrip.rotate(1f,0f,shell.getFacing()),damage.getDamage());
+                    shellHit(shell.getSource(),ship,point,WolfGrip.rotate(1f,0f,shell.getFacing()),damage.getDamage());
                     return "moci.wolf.armCannonDamage";
                 }
             }
@@ -112,27 +141,80 @@ public final class WolfImpactResponse implements AdvanceableListener {
     }
     static void meleeHit(CombatEngineAPI engine,ShipAPI attacker,ShipAPI target,Vector2f point,Vector2f swing,
                          float damage,DamageType type,boolean structuralTear,WolfMeleeContact.Kind kind){
+        float power=damage;
         boolean bypass=structuralTear && WolfShieldRip.film(target);
-        WolfMeleeContact.hit(engine,target,point,damage,!bypass && shieldContact(target,point),kind);
-        damageMelee(engine,attacker,target,point,damage,type,bypass);
-        hit(target, point, swing, damage);
+        boolean shieldEffect=!bypass && WolfMeleeContact.visibleShieldContact(target,shieldContact(target,point));
+        if(shieldEffect)WolfSound.SHIELD.at(attacker,point);
+        else if(kind==WolfMeleeContact.Kind.CLAW)WolfSound.SCRATCH.at(attacker,point);
+        else WolfSound.PIERCE.at(attacker,point);
+        if(kind!=WolfMeleeContact.Kind.CLAW)damage=WolfArmaments.hammerDamage(attacker,target,point,damage,shieldEffect || shieldContact(target,point));
+        WolfMeleeContact.hit(engine,target,point,damage,shieldEffect,kind,type);
+        if(kind==WolfMeleeContact.Kind.CLAW) damageMelee(engine,attacker,target,point,damage,type,bypass,attacker);
+        else damageHammer(engine,attacker,target,point,damage,type,shieldEffect || shieldContact(target,point));
+        float weight=kind==WolfMeleeContact.Kind.CLAW ? 0f : WolfArmaments.impactWeight(attacker,target);
+        queue(attacker,target,point,swing,power,.19f,-1f,0f,false,weight);
     }
 
     private static void damageMelee(CombatEngineAPI engine,ShipAPI attacker,ShipAPI target,Vector2f point,
-                                     float damage,DamageType type,boolean bypassControlArc) {
+                                     float damage,DamageType type,boolean bypassControlArc,Object contactSource) {
         float appliedDamage=damage*MELEE_DAMAGE_MULT;
-        engine.applyDamage(target,point,appliedDamage,type,0f,bypassControlArc,false,attacker);
+        WolfLimitRelease.contactDamage(engine,attacker,target,point,appliedDamage,type,bypassControlArc,contactSource);
         ShieldAPI shield=target.getShield();
         if(bypassControlArc || shield==null || !shield.isOn() || !shield.isWithinArc(point) ||
                 Vector2f.sub(point,shield.getLocation(),null).lengthSquared()>shield.getRadius()*shield.getRadius())
             WolfClawSurface.hurt(target,WolfClawSurface.componentAt(target,point),point,appliedDamage);
     }
 
+    // Both the engine and FilmShield read this stat while resolving a non-soft hit.
+    // Keep the modifier local to the hit so shield efficiency, overload and armor overflow stay native.
+    private static void damageHammer(CombatEngineAPI engine, ShipAPI attacker, ShipAPI target, Vector2f point,
+                                     float damage, DamageType type, boolean shielded) {
+        if (!shielded) {
+            // A heavy underlying plate can carry the shock even when the face is still intact.
+            // Scale the armor component only. The standard Eagle has a 1000-rated hull.
+            float plate=WolfArmaments.heavyPlate(target);
+            if(plate<=0f){
+                damageMelee(engine,attacker,target,point,damage,type,false,attacker);
+                return;
+            }
+            var armor=target.getMutableStats().getArmorDamageTakenMult();
+            String key="moci.wolf.hammerHeavyPlate";
+            var prior=armor.getMultStatMod(key);
+            float restore=prior==null ? 1f : prior.getValue();
+            armor.modifyMult(key,1f+1.65f*plate);
+            try{damageMelee(engine,attacker,target,point,damage,type,false,attacker);}
+            finally{if(prior==null)armor.unmodify(key);else armor.modifyMult(key,restore);}
+            return;
+        }
+        String key="moci.wolf.hammerShieldPressure";
+        var stat=target.getMutableStats().getShieldDamageTakenMult();
+        var previous=stat.getMultStatMod(key);
+        float restore=previous==null ? 1f : previous.getValue();
+        float pressure=Global.getSettings().getFloat("mociWolfHammerShieldPressure");
+        stat.modifyMult(key,pressure);
+        // Surface shields on attached modules may resolve flux on their parent ship.
+        var parent=target.getParentStation();
+        var parentStat=parent!=null && org.moci.filmshield.api.FilmShield.find(target)!=null
+                ? parent.getMutableStats().getShieldDamageTakenMult() : null;
+        var parentMod=parentStat==null ? null : parentStat.getMultStatMod(key);
+        float parentRestore=parentMod==null ? 1f : parentMod.getValue();
+        try {
+            if (parentStat!=null && parentStat!=stat) parentStat.modifyMult(key,pressure);
+            // The shield owns this contact. A surface shield's control arc does not cover the weapon slots.
+            WolfLimitRelease.contactDamage(engine,attacker,target,point,damage*MELEE_DAMAGE_MULT,type,false,attacker);
+        } finally {
+            if(previous==null)stat.unmodify(key); else stat.modifyMult(key,restore);
+            if(parentStat!=null && parentStat!=stat){
+                if(parentMod==null)parentStat.unmodify(key); else parentStat.modifyMult(key,parentRestore);
+            }
+        }
+    }
+
     static void hammerHit(CombatEngineAPI engine,ShipAPI attacker,ShipAPI target,Vector2f point,
                           Vector2f velocity,float power,boolean grinding,boolean sharpContact) {
         hammerHit(engine,attacker,target,point,velocity,power,grinding,sharpContact,true);
     }
-    private static boolean shieldContact(ShipAPI target,Vector2f point){
+    static boolean shieldContact(ShipAPI target,Vector2f point){
         ShieldAPI shield=target.getShield();
         return shield!=null && shield.isOn() && shield.isWithinArc(point) &&
                 Vector2f.sub(point,shield.getLocation(),null).length()<=shield.getRadius()+.05f;
@@ -143,36 +225,44 @@ public final class WolfImpactResponse implements AdvanceableListener {
     }
     static void hammerHit(CombatEngineAPI engine,ShipAPI attacker,ShipAPI target,Vector2f point,
                           Vector2f velocity,float power,boolean grinding,boolean sharpContact,boolean head,boolean piercing){
-        boolean blocked=shieldContact(target,point);
-        WolfMeleeContact.hit(engine,target,point,power,blocked,head?WolfMeleeContact.Kind.HEAD:WolfMeleeContact.Kind.HAFT);
+        hammerHit(engine,attacker,target,point,velocity,power,grinding,sharpContact,head,piercing,1f);
+    }
+    static void hammerHit(CombatEngineAPI engine,ShipAPI attacker,ShipAPI target,Vector2f point,
+                          Vector2f velocity,float power,boolean grinding,boolean sharpContact,boolean head,boolean piercing,float hullShare){
+        boolean blocked=shieldContact(target,point) || WolfMeleeContact.visibleShieldContact(target,false);
+        boolean shieldEffect=WolfMeleeContact.visibleShieldContact(target,blocked);
+        if(shieldEffect)WolfSound.SHIELD.at(attacker,point);
         WeaponAPI part=blocked?null:WolfClawSurface.at(target,point);
         // Use the native armor-effective damage multiplier only on an exposed thrust.
         DamageType type=piercing && !blocked ? DamageType.HIGH_EXPLOSIVE : DamageType.KINETIC;
-        damageMelee(engine,attacker,target,point,power,type,false);
-        if(!blocked && target.isAlive())WolfArmorWear.hammer(engine,target,part,point,velocity,power);
+        float damage=WolfArmaments.hammerDamage(attacker,target,point,power,blocked || shieldEffect);
+        WolfMeleeContact.hit(engine,target,point,damage,shieldEffect,head?WolfMeleeContact.Kind.HEAD:WolfMeleeContact.Kind.HAFT,type);
+        damageHammer(engine,attacker,target,point,damage,type,blocked || shieldEffect);
+        if(!blocked && target.isAlive())WolfArmorWear.hammer(engine,target,part,point,velocity,damage);
         float x=velocity.x/velocity.length(),y=velocity.y/velocity.length();
-        if(!blocked)hammerBurst(engine,target,point,x,y,power,sharpContact);
-        if(sharpContact){
+        if(!blocked)hammerBurst(engine,target,point,x,y,power,sharpContact,!shieldEffect);
+        if(sharpContact && !shieldEffect){
             float load=power/(power+160f);
             float inertia=target.getMass()/(target.getMass()+1200f);
             if(Global.getSoundPlayer()!=null){
                 Global.getSoundPlayer().playSound("hit_hull_heavy",.89f-.12f*inertia,.40f+.34f*load,point,target.getVelocity());
             }
         }
-        if(sharpContact || !target.isAlive() || target.isStation() || target.isStationModule())return;
+        if(sharpContact || hullShare<=0f || !target.isAlive() || target.isStation() || target.isStationModule())return;
         float lever=(point.x-target.getLocation().x)*y-(point.y-target.getLocation().y)*x;
         float radius=Math.max(10f,target.getCollisionRadius());
         float impulse=320f*power/Math.max(1f,target.getMass());
         float travel=40f*(float)Math.tanh(impulse/110f);
         float degrees=52f*(float)Math.tanh(Math.toDegrees(impulse*lever*1.5f/(radius*radius))/52f);
         // The opening blow displaces the hull. Sustained torque is integrated at the moving contact.
-        float kick=grinding?.42f:1f;
-        travel*=kick;
-        if(grinding)degrees*=.24f;
+        float weight=WolfArmaments.impactWeight(attacker,target);
+        float kick=(grinding?.42f:1f)*hullShare;
+        travel*=kick*WolfArmaments.pushGain(attacker,weight);
+        degrees*=(grinding?.24f:1f)*hullShare*WolfArmaments.turnGain(attacker,weight);
         addPulse(target,new Pulse(x*travel,y*travel,degrees,.48f,false,true));
     }
 
-    private static void hammerBurst(CombatEngineAPI engine,ShipAPI target,Vector2f point,float x,float y,float power,boolean loadedHead){
+    private static void hammerBurst(CombatEngineAPI engine,ShipAPI target,Vector2f point,float x,float y,float power,boolean loadedHead,boolean hullRing){
         if(power<=0f)return;
         float strength=power/(power+160f);
         Vector2f outward=Vector2f.sub(point,target.getLocation(),null);
@@ -195,7 +285,7 @@ public final class WolfImpactResponse implements AdvanceableListener {
             engine.addNebulaSmokeParticle(point,drift,7f+7f*random.nextFloat(),1.9f,.10f,.45f,
                     .24f+.16f*random.nextFloat(),new Color(147,143,140,125));
         }
-        if(strength>.18f && Global.getSettings().getModManager().isModEnabled("BoxUtil"))
+        if(hullRing && strength>.18f && Global.getSettings().getModManager().isModEnabled("BoxUtil"))
             ImpactRing.spawn(point,strength);
     }
 
@@ -218,6 +308,13 @@ public final class WolfImpactResponse implements AdvanceableListener {
             engine.addNebulaSmokeParticle(lip,dust,12f+9f*load,2.5f,.07f,.38f,.33f+.17f*load,
                     new Color(147,145,143,135));
         }
+    }
+
+    static void haftCut(CombatEngineAPI engine,ShipAPI attacker,ShipAPI target,Vector2f point,Vector2f axis,float side,float damage){
+        boolean shielded=shieldContact(target,point) || WolfMeleeContact.visibleShieldContact(target,false);
+        damage=WolfArmaments.hammerDamage(attacker,target,point,damage,shielded);
+        damageHammer(engine,attacker,target,point,damage,DamageType.HIGH_EXPLOSIVE,shielded);
+        if(!shielded)scrapeArmor(engine,target,point,axis,side,.65f);
     }
 
     static void scrapeArmor(CombatEngineAPI engine,ShipAPI ship,Vector2f point,Vector2f normal,float tangent,float load){
@@ -255,18 +352,18 @@ public final class WolfImpactResponse implements AdvanceableListener {
     }
 
     public static void hit(ShipAPI target, Vector2f point, Vector2f direction, float power) {
-        queue(target, point, direction, power, .19f, -1f,0f,false);
+        queue(null,target, point, direction, power, .19f, -1f,0f,false,0f);
     }
 
-    static void shellHit(ShipAPI target, Vector2f point, Vector2f direction, float power) {
-        queue(target,point,direction,power,.68f,-1f,0f,true);
+    static void shellHit(ShipAPI attacker,ShipAPI target, Vector2f point, Vector2f direction, float power) {
+        queue(attacker,target,point,direction,power,.68f,-1f,0f,true,0f);
     }
 
-    static void cable(ShipAPI target, Vector2f point, Vector2f direction, float power, float seconds, float travel, boolean extracting) {
-        queue(target, point, direction, power, seconds, travel,extracting?60f:18f,false);
+    static void cable(ShipAPI attacker,ShipAPI target, Vector2f point, Vector2f direction, float power, float seconds, float travel, boolean extracting) {
+        queue(null,target, point, direction, power, seconds, travel,extracting?60f:18f,false,0f);
     }
 
-    private static void queue(ShipAPI target, Vector2f point, Vector2f direction, float power, float seconds, float travel,float cableLimit,boolean shell) {
+    private static void queue(ShipAPI attacker,ShipAPI target, Vector2f point, Vector2f direction, float power, float seconds, float travel,float cableLimit,boolean shell,float weight) {
         float length = direction.length();
         if (length < .0001f || power <= 0 || !target.isAlive() || target.isStation() || target.isStationModule()) return;
         float x = direction.x / length, y = direction.y / length;
@@ -288,6 +385,8 @@ public final class WolfImpactResponse implements AdvanceableListener {
             magnitude=22f*(float)Math.tanh(recoil/60f);
             degrees=30f*(float)Math.tanh(Math.toDegrees(recoil*lever*1.25f/(radius*radius))/30f);
         }
+        magnitude*=WolfArmaments.pushGain(attacker,weight);
+        degrees*=WolfArmaments.turnGain(attacker,weight);
         addPulse(target,new Pulse(x*magnitude, y*magnitude, degrees, seconds, travel>=0,shell));
     }
 
@@ -338,6 +437,7 @@ public final class WolfImpactResponse implements AdvanceableListener {
 
     @Override public void advance(float dt) {
         if(dt<=0)return;
+        advanceLaunch(dt);
         float dx=0,dy=0,spin=0,meleeTurn=0,shellX=0,shellY=0;
         for(var it=contacts.iterator();it.hasNext();){
             Contact c=it.next();
@@ -393,6 +493,6 @@ public final class WolfImpactResponse implements AdvanceableListener {
         lastTotalVelocity.set(velocity);
         shellVelocity.set(shellX,shellY);
         lastSpin=spin;
-        if(contacts.isEmpty() && pressures.isEmpty())target.removeListener(this);
+        if(launch==null && contacts.isEmpty() && pressures.isEmpty())target.removeListener(this);
     }
 }

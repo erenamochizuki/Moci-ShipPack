@@ -186,6 +186,7 @@ final class WolfPartGrip {
             engine.addLayeredRenderingPlugin(hidden).getLocation().set(targetHull.getLocation());
         }
         detachTick=tick;
+        WolfSound.PIERCE.play(pilot);
         held=true;
         return true;
     }

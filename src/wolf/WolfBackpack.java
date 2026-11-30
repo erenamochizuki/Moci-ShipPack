@@ -91,6 +91,7 @@ public final class WolfBackpack extends BaseHullMod {
 
     @Override public void advanceInCombat(ShipAPI ship,float dt) {
         if(dt<=0 || !ship.isAlive())return;
+        WolfLimitEyes.attach(ship);
         if(!ship.hasListenerOfClass(WolfImpactResponse.MountedArmGuns.class))
             ship.addListener(new WolfImpactResponse.MountedArmGuns());
         Drive d=drive(ship);
@@ -121,7 +122,11 @@ public final class WolfBackpack extends BaseHullMod {
         float lunge=clamp(((dx-vel.x)*c+(dy-vel.y)*s)/Math.max(1,ship.getMaxSpeed()),0,1);
         float base=.24f+.66f*Math.max(controls.isAccelerating()?1f:throttle,lunge);
         base=Math.max(base,.24f+.39f*Math.max(Math.abs(side),Math.abs(differential)));
-        float demand=Boolean.TRUE.equals(ship.getCustomData().get(BOOST))?1f:0f;
+        boolean cableBurn=Boolean.TRUE.equals(ship.getCustomData().get(WolfCableRush.BOOST));
+        var drive=(WolfHammerDrive)ship.getCustomData().get(WolfHammerDrive.KEY);
+        boolean approachBurn=Boolean.TRUE.equals(ship.getCustomData().get(WolfLimitApproach.BURN))
+                || drive!=null && drive.releaseAssist();
+        float demand=approachBurn?2.75f:cableBurn?2.35f:Boolean.TRUE.equals(ship.getCustomData().get(BOOST))?1f:0f;
         d.boost+=(demand-d.boost)*(1f-(float)Math.exp(-dt/(demand>d.boost?.027f:.10f)));
         base=Math.max(base,d.boost);
         float blend=1f-(float)Math.exp(-dt/.075f);

@@ -21,9 +21,14 @@ public final class WolfHammerSwing {
     private final boolean reboundOnContact;
     private final boolean definedFace;
     private record Stance(float tick,float lateral,float reach,float standoff,float maxReach,float rollIn,float normalRight,float normalForward) {}
-    private Stance[] stances;
+    private Stance[] stances, regularStances, extendedStances;
     private int preparingStroke=-1;
     private ShipAPI stanceTarget;
+    static final int TETHER_FINISH=9;
+    private float finishLoadAge=Float.POSITIVE_INFINITY,finishHold,finishPress,finishFloor;
+    boolean cableStrike,launchWinchedTarget;
+    int lightPhase;
+    boolean lightConnected;
     ShipAPI stanceTarget(){return stanceTarget;}
     private float stanceLane;
     private final Vector2f stanceAxis=new Vector2f();
@@ -39,227 +44,23 @@ public final class WolfHammerSwing {
     private SwingInertia inertia=SwingInertia.REST;
 
     private final boolean haftStrike, twoHanded;
-    private final boolean sideRush;
-    private final Vector2f dashAxis=new Vector2f();
-    private float dashHeading,dragTime,damageTime;
-    private float dashFaceX,dashFaceY;
-    private float[][] dashFrames;
-    private int dashShaft,innerFace,outerFace;
-    private boolean launchClear,distantSetup,hadDashTarget;
-    private float setupTime,bestApproach,returnWait;
-    private boolean returnClear;
-
-    private boolean returnSwingHits(ShipAPI pilot,ShipAPI target,float facing){
-        Vector2f drift=Vector2f.sub(pilot.getVelocity(),target.getVelocity(),null);
-        Vector2f pos=pilot.getLocation(),center=target.getLocation();
-        for(int rail=0;rail<3;rail++){
-            int probe=rail==0?-1:rail==1?innerFace:outerFace;
-            Vector2f previous=null,point=new Vector2f();
-            float dt=0f;
-            for(int i=windows[1][0];i<=windows[1][1];i++){
-                projectFace(i,probe,facing,point);
-                point.translate(pos.x-center.x+dt*drift.x,pos.y-center.y+dt*drift.y);
-                Vector2f local=WolfGrip.rotate(point.x,point.y,-dt*target.getAngularVelocity());
-                local.translate(center.x,center.y);
-                if(previous!=null && WolfClawSurface.hullOrShield(target,previous,local)!=null)return true;
-                previous=local;
-                dt+=.02f/driveRate(i+.5f,1);
-            }
-        }
-        return false;
-    }
-
-    private boolean carried;
-    private float gripAngle;
-    private boolean launchCommitted;
-    private float outsideLane;
-    private WolfHammerScrape.Lane armorLane;
-    private WolfHammerScrape scrape;
-    private float lastDashTick;
-
-    private static boolean canCarry(ShipAPI target){
-        if(target.isStation() || target.isStationModule() || target.isHulk() || target.isPiece())return false;
-        return target.isFighter() || target.getHullSize()==ShipAPI.HullSize.FRIGATE ||
-                (target.getCollisionRadius()<=90f && new WolfMounts(target).mobileSuit);
-    }
-
-    private void projectFace(float tick,int probe,float yaw,Vector2f out){
-        int frame=(int)tick;
-        float[] pose=dashFrames[frame];
-        float ox=pose[dashShaft],oy=pose[dashShaft+1],angle=pose[dashShaft+2];
-        if(rig!=null && rig.sample(tick)){
-            rig.attachment(dashShaft/3,attachmentPose,0);
-            ox=attachmentPose[0];oy=attachmentPose[1];angle=attachmentPose[2];
-        }
-        double a=Math.toRadians(angle);
-        float px=probe<0?dashFaceX:x[probe],py=probe<0?dashFaceY:y[probe];
-        float right=ox+(float)(Math.cos(a)*px-Math.sin(a)*py);
-        float forward=oy+(float)(Math.sin(a)*px+Math.cos(a)*py);
-        out.set(WolfGrip.rotate(forward,-right,yaw));
-    }
-
-    // Sweep real points on the hammer belly along the authored short stroke,
-    // advancing the hull only along its forward axis. Work in the target's frame.
-    private boolean forwardPassHits(ShipAPI pilot,ShipAPI target,float facing){
-        return forwardRailHits(pilot,target,facing,-1)
-                && (forwardRailHits(pilot,target,facing,innerFace) || forwardRailHits(pilot,target,facing,outerFace));
-    }
-
-    private boolean forwardRailHits(ShipAPI pilot,ShipAPI target,float facing,int probe){
-        Vector2f axis=WolfGrip.rotate(1,0,facing);
-        Vector2f a=new Vector2f(),b=new Vector2f(),start=pilot.getLocation();
-        // The centre of the striking face must cross the plate. A marginal tooth
-        // grazing a corner of the shield or hull is insufficient for committing.
-        projectFace(24,probe,facing,a);
-        a.translate(start.x,start.y);
-        float along=Vector2f.dot(pilot.getVelocity(),axis);
-        float sideX=pilot.getVelocity().x-along*axis.x,sideY=pilot.getVelocity().y-along*axis.y;
-        for(int frame=27;frame<=54;frame+=3){
-            float t=(frame-24)*.02f;
-            float coast=.09f*(1f-(float)Math.exp(-t/.09f));
-            float d=(t<.30f?1000f*t*t:90f+630f*(t-.3f))+coast*along;
-            projectFace(frame,probe,facing,b);
-            b.translate(start.x+axis.x*d+sideX*coast-target.getVelocity().x*t,
-                        start.y+axis.y*d+sideY*coast-target.getVelocity().y*t);
-            if(WolfClawSurface.hullOrShield(target,a,b)!=null)return true;
-            a.set(b);
-        }
-        return false;
-    }
-
-    private float dashApproach(ShipAPI pilot,ShipAPI target,float tick,float facing,float dt,WolfHammerDrive drive){
-        float start=windows[0][0];
-        if(dashAxis.lengthSquared()<.5f){
-            dashHeading=target==null?facing:WolfAim.bearingTo(pilot,target);
-            dashAxis.set(WolfGrip.rotate(1,0,dashHeading));
-            hadDashTarget=target!=null;
-            if(target!=null && !canCarry(target))armorLane=WolfHammerScrape.plan(target,pilot);
-        }
-        if(tick<start && armorLane!=null && target!=null && !launchCommitted){
-            dashHeading=target.getFacing()+armorLane.heading();
-            dashAxis.set(WolfGrip.rotate(1,0,dashHeading));
-        }
-        if(tick>=start){
-            drive.sidePower(ease((tick-start+1.8f)/4f),.8f);
-            if(scrape!=null){
-                if(!scrape.released)return scrape.steer(pilot,desiredStanceVelocity);
-                desiredStanceVelocity.set(pilot.getVelocity());
-                return facing+.15f*pilot.getAngularVelocity();
-            }
-            float unloading=carried?ease((dragTime-.29f)/.14f):0f;
-            float speed=pilot.getMaxSpeed()*(1f-.55f*unloading);
-            desiredStanceVelocity.set(WolfGrip.rotate(speed,0,facing));
-            if(target!=null && outsideLane>0f){
-                Vector2f left=new Vector2f(-dashAxis.y,dashAxis.x);
-                float feet=Vector2f.dot(Vector2f.sub(pilot.getLocation(),target.getLocation(),null),left);
-                float lateral=Math.max(-80f,Math.min(170f,Vector2f.dot(target.getVelocity(),left)+6f*(outsideLane-feet)));
-                desiredStanceVelocity.translate(lateral*left.x,lateral*left.y);
-            }else if(!carried && target!=null && canCarry(target)){
-                // Match the moving hull to the path of the starboard striking face.
-                // Bank with lateral thrust while maintaining forward thrust and yaw.
-                Vector2f faceOffset=new Vector2f();
-                projectFace(tick,-1,facing,faceOffset);
-                Vector2f gap=Vector2f.sub(target.getLocation(),pilot.getLocation(),null);
-                gap.translate(-faceOffset.x,-faceOffset.y);
-                Vector2f left=new Vector2f(-dashAxis.y,dashAxis.x);
-                Vector2f relative=Vector2f.sub(pilot.getVelocity(),target.getVelocity(),null);
-                float ahead=Vector2f.dot(gap,dashAxis);
-                if(ahead>=-target.getCollisionRadius()*.35f){
-                    float lead=Math.min(.35f,Math.max(0f,ahead)/Math.max(180f,Vector2f.dot(relative,dashAxis)));
-                    float cross=Vector2f.dot(gap,left)+lead*Vector2f.dot(target.getVelocity(),left);
-                    float lateral=Math.max(-155f,Math.min(155f,Vector2f.dot(target.getVelocity(),left)+5f*cross));
-                    desiredStanceVelocity.translate(lateral*left.x,lateral*left.y);
-                }
-            }
-            return dashHeading;
-        }
-        drive.sidePower(0f,.9f);
-        desiredStanceVelocity.set(0f,0f);
-        float forwardSpeed=Vector2f.dot(pilot.getVelocity(),dashAxis);
-        if(launchCommitted && (target!=null || !hadDashTarget)){
-            drive.sidePower(.38f,.9f);
-            desiredStanceVelocity.set(110f*dashAxis.x,110f*dashAxis.y);
-            launchClear=true;
-            return dashHeading;
-        }
-        if(target==null){
-            float lateral=Math.abs(pilot.getVelocity().x*dashAxis.y-pilot.getVelocity().y*dashAxis.x);
-            launchClear=!hadDashTarget && forwardSpeed>=18f && lateral<Math.max(18f,.5f*forwardSpeed);
-            if(!hadDashTarget){
-                drive.sidePower(.35f,.9f);
-                desiredStanceVelocity.set(95f*dashAxis.x,95f*dashAxis.y);
-                launchCommitted=launchClear && tick>=start-2f;
-            }
-            return dashHeading;
-        }
-        Vector2f center=target.getLocation();
-        float radius=target.getCollisionRadius();
-        if(target.getShield()!=null && target.getShield().isOn())radius=Math.max(radius,target.getShield().getRadius());
-        float lane=Math.max(0f,Math.min(radius*(radius<100f?.12f:.48f),radius-15f));
-        Vector2f left=new Vector2f(-dashAxis.y,dashAxis.x);
-        Vector2f faceOffset=new Vector2f();
-        projectFace(37,-1,dashHeading,faceOffset);
-        Vector2f entry;
-        if(armorLane!=null){
-            entry=armorLane.entry(target);
-            outsideLane=(entry.x-center.x-faceOffset.x)*left.x+(entry.y-center.y-faceOffset.y)*left.y;
-        }else{
-            Vector2f startRay=new Vector2f(center).translate(left.x*lane,left.y*lane);
-            Vector2f endRay=new Vector2f(startRay).translate(dashAxis.x*(radius+12f),dashAxis.y*(radius+12f));
-            startRay.translate(-dashAxis.x*(radius+12f),-dashAxis.y*(radius+12f));
-            entry=WolfClawSurface.hullOrShield(target,startRay,endRay);
-            if(entry==null)entry=new Vector2f(center);
-        }
-        // Reserve a run-up with the head centred on the near plate at the intercept.
-        Vector2f error=Vector2f.sub(entry,pilot.getLocation(),null);
-        error.translate(-faceOffset.x-110f*dashAxis.x+.33f*target.getVelocity().x,
-                        -faceOffset.y-110f*dashAxis.y+.33f*target.getVelocity().y);
-        float distance=error.length();
-        if(distance<bestApproach-24f){bestApproach=distance;setupTime=0f;}
-        if(distance>50f){
-            Vector2f radial=Vector2f.sub(pilot.getLocation(),center,null);
-            float length2=Math.max(1f,error.lengthSquared());
-            float near=Math.max(0f,Math.min(1f,-Vector2f.dot(radial,error)/length2));
-            float clearance=radius+38f;
-            if(near>.06f && near<.94f && Math.hypot(radial.x+near*error.x,radial.y+near*error.y)<clearance){
-                float len=Math.max(1f,radial.length());
-                float cross=radial.x*error.y-radial.y*error.x;
-                float sign=cross<0f?-1f:1f;
-                float outward=Math.max(0f,clearance+32f-len);
-                error.set((outward*radial.x-sign*125f*radial.y)/len,(outward*radial.y+sign*125f*radial.x)/len);
-            }
-        }
-        if(distance>190f)drive.assist(target,error,.22f,turn(facing,dashHeading));
-        float gain=Math.min(4.8f,(float)Math.sqrt(1.4f*drive.brakingAcceleration()/Math.max(1f,distance)));
-        desiredStanceVelocity.set(target.getVelocity().x+gain*error.x,target.getVelocity().y+gain*error.y);
-        float speed=desiredStanceVelocity.length();
-        if(speed>pilot.getMaxSpeed() && speed>0f)desiredStanceVelocity.scale(pilot.getMaxSpeed()/speed);
-        float crossSpeed=Math.abs(Vector2f.dot(pilot.getVelocity(),left));
-        distantSetup=distance>290f;
-        launchClear=distance<230f && Math.abs(turn(facing,dashHeading))<6f && crossSpeed<55f
-                && forwardPassHits(pilot,target,facing);
-        if(launchClear && outsideLane>0f){
-            float feet=Vector2f.dot(Vector2f.sub(pilot.getLocation(),center,null),left);
-            float drift=Vector2f.dot(Vector2f.sub(pilot.getVelocity(),target.getVelocity(),null),left);
-            // Both rails have to fit: the hammer intersects the plate while the
-            // chassis clears it. A hit prediction alone admits a head-on body collision.
-            launchClear=feet+Math.min(0f,.17f*drift)>=outsideLane-9f;
-        }
-        if(launchClear && (forwardSpeed<3f || crossSpeed>Math.max(25f,.9f*forwardSpeed))){
-            // Let the flight axes brake a reverse approach before firing the forward thrusters.
-            drive.sidePower(.45f,.9f);
-            desiredStanceVelocity.set(110f*dashAxis.x,110f*dashAxis.y);
-            launchClear=false;
-        }
-        launchCommitted=launchClear && tick>=start-2f;
-        return dashHeading;
-    }
-
-
-
-
-
-
+    private boolean headOnly;
+    boolean comboSpin,carryRake,frontSingleStroke,frontChain;
+    private float catchupTime;
+    // Last striking station relative to the target, for the gap between swings.
+    private final Vector2f followOffset=new Vector2f();
+    private boolean haveFollowOffset;
+    float unspentTime;
+    float linkRate=1f;
+    boolean lastSwingComplete(int frame){return frame>=windows[windows.length-1][1];}
+    boolean firstSwingComplete(int frame){return frame>=windows[0][1];}
+    int rakeStart=-1;
+    private int rakeEnd;
+    private float probeReach=102f;
+    private ShipAPI rakeTarget;
+    private int rakeProbe;
+    private float rakeTravel,rakeBudget;
+    private final Vector2f rakePoint=new Vector2f(),lastRakePoint=new Vector2f();
 
     float forearmDeflection(){return twoHanded ? 0f : elbowYield + inertia.bend;}
 
@@ -430,7 +231,7 @@ public final class WolfHammerSwing {
         Bite b=bite;
         Elbow elbow=releasedElbow(dt);
         Pose free=pose.bend(elbow.angle-elbowYield);
-        if((sideRush && activeStroke==0 && (carried || scrape!=null)) || b==null || b.profile==null || !b.target.isAlive() || b.target.isPhased() || b.target.isExpired())
+        if(b==null || b.profile==null || !b.target.isAlive() || b.target.isPhased() || b.target.isExpired())
             return new BraceStep(free,elbow,0f,0f,0f);
         Vector2f n=WolfGrip.rotate(b.profile.inward.x,b.profile.inward.y,b.target.getFacing());
         float excess=b.profile.excess(free,n)-b.entryOverlap;
@@ -476,7 +277,7 @@ public final class WolfHammerSwing {
 
     // Legacy callers provide a single head segment and an explicit damage value.
     public WolfHammerSwing() {
-        sideRush=false;reboundOnContact=false;definedFace=false;haftStrike=false;twoHanded=false;
+        reboundOnContact=false;definedFace=false;haftStrike=false;twoHanded=false;
         windows=new int[0][2];
         x=y=distance=new float[0];
         face=head=new boolean[0];
@@ -497,7 +298,9 @@ public final class WolfHammerSwing {
     }
 
     WolfHammerSwing(JSONObject spec) throws JSONException {
-        sideRush=spec.optBoolean("sideRush",false);
+        headOnly=spec.optBoolean("headOnly",false);
+        JSONArray rakeFrames=spec.optJSONArray("rakeFrames");
+        if(rakeFrames!=null){rakeStart=rakeFrames.getInt(0);rakeEnd=rakeFrames.getInt(1);}
         haftStrike=spec.optBoolean("haftStrike",false);
         twoHanded=spec.optBoolean("twoHanded",haftStrike);
         reboundOnContact=spec.optBoolean("reboundOnContact",false);
@@ -515,6 +318,7 @@ public final class WolfHammerSwing {
             previousPoints[i]=new Vector2f(); nextPoints[i]=new Vector2f();
             JSONArray p=points.getJSONArray(i);
             x[i]=(float)p.getDouble(0); y[i]=(float)p.getDouble(1); head[i]=p.getBoolean(2);
+            probeReach=Math.max(probeReach,(float)Math.hypot(x[i],y[i])+1f);
             face[i]=(head[i] || haftStrike) && p.optBoolean(3,true);
         }
     }
@@ -522,8 +326,10 @@ public final class WolfHammerSwing {
     void reset(ShipAPI ship) { reset(ship,null); }
 
     void reset(ShipAPI ship, ShipAPI target) {
-        armorLane=null;outsideLane=0f;launchCommitted=false;scrape=null;gripAngle=0f;dashAxis.set(0f,0f);setupTime=returnWait=0;returnClear=false;bestApproach=Float.POSITIVE_INFINITY;launchClear=distantSetup=hadDashTarget=carried=false;dragTime=damageTime=0f;
-        preparingStroke=-1; stanceTarget=target; wielder=ship; inertia=SwingInertia.REST; elbowYield=elbowSpeed=0f; shoulderLoad=shoulderRoll=shoulderSpeed=0f;
+        frontChain=haveFollowOffset=false;catchupTime=0f;
+        comboSpin=carryRake=frontSingleStroke=false;unspentTime=0f;linkRate=1f;rakeTarget=null;rakeTravel=rakeBudget=0f;
+        cableStrike=launchWinchedTarget=false;
+        selectLightPhase(0);lightConnected=false; preparingStroke=-1; stanceTarget=target; wielder=ship; inertia=SwingInertia.REST; elbowYield=elbowSpeed=0f; shoulderLoad=shoulderRoll=shoulderSpeed=0f;
         struck.clear(); stillTouching.clear(); Arrays.fill(distance,0f);
         reboundAge=Float.POSITIVE_INFINITY; contactTick=-1f;
         activeStroke=-1; rate=1f; entryScale=minimumScale=1f; bite=null;
@@ -539,6 +345,20 @@ public final class WolfHammerSwing {
         measureStances(frames,shaft,forearm,-1);
     }
     void measureStances(float[][] frames,int shaft,int forearm,int palm) {
+        measureStances(frames,shaft,forearm,palm,false);
+        regularStances=stances;
+        if(!twoHanded && !haftStrike && stances!=null){
+            measureStances(frames,shaft,forearm,palm,true);
+            extendedStances=stances;
+            stances=regularStances;
+        }
+    }
+    void selectLightPhase(int phase){
+        lightPhase=phase;
+        finishLoadAge=Float.POSITIVE_INFINITY;
+        stances=phase>=3 && phase<=6 && extendedStances!=null?extendedStances:regularStances;
+    }
+    private void measureStances(float[][] frames,int shaft,int forearm,int palm,boolean extended){
         palmColumn=palm*3;
         forearmColumn=forearm*3;
         if(reboundOnContact || shaft<0)return;
@@ -547,16 +367,6 @@ public final class WolfHammerSwing {
         for(int i=0;i<head.length;i++)if(face[i]){hx+=x[i];hy+=y[i];count++;}
         if(count==0)return;
         hx/=count;hy/=count;
-        if(sideRush){
-            dashFaceX=hx;dashFaceY=hy;dashFrames=frames;dashShaft=shaft*3;
-            float lo=Float.POSITIVE_INFINITY,hi=Float.NEGATIVE_INFINITY;
-            double yaw=Math.toRadians(frames[37][dashShaft+2]);
-            for(int i=0;i<face.length;i++)if(face[i]){
-                float across=(float)(x[i]*Math.cos(yaw)-y[i]*Math.sin(yaw));
-                if(across<lo){lo=across;innerFace=i;}
-                if(across>hi){hi=across;outerFace=i;}
-            }
-        }
         stances=new Stance[windows.length];
         int col=shaft*3;
         for(int stroke=0;stroke<windows.length;stroke++){
@@ -573,7 +383,7 @@ public final class WolfHammerSwing {
             }
             // At maximum reach the head is already travelling sideways. Choose the
             // incoming branch, where the belly still has substantial closing speed.
-            float maxReach=reach,contactReach=(twoHanded && !haftStrike ? .93f : .79f)*maxReach,contactTick=beat;
+            float maxReach=reach,contactReach=(extended ? .97f : twoHanded && !haftStrike ? .93f : .79f)*maxReach,contactTick=beat;
             double angle=Math.toRadians(frames[beat][col+2]);
             for(int i=windows[stroke][0]+1;i<=beat;i++){
                 float[] sample=frames[i];
@@ -609,12 +419,10 @@ public final class WolfHammerSwing {
     }
 
     private static boolean canTrack(CombatEngineAPI engine,ShipAPI pilot,ShipAPI target) {
-        return target!=null && target.getOwner()==1-pilot.getOwner() && target.isAlive() &&
-                !target.isHulk() && !target.isPiece() && !target.isExpired() && !target.isPhased() &&
-                target.isTargetable() && engine.isEntityInPlay(target);
+        return WolfAim.attackable(engine,pilot,target);
     }
 
-    private static void flightAxis(ShipAPI pilot,float error,float deadband,ShipCommand plus,ShipCommand minus){
+    static void flightAxis(ShipAPI pilot,float error,float deadband,ShipCommand plus,ShipCommand minus){
         if(error>deadband)pilot.giveCommand(plus,null,0);else pilot.blockCommandForOneFrame(plus);
         if(error< -deadband)pilot.giveCommand(minus,null,0);else pilot.blockCommandForOneFrame(minus);
     }
@@ -626,43 +434,7 @@ public final class WolfHammerSwing {
         desiredStanceVelocity.set(pilot.getVelocity());
         WolfHammerDrive drive=(WolfHammerDrive)pilot.getCustomData().get(WolfHammerDrive.KEY);
         if(drive!=null)drive.freeFlight(desiredStanceVelocity);
-        float heading;
-        if(sideRush && drive!=null && tick<windows[0][1]){
-            if(!canTrack(engine,pilot,stanceTarget))stanceTarget=null;
-            heading=dashApproach(pilot,stanceTarget,tick,facing,dt,drive);
-        }else{
-            if(sideRush && drive!=null)drive.sidePower(0f,ease((windows[2][1]-tick)/8f));
-            if(sideRush && scrape!=null && scrape.released && tick<windows[0][1]+5f){
-                desiredStanceVelocity.set(pilot.getVelocity());
-                heading=facing+pilot.getAngularVelocity()*.12f;
-            }else heading=aimStance(engine,pilot,facing,tick,dt,step,drive);
-            if(sideRush && tick>=windows[0][1]+(scrape!=null?5f:0f) && tick<stances[1].tick+2f && stanceTarget!=null &&
-                    !(activeStroke==1 && struck.containsKey(stanceTarget))){
-                // Give the feet and waist time to reverse after towing. Keep the
-                // striking face on the live near plate even as the target coasts.
-                float toTarget=WolfAim.bearingTo(pilot,stanceTarget);
-                Vector2f axis=WolfGrip.rotate(1,0,toTarget),center=stanceTarget.getLocation();
-                float radius=Math.max(stanceTarget.getCollisionRadius(),WolfClawSurface.reach(stanceTarget));
-                Vector2f outside=new Vector2f(center).translate(-axis.x*(radius+80f),-axis.y*(radius+80f));
-                Vector2f entry=WolfClawSurface.hullOrShield(stanceTarget,outside,center);
-                if(entry==null)entry=center;
-                Vector2f facePoint=new Vector2f();
-                projectFace(Math.round(stances[1].tick),-1,0,facePoint);
-                heading=toTarget-(float)Math.toDegrees(Math.atan2(facePoint.y,facePoint.x));
-                float reach=facePoint.length()-Math.min(22f,.4f*radius);
-                float dx=entry.x-axis.x*reach-pilot.getLocation().x;
-                float dy=entry.y-axis.y*reach-pilot.getLocation().y;
-                float gain=Math.min(6f,(float)Math.sqrt(1.6f*pilot.getDeceleration()/Math.max(1f,Math.hypot(dx,dy))));
-                Vector2f v=stanceTarget.getVelocity();
-                float ahead=.13f;
-                dx+=ahead*(v.x-pilot.getVelocity().x);
-                dy+=ahead*(v.y-pilot.getVelocity().y);
-                desiredStanceVelocity.set(v.x+gain*dx,v.y+gain*dy);
-                float speed=desiredStanceVelocity.length();
-                if(speed>pilot.getMaxSpeed() && speed>0f)desiredStanceVelocity.scale(pilot.getMaxSpeed()/speed);
-                if(tick<windows[1][0])returnClear=Math.abs(turn(facing,heading))<15f && returnSwingHits(pilot,stanceTarget,facing);
-            }
-        }
+        float heading=aimStance(engine,pilot,facing,tick,dt,step,drive);
         float settle=approachRate<previousRate?.06f:.045f;
         approachRate=previousRate+(approachRate-previousRate)*-(float)Math.expm1(-dt/settle);
         // Resolve a world-space request through the ship's engines. Physics owns the hull transform.
@@ -687,21 +459,26 @@ public final class WolfHammerSwing {
             Stance stance=stances[stroke];
             float start=stroke==0 ? 0f : stances[stroke-1].tick+3f;
             float end=Math.min(windows[stroke][1],stance.tick+.12f/step);
-            if((sideRush && stroke==0) || tick<start || tick>=end || stance.reach<=0f)continue;
+            if(tick<start || tick>=end || stance.reach<=0f)continue;
             if(activeStroke==stroke && struck.containsKey(stanceTarget))continue;
             if(bite!=null && bite.exitFraction<1f)break;
             if(preparingStroke!=stroke){
                 ShipAPI previousTarget=stanceTarget;
                 preparingStroke=stroke;
-                usedEmergencyThrust=false;
+                usedEmergencyThrust=false;catchupTime=0f;
                 ShipAPI lock=WolfAim.nativeEnemyLock(engine,pilot);
-                if(canTrack(engine,pilot,lock))stanceTarget=lock;
-                else if(stanceTarget==null){
+                if(!cableStrike && canTrack(engine,pilot,lock))stanceTarget=lock;
+                else if(!cableStrike && stanceTarget==null){
                     ShipAPI aim=WolfAim.resolve(engine,pilot,0f).target;
+                    if(frontChain && aim==null){
+                        // With no explicit aim, catch a visible enemy just ahead of the weapon.
+                        Vector2f ahead=WolfGrip.rotate(125f,0f,facing).translate(pilot.getLocation().x,pilot.getLocation().y);
+                        aim=WolfAim.pick(engine,pilot,ahead,140f);
+                    }
                     if(canTrack(engine,pilot,aim))stanceTarget=aim;
                 }
                 stanceLane=Float.NaN;
-                if(previousTarget!=stanceTarget)stanceAxis.set(0f,0f);
+                if(previousTarget!=stanceTarget){stanceAxis.set(0f,0f);haveFollowOffset=false;}
             }
             ShipAPI target=stanceTarget;
             if(target==null)return facing;
@@ -711,7 +488,26 @@ public final class WolfHammerSwing {
                 radius=Math.max(radius,target.getShield().getRadius()+Vector2f.sub(target.getShield().getLocation(),center,null).length());
             Vector2f gap=Vector2f.sub(center,origin,null);
             float range=gap.length();
-            if(range<1f || range>radius+stance.maxReach+225f)return facing;
+            float chaseMargin=frontChain?580f:lightPhase>1?1400f:225f;
+            if(range<1f || range>radius+stance.maxReach+chaseMargin+450f*WolfLimitRelease.level(pilot)){
+                haveFollowOffset=false;
+                return facing;
+            }
+            // Outside the reach of this stroke, travel nose first. Inside it, the
+            // authored stance is free to step sideways and roll into the hammer face.
+            boolean longChase=drive!=null && !drive.manualActive() && (frontChain || WolfLimitRelease.level(pilot)>0f)
+                    && range-radius>Math.max(190f,stance.maxReach+45f);
+            Vector2f drift=target.getVelocity();
+            float lead=frontChain && longChase?.20f:0f;
+            float chaseHeading=(float)Math.toDegrees(Math.atan2(gap.y+drift.y*lead,gap.x+drift.x*lead));
+            boolean burning=drive!=null && (frontChain?drive.active() && !drive.manualActive():drive.releaseAssist());
+            if(longChase && !WolfLimitApproach.readyToBurn(pilot,turn(facing,chaseHeading),burning)){
+                if(burning)drive.stop();
+                usedEmergencyThrust=false;
+                desiredStanceVelocity.set(0f,0f);
+                approachRate=frontChain?.12f:0f;
+                return chaseHeading;
+            }
             // Reacquire the near flank if the target crosses past our attack axis.
             // A normal left/right stance change stays on the original approach.
             if(Vector2f.dot(gap,stanceAxis)<.12f*range && stanceAxis.lengthSquared()>.5f){
@@ -731,7 +527,7 @@ public final class WolfHammerSwing {
             if(surface==null)surface=surface(target,outside,center);
             if(surface==null)return facing;
             // Put the actual striking face just inside the silhouette at its authored beat.
-            float inset=sideRush && stroke==1?Math.min(34f,.38f*radius):Math.min(14f,.27f*radius);
+            float inset=Math.min(14f,.27f*radius);
             surface=new Vector2f(surface).translate(stanceAxis.x*inset,stanceAxis.y*inset);
             float reach=stance.standoff;
             // Leave part of the signed hammer offset for the feet to cover on each swing.
@@ -744,17 +540,40 @@ public final class WolfHammerSwing {
             error.translate(-ax*reach-ay*stance.lateral,-ay*reach+ax*stance.lateral);
             float distance=error.length();
             float goal=(float)Math.toDegrees(Math.atan2(ay,ax))+stance.rollIn;
+            boolean heavy=lightPhase==6 && stroke==0;
+            if(heavy){
+                // Keep the belly near full extension at impact. Set up on a target-relative
+                // line so its sideways drift does not turn into a spiral towards the hull.
+                float reserve=9f*(1f-ease((tick-103f)/8f));
+                float spacing=stance.maxReach+inset+reserve;
+                error.set(surface.x-origin.x-stanceAxis.x*spacing,surface.y-origin.y-stanceAxis.y*spacing);
+                distance=error.length();
+                float heavyLead=.12f;
+                float tx=gap.x+(target.getVelocity().x-pilot.getVelocity().x)*heavyLead;
+                float ty=gap.y+(target.getVelocity().y-pilot.getVelocity().y)*heavyLead;
+                goal=(float)Math.toDegrees(Math.atan2(ty,tx))-12f*ease((tick-100f)/11f);
+            }
+            if(longChase)goal=chaseHeading;
             float remaining=(windows[stroke][0]-tick)*step;
             float toBeat=Math.max(0f,remaining)+.62f*(stance.tick-Math.max(tick,windows[stroke][0]))*step;
-            if(drive!=null && !usedEmergencyThrust)
-                usedEmergencyThrust=drive.assist(target,error,toBeat,turn(facing,goal));
-            float gain=Math.min(4.5f,(float)Math.sqrt(1.4f*(drive==null?pilot.getDeceleration():drive.brakingAcceleration())/Math.max(1f,distance)));
-            desiredStanceVelocity.set(target.getVelocity().x+gain*error.x,target.getVelocity().y+gain*error.y);
-            float speed=desiredStanceVelocity.length(),max=pilot.getMaxSpeed();
-            if(speed>max && speed>0f)desiredStanceVelocity.scale(max/speed);
+            if(lightPhase==TETHER_FINISH){
+                remaining=finisherTravelTime(tick,windows[stroke][0],step);
+                toBeat=finisherTravelTime(tick,stance.tick,step);
+            }
+            float yawError=turn(facing,goal);
+            float deadline=frontChain?Math.max(.12f,Math.min(.55f,toBeat)):toBeat;
+            if(drive!=null && (frontChain || !usedEmergencyThrust) && (!heavy || frontChain || distance>stance.maxReach*.7f))
+                usedEmergencyThrust=drive.assist(target,error,deadline,yawError);
+            float brake=drive==null?pilot.getDeceleration():drive.brakingAcceleration();
+            float gain=Math.min(frontChain?7.5f:4.5f,(float)Math.sqrt((frontChain?2.1f:1.4f)*brake/Math.max(1f,distance)));
+            stationVelocity(pilot,target,error.x,error.y,gain);
+            if(frontChain){
+                followOffset.set(error.x-gap.x,error.y-gap.y);
+                haveFollowOffset=true;
+            }
             // Share the approach over the anticipation, then release into the authored drive.
             // The mirrored handoff already carries the weapon over the torso at full speed.
-            if(remaining>0f && (!(twoHanded && !haftStrike && stroke>0) || (sideRush && stroke==1))){
+            if(remaining>0f && !(twoHanded && !haftStrike && stroke>0)){
                 Vector2f relative=Vector2f.sub(pilot.getVelocity(),target.getVelocity(),null);
                 float along=distance>1f?Vector2f.dot(relative,error)/distance:0f;
                 float accel=Math.max(1f,.8f*pilot.getAcceleration());
@@ -762,11 +581,36 @@ public final class WolfHammerSwing {
                 float arrival=((float)Math.sqrt(along*along+2f*accel*path)-along)/accel;
                 float turning=Math.abs(turn(facing,goal))/Math.max(1f,pilot.getMaxTurnRate());
                 float driveAllowance=(stance.tick-windows[stroke][0])*step*.48f;
+                if(lightPhase==TETHER_FINISH)driveAllowance=finisherTravelTime(windows[stroke][0],stance.tick,step);
                 float need=Math.max(arrival,turning)-driveAllowance;
                 float pace=Math.max(.21f,Math.min(1f,remaining/Math.max(.01f,need)));
                 approachRate=1f-(1f-pace)*ease(remaining/.14f);
             }
+            if(frontChain && !carryRake && remaining>0f && remaining<.40f && catchupTime<.90f){
+                // Estimate residual position and yaw at the authored contact, after
+                // accounting for current relative velocity and remaining engine authority.
+                float horizon=Math.max(.045f,toBeat);
+                float predictedX=error.x+(drift.x-pilot.getVelocity().x)*horizon;
+                float predictedY=error.y+(drift.y-pilot.getVelocity().y)*horizon;
+                float miss=(float)Math.hypot(predictedX,predictedY)-.36f*pilot.getAcceleration()*horizon*horizon;
+                float yawMiss=Math.abs(yawError-Math.max(-20f,Math.min(20f,pilot.getAngularVelocity()*horizon)))
+                        -.35f*pilot.getTurnAcceleration()*horizon*horizon;
+                float late=Math.max(ease((miss-12f)/27f),ease((yawMiss-8f)/18f));
+                approachRate=Math.min(approachRate,1f-.975f*late);
+                catchupTime+=dt*(1f-approachRate);
+            }
             return goal;
+        }
+        if(frontChain && haveFollowOffset && stanceTarget!=null && preparingStroke>=0){
+            Vector2f delta=Vector2f.sub(stanceTarget.getLocation(),pilot.getLocation(),null);
+            if(delta.length()<stanceTarget.getCollisionRadius()+stances[preparingStroke].maxReach+580f){
+                delta.translate(followOffset.x,followOffset.y);
+                // Once the face exits the plate, recover the offset lost to recoil
+                // or a strafe before the next authored windup takes over.
+                float gain=headUnderArmor()?0f:Math.min(4.5f,(float)Math.sqrt(1.6f*pilot.getDeceleration()/Math.max(1f,delta.length())));
+                stationVelocity(pilot,stanceTarget,delta.x,delta.y,gain);
+            }
+            return facing;
         }
         // Retain the target's drift during contact and recovery, using the normal flight axes.
         if(stanceTarget!=null && preparingStroke>=0 &&
@@ -774,6 +618,12 @@ public final class WolfHammerSwing {
                     <stanceTarget.getCollisionRadius()+stances[preparingStroke].maxReach+200f)
             desiredStanceVelocity.set(stanceTarget.getVelocity());
         return facing;
+    }
+
+    private void stationVelocity(ShipAPI pilot,ShipAPI target,float dx,float dy,float gain){
+        desiredStanceVelocity.set(target.getVelocity().x+gain*dx,target.getVelocity().y+gain*dy);
+        float speed=desiredStanceVelocity.length(),max=pilot.getMaxSpeed();
+        if(speed>max && speed>0f)desiredStanceVelocity.scale(max/speed);
     }
 
     private static Vector2f laneSurface(ShipAPI target,Vector2f from,Vector2f to,Vector2f axis,float lane){
@@ -853,10 +703,22 @@ public final class WolfHammerSwing {
         return x*x*(3f-2f*x);
     }
 
+    private float finisherRate(float tick){
+        float entry=windows[0][0],exit=windows[0][1];
+        float beat=stances==null?(entry+exit)*.5f:stances[0].tick;
+        // The first lift can travel briskly. The reversal is already present in the pose path.
+        float gather=ease((tick-entry+40f)/14f);
+        float drive=ease((tick-entry+21f)/(beat-entry+21f));
+        float brake=ease((tick-beat-2f)/(exit-beat+11f));
+        return 1.38f+.21f*gather+.88f*drive-1.13f*brake;
+    }
+    private float finisherTravelTime(float from,float to,float step){
+        if(to<=from)return 0f;
+        // Integrate inverse playback speed to give the engines a real arrival deadline.
+        return (to-from)*step*(1f/finisherRate(from)+4f/finisherRate(.5f*(from+to))+1f/finisherRate(to))/6f;
+    }
     private float driveRate(float tick,int stroke) {
-        if(sideRush && scrape!=null && scrape.released && tick>=windows[0][1] && tick<windows[1][0])
-            return 1f+.85f*ease((tick-windows[0][1])/4f)*ease((windows[1][0]-tick)/7f);
-        if(sideRush && stroke==0)return 1f;
+        if(lightPhase==TETHER_FINISH)return finisherRate(tick);
         if(stroke<0){
             if(reboundOnContact || windows.length==0 || tick>=windows[0][0])return 1f;
             // Settle into the authored outward windup before driving out of it.
@@ -879,16 +741,6 @@ public final class WolfHammerSwing {
     private float playbackRate() { return rate; }
 
     private float resistance(float age) {
-        if(sideRush && activeStroke==0 && scrape!=null){
-            if(scrape.released)return 2.6f;
-            float remaining=WolfHammerScrape.DURATION-scrape.age;
-            return Math.min(.9f,(windows[0][1]-lastDashTick)*.02f/Math.max(.018f,remaining+.018f));
-        }
-        if(sideRush && activeStroke==0 && carried && bite!=null){
-            // A late catch can finish seating and towing before the release pose.
-            float remaining=.43f-dragTime;
-            return remaining>.001f?Math.min(.85f,(windows[0][1]-lastDashTick)*.02f/(remaining+.025f)):.85f;
-        }
         if(bite!=null){
             float u=ease(age/pressTime);
             float loaded=minimumScale;
@@ -936,16 +788,6 @@ public final class WolfHammerSwing {
 
     private void loadContact(Impact hit,Pose entry,float currentScale) {
         bite=armorBite(hit,entry);
-        if(sideRush && activeStroke==0 && !carried && bite!=null && canCarry(bite.target)){
-            carried=true;
-            gripAngle=bite.target.getFacing();
-            dragTime=damageTime=0f;
-            stanceTarget=bite.target;
-        }
-        if(sideRush && activeStroke==0 && !carried && bite!=null && scrape==null){
-            scrape=new WolfHammerScrape(bite.target,hit.point,dashAxis);
-            stanceTarget=bite.target;
-        }
         float force=hit.power/(hit.power+110f);
         entryScale=currentScale;
         minimumScale=Math.min(currentScale,hit.head ? .14f+.78f*(1f-force)*(1f-force) : 1f-.61f*force);
@@ -977,18 +819,11 @@ public final class WolfHammerSwing {
     private Bite armorBite(Impact hit, Pose entry) {
         if(!hit.head)return null;
         ShipAPI target=contactTarget;
+        if(WolfMeleeContact.visibleShieldContact(target,false))return null;
         var shield=target.getShield();
         if(shield!=null && shield.isOn() && shield.isWithinArc(hit.point) &&
                 Vector2f.sub(hit.point,shield.getLocation(),null).length()<=shield.getRadius()+.05f)return null;
         Vector2f axis=new Vector2f(hit.velocity).normalise(null);
-        if(sideRush && activeStroke==0 && canCarry(target)){
-            Vector2f inward=Vector2f.sub(target.getLocation(),hit.point,null);
-            if(inward.lengthSquared()>1f){
-                inward.normalise();
-                axis.set(.16f*axis.x+.84f*inward.x,.16f*axis.y+.84f*inward.y);
-                axis.normalise();
-            }
-        }
         float localX=entry.cos*axis.x+entry.sin*axis.y, localY=-entry.sin*axis.x+entry.cos*axis.y;
         float lo=Float.POSITIVE_INFINITY,hi=Float.NEGATIVE_INFINITY;
         for(int i=0;i<head.length;i++)if(head[i]){
@@ -997,7 +832,7 @@ public final class WolfHammerSwing {
         }
         float width=hi-lo+1f;
         float load=(.32f+.68f*ease(hit.distance/180f))*(.48f+.52f*ease(hit.speed/3600f));
-        float limit=.75f*width*(sideRush && activeStroke==0 && canCarry(target)?1f:load);
+        float limit=.75f*width*load;
         // A thin rim or exposed fitting can only admit the blade up to its far surface.
         Vector2f p=new Vector2f();
         float available=0f;
@@ -1011,7 +846,6 @@ public final class WolfHammerSwing {
         }
         if(available<1f && reboundOnContact)return null;
         entry.point(x[hit.probe],y[hit.probe],p);
-        if(sideRush && activeStroke==0)p.set(hit.point);
         Vector2f anchor=WolfGrip.rotate(p.x-target.getLocation().x,p.y-target.getLocation().y,-target.getFacing());
         Vector2f normal=armorNormal(target,hit.point,axis);
         return new Bite(target,hit.probe,anchor,WolfGrip.rotate(axis.x,axis.y,-target.getFacing()),
@@ -1036,93 +870,9 @@ public final class WolfHammerSwing {
         return sum.normalise(null);
     }
 
-    private void advanceDrag(CombatEngineAPI engine,Bite b,Pose from,Pose to,float dt){
-        ShipAPI target=b.target;
-        if(!canTrack(engine,wielder,target) || dragTime>=.43f){
-            bite=null;
-            return;
-        }
-        Vector2f head=nextPoints[b.probe],previous=previousPoints[b.probe];
-        from.point(x[b.probe],y[b.probe],previous);
-        to.point(x[b.probe],y[b.probe],head);
-        ShieldAPI shield=target.getShield();
-        if(shield!=null && shield.isOn() && shield.isWithinArc(head) &&
-                Vector2f.sub(head,shield.getLocation(),null).lengthSquared()<shield.getRadius()*shield.getRadius()){
-            bite=null;
-            return;
-        }
-        Vector2f axis=WolfGrip.rotate(b.axis.x,b.axis.y,target.getFacing());
-        Vector2f socket=WolfGrip.rotate(b.anchor.x,b.anchor.y,target.getFacing());
-        float rx=head.x-target.getLocation().x-socket.x,ry=head.y-target.getLocation().y-socket.y;
-        if(Math.hypot(rx,ry)>Math.max(68f,b.width*1.5f)){bite=null;return;}
-        dragTime+=dt;
-        float depth=b.depth*ease(dragTime/.080f);
-        // A damped socket holds the struck plate on the face while the engines tow.
-        // Limit the wrist's contribution so a closing rotation cannot sling the target sideways.
-        float yawError=turn(target.getFacing(),gripAngle);
-        float desiredSpin=Math.max(-65f,Math.min(65f,8f*yawError));
-        target.setAngularVelocity(target.getAngularVelocity()+(desiredSpin-target.getAngularVelocity())*-(float)Math.expm1(-dt/.044f));
-        float omega=(float)Math.toRadians(target.getAngularVelocity());
-        Vector2f tow=wielder.getVelocity();
-        float wx=(head.x-previous.x)/dt-tow.x,wy=(head.y-previous.y)/dt-tow.y;
-        float wristGain=Math.min(1f,310f/Math.max(1f,(float)Math.hypot(wx,wy)));
-        float cx=rx-axis.x*depth,cy=ry-axis.y*depth;
-        float spring=Math.min(39f,610f/Math.max(1f,(float)Math.hypot(cx,cy)));
-        float vx=tow.x+wristGain*wx+omega*socket.y+spring*cx;
-        float vy=tow.y+wristGain*wy-omega*socket.x+spring*cy;
-        Vector2f velocity=target.getVelocity();
-        float ax=vx-velocity.x,ay=vy-velocity.y;
-        float gain=Math.min(-(float)Math.expm1(-dt/.019f),10500f*dt/Math.max(1f,(float)Math.hypot(ax,ay)));
-        velocity.translate(ax*gain,ay*gain);
-        b.buried=Math.min(b.depth,Math.max(0f,rx*axis.x+ry*axis.y));
-        b.peak=Math.max(b.peak,b.buried);
-        if(b.buried>1f && solid(target,head)){
-            damageTime+=dt;
-            if(damageTime>=.08f){
-                damageTime-=.08f;
-                engine.applyDamage(target,head,Math.max(20f,Math.min(58f,.18f*b.power)),DamageType.KINETIC,0f,true,false,wielder);
-            }
-        }
-    }
-
     private void grind(CombatEngineAPI engine,Pose from,Pose to,float dt) {
         Bite b=bite;
         if(b==null || dt<=0f)return;
-        if(sideRush && activeStroke==0 && carried){
-            advanceDrag(engine,b,from,to,dt);
-            return;
-        }
-        if(sideRush && activeStroke==0 && scrape!=null){
-            Vector2f p=nextPoints[b.probe];
-            boolean movedProbe=false;
-            if(scrape.probe<0)scrape.probe=b.probe;
-            to.point(x[scrape.probe],y[scrape.probe],p);
-            boolean onPlate=scrape.inside(p);
-            if(!onPlate){
-                // Keep the strike alive as the load rolls from the leading tooth
-                // onto the belly. A change of tooth contributes zero travel.
-                float near=Float.POSITIVE_INFINITY;
-                int nextProbe=scrape.probe;
-                Vector2f candidate=new Vector2f();
-                for(int i=0;i<face.length;i++)if(face[i]){
-                    float dx=x[i]-x[scrape.probe],dy=y[i]-y[scrape.probe];
-                    float d=dx*dx+dy*dy;
-                    if(d>=near)continue;
-                    to.point(x[i],y[i],candidate);
-                    if(scrape.inside(candidate)){
-                        near=d;p.set(candidate);onPlate=true;nextProbe=i;
-                    }
-                }
-                if(onPlate){
-                    scrape.probe=nextProbe;
-                    movedProbe=true;
-                }
-            }
-            scrape.advance(engine,wielder,p,onPlate,movedProbe,dt);
-            b.buried=Math.min(b.depth,Math.max(0f,scrape.gap));
-            if(scrape.released)bite=null;
-            return;
-        }
         // Only restore swing speed when the contact actually unloads. Keep accelerating
         // over several frames even if a thin section of armor suddenly gives way.
         if(!reboundOnContact){
@@ -1212,14 +962,78 @@ public final class WolfHammerSwing {
         float fx=pressure*normal.x-.62f*tangent*normal.y, fy=pressure*normal.y+.62f*tangent*normal.x;
         float magnitude=(float)Math.hypot(fx,fy);
         if(magnitude<1f)return;
-        float accel=load*5400f*b.power/Math.max(1f,target.getMass())*magnitude/(250f+magnitude);
+        float accel=carriedHullShare(target)*load*5400f*b.power/Math.max(1f,target.getMass())*magnitude/(250f+magnitude);
         float ax=accel*fx/magnitude,ay=accel*fy/magnitude;
         float radius=Math.max(10f,target.getCollisionRadius());
         float torque=(float)Math.toDegrees(2f*(rx*ay-ry*ax)/(radius*radius));
         float delta=(float)(2300f*Math.tanh(torque/2300f))*dt;
+        float weight=WolfArmaments.impactWeight(wielder,target);
+        delta*=WolfArmaments.turnGain(wielder,weight);
+        float push=WolfArmaments.pushGain(wielder,weight);
         b.angularImpulse+=delta;
         target.setAngularVelocity(target.getAngularVelocity()+delta);
-        target.getVelocity().translate(ax*dt,ay*dt);
+        target.getVelocity().translate(ax*dt*push,ay*dt*push);
+    }
+
+    // Only a light hull can ride the hammer. Above the capture range the
+    // contact load stays in the shield/plate rather than carrying the whole ship.
+    private float carriedHullShare(ShipAPI target){
+        if(target.isStation() || target.isStationModule())return 0f;
+        if(lightPhase==0)return 1f;
+        if(target.isCapital())return 0f;
+        return 1f-ease((target.getMass()-200f)/1600f);
+    }
+
+    private void loadSpinImpact(ShipAPI target,Impact hit,float load){
+        finishLoadAge=0f;
+        float weight=target.getMass()/Math.max(1f,target.getMass()+wielder.getMass());
+        float normalSpeed=hit.speed;
+        if(bite!=null){
+            Vector2f normal=WolfGrip.rotate(bite.inward.x,bite.inward.y,target.getFacing());
+            normalSpeed=Math.max(0f,Vector2f.dot(hit.velocity,normal));
+        }
+        float incidence=normalSpeed/Math.max(1f,hit.speed);
+        float resistance=load*(.4f+.6f*incidence)*(.6f+.4f*weight);
+        finishPress=.013f+.016f*(1f-resistance);
+        finishFloor=.145f-.088f*resistance;
+        finishHold=.066f+.091f*resistance;
+    }
+
+    private void sideImpulse(ShipAPI target,Impact hit,float carried){
+        float mass=Math.max(1f,target.getMass());
+        float captureMass=Math.min(200f,mass)*carried;
+        if(lightPhase==TETHER_FINISH){
+            float load=hit.power/(hit.power+100f);
+            loadSpinImpact(target,hit,load);
+            // Drive the target in the direction of the contacting cheek. Even a stationary
+            // frigate receives the blow; a battleship takes most of the load in the plate.
+            float impulse=captureMass*Math.min(210f,.35f*hit.speed)*load+(1f-carried)*25f*hit.power;
+            if(launchWinchedTarget){
+                Vector2f away=Vector2f.sub(target.getLocation(),wielder.getLocation(),null);
+                if(away.lengthSquared()>1f){
+                    away.normalise();
+                    Vector2f cheek=new Vector2f(hit.velocity);
+                    if(cheek.lengthSquared()>0f)cheek.normalise();
+                    away.translate(.36f*cheek.x,.36f*cheek.y);
+                    impulse=Math.min(target.getMass(),550f)*Math.min(910f,.52f*hit.speed)*load;
+                    WolfImpactResponse.transferHammerMomentum(wielder,target,hit.point,away,impulse,false);
+                    return;
+                }
+            }
+            WolfImpactResponse.transferHammerMomentum(wielder,target,hit.point,hit.velocity,impulse,true);
+            return;
+        }
+        if(lightPhase==8){
+            Vector2f drift=target.getVelocity();
+            float impulse=captureMass*Math.min(.85f*drift.length(),hit.speed);
+            WolfImpactResponse.transferHammerMomentum(wielder,target,hit.point,new Vector2f(-drift.x,-drift.y),impulse,true);
+            return;
+        }
+        float speedLimit=switch(lightPhase){case 1 -> 1050f; case 2,6 -> 560f; case 3,4,5 -> 120f; default -> 280f;};
+        float impulse=captureMass*Math.min(speedLimit,hit.speed);
+        // The committed fourth blow can pass a small residual impulse into a massive hull.
+        if(lightPhase==6)impulse+=(1f-carried)*Math.min(10500f,50f*hit.power);
+        WolfImpactResponse.transferHammerMomentum(wielder,target,hit.point,hit.velocity,impulse,false);
     }
 
     private static float deliveredMomentum(float seat){
@@ -1229,7 +1043,6 @@ public final class WolfHammerSwing {
     }
 
     private void bearOnArmor(CombatEngineAPI engine,Bite b,Vector2f point,Vector2f normal,float closing,float tangent,float dt){
-        if(sideRush && activeStroke==1)return;
         if(b.buried<.4f)return;
         ShipAPI ship=b.target;
         float load=ease(b.buried/Math.max(2f,b.depth));
@@ -1280,9 +1093,12 @@ public final class WolfHammerSwing {
                 float radius=Math.max(Math.max(10f,ship.getCollisionRadius()),.85f*(float)Math.hypot(rx,ry));
                 // Light sections give first. Spread the reaction over the same compression
                 // interval even on very small targets, without a frame-rate-dependent cap.
-                float dv=impulse/Math.max(350f,targetMass);
+                float dv=carriedHullShare(ship)*impulse/Math.max(350f,targetMass);
                 float angular=(float)Math.toDegrees(2.35f*dv*(rx*ny-ry*nx)/(radius*radius));
                 float maxSpin=dt*2400f+transfer*180f+crush*65f;
+                float weight=WolfArmaments.impactWeight(wielder,ship);
+                dv*=WolfArmaments.pushGain(wielder,weight);
+                angular*=WolfArmaments.turnGain(wielder,weight);
                 b.pressure.impulse(nx*dv,ny*dv,Math.max(-maxSpin,Math.min(maxSpin,angular)));
             }
             if(b.reaction==null)b.reaction=new WolfImpactResponse.HammerPressure(wielder);
@@ -1393,24 +1209,11 @@ public final class WolfHammerSwing {
     float advanceClock(CombatEngineAPI engine,ShipAPI pilot,float facing,float[][] frames,int shaft,
                        float time,float elapsed,float step) {
         if(elapsed<=0f)return time;
-        int last=frames.length-1;
-        if(sideRush && stanceTarget!=null && time>=windows[0][1]*step && time<windows[1][0]*step
-                && !returnClear && returnWait<1.45f){
-            if(time>=(windows[1][0]-2)*step)returnWait+=elapsed;
-            last=Math.min(last,windows[1][0]-1);
-        }
-        if(sideRush && time<windows[0][0]*step && !launchClear){
-            setupTime+=elapsed;
-            if(setupTime>4f || (hadDashTarget && stanceTarget==null)){
-                WolfHammerDrive drive=(WolfHammerDrive)pilot.getCustomData().get(WolfHammerDrive.KEY);
-                if(drive!=null)drive.abortSide=true;
-                return time;
-            }
-            last=Math.min(last,distantSetup && time<step?0:windows[0][0]-1);
-        }
+        int last=frontSingleStroke ? windows[0][1] : frames.length-1;
         braceTravel.set(0f,0f);
         float tick=Math.min(last,time/step);
-        for(float spent=0f;spent<elapsed && tick<last;) {
+        float spent=0f;
+        while(spent<elapsed && tick<last) {
             float pullEnd=holdTime+pullTime;
             if(reboundAge<pullEnd){
                 float end=reboundAge<holdTime?holdTime:pullEnd;
@@ -1426,25 +1229,14 @@ public final class WolfHammerSwing {
                 if(tick<windows[w][0]){boundary=windows[w][0];break;}
                 if(tick<windows[w][1]){stroke=w;boundary=windows[w][1];break;}
             }
-            if(sideRush && stroke<0 && !stillTouching.isEmpty()){
-                Pose free=pose(pilot,facing,frames,shaft*3,tick,spent/elapsed);
-                stillTouching.removeIf(target->{
-                    for(int i=0;i<x.length;i++)if(face[i]){
-                        Vector2f p=nextPoints[i];free.point(x[i],y[i],p);
-                        if(solid(target,p))return false;
-                        ShieldAPI sh=target.getShield();
-                        if(sh!=null && sh.isOn() && sh.isWithinArc(p) &&
-                                Vector2f.sub(sh.getLocation(),p,null).lengthSquared()<sh.getRadius()*sh.getRadius())return false;
-                    }
-                    return true;
-                });
-            }
             if(stroke!=activeStroke){
                 stillTouching.addAll(struck.keySet());
                 struck.clear(); Arrays.fill(distance,0f);
+                if(stroke>=0)WolfSound.SWING.play(pilot);
                 activeStroke=stroke; bite=null; contactTick=-1f;
             }
             float dt=elapsed-spent;
+            if(lightPhase==TETHER_FINISH || comboSpin || (rakeTarget!=null && tick<rakeEnd))dt=Math.min(dt,SUBSTEP);
             if(stroke>=0){
                 dt=Math.min(dt,SUBSTEP);
                 if(bite!=null && !reboundOnContact && impactAge<pressTime)
@@ -1457,13 +1249,46 @@ public final class WolfHammerSwing {
             }
             boolean retracing=tick<contactTick;
             if(retracing)boundary=Math.min(boundary,contactTick);
-            lastDashTick=tick;
             float scale=resistance(impactAge+.5f*dt);
             if(reboundAge<pullEnd+releaseTime)
                 scale*=ease((reboundAge-pullEnd+.5f*dt)/releaseTime);
+            if(finishLoadAge<finishHold+.108f){
+                // Keep angular travel continuous during compression, then let the arms
+                // drive back through. Only a confirmed hammer-head hit starts this clock.
+                float age=finishLoadAge+.5f*dt;
+                float press=ease(age/finishPress);
+                float unload=ease((age-finishHold)/.108f);
+                scale=Math.min(scale,1f-(1f-finishFloor)*press*(1f-unload));
+            }
+            if(carryRake && bite!=null){
+                // The hips keep turning while the face loads the plate. Let clearance
+                // accelerate the release; the armor solver still handles real contact.
+                float drive=ease((impactAge-.020f)/.090f);
+                scale=Math.max(scale,.075f+drive*(.24f+.22f*bite.unloaded));
+            }
             rate=driveRate(tick,stroke)*scale;
-            if(((sideRush && tick<windows[0][0]) || (preparingStroke>=0 && tick<windows[preparingStroke][0])) && bite==null)
+            if((lightPhase==4 || lightPhase==5) && !lightConnected)rate*=stroke<0?.64f:1.12f;
+            if(lightPhase==6 && !lightConnected)rate*=stroke<0?.64f:.67f;
+            if(lightPhase==1 && !lightConnected)
+                rate*=stroke<0?.78f:.52f;
+            if(carryRake && tick<windows[0][0]+3f){
+                // Enter at the ongoing cut speed, then take on the driven swing rate.
+                rate=scale+(rate-scale)*ease((tick-windows[0][0])/3f);
+            }else if(preparingStroke>=0 && tick<windows[preparingStroke][0] && bite==null)
                 rate*=approachRate;
+            // Between strokes, the next drive may still need time to align with a moving hull.
+            // Reserve its last anticipation frames. A live haft cut owns its entire travel.
+            if(stroke<0 && windows.length>0 && tick>=windows[0][1] && tick>=rakeEnd &&
+                    !retracing && approachRate>.96f && finishLoadAge>=finishHold+.108f){
+                float linkEnd=last;
+                for(int[] window:windows){
+                    if(tick<window[0]){linkEnd=window[0]-.065f/step;break;}
+                }
+                if(tick<linkEnd){
+                    boundary=Math.min(boundary,linkEnd);
+                    rate*=linkRate;
+                }
+            }
             float span=(boundary-tick)*step;
             float next;
             if(rate>0f && dt*rate>=span){dt=span/rate;next=boundary;}
@@ -1489,6 +1314,14 @@ public final class WolfHammerSwing {
                     entry=brace.pose;
                     grind(engine,from,entry,dt);
                     loadContact(hit,entry,scale);
+                    if(comboSpin && hit.head)loadSpinImpact(contactTarget,hit,hit.power/(hit.power+100f));
+                    if(rakeStart>=0 && rakeTarget==null && !WolfImpactResponse.shieldContact(contactTarget,hit.point)
+                            && !WolfMeleeContact.visibleShieldContact(contactTarget,false)){
+                        rakeTarget=contactTarget;
+                        rakeProbe=hit.probe;
+                        rakeTravel=0f;
+                        rakeBudget=.80f*hit.power;
+                    }
                     settleShoulder(dt);
                     if(!reboundOnContact && bite!=null){
                         float winding=from.cos*to.sin-from.sin*to.cos;
@@ -1516,24 +1349,12 @@ public final class WolfHammerSwing {
                     Impact prior=struck.put(contactTarget,hit);
                     if(stanceTarget==null && canTrack(engine,pilot,contactTarget))stanceTarget=contactTarget;
                     float damage=hit.power-(prior==null?0f:prior.power);
-                    boolean stoppingHit=sideRush && stroke==1 && hit.head && bite!=null;
-                    if(stoppingHit)damage=1.85f*Math.max(damage,95f);
                     if(damage>0f){
-                        WolfImpactResponse.hammerHit(engine,pilot,contactTarget,hit.point,hit.velocity,damage,bite!=null,bite!=null && !reboundOnContact,hit.head,haftStrike);
-                        if(stoppingHit){
-                            // The plate arrests the target's translational momentum on this blow.
-                            if(!contactTarget.isStation() && !contactTarget.isStationModule()){
-                                contactTarget.getVelocity().scale(.19f);
-                                contactTarget.setAngularVelocity(.45f*contactTarget.getAngularVelocity());
-                            }
-                            float eject=(float)Math.toDegrees(Math.atan2(-hit.velocity.y,-hit.velocity.x));
-                            for(int fan=-1;fan<=1;fan++){
-                                float direction=eject+fan*44f;
-                                WolfGripEffects.metalBurst(engine,hit.point,contactTarget.getVelocity(),direction,7);
-                                Vector2f jet=WolfGrip.rotate(92f-18f*Math.abs(fan),0f,direction);
-                                engine.addNebulaSmokeParticle(hit.point,Vector2f.add(jet,contactTarget.getVelocity(),jet),
-                                        18f,1.7f,.13f,.40f,.46f,new java.awt.Color(131,120,111,116));
-                            }
+                        float carried=carriedHullShare(contactTarget);
+                        WolfImpactResponse.hammerHit(engine,pilot,contactTarget,hit.point,hit.velocity,damage,bite!=null,bite!=null && !reboundOnContact,hit.head,haftStrike,carried);
+                        if(lightPhase>0 && (lightPhase!=2 || stroke==1) && (lightPhase<3 || lightPhase>6 || stroke==0) && !lightConnected && hit.head && (contactTarget==stanceTarget || (stanceTarget!=null && contactTarget.getParentStation()==stanceTarget))){
+                            lightConnected=true;
+                            sideImpulse(contactTarget,hit,carried);
                         }
                         if(palmColumn>=0){
                             Pose hand=pose(pilot,facing,frames,palmColumn,next,(spent+dt)/elapsed);
@@ -1551,6 +1372,12 @@ public final class WolfHammerSwing {
                 if(next>=last || (Math.abs(elbowYield)<.002f && Math.abs(elbowSpeed)<.04f))
                     elbowYield=elbowSpeed=0f;
             }
+            if(hit==null)finishLoadAge+=dt;
+            if(rakeTarget!=null && next>rakeStart && tick<rakeEnd && dt>0f){
+                Pose start=pose(pilot,facing,frames,shaft*3,Math.max(rakeStart,tick),spent/elapsed);
+                Pose end=pose(pilot,facing,frames,shaft*3,Math.min(rakeEnd,next),(spent+dt)/elapsed);
+                rakeHull(engine,start,end,dt);
+            }
             tick=next; spent+=dt;
             if(hit==null){
                 settleShoulder(dt);
@@ -1558,9 +1385,32 @@ public final class WolfHammerSwing {
                 reboundAge+=dt;
             }
         }
+        unspentTime=Math.max(0f,elapsed-spent);
         // braceTravel limits the weapon sweep against armor within this physics frame.
         lastOrigin.set(pilot.getLocation()); lastFacing=facing;
         return tick*step;
+    }
+
+    // Pay for tangential travel only while the inserted tip still touches the same hull.
+    private void rakeHull(CombatEngineAPI engine,Pose start,Pose end,float dt){
+        ShipAPI target=rakeTarget;
+        start.point(x[rakeProbe],y[rakeProbe],lastRakePoint);
+        end.point(x[rakeProbe],y[rakeProbe],rakePoint);
+        if(!target.isAlive() || target.isPhased() || !engine.isEntityInPlay(target) ||
+                WolfImpactResponse.shieldContact(target,rakePoint) || !solid(target,rakePoint)){
+            rakeTarget=null;return;
+        }
+        Vector2f v=target.getVelocity();
+        float omega=(float)Math.toRadians(target.getAngularVelocity());
+        float dx=rakePoint.x-lastRakePoint.x-dt*(v.x-omega*(rakePoint.y-target.getLocation().y));
+        float dy=rakePoint.y-lastRakePoint.y-dt*(v.y+omega*(rakePoint.x-target.getLocation().x));
+        float lateral=dx*end.cos+dy*end.sin;
+        rakeTravel+=Math.abs(lateral);
+        if(rakeTravel<5f)return;
+        float cut=Math.min(rakeBudget,rakeTravel*1.6f);
+        WolfImpactResponse.haftCut(engine,wielder,target,rakePoint,new Vector2f(-end.sin,end.cos),lateral,cut);
+        rakeBudget-=cut;rakeTravel=0f;
+        if(rakeBudget<=0f)rakeTarget=null;
     }
 
     private Impact sweep(CombatEngineAPI engine,ShipAPI pilot,Pose from,Pose to,float dt,float remaining) {
@@ -1571,32 +1421,24 @@ public final class WolfHammerSwing {
         }
         Impact first=null;
         for(ShipAPI target:engine.getShips()) {
-            if(target==pilot || target.getOwner()==pilot.getOwner() || !target.isAlive() ||
-                    target.isPhased() || target.isExpired())continue;
+            if(!WolfAim.solidEnemy(pilot,target))continue;
             Impact prior=struck.get(target);
             if(prior!=null && (reboundOnContact || prior.head))continue;
             Vector2f v=target.getVelocity(), origin=target.getLocation();
             float radius=Math.max(target.getCollisionRadius(),WolfClawSurface.reach(target));
             if(target.getShield()!=null && target.getShield().isOn())
                 radius=Math.max(radius,target.getShield().getRadius()+Vector2f.sub(target.getShield().getLocation(),origin,null).length());
-            float reach=radius+102f+(float)Math.hypot(to.x-from.x,to.y-from.y)+v.length()*(remaining+dt);
+            float reach=radius+probeReach+(float)Math.hypot(to.x-from.x,to.y-from.y)+v.length()*(remaining+dt);
             if(Math.hypot(to.x-origin.x,to.y-origin.y)>reach){stillTouching.remove(target);continue;}
             boolean needsSeparation=stillTouching.contains(target), touching=false;
             Impact best=null;
             for(int i=0;i<x.length;i++){
-                if(sideRush && activeStroke==0 && (carried || scrape!=null || !face[i]))continue;
-                if(sideRush && activeStroke==1 && !face[i])continue;
-                if(head[i] ? !face[i] : prior!=null)continue;
+                if(head[i] ? !face[i] : headOnly || comboSpin || prior!=null)continue;
                 Vector2f p=new Vector2f(a[i]).translate(v.x*(remaining+dt),v.y*(remaining+dt));
                 Vector2f q=new Vector2f(b[i]).translate(v.x*remaining,v.y*remaining);
                 float dx=q.x-p.x,dy=q.y-p.y, len2=dx*dx+dy*dy;
                 if(len2<.000001f || Math.hypot(q.x-origin.x,q.y-origin.y)>radius+Math.sqrt(len2)+1f)continue;
-                Vector2f hit;
-                if(sideRush && activeStroke==0 && target.getExactBounds()!=null){
-                    // The tow socket and the groove both need a plate, not a projecting gun barrel.
-                    hit=WolfAim.hullGapSquared(target,p,Vector2f.sub(p,origin,null).lengthSquared(),radius)<.000001f
-                            ?p:WolfClawSurface.hullOrShield(target,p,q);
-                }else hit=surface(target,p,q);
+                Vector2f hit=surface(target,p,q);
                 if(hit==null)continue;
                 touching=true;
                 if(needsSeparation)break;
@@ -1610,6 +1452,8 @@ public final class WolfHammerSwing {
                 // setting it. Reserve the strike for the driven portion of the swing.
                 if(haftStrike && (arc<4f || relative.x*to.sin-relative.y*to.cos < .7f*speed))continue;
                 float strength=power(arc,speed,head[i]);
+                if(head[i] && lightPhase>=3 && lightPhase<=6 && activeStroke==0)
+                    strength*=switch(lightPhase){case 4 -> 1.15f; case 5 -> 1.30f; case 6 -> 1.60f; default -> 1f;};
                 if(strength>.01f)best=new Impact(head[i],hit,relative,fraction,arc,speed,strength,i);
             }
             if(needsSeparation && !touching)stillTouching.remove(target);

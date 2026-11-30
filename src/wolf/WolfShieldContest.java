@@ -73,10 +73,12 @@ final class WolfShieldContest extends BaseCombatLayeredRenderingPlugin {
         if(!WolfShieldRip.near(target,at,15f))return false;
         if(resistance(target)<=EASY){
             WolfShieldRip opened=fx!=null && fx.target==target && fx.owner==owner && !fx.hidden?fx.skin:null;
+            WolfSound.TEAR.at(wolf,at);
             return WolfShieldRip.tear(engine,target,at,overload,opened);
         }
         if(of(wolf)==null){
             WolfShieldContest hold=new WolfShieldContest(engine,wolf,target,at,overload,owner);
+            WolfSound.CLAMP.at(wolf,at);
             wolf.setCustomData(KEY,hold);
             engine.addLayeredRenderingPlugin(hold).getLocation().set(target.getLocation());
         }
@@ -111,6 +113,7 @@ final class WolfShieldContest extends BaseCombatLayeredRenderingPlugin {
     }
     void click(){
         if(done)return;
+        WolfSound.STRAIN.play(wolf);
         underPull=true;
         idle=0f;
     }
@@ -165,10 +168,12 @@ final class WolfShieldContest extends BaseCombatLayeredRenderingPlugin {
         if(work>=1f){
             restoreShield();
             won=WolfShieldRip.tear(engine,target,at,overload,skin);
+            if(won)WolfSound.TEAR.at(wolf,at);
             done=true;
         }else if(idle>CLICK_WINDOW && work<=0f){
             Vector2f out=Vector2f.sub(wolf.getLocation(),sh.getLocation(),null);
             if(out.lengthSquared()<.01f)out.set(WolfGrip.rotate(-1,0,wolf.getFacing()));else out.normalise();
+            WolfSound.DEFLECT.at(wolf,at);
             wolf.getVelocity().translate(out.x*310f,out.y*310f);
             done=true;
         }
