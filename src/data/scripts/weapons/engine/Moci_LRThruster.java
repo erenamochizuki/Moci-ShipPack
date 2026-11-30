@@ -126,7 +126,7 @@ public class Moci_LRThruster implements EveryFrameWeaponEffectPlugin {
                 enginenowLenght -= amount;
             }
         }
-        data.scripts.weapons.render.Moci_ShipEngineRenderer.setFlameLevel(ship, CombinedEngine.getEngineSlot(), enginenowLenght);
+        ship.getEngineController().setFlameLevel(CombinedEngine.getEngineSlot(), enginenowLenght);
     }
 
 }

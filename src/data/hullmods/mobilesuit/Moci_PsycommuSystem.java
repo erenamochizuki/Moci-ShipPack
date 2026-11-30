@@ -136,7 +136,7 @@ public class Moci_PsycommuSystem extends BaseHullMod {
                 stats.getMaxTurnRate().modifyPercent(getHullModId(), 50f * getEffectMult()); // 最大转向速度百分比加成
                 
                 // 主力舰引擎光效调整
-                data.scripts.weapons.render.Moci_ShipEngineRenderer.fadeToOtherColor(ship, this, getCapitalEngineColor(ntdColorBlend), new Color(0,0,0,0), 1f, 0.67f);
+                ship.getEngineController().fadeToOtherColor(this, getCapitalEngineColor(ntdColorBlend), new Color(0,0,0,0), 1f, 0.67f);
                 ship.getEngineController().extendFlame(this, 2f, 1.5f, 1.5f);
             } else {
                 // 非主力舰获得射速、幅能消耗降低和战机碰撞效果

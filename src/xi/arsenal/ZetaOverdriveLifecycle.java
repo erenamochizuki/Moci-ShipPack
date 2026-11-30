@@ -59,7 +59,7 @@ public final class ZetaOverdriveLifecycle implements DamageListener,AutoCloseabl
     private void suppressBacklash(){for(MutableStat stat:mobility())stat.modifyMult(STUN,0);
         for(ShipCommand command:BLOCKED)ship.blockCommandForOneFrame(command);
         ship.setHoldFireOneFrame(true);for(WeaponAPI w:ship.getAllWeapons())if(!w.isDecorative()){w.setForceNoFireOneFrame(true);w.stopFiring();}
-        if(ship.getEngineController()!=null)for(ShipEngineControllerAPI.ShipEngineAPI drive:ship.getEngineController().getShipEngines())data.scripts.weapons.render.Moci_ShipEngineRenderer.setFlameLevel(ship,drive.getEngineSlot(),0);}
+        if(ship.getEngineController()!=null)for(ShipEngineControllerAPI.ShipEngineAPI drive:ship.getEngineController().getShipEngines())ship.getEngineController().setFlameLevel(drive.getEngineSlot(),0);}
     private void clearActive(){for(MutableStat stat:mobility())stat.unmodify(MOBILITY);if(ship.getCustomData().get(IMMUNITY)==immunity)ship.removeCustomData(IMMUNITY);lastHits.clear();}
     private void clearBacklash(){for(MutableStat stat:mobility())stat.unmodify(STUN);}
     public boolean active(){return running&&!closed;}public boolean stunned(){return backlashRemaining>0&&!closed;}

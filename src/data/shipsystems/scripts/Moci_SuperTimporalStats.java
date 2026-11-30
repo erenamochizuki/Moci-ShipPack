@@ -197,7 +197,7 @@ public class Moci_SuperTimporalStats extends BaseShipSystemScript {
 		ship.setJitterUnder(this, JITTER_UNDER_COLOR, jitterLevel, 25, 0f, 10f);
 
 		// 引擎火焰特效
-		data.scripts.weapons.render.Moci_ShipEngineRenderer.fadeToOtherColor(ship, this, JITTER_COLOR, new Color(0, 0, 0, 0), effectLevel, 0.5f);
+		ship.getEngineController().fadeToOtherColor(this, JITTER_COLOR, new Color(0, 0, 0, 0), effectLevel, 0.5f);
 		ship.getEngineController().extendFlame(this, -0.25f, -0.25f, -0.25f);
 	}
 
