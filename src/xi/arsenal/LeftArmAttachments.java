@@ -77,7 +77,7 @@ public final class LeftArmAttachments implements AutoCloseable {
     private static final class Layer {
         final SpriteAPI sprite;final boolean fixedBase;float baseX,baseY,writtenX,writtenY;boolean written;
         Layer(SpriteAPI sprite,boolean fixedBase){this.sprite=sprite;this.fixedBase=fixedBase;baseX=sprite.getCenterX();baseY=sprite.getCenterY();}
-        void apply(Vector2f world,float angle){if(!fixedBase&&written&&(Math.abs(sprite.getCenterX()-writtenX)>.001f||Math.abs(sprite.getCenterY()-writtenY)>.001f)){baseX=sprite.getCenterX();baseY=sprite.getCenterY();}Vector2f local=rotate(world,-angle);boolean automatic=fixedBase&&(baseX==-1||baseY==-1);float x=automatic?sprite.getWidth()*.5f:baseX,y=automatic?sprite.getHeight()*.5f:baseY;sprite.setCenter(x+local.y,y-local.x);writtenX=sprite.getCenterX();writtenY=sprite.getCenterY();written=true;}
+        void apply(Vector2f world,float angle){if(!fixedBase&&written&&(Math.abs(sprite.getCenterX()-writtenX)>.001f||Math.abs(sprite.getCenterY()-writtenY)>.001f)){baseX=sprite.getCenterX();baseY=sprite.getCenterY();}Vector2f local=rotate(world,-angle);boolean automatic=baseX==-1||baseY==-1;float x=automatic?sprite.getWidth()*.5f:baseX,y=automatic?sprite.getHeight()*.5f:baseY;sprite.setCenter(x+local.y,y-local.x);writtenX=sprite.getCenterX();writtenY=sprite.getCenterY();written=true;}
         void restore(){if(written&&(fixedBase||Math.abs(sprite.getCenterX()-writtenX)<.001f&&Math.abs(sprite.getCenterY()-writtenY)<.001f))sprite.setCenter(baseX,baseY);}
     }
     private static final class Offset {

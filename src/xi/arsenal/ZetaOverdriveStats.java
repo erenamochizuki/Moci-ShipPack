@@ -4,6 +4,7 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.listeners.CombatListenerManagerAPI;
 import com.fs.starfarer.api.combat.listeners.DamageTakenModifier;
+import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.loading.BeamWeaponSpecAPI;
 import com.fs.starfarer.api.loading.ProjectileSpawnType;
 import com.fs.starfarer.api.loading.WeaponSpecAPI;
@@ -21,6 +22,7 @@ public final class ZetaOverdriveStats implements AutoCloseable,DamageTakenModifi
             PHYSICAL_COMPENSATION=KEY+".physicalBioSensor";
     public static final String HULL_ID="Moci_MSZ_006",SABRE_ID="MSZ_006_arm_left_gun_Sabre",RAM_ID="Moci_fw_zeta_shield_ram";
     public static final float DAMAGE=1.35f,RANGE=1.5f,AIM_TURN=2f,SPREAD=.45f,VISUAL_WIDTH=1.7f,BEAM_TAKEN=.5f;
+    private static final float SABER_RANGE_MULTIPLIER = 2.4f;
     private static final int MAX_WEAPONS=256,MAX_BEAMS=256,MAX_RAYS=64,MAX_PROJECTILES=4096;
     private static final float EPS=.0001f;
     private static final String ORIGINAL_BIOSENSOR="Moci_BioSensor";
@@ -147,7 +149,7 @@ public final class ZetaOverdriveStats implements AutoCloseable,DamageTakenModifi
             max=field(spec::getMaxSpread,v->spec.setMaxSpread((float)v));buildup=field(spec::getSpreadBuildup,v->spec.setSpreadBuildup((float)v));
             turn=field(spec::getTurnRate,v->spec.setTurnRate((float)v));
             width=spec instanceof BeamWeaponSpecAPI beam?field(beam::getWidth,v->beam.setWidth((float)v)):null;}
-        void apply(float level){range.apply(blend(SABRE_ID.equals(weapon.getId())?2:RANGE,level));min.apply(blend(SPREAD,level));max.apply(blend(SPREAD,level));buildup.apply(blend(SPREAD,level));turn.apply(blend(AIM_TURN,level));if(width!=null)width.apply(blend(visualMultiplier(weapon),level)*(ZetaRifleModes.SNIPER.equals(weapon.getId())?ZetaRifleModes.firingWidthMultiplier(weapon):1));}
+        void apply(float level){range.apply(blend(SABRE_ID.equals(weapon.getId())?SABER_RANGE_MULTIPLIER:RANGE,level));min.apply(blend(SPREAD,level));max.apply(blend(SPREAD,level));buildup.apply(blend(SPREAD,level));turn.apply(blend(AIM_TURN,level));if(width!=null)width.apply(blend(visualMultiplier(weapon),level)*(ZetaRifleModes.SNIPER.equals(weapon.getId())?ZetaRifleModes.firingWidthMultiplier(weapon):1));}
         void restore(){range.restore();min.restore();max.restore();buildup.restore();turn.restore();if(width!=null)width.restore();}
     }
     private Field field(DoubleSupplier getter,DoubleConsumer setter){float initial=(float)getter.getAsDouble();return new Field(getter,setter,initial,initial);}
@@ -195,6 +197,11 @@ public final class ZetaOverdriveStats implements AutoCloseable,DamageTakenModifi
                 ribbon(from,to,-dy/len,dx/len,width*blend(VISUAL_WIDTH,effect),alpha*clamp(ray.getBrightness())*.18f);drawn++;
             }
         }finally{GL20.glUseProgram(program);GL13.glActiveTexture(texture);GL11.glPopAttrib();}
+    }
+    void renderLoweredBackpack(SpriteAPI sprite,float x,float y,float angle,ViewportAPI viewport){
+        if(closed||effect<=0||boundEngine==null)return;
+        ZetaOverdriveCoating.renderBackpack(sprite,x,y,angle,ship.getCombinedAlphaMult(),effect,
+                viewport.getAlphaMult(),boundEngine.getTotalElapsedTime(false));
     }
     private static void ribbon(Vector2f a,Vector2f b,float nx,float ny,float width,float alpha){
         float half=width*.5f;GL11.glBegin(GL11.GL_QUAD_STRIP);

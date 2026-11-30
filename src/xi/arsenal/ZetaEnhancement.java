@@ -22,7 +22,7 @@ public final class ZetaEnhancement implements AutoCloseable, data.scripts.combat
     private final class Actor implements AutoCloseable {
         final ShipAPI ship;final ZetaOverdriveStats stats;final ZetaShieldRam ram;final ZetaRamWeaponGroup group;final ZetaRifleModes rifle;final ZetaWeaponGroups weaponGroups;
         final ZetaBeamDeflection deflection;final ZetaDefensiveMechanisms defenses;final ZetaTetherCombo tether;final ZetaSaberMotion saber;final ZetaCeaseFire ceaseFire;
-        final ZetaOverdriveLifecycle overdrive;final ZetaOverdriveArmament loadout;
+        final ZetaOverdriveLifecycle overdrive;final ZetaOverdriveArmament loadout;final ZetaRamOcclusion ramOcclusion;
         Moci_MechTransformController transform;float effect;boolean wr,eligible;
         Actor(ShipAPI ship){
             this.ship=ship;List<AutoCloseable> created=new ArrayList<>();
@@ -40,6 +40,7 @@ public final class ZetaEnhancement implements AutoCloseable, data.scripts.combat
                 ceaseFire=track(created,new ZetaCeaseFire(engine,ship,()->rifle.cancelCharge("玩家停火")));findTransform();
                 // 生物传感器压制是全场一个实例，按键子系统挂在每台 Zeta 上，换乘后键位也在。
                 ZetaBiosensorJam.attachHotkey(ship);
+                ramOcclusion=track(created,new ZetaRamOcclusion(engine,ship,ram,stats));
             }catch(RuntimeException|Error failure){Collections.reverse(created);for(AutoCloseable resource:created)try{resource.close();}catch(Exception cleanup){failure.addSuppressed(cleanup);}throw failure;}
         }
         void findTransform(){transform=null;for(WeaponAPI weapon:ship.getAllWeapons())if(weapon.getSlot()!=null&&"BACKPACK".equals(weapon.getSlot().getId())&&weapon.getEffectPlugin() instanceof Moci_MechTransformController own){transform=own;break;}}
@@ -64,7 +65,7 @@ public final class ZetaEnhancement implements AutoCloseable, data.scripts.combat
             row.put("transform",transform==null?"missing-owned-transform":transform.state());row.put("stats",stats.status());row.put("ram",ram.status());row.put("ramGroup",group.status());row.put("rifle",rifle.status());row.put("weaponGroups",weaponGroups.status());row.put("deflection",deflection.status());row.put("defenses",defenses.status());row.put("tether",tether==null?Map.of("available",false,"reason","当前装配缺少钢索原生武装"):tether.status());row.put("saber",saber==null?Map.of("available",false):saber.status());row.put("ceaseFire",ceaseFire.status());return Collections.unmodifiableMap(row);}
         @Override public void close(){
             Throwable failure=null;
-            for(AutoCloseable resource:Arrays.asList(tether,saber,ceaseFire,defenses,deflection,group,ram,rifle,stats,loadout,overdrive,transform,weaponGroups))if(resource!=null)try{resource.close();}
+            for(AutoCloseable resource:Arrays.asList(ramOcclusion,tether,saber,ceaseFire,defenses,deflection,group,ram,rifle,stats,loadout,overdrive,transform,weaponGroups))if(resource!=null)try{resource.close();}
                 catch(Throwable error){if(error instanceof VirtualMachineError fatal)throw fatal;if(failure==null)failure=error;else failure.addSuppressed(error);}
             if(failure!=null)throw new IllegalStateException("Zeta actor resources did not all close",failure);
         }
@@ -143,7 +144,19 @@ public final class ZetaEnhancement implements AutoCloseable, data.scripts.combat
         if(player.eligible){Object number=player.group.status().get("groupNumber");text+=" · 第"+number+"组：机首冲击";}
         engine.maintainStatusForPlayerShip(KEY,"graphics/icons/hullsys/maneuvering_jets.png","Z高达 · "+form,text,false);
     }
-    @Override public void renderInWorldCoords(ViewportAPI viewport){if(closed||duplicate||engine==null)return;for(Actor actor:actors.values()){actor.stats.renderWorld(viewport);actor.ram.renderWorld(viewport);actor.deflection.renderWorld(viewport);if(actor.tether!=null)actor.tether.render(viewport);}}
+    @Override public void renderInWorldCoords(ViewportAPI viewport){
+        if(closed||duplicate||engine==null)return;
+        try{
+            for(Actor actor:actors.values()){
+                actor.stats.renderWorld(viewport);
+                actor.ram.renderWorld(viewport);
+                actor.deflection.renderWorld(viewport);
+                if(actor.tether!=null)actor.tether.render(viewport);
+            }
+        }finally{
+            for(Actor actor:actors.values())actor.ramOcclusion.finishFrame();
+        }
+    }
     private void publish(){facts.put("schema",1);facts.put("closed",closed);facts.put("frames",frames);facts.put("budgetSkips",budgetSkips);facts.put("actors",actors.values().stream().map(Actor::state).toList());if(jam!=null)facts.put("jam",jam.status());}
     /** The full weapon inventory is an on-demand diagnostic, not rebuilt every combat frame. */
     public Map<String,Object> status(){publish();Map<String,Object> snapshot=new LinkedHashMap<>(facts);snapshot.put("tetherEntry",ZetaTetherEntryProbe.snapshot(engine));return Collections.unmodifiableMap(snapshot);}

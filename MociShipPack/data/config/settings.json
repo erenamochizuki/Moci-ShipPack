@@ -329,6 +329,8 @@
     },
     "plugins": {
         "moci_wolf_controls": "wolf.WolfControls",
+        "moci_gundam_flight_controls": "xi.arsenal.GundamFlightControls",
+        "moci_minovsky_flight_audio": "xi.arsenal.MinovskyFlightAudio",
         "mociGNShieldDiagnostics": "data.scripts.gn.Moci_GNShieldDiagnostics",
         "mociTailCombatPlugin": "data.scripts.tail.Moci_TailCombatPlugin",
 		"mociCombatSquadCombatPlugin": "data.scripts.combatsquad.Moci_CombatSquadCombatPlugin",

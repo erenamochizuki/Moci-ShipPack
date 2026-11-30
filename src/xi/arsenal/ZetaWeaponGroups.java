@@ -30,6 +30,7 @@ public final class ZetaWeaponGroups implements AutoCloseable {
     private final List<WeaponGroup> originals;
     private final Map<WeaponGroup,Snapshot> snapshots=new IdentityHashMap<>();
     private final LinkedHashMap<String,WeaponGroup> buckets=new LinkedHashMap<>();
+    private final Set<WeaponAPI> internalBeams=Collections.newSetFromMap(new IdentityHashMap<>());
     private final Map<WeaponAPI,String> kinds=new IdentityHashMap<>();
     private final Map<WeaponGroup,String> owned=new IdentityHashMap<>();
     private final Set<WeaponGroup> emptied=Collections.newSetFromMap(new IdentityHashMap<>());
@@ -46,7 +47,10 @@ public final class ZetaWeaponGroups implements AutoCloseable {
         if(ship.getAllWeapons().size()>MAX_WEAPONS||access.groups().size()>MAX_GROUPS)throw new IllegalStateException("Zeta group inventory exceeds bounded initialization budget");
         originals=List.copyOf(access.groups());originalSelection=ship.getSelectedGroupAPI();
         for(WeaponGroup group:originals)snapshots.put(group,Snapshot.capture(group));
-        for(WeaponAPI weapon:ship.getAllWeapons()){String kind=kind(weapon);if(kind!=null)kinds.put(weapon,kind);}
+        for(WeaponAPI weapon:ship.getAllWeapons()){
+            if(isInternalBeam(weapon)) internalBeams.add(weapon);
+            else {String kind=kind(weapon);if(kind!=null)kinds.put(weapon,kind);}
+        }
         normalize();ship.setCustomData(KEY+".owner",this);advance(false,false);
     }
     public static ZetaWeaponGroups instance(ShipAPI ship){Object value=ship==null?null:ship.getCustomData().get(KEY+".owner");return value instanceof ZetaWeaponGroups groups&&!groups.closed?groups:null;}
@@ -71,15 +75,22 @@ public final class ZetaWeaponGroups implements AutoCloseable {
         if("ARM_L_FOLLOW".equals(slot))return "MS:ARM_L_SOURCE";
         return "MS:"+slot;
     }
+    private static boolean isInternalBeam(WeaponAPI weapon){
+        if(!ZetaRifleModes.SNIPER.equals(weapon.getId())||weapon.getSlot()==null)return false;
+        String slot=weapon.getSlot().getId();
+        return ZetaRifleModes.SNIPER_SLOT.equals(slot)||ZetaRifleModes.WR_SNIPER_SLOT.equals(slot);
+    }
     private void normalize(){
         // Retain an original pure group for its first category. Mixed foreign groups are never
         // hidden or repurposed; only the exact managed members are extracted synchronously.
         for(WeaponGroup group:originals){List<WeaponAPI> members=group.getWeaponsCopy();
-            boolean foreign=members.stream().anyMatch(w->!kinds.containsKey(w));
+            boolean foreign=members.stream().anyMatch(w->!kinds.containsKey(w)&&!internalBeams.contains(w));
             String anchor=foreign?null:members.stream().map(kinds::get).filter(Objects::nonNull).findFirst().orElse(null);
             if(anchor!=null&&!buckets.containsKey(anchor)){buckets.put(anchor,group);owned.put(group,anchor);}
             else anchor=null;
-            for(int i=members.size()-1;i>=0;i--){WeaponAPI weapon=members.get(i);String target=kinds.get(weapon);if(target==null||target.equals(anchor))continue;
+            for(int i=members.size()-1;i>=0;i--){WeaponAPI weapon=members.get(i);
+                if(internalBeams.contains(weapon)){group.removeWeapon(i);continue;}
+                String target=kinds.get(weapon);if(target==null||target.equals(anchor))continue;
                 AutofireAIPlugin ai=group.getAutofirePlugin(weapon);group.removeWeapon(i);
                 WeaponGroup destination=bucket(target);
                 if(created.contains(destination)&&destination.getWeaponsCopy().isEmpty()){
@@ -104,9 +115,8 @@ public final class ZetaWeaponGroups implements AutoCloseable {
     private List<WeaponGroup> allGroups(){List<WeaponGroup> result=new ArrayList<>(originals);for(WeaponGroup group:buckets.values())if(identityIndex(result,group)<0)result.add(group);return result;}
     private boolean pure(WeaponGroup group,String kind){List<WeaponAPI> members=group.getWeaponsCopy();return !members.isEmpty()&&members.stream().allMatch(w->kind.equals(kinds.get(w)));}
     private boolean wanted(String kind){if("DEFLECTION".equals(kind))return ZetaOverdriveLifecycle.immune(ship);
-        if(ZetaOverdriveLifecycle.immune(ship)&&(kind.equals("MS:"+ZetaRifleModes.SNIPER_SLOT)||kind.equals("WR:"+ZetaRifleModes.WR_SNIPER_SLOT)))return false;
         return "RAM".equals(kind)?ramEligible:waveRider?kind.startsWith("WR:"):kind.startsWith("MS:");}
-    private static boolean manual(String kind){return "RAM".equals(kind)||"MS:TETHER".equals(kind)||"DEFLECTION".equals(kind);}
+    private boolean manual(String kind){return "RAM".equals(kind)||"MS:TETHER".equals(kind)||"DEFLECTION".equals(kind)||(ship==com.fs.starfarer.api.Global.getCombatEngine().getPlayerShip()||Boolean.TRUE.equals(ship.getCustomData().get(BeamRifleModes.REMOTE_CONTROL)))&&(("MS:"+ZetaRifleModes.SOURCE_SLOT).equals(kind)||("WR:"+ZetaRifleModes.WR_SOURCE_SLOT).equals(kind));}
 
     /** The outer actor calls once per frame, after computing complete-WR and F eligibility.
      * No weapon is removed/recreated here; only real group references enter/leave the visible list. */
@@ -127,7 +137,6 @@ public final class ZetaWeaponGroups implements AutoCloseable {
         if(!sameIdentities(access.groups(),next)){
             if(selected!=null&&identityIndex(next,selected)<0)ship.resetSelectedGroup();
             access.groups().clear();access.groups().addAll(next);access.refresh();uiUpdates++;
-            if(selected instanceof WeaponGroup old&&ZetaOverdriveLifecycle.immune(ship)&&Objects.equals(owned.get(old),waveRider?"WR:"+ZetaRifleModes.WR_SNIPER_SLOT:"MS:"+ZetaRifleModes.SNIPER_SLOT)){WeaponGroup replacement=buckets.get(waveRider?"WR:"+ZetaRifleModes.WR_SOURCE_SLOT:"MS:"+ZetaRifleModes.SOURCE_SLOT);if(replacement!=null&&identityIndex(next,replacement)>=0)access.select(replacement);}
             if(modeChanged&&ship.getSelectedGroupAPI()==null){WeaponGroup remembered=waveRider?rememberedWr:rememberedMs;if(remembered!=null&&identityIndex(next,remembered)>=0)access.select(remembered);}
         }
         for(var entry:buckets.entrySet())if(manual(entry.getKey())&&pure(entry.getValue(),entry.getKey())&&entry.getValue().isAutofiring())entry.getValue().toggleOff();
@@ -152,10 +161,11 @@ public final class ZetaWeaponGroups implements AutoCloseable {
     @Override public void close(){if(closed)return;closed=true;
         // Restore original membership only where nobody introduced foreign members into our group.
         Set<WeaponAPI> releasable=Collections.newSetFromMap(new IdentityHashMap<>());
+        releasable.addAll(internalBeams);
         for(var entry:owned.entrySet())if(pure(entry.getKey(),entry.getValue()))releasable.addAll(entry.getKey().getWeaponsCopy());
         for(WeaponGroup group:allGroups()){List<WeaponAPI> members=group.getWeaponsCopy();for(int i=members.size()-1;i>=0;i--)if(releasable.contains(members.get(i)))group.removeWeapon(i);}
         for(WeaponGroup group:originals){Snapshot snapshot=snapshots.get(group);
-            List<WeaponAPI> remaining=group.getWeaponsCopy();List<WeaponAPI> originalForeign=snapshot.weapons.stream().filter(w->!kinds.containsKey(w)).toList();
+            List<WeaponAPI> remaining=group.getWeaponsCopy();List<WeaponAPI> originalForeign=snapshot.weapons.stream().filter(w->!kinds.containsKey(w)&&!internalBeams.contains(w)).toList();
             if(sameIdentities(remaining,originalForeign)){
                 // Restore the original interleaving, preserving any current foreign AI wrapper.
                 Map<WeaponAPI,AutofireAIPlugin> foreignAi=new IdentityHashMap<>();for(WeaponAPI weapon:remaining)foreignAi.put(weapon,group.getAutofirePlugin(weapon));

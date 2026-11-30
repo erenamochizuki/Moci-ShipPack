@@ -14,14 +14,21 @@ public record RifleBraceProfile(String id,float width,float height,
             26,128,16,68,26,128,29,128);
     public static final RifleBraceProfile HINU=new RifleBraceProfile("hinu-large-rifle",52,260,
             38,83,23,78,38,83,30,65);
+    public static final RifleBraceProfile ZETA=new RifleBraceProfile("zeta-small-rifle",48,206,
+            25,78,18,77,25,78,23,78);
     public static RifleBraceProfile forWeapon(WeaponAPI gun){
         if(gun==null)return null;
         if(BeamRiflePalette.XI_WEAPON.equals(gun.getId()))return XI;
         if(BeamRiflePalette.PENELOPE_WEAPON.equals(gun.getId()))return PENELOPE;
+        if(ZetaRifleModes.BURST.equals(gun.getId()))return ZETA;
         if(HiNuHandCannon.supports(gun.getShip()) && (HiNuGripAnchors.RIFLE.weaponId().equals(gun.getId()) || HiNuGripAnchors.BAZOOKA.weaponId().equals(gun.getId())))return HINU;
         return null;
     }
-    public boolean scaledRig(){return this==HINU;}
+    public boolean scaledRig(){return this==ZETA||this==HINU;}
+    /** Common forward shift of both arm groups while bracing. */
+    public float sharedForward(){return this==ZETA?6:this==HINU?3:0;}
+    /** Lateral offset of the rifle line used for head clearance. */
+    public float gunLineLeft(){return this==ZETA?1:-6;}
     public Vector2f rightLocal(SpriteAPI sprite){
         if(this==HINU&&sprite.getWidth()>100)return onCanvas(sprite,208,540,116,223,sprite.getCenterX(),sprite.getCenterY());
         return local(sprite,rightPalmX,rightPalmY,sprite.getCenterX(),sprite.getCenterY());

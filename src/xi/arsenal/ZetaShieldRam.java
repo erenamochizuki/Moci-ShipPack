@@ -9,22 +9,18 @@ import org.lwjgl.util.vector.Vector2f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
-import org.lazywizard.lazylib.combat.CombatUtils;
 
 /**
  * Owned, command-driven WR nose impact. Native collision, shields and armor remain enabled.
  * The actual frame11 attachment supplies an audited sprite landmark; no energy prow is made.
- * Exact native hull/shield sweeps prevent this source from tunnelling, then a bounded PUSH
- * phase keeps forward thrust for at most five seconds. Only source contact resolution may
- * correct its current integrated segment. A target is never relocated or assigned a facing.
- * Damage uses actual world speed plus one real entry hit in fixed 0.1-second native HE pulses;
- * no raw armor-grid writes, EMP, projectile, duplicate Mod callbacks or engine stepping.
+ * Native hull/shield sweeps identify the first obstruction. An open hostile contour
+ * admits only the protruding nose, followed by a single native impact and braking.
  */
 public final class ZetaShieldRam implements AutoCloseable {
     public static final String KEY="xi.arsenal.zetaShieldRam";
-    public static final float MAX_DISTANCE=1800f,MAX_DASH_SECONDS=5f,MAX_PUSH_SECONDS=5f;
-    public static final float REFERENCE_SPEED=2200f,MIN_DPS=60f,FULL_DPS=1800f,DAMAGE_STEP=.1f,MAX_IMPACT_DAMAGE=1200f;
-    public static final float CONTACT_SLOP=4f,CONTACT_LOST_GRACE=.18f;
+    public static final float MAX_DISTANCE=1800f,MAX_DASH_SECONDS=5f;
+    public static final float IMPACT_DAMAGE=6000f,MAX_PENETRATION=125f;
+    private static final float CONTACT_CLEARANCE=2f;
     public static final float SPEED_BONUS=2000f,ACCEL_BONUS=6000f,BRAKE_BONUS=6000f;
     public static final float ALIGN_SECONDS=3f,BRAKE_SECONDS=1.5f,ALIGN_TURN_BONUS=360f,ALIGN_TURN_ACCEL_BONUS=1440f;
     public static final float ENGINE_CHARGE_SECONDS=.3f;
@@ -32,7 +28,7 @@ public final class ZetaShieldRam implements AutoCloseable {
     // PNG uses top-left coordinates; SpriteAPI local up uses the opposite Y direction.
     public static final float WR_IMAGE_WIDTH=118f,WR_IMAGE_HEIGHT=220f,WR_NOSE_PIXEL_X=59f,WR_NOSE_PIXEL_Y=11f;
     private static final int MAX_CANDIDATES=512,MAX_WEAPONS=256;
-    public enum Phase { IDLE,ALIGN,DASH,PUSH,BRAKE,CLOSED }
+    public enum Phase { IDLE,ALIGN,DASH,BRAKE,CLOSED }
     public record StartResult(boolean accepted,String reason){}
     private record Contact(ShipAPI target,Vector2f point,boolean shield,float parameter){}
     private final CombatEngineAPI engine;
@@ -49,11 +45,11 @@ public final class ZetaShieldRam implements AutoCloseable {
     private final Vector2f start=new Vector2f(),direction=new Vector2f(),previousNose=new Vector2f(),previousRoot=new Vector2f(),aimPoint=new Vector2f();
     private Phase phase=Phase.IDLE;
     private String reason="idle",contactKind="",contactTarget="";
-    private float distance,phaseTime,dashTime,travelled,lastDashForwardSpeed;
-    private ShipAPI pushedTarget;
-    private Contact damageContact;
-    private float pushTime,contactLostTime,driveSpeed,previousActualDamageSpeed,thrustBudgetSpeed,queuedImpactDamage,pendingDamage,pendingDamageTime,totalDamage,lastPushFactor,lastPushAcceleration;
-    private long forceApplications;
+    private float distance,phaseTime,dashTime,travelled;
+    private float totalDamage,penetrationDepth,requestedPenetration;
+    private boolean insideAtImpact;
+    private List<Float> impactPoint=List.of();
+    private ShipAPI embedTarget;
     private float contactX,contactY,collisionToi=-1;
     private List<Float> resolutionFrom=List.of(),resolutionTo=List.of(),resolvedPoint=List.of();
     private long starts,rejected,contacts,nativeHits,contactStopWrites,resolvedCollisions,scans,budgetHits;
@@ -100,8 +96,8 @@ public final class ZetaShieldRam implements AutoCloseable {
         if(!finite(point))return reject("invalid-point");Vector2f tip=nose.get();if(!finite(tip))return reject("physical-nose-unavailable");
         float dx=point.x-tip.x,dy=point.y-tip.y,len=(float)Math.hypot(dx,dy);if(len<20)return reject("point-too-close");
         start.set(tip);previousNose.set(tip);previousRoot.set(ship.getLocation());direction.set(dx/len,dy/len);distance=Math.min(MAX_DISTANCE,len);
-        aimPoint.set(tip.x+direction.x*distance,tip.y+direction.y*distance);travelled=0;dashTime=0;lastDashForwardSpeed=0;pushTime=contactLostTime=driveSpeed=previousActualDamageSpeed=thrustBudgetSpeed=queuedImpactDamage=pendingDamage=pendingDamageTime=totalDamage=0;
-        pushedTarget=null;damageContact=null;lastPushFactor=lastPushAcceleration=0;
+        aimPoint.set(tip.x+direction.x*distance,tip.y+direction.y*distance);travelled=0;dashTime=0;
+        totalDamage=penetrationDepth=requestedPenetration=0;insideAtImpact=false;impactPoint=List.of();
         contactKind="";contactTarget="";resolvedCollision=false;collisionToi=-1;resolutionFrom=List.of();resolutionTo=List.of();resolvedPoint=List.of();previousTargets.clear();snapshotTargets();phaseTime=0;phase=Phase.ALIGN;
         enginePlumeCount=0;visualPlumeLength=peakVisualLength=0;renderedEnginePlumes=List.of();
         reason="awaiting-allowed-alignment";starts++;publish();return new StartResult(true,reason);
@@ -110,9 +106,10 @@ public final class ZetaShieldRam implements AutoCloseable {
     public void advance(float dt,boolean allowed){
         requireOwner();if(closed)return;if(!Float.isFinite(dt)||dt<0)throw new IllegalArgumentException("Invalid Zeta ram dt");
         if(engine.isPaused()||dt==0)return;
+        if(embedTarget!=null&&embeddedTarget()==null)embedTarget=null;
         if(phase==Phase.IDLE){publish();return;}
         if(!liveSource()){clearModifiers();finish("source-unavailable");publish();return;}
-        if(!allowed||ship.isPhased()){beginBrake("state-no-longer-allowed");}
+        if(!allowed||ship.isPhased())beginBrake("state-no-longer-allowed");
         phaseTime+=dt;
         if(phase==Phase.BRAKE){brake();if(ship.getVelocity().length()<=8||phaseTime>=BRAKE_SECONDS)finish(reason);publish();return;}
         Vector2f tip=nose.get();if(!finite(tip)){beginBrake("physical-nose-unavailable");brake();publish();return;}
@@ -135,9 +132,8 @@ public final class ZetaShieldRam implements AutoCloseable {
         }else if(phase==Phase.DASH){
             applyEngineCharge(true);
             dashTime+=dt;Contact contact=findContact(previousNose,tip,dt);
-            if(contact!=null){onContact(contact,dt*(1-contact.parameter));}
+            if(contact!=null){onContact(contact,tip);}
             else if(phase==Phase.DASH){
-                lastDashForwardSpeed=forwardSpeed(ship);
                 travelled=Math.max(travelled,(tip.x-start.x)*direction.x+(tip.y-start.y)*direction.y);
                 float remaining=distance-travelled;
                 float speedAlong=Math.max(0,ship.getVelocity().x*direction.x+ship.getVelocity().y*direction.y);
@@ -146,9 +142,6 @@ public final class ZetaShieldRam implements AutoCloseable {
                 else if(remaining<=Math.max(8,stopping))beginBrake("destination-brake");
                 else drive(tip);
             }
-            rememberPhysicalFrame();
-        }else if(phase==Phase.PUSH){
-            applyEngineCharge(true);advancePush(dt);
             rememberPhysicalFrame();
         }
         if(phase==Phase.BRAKE){brake();if(ship.getVelocity().length()<=8||phaseTime>=BRAKE_SECONDS)finish(reason);}
@@ -205,107 +198,106 @@ public final class ZetaShieldRam implements AutoCloseable {
         return denom<.000001f?0:((point.x-from.x)*dx+(point.y-from.y)*dy)/denom;}
     private void rememberPhysicalFrame(){Vector2f current=nose.get();if(finite(current))previousNose.set(current);previousRoot.set(ship.getLocation());}
     private boolean hostile(ShipAPI target){return ship.getOwner()>=0&&ship.getOwner()<=1&&target.getOwner()>=0&&target.getOwner()<=1&&ship.getOwner()!=target.getOwner();}
-    private void onContact(Contact contact,float contactSeconds){
-        contacts++;pushedTarget=contact.target;contactX=contact.point.x;contactY=contact.point.y;contactTarget=Objects.toString(contact.target.getId(),"");
-        boolean enemy=hostile(contact.target);contactKind=enemy?(contact.shield?"enemy-shield":"enemy-hull"):"friendly-or-neutral-block";
-        // Native collision may have already constrained this frame's world velocity.
-        // Retain the preceding dash speed, then subtract the target's same-direction speed.
-        float observed=Math.max(0,Math.max(lastDashForwardSpeed,forwardSpeed(ship))-forwardSpeedSigned(physicalRoot(contact.target)));
-        queuedImpactDamage=impactDamage(observed);thrustBudgetSpeed=Math.min(REFERENCE_SPEED,observed);
-        resolveSource(contact);driveSpeed=previousActualDamageSpeed=boundedSpeed(forwardSpeed(ship));
-        if(!enemy||!contact.target.isAlive()||contact.target.isHulk()){beginBrake(contactKind);return;}
-        phase=Phase.PUSH;phaseTime=pushTime=contactLostTime=0;reason="nose-contact-push";
-        applyModifiers();drive(nose.get());
-        float slice=Math.min(MAX_PUSH_SECONDS,Math.max(0,contactSeconds));pushTime+=slice;
-        applyContactInterval(contact,slice);applyPushForce(contact.target,slice);
-        if(pushTime>=MAX_PUSH_SECONDS-.00001f)beginBrake("push-complete");
-    }
-    private void advancePush(float dt){
-        if(pushedTarget==null||!collisionTarget(pushedTarget)||!pushedTarget.isAlive()||pushedTarget.isHulk()||!hostile(pushedTarget)){beginBrake("contact-target-unavailable");return;}
-        float step=Math.min(dt,Math.max(0,MAX_PUSH_SECONDS-pushTime));pushTime+=step;
-        Vector2f tip=nose.get();if(!finite(tip)){beginBrake("physical-nose-unavailable");return;}
-        // The four-unit ray covers only the two-unit CCD separation and numeric tolerance;
-        // there is no forward visual shell and no contact damage across a genuine gap.
-        Vector2f probe=new Vector2f(tip.x+direction.x*CONTACT_SLOP,tip.y+direction.y*CONTACT_SLOP);
-        Contact contact=findContact(previousNose,probe,step);
-        if(phase!=Phase.PUSH)return;
-        if(contact!=null&&contact.target!=pushedTarget){beginBrake("push-blocked-by-another-body");return;}
-        drive(tip);
-        if(contact!=null){
-            contactLostTime=0;contactX=contact.point.x;contactY=contact.point.y;
-            contactKind=contact.shield?"enemy-shield":"enemy-hull";
-            // Resolve only an actual integrated sweep, never the short static probe extension.
-            Contact swept=findContact(previousNose,tip,step);if(swept!=null&&swept.target==pushedTarget)resolveSource(swept);
-            applyContactInterval(contact,step);applyPushForce(contact.target,step);
-        }else{contactLostTime+=step;lastPushFactor=lastPushAcceleration=0;if(contactLostTime>=CONTACT_LOST_GRACE)beginBrake("nose-contact-lost");}
-        if(phase==Phase.PUSH&&pushTime>=MAX_PUSH_SECONDS-.00001f)beginBrake("push-complete");
-    }
-    /** Resolve this source's proven current segment; target coordinates and facing stay native. */
-    private void resolveSource(Contact contact){
-        collisionToi=contact.parameter;Vector2f actual=ship.getLocation();float moveX=actual.x-previousRoot.x,moveY=actual.y-previousRoot.y,moveLength=(float)Math.hypot(moveX,moveY);
-        resolutionFrom=List.of(previousRoot.x,previousRoot.y);resolutionTo=List.of(actual.x,actual.y);
-        if(contact.parameter<.99999f&&moveLength>.5f){float resolveT=Math.max(0,contact.parameter-2f/moveLength);
-            float x=previousRoot.x+moveX*resolveT,y=previousRoot.y+moveY*resolveT;
-            actual.set(x,y);resolvedCollision=true;resolvedCollisions++;resolvedPoint=List.of(x,y);
+    private void onContact(Contact contact,Vector2f tip){
+        contacts++;
+        contactX=contact.point.x;contactY=contact.point.y;contactTarget=Objects.toString(contact.target.getId(),"");
+        boolean enemy=hostile(contact.target)&&contact.target.isAlive()&&!contact.target.isHulk();
+        contactKind=enemy?(contact.shield?"enemy-shield":"enemy-hull"):"friendly-or-neutral-block";
+        Vector2f inward=null;
+        float depth=0;
+        if(enemy&&!contact.shield){
+            Vector2f root=ship.getLocation();
+            // The assembly enters up to its own root, which stays just outside the
+            // entry plane. Native collision immediately owns both hulls afterward.
+            requestedPenetration=requestedPenetration(tip,root,direction);
+            depth=penetrationDepth(contact.target,contact.point,direction,requestedPenetration);
+            if(depth>0)inward=new Vector2f(contact.point.x+direction.x*depth,contact.point.y+direction.y*depth);
         }
-        Vector2f velocity=ship.getVelocity();float targetAlong=forwardSpeedSigned(physicalRoot(contact.target));
+        Vector2f actualNose=resolveSource(contact,tip,inward);
+        insideAtImpact=inward!=null&&finite(actualNose)&&contact.target.isPointInBounds(actualNose);
+        if(insideAtImpact){
+            penetrationDepth=depth;
+            impactPoint=List.of(actualNose.x,actualNose.y);
+            embedTarget=contact.target;
+        }
+        beginBrake(insideAtImpact?"nose-entered-hull":contactKind);
+        if(insideAtImpact&&totalDamage==0&&engine.isEntityInPlay(contact.target)){
+            totalDamage=IMPACT_DAMAGE;
+            nativeHits++;
+            engine.applyDamage(this,contact.target,new Vector2f(actualNose),IMPACT_DAMAGE,
+                    DamageType.HIGH_EXPLOSIVE,0,false,false,ship,true);
+        }
+    }
+
+    static float requestedPenetration(Vector2f tip,Vector2f root,Vector2f direction){
+        if(!finite(tip)||!finite(root)||!finite(direction))return 0f;
+        float tipAhead=(tip.x-root.x)*direction.x+(tip.y-root.y)*direction.y;
+        return Math.max(0f,Math.min(MAX_PENETRATION,tipAhead-CONTACT_CLEARANCE));
+    }
+
+    /** Stop at the first exit from the entered native contour, including a thin or grazing hit. */
+    static float penetrationDepth(ShipAPI target,Vector2f point,Vector2f direction,float limit){
+        if(target==null||!finite(point)||!finite(direction)||!Float.isFinite(limit)||limit<1f)return 0f;
+        float depth=0;
+        Vector2f test=new Vector2f();
+        for(int step=1;step<=Math.min(limit,MAX_PENETRATION);step++){
+            test.set(point.x+direction.x*step,point.y+direction.y*step);
+            if(!target.isPointInBounds(test))break;
+            depth=step;
+        }
+        return depth;
+    }
+
+    /** Correct only the source's observed contact segment and the bounded nose overhang. */
+    private Vector2f resolveSource(Contact contact,Vector2f tip,Vector2f inward){
+        collisionToi=contact.parameter;
+        Vector2f root=ship.getLocation();
+        float moveX=root.x-previousRoot.x,moveY=root.y-previousRoot.y,moveLength=(float)Math.hypot(moveX,moveY);
+        resolutionFrom=List.of(previousRoot.x,previousRoot.y);resolutionTo=List.of(root.x,root.y);
+        Vector2f actualNose=null;
+        if(inward!=null){
+            float oldX=root.x,oldY=root.y;
+            root.set(oldX+inward.x-tip.x,oldY+inward.y-tip.y);
+            Vector2f current=nose.get();
+            if(finite(current)&&contact.target.isPointInBounds(current)){
+                actualNose=new Vector2f(current);
+                noteResolution(root);
+            }else{
+                root.set(oldX,oldY);
+            }
+        }
+        if(actualNose==null&&moveLength>.00001f){
+            float resolveT=Math.max(0,contact.parameter-CONTACT_CLEARANCE/moveLength);
+            root.set(previousRoot.x+moveX*resolveT,previousRoot.y+moveY*resolveT);
+            noteResolution(root);
+        }
+        Vector2f velocity=ship.getVelocity();
+        float targetAlong=forwardSpeedSigned(physicalRoot(contact.target));
         float closing=velocity.x*direction.x+velocity.y*direction.y-targetAlong;
         if(closing>0){velocity.x-=direction.x*closing;velocity.y-=direction.y*closing;contactStopWrites++;}
+        return actualNose;
     }
-    private float forwardSpeed(ShipAPI source){return Math.max(0,forwardSpeedSigned(source));}
+    private void noteResolution(Vector2f root){
+        resolvedCollision=true;resolvedCollisions++;resolvedPoint=List.of(root.x,root.y);
+    }
+    /** The contacted hull owns foreground ordering until the whole physical nose clears it. */
+    public ShipAPI embeddedTarget(){
+        return embeddedTarget(embedTarget==null?null:nose.get());
+    }
+    private ShipAPI embeddedTarget(Vector2f tip){
+        if(closed||embedTarget==null||!finite(tip)||ship.isPhased()||!liveSource()
+                ||embedTarget.wasRemoved()||embedTarget.isPhased()||!engine.isEntityInPlay(embedTarget))return null;
+        Vector2f root=ship.getLocation();
+        if(embedTarget.isPointInBounds(tip))return embedTarget;
+        if(!finite(root))return null;
+        if(embedTarget.isPointInBounds(root))return embedTarget;
+        Vector2f crossing=embedTarget.checkCollisionVsRay(root,tip);
+        if(!finite(crossing))return null;
+        float along=parameter(root,tip,crossing);
+        return along>=0f&&along<=1f?embedTarget:null;
+    }
     private float forwardSpeedSigned(ShipAPI source){Vector2f v=source.getVelocity();return finite(v)?v.x*direction.x+v.y*direction.y:0;}
     private ShipAPI physicalRoot(ShipAPI target){ShipAPI root=target;for(int i=0;i<16&&root.getParentStation()!=null&&root.getParentStation()!=root;i++)root=root.getParentStation();return root;}
-    /** 0-speed rubbing is120 DPS;2200 forward/drive speed is7000DPS, quadratic in between. */
-    public static float damagePerSecond(float speed){float ratio=boundedSpeed(speed)/REFERENCE_SPEED;return MIN_DPS+(FULL_DPS-MIN_DPS)*ratio*ratio;}
-    private static float boundedSpeed(float speed){return Float.isFinite(speed)?Math.max(0,Math.min(REFERENCE_SPEED,speed)):0;}
-    /** One real entry-energy hit, queued once in the first native damage pulse. */
-    public static float impactDamage(float relativeEntrySpeed){float ratio=boundedSpeed(relativeEntrySpeed)/REFERENCE_SPEED;return MAX_IMPACT_DAMAGE*ratio*ratio;}
-    /** Exact quadratic integral between two observed actual world-speed endpoints. */
-    public static float damageOverActualSpeedInterval(float fromSpeed,float toSpeed,float seconds){
-        if(!Float.isFinite(seconds)||seconds<0||seconds>MAX_PUSH_SECONDS)throw new IllegalArgumentException("Invalid contact interval");
-        double a=boundedSpeed(fromSpeed),b=boundedSpeed(toSpeed);
-        return (float)(seconds*(MIN_DPS+(FULL_DPS-MIN_DPS)*(a*a+a*b+b*b)/(3*REFERENCE_SPEED*REFERENCE_SPEED)));
-    }
-    private void applyContactInterval(Contact contact,float seconds){
-        if(seconds<=0)return;damageContact=contact;
-        // Damage samples actual post-collision world motion. Thrust may continue against a
-        // stationary capital ship, but it must never manufacture full-speed damage there.
-        float endSpeed=boundedSpeed(forwardSpeed(ship)),startSpeed=previousActualDamageSpeed,elapsed=0,remaining=seconds;
-        int pulses=0;
-        while(remaining>.000001f&&pulses++<=51){float part=Math.min(remaining,DAMAGE_STEP-pendingDamageTime);
-            float from=startSpeed+(endSpeed-startSpeed)*(elapsed/seconds),to=startSpeed+(endSpeed-startSpeed)*((elapsed+part)/seconds);
-            pendingDamage+=damageOverActualSpeedInterval(from,to,part);pendingDamageTime+=part;remaining-=part;elapsed+=part;
-            if(pendingDamageTime>=DAMAGE_STEP-.000001f)flushDamage();
-        }
-        driveSpeed=previousActualDamageSpeed=endSpeed;
-        // This separate budget only controls available pushing force; it is never used by
-        // damagePerSecond, damage integration or the one-time real entry-energy calculation.
-        float acceleration=ship.getAcceleration();if(!Float.isFinite(acceleration)||acceleration<0)acceleration=0;
-        thrustBudgetSpeed=Math.min(REFERENCE_SPEED,thrustBudgetSpeed+acceleration*.2f*seconds);
-    }
-    private void flushDamage(){
-        if((pendingDamageTime>.00001f||queuedImpactDamage>0)&&(pendingDamage>0||queuedImpactDamage>0)&&damageContact!=null&&damageContact.target.isAlive()&&!damageContact.target.isHulk()&&engine.isEntityInPlay(damageContact.target)){
-            float amount=pendingDamage+queuedImpactDamage;nativeHits++;totalDamage+=amount;
-            engine.applyDamage(this,damageContact.target,new Vector2f(damageContact.point),amount,DamageType.HIGH_EXPLOSIVE,0,false,false,ship,true);
-        }pendingDamage=pendingDamageTime=queuedImpactDamage=0;
-    }
-    /** Size and mass both reduce thrust transfer; capital ships/stations are never actively pushed. */
-    public static float pushFactor(float sourceMass,float targetMass,ShipAPI.HullSize size){
-        if(!Float.isFinite(sourceMass)||!Float.isFinite(targetMass)||sourceMass<=0||targetMass<=0||size==null)return 0;
-        float hull=switch(size){case FIGHTER,FRIGATE->1f;case DESTROYER->.65f;case CRUISER->.22f;default->0f;};
-        return hull*Math.min(1,2*sourceMass/(sourceMass+targetMass));
-    }
-    public static float pushAcceleration(float sourceMass,float targetMass,ShipAPI.HullSize size){return 500f*pushFactor(sourceMass,targetMass,size);}
-    private void applyPushForce(ShipAPI target,float dt){
-        if(dt<=0)return;ShipAPI body=physicalRoot(target);float mass=body.getMass();
-        lastPushFactor=pushFactor(ship.getMass(),mass,body.getHullSize());lastPushAcceleration=500f*lastPushFactor;
-        if(lastPushFactor<=0)return;
-        float desired=Math.min(650f*lastPushFactor,thrustBudgetSpeed*.55f),current=forwardSpeedSigned(body);
-        float delta=Math.min(lastPushAcceleration*dt,Math.max(0,desired-current));if(delta<=0)return;
-        // LazyLib's public force helper applies impulse to velocity using native mass. No
-        // target position/facing, collision, mass, AI or max-speed property is overwritten.
-        CombatUtils.applyForce(body,new Vector2f(direction),delta*Math.max(1,mass)/100f);forceApplications++;
-    }
     private void drive(Vector2f tip){
         turn();Vector2f velocity=ship.getVelocity();float speed=Math.max(1,ship.getMaxSpeed())*.96f;
         float lateral=(tip.x-start.x)*(-direction.y)+(tip.y-start.y)*direction.x;
@@ -344,9 +336,9 @@ public final class ZetaShieldRam implements AutoCloseable {
     public void renderWorld(ViewportAPI viewport){
         requireOwner();
         enginePlumeCount=0;visualPlumeLength=0;renderedEnginePlumes=List.of();
-        if(closed||viewport==null||!liveSource()||ship.isPhased()||(phase!=Phase.ALIGN&&phase!=Phase.DASH&&phase!=Phase.PUSH))return;
+        if(closed||viewport==null||!liveSource()||ship.isPhased()||(phase!=Phase.ALIGN&&phase!=Phase.DASH))return;
         Vector2f tip=nose.get();if(!finite(tip)||!viewport.isNearViewport(tip,400))return;
-        float charge=phase==Phase.DASH||phase==Phase.PUSH?1:Math.max(.2f,Math.min(1,phaseTime/ENGINE_CHARGE_SECONDS));
+        float charge=phase==Phase.DASH?1:Math.max(.2f,Math.min(1,phaseTime/ENGINE_CHARGE_SECONDS));
         float alpha=charge*Math.max(0,Math.min(1,viewport.getAlphaMult()));
         double a=Math.toRadians(ship.getFacing());float fx=(float)Math.cos(a),fy=(float)Math.sin(a),sx=-fy,sy=fx;
         int program=GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM),texture=GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
@@ -367,7 +359,7 @@ public final class ZetaShieldRam implements AutoCloseable {
     /** Immutable render geometry sampled exclusively from real native engine instances. */
     public record EnginePlume(int engineIndex,float x,float y,float angle,float length,float width) { }
     public static List<EnginePlume> exhaustPlumes(ShipAPI source,Phase phase,float chargeLevel){
-        if(source==null||(phase!=Phase.ALIGN&&phase!=Phase.DASH&&phase!=Phase.PUSH))return List.of();
+        if(source==null||(phase!=Phase.ALIGN&&phase!=Phase.DASH))return List.of();
         ShipEngineControllerAPI controller=source.getEngineController();if(controller==null)return List.of();
         List<ShipEngineControllerAPI.ShipEngineAPI> engines=controller.getShipEngines();if(engines==null)return List.of();
         List<EnginePlume> result=new ArrayList<>();float charge=Float.isFinite(chargeLevel)?Math.max(0,Math.min(1,chargeLevel)):0;
@@ -380,8 +372,8 @@ public final class ZetaShieldRam implements AutoCloseable {
             if(Math.cos(Math.toRadians(angle-source.getFacing()))>=-.25)continue;
             float nativeWidth=slot.getWidth();if(!Float.isFinite(nativeWidth)||nativeWidth<=0)continue;
             float scale=Math.max(.8f,Math.min(1.25f,nativeWidth/4f));
-            result.add(new EnginePlume(engineIndex,point.x,point.y,angle,phase==Phase.DASH||phase==Phase.PUSH?215f:45f+55f*charge,
-                    (phase==Phase.DASH||phase==Phase.PUSH?26f:8f+8f*charge)*scale));
+            result.add(new EnginePlume(engineIndex,point.x,point.y,angle,phase==Phase.DASH?215f:45f+55f*charge,
+                    (phase==Phase.DASH?26f:8f+8f*charge)*scale));
         }
         return List.copyOf(result);
     }
@@ -409,32 +401,32 @@ public final class ZetaShieldRam implements AutoCloseable {
     private void applyAlignAssist(){if(aligning)return;aligning=true;MutableShipStatsAPI stats=ship.getMutableStats();stats.getMaxTurnRate().modifyFlat(modifier,ALIGN_TURN_BONUS);stats.getTurnAcceleration().modifyFlat(modifier,ALIGN_TURN_ACCEL_BONUS);}
     private void clearAlignAssist(){if(!aligning)return;aligning=false;MutableShipStatsAPI stats=ship.getMutableStats();stats.getMaxTurnRate().unmodify(modifier);stats.getTurnAcceleration().unmodify(modifier);}
     private void clearModifiers(){clearAlignAssist();if(!modified&&!braking)return;modified=false;braking=false;MutableShipStatsAPI stats=ship.getMutableStats();stats.getMaxSpeed().unmodify(modifier);stats.getAcceleration().unmodify(modifier);stats.getDeceleration().unmodify(modifier);}
-    private void beginBrake(String why){flushDamage();if(phase!=Phase.BRAKE){phase=Phase.BRAKE;phaseTime=0;}reason=why;clearModifiers();
+    private void beginBrake(String why){if(phase!=Phase.BRAKE){phase=Phase.BRAKE;phaseTime=0;}reason=why;clearModifiers();
         clearEngineCharge();
         // Cancel speed/acceleration immediately; keep only a finite owned braking aid until the
         // real DECELERATE command stops the ship. Never clamp velocity on a miss or cancellation.
         ship.getMutableStats().getDeceleration().modifyFlat(modifier,BRAKE_BONUS);braking=true;}
-    private void finish(String why){clearModifiers();clearEngineCharge();phase=Phase.IDLE;phaseTime=0;reason=why;previousTargets.clear();pushedTarget=null;damageContact=null;}
+    private void finish(String why){clearModifiers();clearEngineCharge();phase=Phase.IDLE;phaseTime=0;reason=why;previousTargets.clear();}
     public void cancel(String why){requireOwner();if(closed||phase==Phase.IDLE)return;beginBrake(Objects.requireNonNull(why));brake();publish();}
-    public boolean active(){requireOwner();return phase==Phase.ALIGN||phase==Phase.DASH||phase==Phase.PUSH||phase==Phase.BRAKE;}
+    public boolean active(){requireOwner();return phase==Phase.ALIGN||phase==Phase.DASH||phase==Phase.BRAKE;}
     public Map<String,Object> status(){requireOwner();publish();return Collections.unmodifiableMap(new LinkedHashMap<>(facts));}
     private void publish(){facts.put("schema",1);facts.put("phase",phase.name());facts.put("closed",closed);facts.put("reason",reason);facts.put("starts",starts);facts.put("rejected",rejected);facts.put("contacts",contacts);facts.put("nativeHits",nativeHits);facts.put("contactStopWrites",contactStopWrites);facts.put("scans",scans);facts.put("budgetHits",budgetHits);
         facts.put("rearShieldFacing",rearShieldFacing);facts.put("noseSource",ownedPhysicalNose?"physical WR frame11 sprite landmark":"explicit attachment supplier");
         Vector2f tip=nose.get();facts.put("noseX",finite(tip)?tip.x:0f);facts.put("noseY",finite(tip)?tip.y:0f);facts.put("noseAvailable",finite(tip));
         facts.put("noseLandmark",noseLandmark());facts.put("extraForwardClearance",0f);facts.put("energyProwRendered",false);
-        facts.put("engineChargeSeconds",ENGINE_CHARGE_SECONDS);facts.put("pushSeconds",pushTime);facts.put("maxPushSeconds",MAX_PUSH_SECONDS);
-        facts.put("driveSpeed",driveSpeed);facts.put("actualDamageSpeed",driveSpeed);facts.put("lastDashForwardSpeed",lastDashForwardSpeed);facts.put("thrustBudgetSpeed",thrustBudgetSpeed);facts.put("queuedImpactDamage",queuedImpactDamage);facts.put("currentDps",damagePerSecond(driveSpeed));facts.put("totalDamage",totalDamage);
-        facts.put("pendingDamage",pendingDamage);facts.put("damageStep",DAMAGE_STEP);facts.put("contactLostSeconds",contactLostTime);
-        facts.put("pushFactor",lastPushFactor);facts.put("pushAcceleration",lastPushAcceleration);facts.put("forceApplications",forceApplications);
-        facts.put("engineChargeProgress",phase==Phase.ALIGN?Math.max(0,Math.min(1,phaseTime/ENGINE_CHARGE_SECONDS)):phase==Phase.DASH||phase==Phase.PUSH?1f:0f);
+        facts.put("engineChargeSeconds",ENGINE_CHARGE_SECONDS);facts.put("totalDamage",totalDamage);
+        facts.put("penetrationDepth",penetrationDepth);facts.put("maxPenetration",MAX_PENETRATION);
+        facts.put("requestedPenetration",requestedPenetration);facts.put("embedActive",embeddedTarget(tip)!=null);
+        facts.put("insideAtImpact",insideAtImpact);facts.put("impactPoint",impactPoint);
+        facts.put("engineChargeProgress",phase==Phase.ALIGN?Math.max(0,Math.min(1,phaseTime/ENGINE_CHARGE_SECONDS)):phase==Phase.DASH?1f:0f);
         facts.put("flameActive",flameActive);facts.put("engineFlameAvailable",engineFlameAvailable);facts.put("flameLength",flameLength);facts.put("flameWidth",flameWidth);facts.put("flameGlow",flameGlow);
         facts.put("enginePlumeCount",enginePlumeCount);facts.put("visualPlumeLength",visualPlumeLength);facts.put("peakVisualLength",peakVisualLength);facts.put("enginePlumes",renderedEnginePlumes);
         facts.put("resolvedCollision",resolvedCollision);facts.put("resolvedCollisions",resolvedCollisions);facts.put("collisionToi",collisionToi);facts.put("resolutionFrom",resolutionFrom);facts.put("resolutionTo",resolutionTo);facts.put("resolvedPoint",resolvedPoint);
-        facts.put("directionX",direction.x);facts.put("directionY",direction.y);facts.put("aimX",aimPoint.x);facts.put("aimY",aimPoint.y);facts.put("distance",distance);facts.put("travelled",travelled);facts.put("dashTime",dashTime);facts.put("contactKind",contactKind);facts.put("contactTarget",contactTarget);facts.put("contactX",contactX);facts.put("contactY",contactY);facts.put("minDps",MIN_DPS);facts.put("fullDps",FULL_DPS);facts.put("armorRemoved",0f);facts.put("modified",modified);facts.put("brakingAid",braking);facts.put("alignmentAssist",aligning);}
+        facts.put("directionX",direction.x);facts.put("directionY",direction.y);facts.put("aimX",aimPoint.x);facts.put("aimY",aimPoint.y);facts.put("distance",distance);facts.put("travelled",travelled);facts.put("dashTime",dashTime);facts.put("contactKind",contactKind);facts.put("contactTarget",contactTarget);facts.put("contactX",contactX);facts.put("contactY",contactY);facts.put("modified",modified);facts.put("brakingAid",braking);facts.put("alignmentAssist",aligning);}
     private boolean liveSource(){return ship.isAlive()&&!ship.isHulk()&&!ship.wasRemoved()&&engine.isEntityInPlay(ship)&&!engine.isCombatOver();}
     private static boolean finite(Vector2f point){return point!=null&&Float.isFinite(point.x)&&Float.isFinite(point.y);}
     private static float normalize(float degrees){float result=degrees%360;if(result>180)result-=360;if(result< -180)result+=360;return result;}
     private void requireOwner(){if(Thread.currentThread()!=owner)throw new IllegalStateException("Zeta ram requires battle thread");}
-    @Override public void close(){requireOwner();if(closed)return;if(active())brake();clearModifiers();clearEngineCharge();pendingDamage=pendingDamageTime=queuedImpactDamage=0;closed=true;phase=Phase.CLOSED;previousTargets.clear();pushedTarget=null;damageContact=null;
+    @Override public void close(){requireOwner();if(closed)return;if(active())brake();clearModifiers();clearEngineCharge();embedTarget=null;closed=true;phase=Phase.CLOSED;previousTargets.clear();
         if(ship.getCustomData().get(KEY+".owner")==this)ship.removeCustomData(KEY+".owner");if(ship.getCustomData().get(KEY)==view)ship.removeCustomData(KEY);publish();}
 }
