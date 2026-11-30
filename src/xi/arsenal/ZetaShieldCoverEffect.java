@@ -21,7 +21,7 @@ public final class ZetaShieldCoverEffect implements EveryFrameWeaponEffectPlugin
     public ZetaShieldCoverEffect(){this(new Moci_MSZ006ShieldCoverEffect(),ZetaShieldCoverEffect::leftTranslation);}
     /** Test-only dependency boundary; production always delegates to the exact original callback above. */
     ZetaShieldCoverEffect(EveryFrameWeaponEffectPlugin original,Function<ShipAPI,Vector2f> armTranslation){this.original=Objects.requireNonNull(original);this.armTranslation=Objects.requireNonNull(armTranslation);}
-    private static Vector2f leftTranslation(ShipAPI ship){return ZetaTetherPose.blocksGuard(ship)?ZetaTetherPose.armTranslation(ship,true):RifleFiringPose.armTranslation(ship,true);}
+    private static Vector2f leftTranslation(ShipAPI ship){Vector2f brace=RifleBracedPose.armTranslation(ship,true);if(brace!=null)return brace;return ZetaTetherPose.blocksGuard(ship)?ZetaTetherPose.armTranslation(ship,true):RifleFiringPose.armTranslation(ship,true);}
     @Override public void advance(float amount,CombatEngineAPI engine,WeaponAPI weapon){
         if(bound==null)bound=weapon;else if(bound!=weapon)throw new IllegalStateException("Zeta shield cover callback shared between installed weapons");
         boundEngine=engine;
@@ -50,7 +50,7 @@ public final class ZetaShieldCoverEffect implements EveryFrameWeaponEffectPlugin
             if(!Float.isFinite(shift.x)||!Float.isFinite(shift.y))throw new IllegalStateException("Nonfinite Zeta physical shield shoulder anchor");
             // The original callback already positions this module at ARM_L. Reuse the
             // pose's actual world translation once, moving the real collision body too.
-            module.getLocation().set(arm.getLocation().x+shift.x,arm.getLocation().y+shift.y);module.setFacing(arm.getCurrAngle());
+            module.getLocation().set(arm.getLocation().x+shift.x,arm.getLocation().y+shift.y);Float braceAngle=RifleBracedPose.shieldAngle(ship);module.setFacing(braceAngle==null?arm.getCurrAngle():braceAngle);
             reason="仅实体左盾显示；实际肩锚点与碰撞位置一致";
         }else reason="WR/变形保留原生后方10收纳；装饰盖保持空帧";
         publish(ship,module,shift);

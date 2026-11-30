@@ -13,9 +13,39 @@ public final class RifleBraceNativeKinematics {
     }
     public static Solution solve(Vector2f body,Vector2f right,Vector2f left,Vector2f palm,
             Vector2f support,Vector2f rightPalm,Vector2f gunGrip,Vector2f head,float facing,float aim,float restLeft,RifleBraceProfile profile){
-        if (profile == RifleBraceProfile.HINU)
-            return HiNuBraceKinematics.solve(body,right,left,palm,support,head,facing,aim,restLeft);
-        return solve(body,right,left,palm,support,facing,aim,restLeft);
+        if(!profile.scaledRig())return solve(body,right,left,palm,support,facing,aim,restLeft);
+        if(profile==RifleBraceProfile.HINU)return HiNuBraceKinematics.solve(body,right,left,palm,support,head,facing,aim,restLeft);
+        // Right arm remains straight and defines the rifle line. Only the
+        // complete left shoulder/forearm group accommodates the support.
+        // Its small move is forward/inward under torso armour, never outward.
+        float preferred=Math.max(-55,Math.min(25,BimanualRifleKinematics.shortest(facing,aim)-35));
+        Vector2f s=BimanualRifleKinematics.rotate(support,aim);float radius=palm.length();
+        Solution best=null;float bestScore=Float.POSITIVE_INFINITY;
+        for(int step=0;step<=340;step++){
+            float yaw=step==0?preferred:preferred+((step&1)==1?1:-1)*((step+1)/2)*.5f;
+            if(yaw< -55||yaw>30)continue;
+            float turn=BimanualRifleKinematics.shortest(facing+yaw,aim);if(turn<0||turn>60)continue;
+            Vector2f r=BimanualRifleKinematics.orbit(right,body,yaw),l=BimanualRifleKinematics.orbit(left,body,yaw);
+            Vector2f common=BimanualRifleKinematics.rotate(new Vector2f(profile.sharedForward(),0),facing+yaw);Vector2f.add(r,common,r);Vector2f.add(l,common,l);
+            Vector2f h=BimanualRifleKinematics.orbit(head,body,yaw),headToGun=BimanualRifleKinematics.rotate(Vector2f.sub(h,r,null),-aim);
+            if(Math.abs(headToGun.y-profile.gunLineLeft())<(profile==RifleBraceProfile.ZETA?10:12))continue;
+            Vector2f forward=BimanualRifleKinematics.rotate(new Vector2f(1,0),facing+yaw),leftAxis=new Vector2f(-forward.y,forward.x);
+            Vector2f hand=Vector2f.add(r,s,null);
+            for(int inward=0;inward<=4;inward++){
+                Vector2f shifted=new Vector2f(l.x-leftAxis.x*inward,l.y-leftAxis.y*inward),delta=Vector2f.sub(hand,shifted,null);
+                float projection=delta.x*forward.x+delta.y*forward.y,disc=projection*projection-(delta.lengthSquared()-radius*radius);
+                if(disc<0)continue;
+                for(int branch:new int[]{-1,1}){
+                    float extension=projection+branch*(float)Math.sqrt(disc);if(extension<0||extension>6)continue;
+                    Vector2f origin=new Vector2f(shifted.x+forward.x*extension,shifted.y+forward.y*extension),reach=Vector2f.sub(hand,origin,null);
+                    float angle=BimanualRifleKinematics.angle(reach)-BimanualRifleKinematics.angle(palm),leftTurn=BimanualRifleKinematics.shortest(restLeft+yaw,angle);
+                    if(leftTurn< -55||leftTurn>0||BimanualRifleKinematics.rotate(reach,-(facing+yaw)).y>=0)continue;
+                    float score=4*(yaw-preferred)*(yaw-preferred)+2*extension*extension+inward*inward;
+                    if(score<bestScore){bestScore=score;best=new Solution(true,yaw,angle,profile.sharedForward(),profile.sharedForward()+extension,r,origin,Math.abs(reach.length()-radius),inward);}
+                }
+            }
+        }
+        return best==null?empty(right,left):best;
     }
 
     public static Solution solve(Vector2f body,Vector2f rightOrigin,Vector2f leftOrigin,

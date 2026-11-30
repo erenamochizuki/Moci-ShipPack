@@ -71,7 +71,7 @@ public final class RifleBracedPose implements AutoCloseable {
         rightTolerance=rightResidual+.75f;
         aim=gun.getCurrAngle();rightAngle=right.weapon.getCurrAngle();leftAngle=left.weapon.getCurrAngle();
         originalBitmapHidden=ship.isDoNotRenderSprite();ship.setCustomData(KEY,this);
-        for(ShipAPI module:ship.getChildModulesCopy())if(module.getParentStation()==ship&&module.getStationSlot()!=null&&"SHIELD_L".equals(module.getStationSlot().getId())&&module.isAlive()&&(!profile.scaledRig()||HiNuShieldCombat.isShield(ship,module)))shields.add(new ShieldLink(module));
+        for(ShipAPI module:ship.getChildModulesCopy())if(module.getParentStation()==ship&&module.getStationSlot()!=null&&"SHIELD_L".equals(module.getStationSlot().getId())&&module.isAlive()&&(profile!=RifleBraceProfile.HINU||HiNuShieldCombat.isShield(ship,module)))shields.add(new ShieldLink(module));
         // Keep arms in their native render order. The separately layered
         // shield must sit above the legs but below the held rifle.
         foreground=true;
@@ -197,6 +197,7 @@ public final class RifleBracedPose implements AutoCloseable {
         if(profile.scaledRig())RifleScaledMount.reconcile(gun);
         Vector2f shieldShift=rotate(Vector2f.sub(leftOrigin,left.baseOrigin(),null),-facing);for(ShieldLink shield:shields)shield.apply(shieldShift);
         if(!shields.isEmpty())AdaptiveShieldGuard.ensureVisualLayer(ship);
+        if(profile==RifleBraceProfile.ZETA)ZetaShieldCoverEffect.reconcile(ship);
         if(weight>0&&!bitmapOwned){ship.setDoNotRenderSprite(true);bitmapOwned=true;}
         Vector2f displayedGrip=Vector2f.add(gun.getLocation(),gunShift,null),displayedSupport=new Vector2f(displayedGrip);
         Vector2f recoil=rotate(new Vector2f(-RifleScaledMount.recoil(gun),0),aim);
@@ -311,7 +312,8 @@ public final class RifleBracedPose implements AutoCloseable {
         ShieldLink(ShipAPI module){this.module=module;module.ensureClonedStationSlotSpec();slot=module.getStationSlot();RifleFiringPose.detachLocation(slot);original=new Vector2f(slot.getLocation());originalAngle=slot.getAngle();}
         void apply(Vector2f shift){if(!module.isAlive()||module.wasRemoved()||module.getParentStation()!=ship||module.getStationSlot()!=slot){restore();return;}written=Vector2f.add(original,shift,null);slot.getLocation().set(written);if(profile.scaledRig()){
             Vector2f socket=Vector2f.add(left.weapon.getLocation(),leftAttachmentShift,null);
-            writtenAngle=BimanualRifleKinematics.shortest(ship.getFacing(),leftAngle);slot.setAngle(writtenAngle);module.getLocation().set(Vector2f.sub(socket,rotate(module.getModuleOffset(),leftAngle),null));
+            if(profile==RifleBraceProfile.HINU){writtenAngle=BimanualRifleKinematics.shortest(ship.getFacing(),leftAngle);slot.setAngle(writtenAngle);module.getLocation().set(Vector2f.sub(socket,rotate(module.getModuleOffset(),leftAngle),null));}
+            else module.getLocation().set(socket);
             module.setFacing(leftAngle);
         }}
         void restore(){if(written!=null&&Vector2f.sub(slot.getLocation(),written,null).lengthSquared()<.0001f){slot.getLocation().set(original);if(profile==RifleBraceProfile.HINU&&Math.abs(BimanualRifleKinematics.shortest(slot.getAngle(),writtenAngle))<.001f)slot.setAngle(originalAngle);}written=null;}

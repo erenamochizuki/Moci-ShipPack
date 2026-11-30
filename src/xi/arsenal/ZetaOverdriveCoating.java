@@ -38,7 +38,16 @@ public final class ZetaOverdriveCoating {
     /** Full central mask also covers dark armor. No original sprite/texture/animation writes. */
     public static int render(ShipAPI ship,float level,float viewportAlpha,float time){
         float effect=clamp(level)*clamp(viewportAlpha);if(effect<=0)return 0;
-        List<Surface> surfaces=snapshot(ship);if(surfaces.isEmpty())return 0;
+        return render(snapshot(ship),effect,time);
+    }
+    static void renderBackpack(SpriteAPI sprite,float x,float y,float angle,float shipAlpha,float level,float viewportAlpha,float time){
+        float effect=clamp(level)*clamp(viewportAlpha);if(effect<=0)return;
+        List<Surface> surface=new ArrayList<>(1);
+        add(surface,sprite,x,y,angle,clamp(shipAlpha));
+        render(surface,effect,time);
+    }
+    private static int render(List<Surface> surfaces,float effect,float time){
+        if(surfaces.isEmpty())return 0;
         int program=GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM),active=GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE),matrix=GL11.glGetInteger(GL11.GL_MATRIX_MODE);
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         try{

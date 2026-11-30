@@ -178,7 +178,7 @@ public final class ZetaSaberMotion implements AutoCloseable, Moci_BladeMotion {
     private void suppress(){blade.setForceNoFireOneFrame(true);blade.stopFiring();}
     private boolean dark(){return blade.getBeams().stream().noneMatch(b->b!=null&&b.getBrightness()>.05f);}
     private boolean validDamage(){return !closed&&pose!=null&&ship.getCustomData().get(ZetaRifleModes.ARM_ACTION_KEY)==this&&blocked().isEmpty();}
-    static boolean nativeBladeVisible(WeaponAPI weapon){ZetaSaberMotion own=instance(weapon==null?null:weapon.getShip());return own!=null&&weapon==own.blade&&own.validDamage();}
+    static boolean nativeBladeVisible(WeaponAPI weapon){ZetaSaberMotion own=instance(weapon==null?null:weapon.getShip());return own!=null&&own.rayPhase(weapon)!=0;}
     /** The original Moci delegate keeps one per-target paid-damage map for the whole burst.
      * Expose a cumulative ceiling, rather than spending its entire budget on the first stab.
      * Missed early contacts reserve nothing: the final real contact can still pay the full
@@ -199,6 +199,7 @@ public final class ZetaSaberMotion implements AutoCloseable, Moci_BladeMotion {
     @Override public boolean isActionActive(WeaponAPI weapon){return weapon==blade&&validDamage();}
     @Override public float damageBudgetFraction(WeaponAPI weapon){return weapon==blade&&validDamage()?cumulativeDamageFraction(stage):0f;}
     @Override public int rayPhase(WeaponAPI weapon){return weapon==blade&&validDamage()&&lightSeen&&cumulativeDamageFraction(stage)>0f?1:0;}
+    @Override public long trailSwing(WeaponAPI weapon){return weapon==blade?nativeBursts:-1;}
     @Override public float collisionProgress(WeaponAPI weapon){return weapon==blade?progress:0f;}
     /** Pure shared bone reconciliation: never advances either original callback or a second clock. */
     public static void reassert(WeaponAPI weapon){

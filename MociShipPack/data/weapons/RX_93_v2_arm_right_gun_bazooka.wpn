@@ -1,6 +1,7 @@
 {
   "id": "RX_93_v2_arm_right_gun_bazooka",
   "specClass": "projectile",
+  "everyFrameEffect": "xi.arsenal.HiNuRifleBraceEffect",
   "projectileSpecId": "RX_93_v2_bazooka_shot",
   "type": "MISSILE",
   "size": "MEDIUM",
