@@ -79,6 +79,8 @@ public final class Moci_CombatSquadDialog {
     private static final int MAX_SHIP_HULLMOD_ICONS = 12;
     private static final int MAX_AI_OPTIONS = 18;
     private static final int MAX_EVOLUTIONS = 4;
+    /** 右栏 AI 改装预留格子的数量：5 列 8 行。 */
+    private static final int AI_REFIT_CELLS = 40;
     private static final int MAX_LEVEL = 7;
     private static final String FIELD_FONT = "graphics/fonts/insignia21LTaa.fnt";
 
@@ -105,7 +107,7 @@ public final class Moci_CombatSquadDialog {
     static {
         // 代码内置默认值；JSON 同名槽位逐字段覆盖。坐标相对父槽位（in），y 向下，逻辑屏 1280×800。
         // 第 3 稿：弹窗 1216×704；页签是 repeat 槽位 tab（按可见顺序占位）；编队页 = 顶部横条 + 两列成员卡片；
-        // AI 页 = TacP 风格舞台（脉冲圆环 + 立绘 + 引线 + 四个信息签）+ 右侧技能 / 辅助两列。
+        // AI 页 = 三栏：左栏舞台（脉冲圆环 + 立绘 + 引线 + 四个信息签）和点数、进化；中栏技能 / 辅助；右栏 AI 改装预留格子。
         Moci_UILayout.registerDefaults(LAYOUT_ID, 1216f, 704f)
                 .slot("header", null, 0, 0, 1216, 36)
                 .slot("title", "header", 16, 8, 600, 22)
@@ -130,21 +132,31 @@ public final class Moci_CombatSquadDialog {
                 .slot("memberActions", "memberCard", 16, 438, 545, 36)
                 .repeat("memberAction", "memberActions", 0, 8, 125, 22, 140, 0, 0)
                 // 舰载 AI 页
-                .slot("aiCard", "body", 0, 0, 760, 618)
-                .slot("aiStage", "aiCard", 0, 0, 760, 440)
-                .slot("aiBackdrop", "aiStage", 230, 70, 300, 300)
-                .slot("aiFigure", "aiStage", 260, 40, 240, 360)
-                .slot("aiLines", "aiStage", 0, 0, 760, 440)
-                .slot("aiTagName", "aiStage", 16, 60, 220, 44)
-                .slot("aiTagLevel", "aiStage", 16, 250, 220, 44)
-                .slot("aiTagExp", "aiStage", 524, 60, 220, 44)
-                .slot("aiTagPersonality", "aiStage", 524, 250, 220, 44)
-                .slot("aiNameField", "aiCard", 16, 456, 300, 28)
-                .slot("aiRenameButton", "aiCard", 326, 460, 90, 20)
-                .slot("aiPoints", "aiCard", 440, 452, 304, 36)
-                .slot("aiEvolve", "aiCard", 16, 500, 728, 102)
-                .slot("aiSkills", "body", 776, 0, 200, 618)
-                .slot("aiAux", "body", 984, 0, 200, 618)
+                // 第 4 稿（2026-12-02）：三栏。左栏 aiCard = 舞台（立绘居中，四个信息签在四角）+ 分隔线 + 点数格和进化按钮（2×2）+ 改名；
+                // 中栏 aiMiddle = 上技能、下辅助效果，中间一条分隔线；右栏 aiRefit = AI 改装的预留格子。
+                .slot("aiCard", "body", 0, 0, 420, 618)
+                .slot("aiStage", "aiCard", 0, 0, 420, 420)
+                .slot("aiBackdrop", "aiStage", 90, 90, 240, 240)
+                .slot("aiFigure", "aiStage", 130, 70, 160, 280)
+                .slot("aiLines", "aiStage", 0, 0, 420, 420)
+                .slot("aiTagName", "aiStage", 6, 10, 120, 44)
+                .slot("aiTagLevel", "aiStage", 6, 366, 120, 44)
+                .slot("aiTagExp", "aiStage", 294, 10, 120, 44)
+                .slot("aiTagPersonality", "aiStage", 294, 366, 120, 44)
+                .slot("aiCardDivider", "aiCard", 12, 428, 396, 1)
+                .slot("aiPoints", "aiCard", 16, 438, 388, 20)
+                .repeat("aiPointCell", "aiCard", 16, 462, 188, 28, 200, 36, 2)
+                .slot("aiEvolve", "aiCard", 216, 498, 188, 80)
+                .slot("aiNameField", "aiCard", 16, 584, 268, 28)
+                .slot("aiRenameButton", "aiCard", 296, 588, 108, 20)
+                .slot("aiMiddle", "body", 432, 0, 380, 618)
+                .slot("aiSkills", "body", 440, 8, 364, 296)
+                .slot("aiDivider", "body", 444, 310, 356, 1)
+                .slot("aiAux", "body", 440, 318, 364, 292)
+                .slot("aiRefit", "body", 824, 0, 360, 618)
+                .slot("aiRefitTitle", "aiRefit", 8, 8, 344, 22)
+                .repeat("aiRefitCell", "aiRefit", 16, 44, 60, 60, 67, 67, 5)
+                .slot("aiRefitNote", "aiRefit", 16, 584, 328, 24)
                 // 弹出菜单：外框按 1216×704 居中，内部子槽位不变
                 .slot("popupBackdrop", null, 0, 0, 1216, 704)
                 .slot("popupPortrait", null, 208, 92, 800, 520)
@@ -965,46 +977,60 @@ public final class Moci_CombatSquadDialog {
             int skillPicks = Moci_ShipboardAIManager.getAvailableSkillPickCount(data, type);
             int elitePicks = Moci_ShipboardAIManager.getAvailableElitePickCount(data, type);
             int auxPicks = Moci_ShipboardAIManager.getAvailableAuxPickCount(data, type);
-            // 可用点数拆成两行（灰色标题 + 三个数），aiPoints 只有 304 宽
+            panel(card, "aiCardDivider", 0, new Fill(C_BORDER, C_BORDER, this));
+            // 可用点数：标题一行，下面三个格子（技能 / 精英 / 辅助），按 aiPointCell 的 2 列排列；
+            // 第四个格子的位置留给进化按钮（aiEvolve），四者排成 2×2。
             TooltipMakerAPI pts = text(card, "aiPoints", 0);
-            float pw = width("aiPoints", 0);
-            pts.addPara(fit(aiText("dialog_ai_points_title", "可用点数"), pw), Misc.getGrayColor(), 0f);
-            pts.addPara(fit(aiFormat("dialog_ai_points", "技能 {normal} / 精英 {elite} / 辅助 {aux}", "normal",
-                    String.valueOf(skillPicks), "elite", String.valueOf(elitePicks), "aux", String.valueOf(auxPicks)), pw),
-                    Misc.getHighlightColor(), 2f);
+            pts.addPara(fit(aiText("dialog_ai_points_title", "可用点数"), width("aiPoints", 0)), Misc.getHighlightColor(), 0f);
             place(card, pts, "aiPoints", 0);
+            String[][] points = {
+                    {aiText("dialog_ai_points_skill", "技能"), String.valueOf(skillPicks)},
+                    {aiText("dialog_ai_points_elite", "精英"), String.valueOf(elitePicks)},
+                    {aiText("dialog_ai_points_aux", "辅助"), String.valueOf(auxPicks)}};
+            for (int i = 0; i < points.length; i++) {
+                CustomPanelAPI cell = panel(card, "aiPointCell", i, new Fill(C_ROW, C_BORDER, this));
+                Moci_UILayout.Rect cr = layout.rect("aiPointCell", i);
+                TooltipMakerAPI ct = cell.createUIElement(cr.w, cr.h, false);
+                LabelAPI cl = ct.addPara(points[i][0] + "  " + points[i][1], Misc.getTextColor(), 6f);
+                cl.setHighlight(points[i][1]);
+                cl.setHighlightColor(Misc.getHighlightColor());
+                cl.setAlignment(Alignment.MID);
+                cell.addUIElement(ct).inTL(0, 0);
+            }
 
             List<String> evolutions = safeList(Moci_ShipboardAIManager.getAvailableEvolutionOptions(ship));
             Moci_UILayout.Rect er = layout.rect("aiEvolve");
             TooltipMakerAPI ev = text(card, "aiEvolve", 0);
             float ew = width("aiEvolve", 0);
-            ev.addPara(evolutions.isEmpty() ? aiText("dialog_ai_evolution", "进化")
-                    : aiText("intel_evolution_options", "可选进化路线"), Misc.getHighlightColor(), 0f);
             if (!evolutions.isEmpty()) {
-                // 标题 15 + 每个按钮（间距 4 + 高 22），按槽位高度决定最多放几个
-                int limit = Math.min(MAX_EVOLUTIONS, Math.max(1, (int) ((er.h - 15f) / 26f)));
+                // 进化按钮是和点数格一样大小的普通按钮，不再横跨整排。每个按钮高 22、间距 4，按槽位高度决定最多放几个。
+                int limit = Math.min(MAX_EVOLUTIONS, Math.max(1, (int) ((er.h + 4f) / 26f)));
                 if (evolutions.size() > limit) {
                     LOG.warn(P + "进化选项 " + evolutions.size() + " 个，aiEvolve 只放得下 " + limit + " 个 member=" + memberId);
                 }
                 int shown = 0;
                 for (String targetId : evolutions) {
-                    if (shown++ >= limit) break;
+                    if (shown >= limit) break;
                     Moci_ShipboardAIConfigLoader.AITypeDefinition t = Moci_ShipboardAIConfigLoader.getAiType(targetId);
                     String name = t == null ? targetId : t.name;
                     Action a = act("ai_evolve", targetId, null, false);
                     ButtonAPI b = ev.addButton(fit(aiFormat("intel_evolution_button", "进化为 {name}", "name", name), ew - 16f),
-                            a, ew, 22f, 4f);
+                            a, ew, 22f, shown == 0 ? 3f : 4f);
                     track(b, a);
+                    shown++;
                 }
             } else if (type.hasEvolutionRoute) {
                 ev.addPara(fit(aiFormat("intel_evolution_requirement", "进化条件：达到等级 {level}", "level",
-                        String.valueOf(type.evolutionLevel)), ew), Misc.getGrayColor(), 4f);
+                        String.valueOf(type.evolutionLevel)), ew), Misc.getGrayColor(), 6f);
             } else if (type.isEvolved) {
-                ev.addPara(fit(aiText("dialog_ai_evolved", "已进化"), ew), Misc.getStoryOptionColor(), 4f);
+                ev.addPara(fit(aiText("dialog_ai_evolved", "已进化"), ew), Misc.getStoryOptionColor(), 6f);
             } else {
-                ev.addPara(fit(aiText("dialog_ai_no_evolution", "没有进化路线"), ew), Misc.getGrayColor(), 4f);
+                ev.addPara(fit(aiText("dialog_ai_no_evolution", "没有进化路线"), ew), Misc.getGrayColor(), 6f);
             }
             place(card, ev, "aiEvolve", 0);
+
+            // 中栏底板：上半是技能，下半是辅助效果，分隔线在两个列表都加完之后再画。
+            panel(body, "aiMiddle", 0, new Fill(C_CARD, C_BORDER, this));
 
             Moci_UILayout.Rect sr = layout.rect("aiSkills");
             TooltipMakerAPI sk = body.createUIElement(sr.w, sr.h, true);
@@ -1043,6 +1069,17 @@ public final class Moci_CombatSquadDialog {
                 ax.addPara(aiText("intel_no_actions", "当前暂无可执行操作。"), Misc.getGrayColor(), 10f);
             }
             place(body, ax, "aiAux", 0);
+            panel(body, "aiDivider", 0, new Fill(C_BORDER, C_BORDER, this));
+
+            // 右栏：AI 改装的预留栏位。现在只画空格子，没有任何交互；功能做出来以后在这里接。
+            CustomPanelAPI refit = panel(body, "aiRefit", 0, new Fill(C_CARD, C_BORDER, this));
+            TooltipMakerAPI rt = text(refit, "aiRefitTitle", 0);
+            rt.addSectionHeading(aiText("dialog_ai_refit_title", "AI 改装"), Alignment.MID, 0f);
+            place(refit, rt, "aiRefitTitle", 0);
+            for (int i = 0; i < AI_REFIT_CELLS; i++) panel(refit, "aiRefitCell", i, new Fill(C_ROW, C_BORDER, this));
+            TooltipMakerAPI rn = text(refit, "aiRefitNote", 0);
+            rn.addPara(fit(aiText("dialog_ai_refit_note", "栏位预留，功能尚未开放。"), width("aiRefitNote", 0)), Misc.getGrayColor(), 0f);
+            place(refit, rn, "aiRefitNote", 0);
         }
 
         /**
