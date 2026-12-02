@@ -96,6 +96,12 @@ final class WolfClawStrike {
         return new WolfClawStrike(ship,"evade-front.json",engine,"moci_shippack",-1,true);
     }
     private WolfClawStrike(ShipAPI ship,String fileName,CombatEngineAPI engine,String modId,int guardHand,boolean travelOnly){
+        this(ship,fileName,engine,modId,guardHand,travelOnly,false,-1);
+    }
+    static WolfClawStrike clawCombo(ShipAPI ship,String file,CombatEngineAPI engine,int burstHand){
+        return new WolfClawStrike(ship,file,engine,"moci_shippack",-1,false,true,burstHand);
+    }
+    private WolfClawStrike(ShipAPI ship,String fileName,CombatEngineAPI engine,String modId,int guardHand,boolean travelOnly,boolean clawCombo,int burstHand){
         this.ship = ship;
         head=WolfHead.of(ship);
         this.engine = engine;
@@ -103,6 +109,7 @@ final class WolfClawStrike {
         damageSkin=new WolfDamagedParts(ship);
         try {
             JSONObject clip = Global.getSettings().loadJSON(ROOT + "strike/" + (WolfArmaments.giant(ship) && fileName.startsWith("mace-") ? "giant/" : "") + fileName, modId);
+            if(burstHand>=0)clip=WolfCannonSequence.leadBurst(clip,burstHand);
             if(guardHand>=0){
                 JSONObject pounce=Global.getSettings().loadJSON(ROOT+"strike/claw-pounce.json",modId);
                 JSONObject inward=Global.getSettings().loadJSON(ROOT+"strike/tail-cast-in.json",modId);
@@ -118,15 +125,26 @@ final class WolfClawStrike {
             hullYaw=yaw==null?null:new float[poses.length()];
             if(yaw!=null)for(int i=0;i<hullYaw.length;i++)hullYaw[i]=(float)yaw.getDouble(i);
             freeRakes=clip.has("freeRakes")?new WolfFreeRakes(engine,ship,clip):null;
-            grip = clip.has("gripPoints") ? new WolfGrip(engine, ship, clip) : null;
-            lunge = clip.has("lunge") ? new WolfLunge(engine, ship, clip) : null;
+            grip = !clawCombo && clip.has("gripPoints") ? new WolfGrip(engine, ship, clip) : null;
+            lunge = !clawCombo && clip.has("lunge") ? new WolfLunge(engine, ship, clip) : null;
             rush = clip.has("rush") ? new WolfRushDrive(engine, ship, clip) : null;
             hammer=clip.has("hammerSwing")?new WolfHammerSwing(clip.getJSONObject("hammerSwing")):null;
             headPlane=hammer==null?null:org.lwjgl.BufferUtils.createDoubleBuffer(4);
             secondStrike = clip.getInt("secondStrikeFrame");
             cannonFrame = clip.optInt("cannonFrame", -1);
-            cannons = clip.has("cannonMounts") ? new WolfMountedCannons(clip, parts) : null;
+            JSONObject mounts=clip;
+            if(clawCombo && (fileName.equals("claw-cannon-dash.json") || !clip.has("cannonMounts"))){
+                JSONObject deployed=Global.getSettings().loadJSON(ROOT+"strike/cannon-alternating.json",modId);
+                JSONArray stages=new JSONArray();
+                for(int i=0;i<poses.length();i++){
+                    int remaining=poses.length()-1-i;
+                    stages.put(fileName.equals("planted-sweep.json")?Math.min(3,remaining/3):3);
+                }
+                mounts=new JSONObject().put("cannonMounts",deployed.get("cannonMounts")).put("cannonStages",stages);
+            }
+            cannons = mounts.has("cannonMounts") ? new WolfMountedCannons(mounts, parts) : null;
             volley = grip == null && clip.has("shots") ? new WolfPursuit(engine,ship,clip) : null;
+            if(clawCombo && volley!=null)volley.trackCenter=true;
             finisherFrame = clip.optInt("finisherFrame", -1);
             entryFrames = clip.getInt("entryFrames");
             recoveryFrame = clip.getInt("recoveryFrame");
@@ -280,6 +298,8 @@ final class WolfClawStrike {
     boolean toreShield(){return rush!=null && rush.toreShield;}
     boolean connectedRush() { return rush != null && rush.connected(); }
     boolean connectedGrip() { return grip != null && grip.connected(); }
+    boolean atCastFrame(){return frame>=secondStrike;}
+    boolean preparingClawCut(){return time>=.20f && time<.44f;}
     float timeToGripFinish() { return Math.max(0f, grip.finishStart() - time); }
     ShipAPI heldTarget() { return grip.heldTarget(); }
     void holdGrip() { grip.holdAt(time / step, bodyFacing); }
@@ -369,6 +389,8 @@ final class WolfClawStrike {
 
     void begin() {
         if(thrustBrace)lastThrustSample=Float.NaN;
+        clawAimTarget=null;
+        clawSource=null;
         finishOnLatch=false;
         if(hammer!=null)hammer.reset(ship);
         sweepTarget=null;
@@ -715,7 +737,7 @@ final class WolfClawStrike {
         hammer.frontSingleStroke=hammer.lightPhase==4 || hammer.lightPhase==5;
     }
     int rightHandStroke(){return hammer.lightPhase-3;}
-    boolean lastSwingComplete(){return hammer.lastSwingComplete(frame);}
+    boolean lastSwingComplete(){return (!hammer.chargedMirror || mirrorCharge>=1f) && hammer.lastSwingComplete(frame);}
     boolean firstSwingComplete(){return hammer.firstSwingComplete(frame);}
     void continueRake(WolfClawStrike cut,ShipAPI target){
         beginMaceAt(gripLayerStart,target);
@@ -726,6 +748,26 @@ final class WolfClawStrike {
     }
 
     boolean rakingHaft(){return hammer!=null && hammer.rakeStart>=0;}
+
+    // Authored two-hand poses, sampled backwards to open the shoulder before release.
+    private static final float MIRROR_GATHER_FRAME=99.5f, MIRROR_LOADED_FRAME=93f;
+    private float mirrorCharge, mirrorRecoveryFrame;
+
+    void beginChargedMirror(WolfClawStrike previous,ShipAPI target){
+        // Rewind the actual right-hand sweep on its own authored skeleton.
+        // Frames before 86 belong to the opposite grip and have different palm sprites.
+        mirrorRecoveryFrame=previous.time/step;
+        mirrorCharge=0f;
+        beginMaceAt(mirrorRecoveryFrame,target);
+        hammer.chargedMirror=true;
+        hammer.frontChain=true;
+        mirrorCharge=0f;
+    }
+    void beginClosingSpin(WolfClawStrike previous,ShipAPI target){
+        beginMaceAt(gripLayerStart,target);
+        hammer.frontChain=true;
+        hammer.comboSpin=true;
+    }
 
     void beginHeldSwing(ShipAPI target) {
         beginHeldSwing(target,false);
@@ -780,6 +822,48 @@ final class WolfClawStrike {
     void sampleSprint(float amount, float dt) {
         time = .5f * (frames.length-1) * step * amount*amount*(3f-2f*amount);
         sampleMacePose(dt);
+    }
+
+    private ShipAPI clawAimTarget;
+    void trackClawTarget(ShipAPI target){
+        clawAimTarget=target;
+        // These poses already follow the ship's continuous turn toward the target.
+        entryOffset=0f;
+    }
+    private float clawSourceFacing;
+    private float[] clawSource;
+    void enterClawFrom(WolfClawStrike source){
+        if(source==null || source==this)return;
+        clawSource=armLocal.clone();
+        clawSourceFacing=source.bodyFacing;
+        for(int dst=0;dst<spritePaths.length;dst++){
+            for(int src=0;src<source.spritePaths.length;src++){
+                if(!spritePaths[dst].equals(source.spritePaths[src]))continue;
+                System.arraycopy(source.armLocal,3*src,clawSource,3*dst,3);
+                break;
+            }
+        }
+        if(upperArmFrames!=null && source.upperArmFrames!=null)
+            System.arraycopy(source.armLocal,3*source.sprites.length,clawSource,3*sprites.length,6);
+        sampleParts(0f);
+    }
+    float leadShotStep(int hand,ShipAPI target,float requested){
+        float shotTime=volley.nextShotFrame()*step;
+        if(time+requested<shotTime)return requested;
+        int palm=3*ropePalms[hand],other=3*ropePalms[1-hand];
+        Vector2f direction=Vector2f.sub(target.getLocation(),ship.getLocation(),null);
+        float lead=(armWorld[palm]-armWorld[other])*direction.x+(armWorld[palm+1]-armWorld[other+1])*direction.y;
+        if(lead>=18f*direction.length())return requested;
+        return Math.min(requested,Math.max(0f,shotTime-.5f*step-time));
+    }
+
+    void advanceClawHold(float amount,Runnable fire){
+        float remaining=(frames.length-1)*step-time;
+        if(remaining>0.00001f)advance(Math.min(amount,remaining),fire,()->false);
+        else {
+            if(clawAimTarget!=null)bodyFacing=ship.getFacing();
+            sampleParts(amount);
+        }
     }
 
     void enterCarryFrom(WolfClawStrike previous) {
@@ -910,7 +994,29 @@ final class WolfClawStrike {
     }
     private float advanceHammer(float dt){
         if(hammer.lightConnected)followThroughAge+=dt;
+        hammer.chargeProgress=mirrorCharge;
         bodyFacing=hammer.approach(engine,ship,bodyFacing,time/step,dt,step,travelLegs);
+        if(hammer.chargedMirror && mirrorCharge<1f){
+            if(hammerTarget()!=null && !hammer.chargeAligned)return time;
+            float cadence=1f+WolfLimitRelease.CADENCE*WolfLimitRelease.level(ship);
+            if(hammer.chargeRaise<1f){
+                hammer.chargeRaise=Math.min(1f,hammer.chargeRaise+dt/(.42f*cadence));
+                float u=hammer.chargeRaise;
+                return mix(mirrorRecoveryFrame,MIRROR_GATHER_FRAME,u*u*(3f-2f*u))*step;
+            }
+            if(hammerTarget()!=null && !hammer.chargeSideReady && mirrorCharge==0f)
+                return MIRROR_GATHER_FRAME*step;
+            float used=Math.min(dt,(1f-mirrorCharge)*cadence);
+            mirrorCharge=Math.min(1f,mirrorCharge+used/cadence);
+            float u=mirrorCharge;
+            float spread=u*u*u*(10f+u*(-15f+6f*u));
+            // Oscillate along the same joint trajectory so wrists and shaft stay together.
+            float envelope=(float)Math.sin(Math.PI*u);
+            float tremor=.085f*envelope*(float)Math.sin(2f*Math.PI*8f*u);
+            time=(mix(MIRROR_GATHER_FRAME,MIRROR_LOADED_FRAME,spread)+tremor)*step;
+            dt-=used;
+            if(dt<=0f)return time;
+        }
         if(hammer.lightPhase==6 && heavyCharge<HEAVY_RAISE+HEAVY_CHARGE && hammerTarget()!=null){
             float total=HEAVY_RAISE+HEAVY_CHARGE;
             float used=Math.min(dt,total-heavyCharge);
@@ -1097,18 +1203,21 @@ final class WolfClawStrike {
             if (time < 0f) { cancel(); return; }
             if(finishOnLatch && grip.heldTarget()!=null){
                 time=grip.finishStart();
-                finishOnLatch=false;
+                clawAimTarget=null;
+        clawSource=null;
+        finishOnLatch=false;
                 blur.clear();
             }
             elapsedTime=time;
         } else if(grip!=null){
-            elapsedTime+=poseAmount;
+            elapsedTime=grip.forwardThrow ? grip.forwardClock(elapsedTime,poseAmount,amount) : elapsedTime+poseAmount;
+            if(elapsedTime<0f){cancel();return;}
             time=grip.authoredTime(elapsedTime);
         } else if(hammer!=null){
             time=advanceHammer(amount);
             if(time>=(frames.length-1)*step){cancel();return;}
         } else time += poseAmount;
-        ShipAPI facingTarget=WolfAim.facingTarget(ship);
+        ShipAPI facingTarget=clawAimTarget!=null?clawAimTarget:WolfAim.facingTarget(ship);
         if(hullYaw!=null && facingTarget==null){
             bodyFacing=authoredFacing(time/step);
             ship.setFacing(bodyFacing);
@@ -1123,7 +1232,12 @@ final class WolfClawStrike {
         else if(facingTarget!=null){
             float twist=hullYaw==null?0f:delta(attackBearing,authoredFacing(time/step));
             float bearing=WolfAim.bearingTo(ship,facingTarget);
-            ship.setFacing(bearing);
+            if(clawAimTarget!=null){
+                if(grip!=null && grip.forwardThrow && grip.heldTarget()!=null)WolfRushDrive.turnToward(ship,grip.latchHeading());
+                else WolfRushDrive.faceTarget(ship,facingTarget);
+                bearing=ship.getFacing();
+            }
+            else ship.setFacing(bearing);
             // Track the target with the animation root. The torso and both arm chains
             // already carry their own rotations in the authored frames.
             bodyFacing=bearing+twist;
@@ -1139,7 +1253,7 @@ final class WolfClawStrike {
             aimSecond.run();
         }
         boolean loop = grip == null && frame < recoveryFrame && next >= recoveryFrame && repeat.getAsBoolean();
-        if (grappling()) grip.advance(Math.min(frames.length-1,time / step), bodyFacing, gaze);
+        if (grappling() && !grip.forwardThrow) grip.advance(Math.min(frames.length-1,time / step), bodyFacing, gaze);
         if(freeRakes!=null){
             freeRakes.advance(previousTime/step,time/step,previousFacing,bodyFacing,priorOrigin);
             priorOrigin.set(ship.getLocation());
@@ -1158,6 +1272,8 @@ final class WolfClawStrike {
             blur.submit(ship, bodyFacing, frame, following(), fraction(), repeated && frame == entryFrames);
         
         sampleParts(amount);
+        if(grip!=null && grip.forwardThrow)
+            grip.advanceForward(time/step,bodyFacing,armWorld,ropePalms[0],gaze);
     }
 
     private int following() { return Math.min(frame + 1, frames.length - 1); }
@@ -1233,7 +1349,8 @@ final class WolfClawStrike {
                 localAngle += turn;
             }
             WolfPursuit gunAim = grip == null ? volley : grip.pursuit;
-            if (side>=0 && gunAim != null && gunAim.correction[side] != 0f) {
+            boolean bracedShoulder=grip!=null && grip.forwardThrow && side==0 && part==shoulders[0];
+            if (side>=0 && !bracedShoulder && gunAim != null && gunAim.correction[side] != 0f) {
                 Vector2f pivot = gunAim.pivots[side];
                 float turn = gunAim.correction[side];
                 Vector2f rotated = WolfGrip.rotate(localX-pivot.x, localY-pivot.y, turn);
@@ -1252,6 +1369,7 @@ final class WolfClawStrike {
                 armLocal[p+2]=first[2]+delta(first[2],second[2])*weight;
             }
         }
+
         if(carriedHammerPart>=0)swayCarriedHammer(frame+weight);
         if(hammer!=null && hammer.rig!=null)hammer.rig.apply(frame+weight,armLocal);
         float forearmBend=hammer==null?0f:hammer.forearmDeflection();
@@ -1292,6 +1410,16 @@ final class WolfClawStrike {
                 rotatePart(armLocal,3*part,armLocal[cap],armLocal[cap+1],(side==0?1f:-1f)*(48f*hold.armSpread(hold.owner==rush)-6f));
             }
         }
+        if(clawSource!=null){
+            float progress=time/.18f;
+            if(progress>=1f)clawSource=null;
+            else {
+                float[] from=clawSource.clone();
+                if(grip==null || !grip.forwardThrow)
+                    for(int j=0;j<count;j++)rotatePart(from,3*j,0f,0f,delta(bodyFacing,clawSourceFacing));
+                blendSwingPose(count,from,progress);
+            }
+        }
         if (handoverStart != null) {
             boolean doubleGrip=hammer!=null && hammer.lightPhase==7;
             handoverElapsed += doubleGrip ? dt*hammer.linkRate : dt;
@@ -1307,6 +1435,12 @@ final class WolfClawStrike {
             }
         }
         if (recallStart != null) blendSwingPose(count,recallStart,recallElapsed / RECALL_SECONDS);
+        if(hammer!=null && hammer.chargedMirror){
+            float follow=hammer.chargedFollowThrough(time/step);
+            if(follow!=0f)for(int i=0;i<count;i++){
+                if(i!=legsPart)rotatePart(armLocal,3*i,0f,0f,follow);
+            }
+        }
         if(throwMotion!=null)applyThrowPose();
         if(cableHand!=null)applyThrowArm(0,cableHand,cableReach,cableOpen,0f,0f,false);
         // The spin carries the live leg sprite around the authored waist pivot.
@@ -1328,9 +1462,9 @@ final class WolfClawStrike {
                     i<sprites.length && armSide[i]>=0 && spritePaths[i].endsWith("_palm.png"))
                 visualGrip.palm(armSide[i],armWorld[p],armWorld[p+1]);
         }
-        if(motionBlur && ((frame >= exposureStart && (frame < exposureEnd || (hammer!=null && hammer.rakeStart>=0 && frame==exposureEnd))) || (hammer!=null && hammer.lightPhase==7 && handoverStart!=null)))
+        if(motionBlur && !(hammer!=null && hammer.chargedMirror && mirrorCharge<1f) && ((frame >= exposureStart && (frame < exposureEnd || (hammer!=null && hammer.rakeStart>=0 && frame==exposureEnd))) || (hammer!=null && hammer.lightPhase==7 && handoverStart!=null)))
             blur.capture(dt,ship,armWorld,hammer==null?Float.POSITIVE_INFINITY:hammer.exposureAge(),
-                    hammer==null?0f:hammer.contactLoad());
+                    hammer==null?0f:hammer.contactLoad(),hammer!=null && hammer.chargedMirror && mirrorCharge>=1f);
         else blur.clear();
     }
 

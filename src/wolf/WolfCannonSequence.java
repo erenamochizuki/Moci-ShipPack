@@ -2,9 +2,40 @@ package wolf;
 
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /** Authored hand-cannon sections share the deployed tail and the normal combat pose renderer. */
 public final class WolfCannonSequence {
+    /** Cut a single leading-hand burst from the full two-sided take, including its recoil. */
+    static JSONObject leadBurst(JSONObject take,int hand) throws JSONException {
+        JSONArray shots=take.getJSONArray("shots"), schedule=new JSONArray();
+        int first=-1,last=-1;
+        for(int i=0;i<shots.length();i++){
+            JSONArray shot=shots.getJSONArray(i);
+            if(shot.getInt(1)!=hand)continue;
+            int frame=shot.getInt(0);
+            if(first<0)first=frame-16;
+            last=frame+8;
+            schedule.put(new JSONArray().put(frame-first).put(hand));
+        }
+        if(schedule.length()!=3 || first<0 || last>=take.getJSONArray("frames").length())
+            throw new JSONException("Incomplete leading-hand cannon take, hand "+hand);
+        JSONObject clip=new JSONObject();
+        for(String key:new String[]{"parts","frameMs","blur","blurSeam","motionBlur","cannonMounts","weaponId","shotDamage"})
+            clip.put(key,take.get(key));
+        int rigStart=take.getJSONArray("trackFrames").getInt(0);
+        for(String key:new String[]{"frames","upperArmFrames","necks","blurFrames","cannonStages","hullYaw","gunRig","aimWeights","aimRecoil"}){
+            JSONArray source=take.getJSONArray(key), cut=new JSONArray();
+            int offset=key.equals("gunRig") || key.equals("aimWeights") || key.equals("aimRecoil")?rigStart:0;
+            for(int i=first;i<=last;i++)cut.put(source.get(i-offset));
+            clip.put(key,cut);
+        }
+        int end=last-first;
+        return clip.put("shots",schedule).put("trackFrames",new JSONArray().put(0).put(1).put(end-1).put(end))
+                .put("entryFrames",0).put("secondStrikeFrame",end+1).put("recoveryFrame",end+1);
+    }
     public enum Section {
         BURSTS("cannon-side-bursts"), TAIL("cannon-tail-cast"), ALTERNATING("cannon-alternating");
         final String file;
