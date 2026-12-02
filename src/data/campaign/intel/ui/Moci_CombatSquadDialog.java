@@ -137,21 +137,21 @@ public final class Moci_CombatSquadDialog {
                 // 第 4 稿（2026-12-02）：三栏。左栏 aiCard = 舞台（立绘居中，四个信息签在四角）+ 分隔线 + 点数格和进化按钮（2×2）+ 改名；
                 // 中栏 aiMiddle = 上技能、下辅助效果，中间一条分隔线；右栏 aiRefit = AI 改装的预留格子。
                 .slot("aiCard", "body", 0, 0, 420, 618)
-                .slot("aiStage", "aiCard", 0, 0, 420, 360)
-                .slot("aiBackdrop", "aiStage", 90, 60, 240, 240)
-                .slot("aiFigure", "aiStage", 130, 60, 160, 240)
-                .slot("aiLines", "aiStage", 0, 0, 420, 360)
-                .slot("aiTagName", "aiStage", 6, 8, 120, 44)
-                .slot("aiTagLevel", "aiStage", 6, 308, 120, 44)
-                .slot("aiTagExp", "aiStage", 294, 8, 120, 44)
-                .slot("aiTagPersonality", "aiStage", 294, 308, 120, 44)
-                .slot("aiCardDivider", "aiCard", 12, 366, 396, 1)
-                .slot("aiPoints", "aiCard", 16, 372, 388, 20)
-                .repeat("aiPointCell", "aiCard", 16, 396, 188, 28, 200, 34, 2)
-                .slot("aiEvolve", "aiCard", 216, 430, 188, 150)
-                .slot("aiOwned", "aiCard", 16, 464, 188, 118)
-                .slot("aiNameField", "aiCard", 16, 586, 268, 28)
-                .slot("aiRenameButton", "aiCard", 296, 590, 108, 20)
+                .slot("aiStage", "aiCard", 0, 0, 420, 420)
+                .slot("aiBackdrop", "aiStage", 90, 90, 240, 240)
+                .slot("aiFigure", "aiStage", 130, 70, 160, 280)
+                .slot("aiLines", "aiStage", 0, 0, 420, 420)
+                .slot("aiTagName", "aiStage", 6, 10, 120, 44)
+                .slot("aiTagLevel", "aiStage", 6, 366, 120, 44)
+                .slot("aiTagExp", "aiStage", 294, 10, 120, 44)
+                .slot("aiTagPersonality", "aiStage", 294, 366, 120, 44)
+                .slot("aiCardDivider", "aiCard", 12, 428, 396, 1)
+                .slot("aiPoints", "aiCard", 16, 438, 388, 20)
+                .repeat("aiPointCell", "aiCard", 16, 462, 188, 28, 200, 36, 2)
+                .slot("aiEvolve", "aiCard", 216, 498, 188, 110)
+                .slot("aiOwned", "aiCard", 16, 532, 388, 48)
+                .slot("aiNameField", "aiCard", 16, 584, 268, 28)
+                .slot("aiRenameButton", "aiCard", 296, 588, 108, 20)
                 .slot("aiMiddle", "body", 432, 0, 380, 618)
                 .slot("aiSkills", "body", 440, 8, 364, 296)
                 .slot("aiDivider", "body", 444, 310, 356, 1)
@@ -1032,9 +1032,11 @@ public final class Moci_CombatSquadDialog {
             }
             place(card, ev, "aiEvolve", 0);
 
-            // 已掌握的技能列在左下栏（辅助点数格下方）：普通是高亮色，精英化后是剧情色；放不下时可以滚动。
+            // 已掌握的技能列在左下栏（点数格和进化按钮下方，整栏宽，一行能放五个左右）：普通是高亮色，精英化后是剧情色；放不下时可以滚动。
             Moci_UILayout.Rect ownedRect = layout.rect("aiOwned");
-            TooltipMakerAPI own = card.createUIElement(ownedRect.w, ownedRect.h, true);
+            // 进化选项多于一个时，多出来的按钮往下占位置，已掌握技能的区域相应下移、变矮。
+            float ownedShift = Math.max(0, Math.min(evolutions.size(), MAX_EVOLUTIONS) - 1) * 26f;
+            TooltipMakerAPI own = card.createUIElement(ownedRect.w, Math.max(20f, ownedRect.h - ownedShift), true);
             own.addPara(aiText("dialog_ai_owned_title", "已掌握技能"), Misc.getGrayColor(), 0f);
             if (data.learnedSkills.isEmpty()) {
                 own.addPara(aiText("dialog_ai_no_skills", "尚未学习技能"), Misc.getGrayColor(), 4f);
@@ -1053,7 +1055,8 @@ public final class Moci_CombatSquadDialog {
                 ownedLabel.setHighlight(ownedNames.toArray(new String[0]));
                 ownedLabel.setHighlightColors(ownedColors.toArray(new Color[0]));
             }
-            place(card, own, "aiOwned", 0);
+            PositionAPI ownedPosition = place(card, own, "aiOwned", 0);
+            if (ownedShift > 0f) ownedPosition.inTL(ownedRect.x, ownedRect.y + ownedShift);
 
             // 中栏底板：上半是技能，下半是辅助效果，分隔线在两个列表都加完之后再画。
             panel(body, "aiMiddle", 0, new Fill(C_CARD, C_BORDER, this));
