@@ -51,9 +51,9 @@
     { "id": "lightindustry", "mult": 0.12 }
   ],
 
-  "startShipsSolo": [["wolf_Starting", "Moci_Aestivalis_HIKARI_base,"]],
+  "startShipsSolo": [["wolf_Starting", "Moci_Aestivalis_HIKARI_base"]],
   "startShipsCombatSmall": [["wolf_Starting", "hound_Starting", "mule_Starting"],["Moci_Gypsfulvus_Elite", "Moci_Aestivalis_HIKARI_base", "Moci_Aestivalis_IZUMI_base"]],
   "startShipsCombatLarge": [["hammerhead_Balanced", "enforcer_Balanced", "condor_Attack"]],
   "startShipsCarrierLarge": [["heron_Attack", "wolf_Starting", "mule_Starting"]],
-  "startShipsSuper": [["falcon_Escort", "venture_Exploration", "heron_Attack"]]
+  "startShipsSuper": [["Moci_Nadesico_A_base"], ["falcon_Escort", "venture_Exploration", "heron_Attack"]]
 }
