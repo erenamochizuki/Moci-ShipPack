@@ -37,6 +37,7 @@
     "SHOULDER_L_UNDER": "Moci_RX_105_shoulder_left_under",
     "SHOULDER_R": "Moci_RX_105_shoulder_right",
     "SHOULDER_R_UNDER": "Moci_RX_105_shoulder_right_under",
+    "SHIELD_L_COVER": "Moci_RX_105_SHIELD_COVER",
     "ARSENAL_RIFLE_CHARGE": "Moci_fw_xi_rifle_charge"
   },
   "weaponSlots": [
@@ -155,6 +156,19 @@
         54
       ],
       "renderOrderMod": 7
+    },
+    {
+      "id": "SHIELD_L_COVER",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 360,
+      "angle": 0,
+      "locations": [
+        -4,
+        54
+      ],
+      "renderOrderMod": 5
     },
     {
       "id": "HEAD",

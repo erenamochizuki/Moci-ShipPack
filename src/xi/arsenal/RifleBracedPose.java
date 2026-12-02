@@ -25,7 +25,7 @@ public final class RifleBracedPose implements AutoCloseable {
     private final Map<WeaponAPI,WingLink> wings=new IdentityHashMap<>();
     private final Map<Object,ForegroundLayer> foregroundLayers=new IdentityHashMap<>();
     private final boolean foreground;
-    private final Part body,right,left;
+    private final Part body,right,left,leftCover;
     private final Vector2f rightPalm,leftPalm,gunGrip,gunSupport;
     private final Vector2f gunShift=new Vector2f();
     private final boolean originalBitmapHidden;
@@ -53,11 +53,11 @@ public final class RifleBracedPose implements AutoCloseable {
             String slot=w.getSlot().getId();
             boolean xiLeg="LEGS".equals(slot)&&profile==RifleBraceProfile.XI&&XiRifleLegPose.supports(ship)
                     &&w.isDecorative()&&w.isBeam();
-            if(!xiLeg&&!Set.of("BODY","BODY_ARMOR","HEAD","ARM_R","ARM_L","SHOULDER_R","SHOULDER_L","SHOULDER_R_UNDER","SHOULDER_L_UNDER","BACKPACK").contains(slot))continue;
+            if(!xiLeg&&!Set.of("BODY","BODY_ARMOR","HEAD","ARM_R","ARM_L","SHOULDER_R","SHOULDER_L","SHOULDER_R_UNDER","SHOULDER_L_UNDER","BACKPACK","SHIELD_L_COVER").contains(slot))continue;
             if(profile==RifleBraceProfile.HINU&&"BACKPACK".equals(slot))continue;
             parts.put(w,new Part(w));
         }
-        body=find("BODY");right=find("ARM_R");left=find("ARM_L");
+        body=find("BODY");right=find("ARM_R");left=find("ARM_L");leftCover=find("SHIELD_L_COVER");
         if(body==null||right==null||left==null)throw new IllegalStateException("Brace requires real body and both arm bones");
         if(profile==RifleBraceProfile.HINU)for(WeaponAPI w:ship.getAllWeapons())if(w.getSlot()!=null&&Set.of("WING_L","WING_R").contains(w.getSlot().getId()))wings.put(w,new WingLink(w));
         leftEntryRelative=left.baseRelative;
@@ -171,7 +171,8 @@ public final class RifleBracedPose implements AutoCloseable {
         Vector2f.add(gunShift,compensation,gunShift);
         for(Part p:parts.values()){
             if(p==right){p.write(rightAngle,rightOrigin);continue;}
-            if(p==left){p.write(leftAngle,leftOrigin);continue;}
+            // 盾牌装饰与左臂同槽，跟左臂一起动
+            if(p==left||p==leftCover){p.write(leftAngle,leftOrigin);continue;}
             if("LEGS".equals(p.slot)){writeXiLeg(p,b);continue;}
             float angle=facing+p.baseRelative+bodyYaw;Vector2f origin=BimanualRifleKinematics.orbit(p.baseOrigin(),b,bodyYaw);
             if("HEAD".equals(p.slot))angle=facing+p.baseRelative+BimanualRifleKinematics.shortest(facing+p.baseRelative,aim)*weight;
@@ -196,7 +197,6 @@ public final class RifleBracedPose implements AutoCloseable {
         writeWings(bodyYaw);
         if(profile.scaledRig())RifleScaledMount.reconcile(gun);
         Vector2f shieldShift=rotate(Vector2f.sub(leftOrigin,left.baseOrigin(),null),-facing);for(ShieldLink shield:shields)shield.apply(shieldShift);
-        if(!shields.isEmpty())AdaptiveShieldGuard.ensureVisualLayer(ship);
         if(profile==RifleBraceProfile.ZETA)ZetaShieldCoverEffect.reconcile(ship);
         if(weight>0&&!bitmapOwned){ship.setDoNotRenderSprite(true);bitmapOwned=true;}
         Vector2f displayedGrip=Vector2f.add(gun.getLocation(),gunShift,null),displayedSupport=new Vector2f(displayedGrip);
