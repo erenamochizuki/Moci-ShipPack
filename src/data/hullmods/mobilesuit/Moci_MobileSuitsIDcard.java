@@ -82,7 +82,7 @@ public class Moci_MobileSuitsIDcard extends BaseLogisticsHullMod {
 	// 冲锋类系统启动时是否更倾向忽略沿途威胁，直接执行突进。
 	public static boolean MOBILE_SUIT_BURN_DRIVE_IGNORE_ENEMIES = true;
 
-	// 禁用护卫舰特殊规则的船插列表（可扩展）
+	// “高级船插”名单（可扩展）：禁用护卫舰特殊规则，并改用高级船插机体的弹药整备规则（见 Moci_RefitPolicy）
 	private static final Set<String> FRIGATE_RULE_DISABLE_HULLMODS = new HashSet<>();
 	static {
 		FRIGATE_RULE_DISABLE_HULLMODS.add("Moci_EinstWeapon");
