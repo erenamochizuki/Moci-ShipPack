@@ -13,11 +13,11 @@ public final class ZetaRearRocketEffect implements EveryFrameWeaponEffectPluginW
     private WeaponAPI bound;private long samples;private String reason="等待WR形态";
     @Override public void init(WeaponAPI weapon){
         if(bound!=null&&bound!=weapon)throw new IllegalStateException("Rear launcher callback shared by different weapons");
-        if(!WEAPON_ID.equals(weapon.getId())||weapon.getSlot()==null||!SLOT_ID.equals(weapon.getSlot().getId()))throw new IllegalArgumentException("Exact Zeta WR rear rocket slot required");
+        if(!WEAPON_ID.equals(weapon.getId())||weapon.getSlot()==null||!SLOT_ID.equals(weapon.getSlot().getId()))return; // createFakeWeapon（原版和其他 mod 都会调用）用假槽位构造武器并调用 init：不是装在专用槽位上的本武器就不绑定、保持不工作，不能抛异常。
         bound=weapon;weapon.ensureClonedSpec();for(var offsets:List.of(weapon.getSpec().getTurretFireOffsets(),weapon.getSpec().getHardpointFireOffsets(),weapon.getSpec().getHiddenFireOffsets()))for(int i=0;i<offsets.size();i++)offsets.set(i,new Vector2f(offsets.get(i)));
     }
-    @Override public void advance(float amount,CombatEngineAPI engine,WeaponAPI weapon){if(bound==null)init(weapon);if(engine==null||engine.isPaused())return;reconcile(weapon);}
-    @Override public void advanceAfter(float amount,CombatEngineAPI engine,WeaponAPI weapon){if(engine!=null&&!engine.isPaused())reconcile(weapon);}
+    @Override public void advance(float amount,CombatEngineAPI engine,WeaponAPI weapon){if(bound==null)init(weapon);if(bound!=weapon||engine==null||engine.isPaused())return;reconcile(weapon);}
+    @Override public void advanceAfter(float amount,CombatEngineAPI engine,WeaponAPI weapon){if(bound==weapon&&engine!=null&&!engine.isPaused())reconcile(weapon);}
     private void reconcile(WeaponAPI weapon){
         ShipAPI ship=weapon.getShip();WeaponAPI backpack=ship.getAllWeapons().stream().filter(w->w.getSlot()!=null&&"BACKPACK".equals(w.getSlot().getId())).findFirst().orElse(null);
         boolean ready=ship.isAlive()&&!ship.isHulk()&&!ship.wasRemoved()&&backpack!=null&&backpack.getEffectPlugin() instanceof Moci_MechTransformController transform&&transform.waveRiderReady();
