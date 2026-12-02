@@ -18,6 +18,9 @@ import data.hullmods.carrier.Moci_RepairBayScript;
 
 public class Moci_RetreatModule extends Moci_BaseAIModule{
 
+    /** 撤退调试状态条的开关。打开后，直接撤退的僚机会在玩家状态栏显示朝向误差、旅行驱动和 Y 坐标。 */
+    private static final boolean ENABLE_RETREAT_DEBUG_STATUS = false;
+
     private _STATE_S state = _STATE_S.RETREAT_FIGHT;
     private IntervalUtil AIInterval = new IntervalUtil(0.2f,0.3f);
     private Moci_CombatSquadAIV2 mainAI;
@@ -102,9 +105,9 @@ public class Moci_RetreatModule extends Moci_BaseAIModule{
                 float facingError = Math.abs(MathUtils.getShortestRotation(ship.getFacing(),expectedFacing));
                 
                 // 调试日志
-                if (Global.getCombatEngine().getPlayerShip() == ship || 
+                if (ENABLE_RETREAT_DEBUG_STATUS && (Global.getCombatEngine().getPlayerShip() == ship || 
                     (Global.getCombatEngine().getPlayerShip() != null && 
-                     MathUtils.getDistanceSquared(ship.getLocation(), Global.getCombatEngine().getPlayerShip().getLocation()) < 2000f * 2000f)) {
+                     MathUtils.getDistanceSquared(ship.getLocation(), Global.getCombatEngine().getPlayerShip().getLocation()) < 2000f * 2000f))) {
                     Global.getCombatEngine().maintainStatusForPlayerShip(
                         "retreat_debug_" + ship.getId(),
                         Global.getSettings().getSpriteName("ui", "icon_tactical_cr_penalty"),
