@@ -94,7 +94,8 @@ public final class Moci_CombatSquadDialog {
     private static final Color C_BACKDROP = new Color(0, 0, 0, 200);
     private static final Color C_BORDER = new Color(90, 160, 200, 170);
     private static final Color C_GOLD = new Color(255, 215, 0);
-    private static final float NINE_FIGURE_SCALE = 1.2f;
+    /** 奈因立绘相对 aiFigure 槽位的放大倍数（其它 AI 是 1）；立绘是正方形，按默认槽位 1.5 倍是 240×240，不会碰到四角的信息签。 */
+    private static final float NINE_FIGURE_SCALE = 1.5f;
     /** 奈因立绘背后的旋转齿轮：true 显示，false 隐藏；修改后需重新打包 JAR。 */
     private static final boolean SHOW_NINE_GEAR = false;
     private static final Color[] AI_FX = {
