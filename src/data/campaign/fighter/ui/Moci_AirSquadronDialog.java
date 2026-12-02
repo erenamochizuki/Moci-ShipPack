@@ -402,14 +402,17 @@ public final class Moci_AirSquadronDialog {
                     if ("close".equals(action.kind()) || "bay".equals(action.kind())) {
                         confirmation.request(action, true);
                         signalDraftBlocked();
+                        return;
                     }
+                    // 其它操作（选部位、换武器、换战术船插等）：玩家在继续编辑，等同先点了“继续编辑”，然后照常处理这个操作。
+                    confirmation.keep();
+                } else {
+                    Action confirmed = confirmation.discard();
+                    resetDraft();
+                    notice = "";
+                    handle(confirmed);
                     return;
                 }
-                Action confirmed = confirmation.discard();
-                resetDraft();
-                notice = "";
-                handle(confirmed);
-                return;
             }
             switch (action.kind()) {
                 case "close" -> {
@@ -482,7 +485,7 @@ public final class Moci_AirSquadronDialog {
         }
 
         private boolean slotInteractionEnabled() {
-            return !closing && !applying && !confirmation.isPending() && weaponEditable();
+            return !closing && !applying && weaponEditable();
         }
 
         private boolean weaponEditable() {
@@ -490,7 +493,7 @@ public final class Moci_AirSquadronDialog {
         }
 
         private boolean tacticalInteractionEnabled() {
-            return !closing && !applying && !confirmation.isPending()
+            return !closing && !applying
                     && editable() && selected.tacticalEligible();
         }
 
@@ -548,7 +551,7 @@ public final class Moci_AirSquadronDialog {
 
         private ButtonAPI button(TooltipMakerAPI text, String label, Action action, float w, float h, float pad, boolean enabled) {
             ButtonAPI button = text.addButton(label, action, ACCENT, DARK, w, h, pad);
-            button.setEnabled(enabled && !confirmation.isPending());
+            button.setEnabled(enabled);
             registerButton(button, action);
             return button;
         }
