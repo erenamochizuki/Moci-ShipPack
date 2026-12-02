@@ -102,6 +102,14 @@ public class Moci_LandingSequence extends BaseHullMod {
      */
     public static final boolean SKIP_BUILT_IN_WEAPONS_FOR_REFIT = false;
 
+    /** 武器尺寸优先级，用来找出“主武器”（最大尺寸的有限弹药武器）。表里没有的尺寸按 0 处理。 */
+    private static final Map<String, Integer> WEAPON_SIZE_ORDER = new HashMap<String, Integer>();
+    static {
+        WEAPON_SIZE_ORDER.put("SMALL", 1);
+        WEAPON_SIZE_ORDER.put("MEDIUM", 2);
+        WEAPON_SIZE_ORDER.put("LARGE", 3);
+    }
+
     /**
      * 主要的战斗逻辑推进方法
      * 每帧调用，负责监控舰船状态并触发着陆序列
@@ -1131,10 +1139,7 @@ public class Moci_LandingSequence extends BaseHullMod {
      */
     private static boolean isLargerWeaponSize(String size1, String size2) {
         // 武器尺寸优先级：LARGE > MEDIUM > SMALL
-        Map<String, Integer> sizeOrder = new HashMap<String, Integer>();
-        sizeOrder.put("SMALL", 1);
-        sizeOrder.put("MEDIUM", 2);
-        sizeOrder.put("LARGE", 3);
+        Map<String, Integer> sizeOrder = WEAPON_SIZE_ORDER;
 
         Integer order1Value = sizeOrder.get(size1);
         int order1 = (order1Value != null) ? order1Value.intValue() : 0;
