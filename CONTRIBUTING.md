@@ -60,6 +60,8 @@ mvn package
 - **禁止用 `devMode` 当开关。** 不要用 `Global.getSettings().isDevMode()`（或 `ENABLE_DEBUG_LOGS || devMode`）控制功能、关键逻辑或排查日志。需要常驻排查日志时，用项目内的明确开关或专用日志前缀（例如 `[MOCI-ENGINE]`）。
 - **反射能不用尽量不用。** 先找公开 API 的做法。游戏会拦截 mod 使用 `java.lang.reflect`（编译能过，进游戏才报 `SecurityException: File access and reflection are not allowed to scripts`）。非用不可时走 `java.lang.invoke.MethodHandles`（`Moci_Util` 里有现成写法），并做好查找失败时的降级，不能让战斗崩溃。
 - **混淆的类、字段、方法能不用尽量不用**（`com.fs.starfarer.*` 实现类里 `Ó00000`、`o00000`、`W` 这类名字）。游戏版本更新会让混淆名变化，届时功能失效或报错。非用不可时集中写在一处，注明依赖的游戏版本（当前 0.98a），查找失败要降级并写带前缀的日志。
+- **武器效果类的 `init` 遇到非专用槽位不能抛异常。** 改成不绑定、保持不工作，`advance` 等后续回调对未绑定的实例直接返回。游戏的 `createFakeWeapon` 会用 ID 为 `blah` 的假槽位构造武器并调用 `WeaponEffectPluginWithInit.init`，原版和其他 mod 都会用它（AshLib 在标题画面对全部武器这么做），这时抛异常会让游戏直接崩溃。参考写法：`xi.arsenal.ZetaRearRocketEffect`、`xi.arsenal.ZetaWristMount`。
+- **不要用 `try/catch` 把异常吞掉让游戏继续跑。** 宁可崩溃，出问题时能立刻看到并定位；吞掉异常只会让问题变成“某个效果不声不响地停了”，更难排查。要解决某个崩溃，就去修导致异常的根因（比如上一条：让 `init` 正确处理假槽位）。
 - **游戏里显示的文字只能用字库里有的字符**，否则显示成 `?`。适用于状态栏、HUD、对话、提示等显示给玩家的字符串和 `MociShipPack/data` 里的文本；日志和注释不受限。
   - 不要用：全角空格、全角 `＋` `｜`、`「」『』《》`、箭头 `→←↑↓`、`✓✗` 等符号和表情、`± ² ≥ ≈`、数学减号 `−`、短破折号 `–`、零宽字符，以及部分生僻字（已知 `晖`、`內`、`舾`）。
   - 可以用：半角空格、`+`、`|`、`“”` `‘’` `【】`、`·`、`×` `÷`、`～`、`°`、`％`、`—`、`…`，以及常用中文标点 `：；，。！？（）、`。
