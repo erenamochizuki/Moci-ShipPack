@@ -12,6 +12,7 @@ import com.fs.starfarer.api.ui.*;
 import com.fs.starfarer.api.util.Misc;
 import data.campaign.fighter.ui.Moci_AirSquadronArt;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.opengl.GL11;
 
 /**
  * Read-only ten-card pages for one already-settled batch. Repeat is an explicit command callback.
@@ -43,8 +44,7 @@ public final class Moci_GachaBatchDialog extends BaseCustomUIPanelPlugin impleme
     private Runnable restoreVisual = () -> { };
     private Moci_GachaPortalRenderer renderer;
     private LabelAPI detail, bonus, featureTitle, featureIndex, featureName, featureQuantity;
-    // 只有一页时不创建翻页箭头，两个字段保持 null。
-    private ButtonAPI fast, closeButton, previousArrow, nextArrow, again;
+    private ButtonAPI fast, closeButton, again;
     private float width, height, stageWidth, stageHeight, stageTop, screenScale;
     // listMode 现在只在画面绘制失败时使用（改显示文字清单），玩家没有入口切换。
     private boolean disposed, listMode, artFailed, dismissRequested, repeatPending;
@@ -109,8 +109,8 @@ public final class Moci_GachaBatchDialog extends BaseCustomUIPanelPlugin impleme
         fast=topButton(Moci_TextLoader.getText("code_Moci_GachaBatchDialog", "t036", "快进"),"fast",1);
         // 翻页箭头在舞台左右两侧、垂直居中；只有一页时不创建。
         if(sequence.pageCount()>1) {
-            previousArrow=arrow("<","previousPage",true);
-            nextArrow=arrow(">","nextPage",false);
+            addArrow(true);
+            addArrow(false);
         }
         // 底部只有“再抽”：固定宽度，放在右下角，和说明文字在同一条带里。
         TooltipMakerAPI againUi=panel.createUIElement(AGAIN_W,28,false);
@@ -129,13 +129,64 @@ public final class Moci_GachaBatchDialog extends BaseCustomUIPanelPlugin impleme
         panel.addUIElement(ui).inTL(width-20-TOP_BUTTON_W-fromRight*(TOP_BUTTON_W+8),7);
         return button;
     }
-    /** 翻页箭头：贴着窗口左／右边缘，对齐舞台的垂直中线。游戏字库里没有箭头符号，用 < 和 >。 */
-    private ButtonAPI arrow(String text,String id,boolean left) {
-        TooltipMakerAPI ui=panel.createUIElement(ARROW_W,ARROW_H,false);
-        ui.setButtonFontOrbitron24Bold();
-        ButtonAPI button=ui.addButton(text,id,ARROW_W,ARROW_H,0);
-        panel.addUIElement(ui).inTL(left?4:width-4-ARROW_W,stageTop+(stageHeight-ARROW_H)/2);
-        return button;
+    /** 翻页箭头：舞台左右两侧各一个自绘的折线箭头（不用原生按钮，原生按钮竖着放很怪），对齐舞台的垂直中线。 */
+    private void addArrow(boolean left) {
+        CustomPanelAPI arrow=panel.createCustomPanel(ARROW_W,ARROW_H,new Arrow(left));
+        panel.addComponent(arrow).inTL(left?4:width-4-ARROW_W,stageTop+(stageHeight-ARROW_H)/2);
+    }
+    /** 自绘箭头：能翻页时亮、鼠标移上去更亮更粗，不能翻页时很淡；点击直接翻页。 */
+    private final class Arrow extends BaseCustomUIPanelPlugin {
+        private final boolean left;
+        private PositionAPI position;
+        private boolean hover;
+        private Arrow(boolean left){this.left=left;}
+        private boolean usable() {
+            if(disposed || listMode || !sequence.pageComplete())return false;
+            return left?sequence.page()>0:sequence.page()+1<sequence.pageCount();
+        }
+        private boolean inside(InputEventAPI event) {
+            return position!=null && event.getX()>=position.getX() && event.getX()<=position.getX()+position.getWidth()
+                    && event.getY()>=position.getY() && event.getY()<=position.getY()+position.getHeight();
+        }
+        @Override public void positionChanged(PositionAPI p){position=p;}
+        @Override public void processInput(List<InputEventAPI> events) {
+            for(InputEventAPI event:events) {
+                if(event.isConsumed())continue;
+                if(event.isMouseMoveEvent()) {hover=inside(event);continue;}
+                if(!event.isLMBDownEvent() || !inside(event) || !usable())continue;
+                if(left)sequence.previousPage(); else sequence.nextPage();
+                selectedIndex=-1; labelKey="";
+                Global.getSoundPlayer().playUISound("ui_button_pressed",1f,1f);
+                event.consume();
+            }
+        }
+        @Override public void render(float alphaMult) {
+            if(position==null || disposed)return;
+            boolean usable=usable();
+            float alpha=(usable?(hover?1f:.7f):.16f)*alphaMult;
+            float x=position.getX(), y=position.getY(), w=position.getWidth(), h=position.getHeight();
+            // 折线的尖端朝外：左箭头朝左，右箭头朝右。
+            float tipX=left?x+w*.30f:x+w*.70f, backX=left?x+w*.70f:x+w*.30f, midY=y+h/2, half=h*.26f;
+            float thickness=hover && usable?5f:4f;
+            GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT);
+            GL11.glDisable(GL11.GL_TEXTURE_2D);
+            GL11.glEnable(GL11.GL_BLEND);
+            GL11.glBlendFunc(GL11.GL_SRC_ALPHA,GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GL11.glColor4f(MINT.getRed()/255f,MINT.getGreen()/255f,MINT.getBlue()/255f,alpha);
+            GL11.glBegin(GL11.GL_QUADS);
+            stroke(backX,midY+half,tipX,midY,thickness);
+            stroke(tipX,midY,backX,midY-half,thickness);
+            GL11.glEnd();
+            GL11.glPopAttrib();
+        }
+        /** 画一段有粗细的线：沿法线方向各偏移半个粗细，组成一个四边形。 */
+        private void stroke(float x1,float y1,float x2,float y2,float thickness) {
+            float dx=x2-x1, dy=y2-y1, length=(float)Math.sqrt(dx*dx+dy*dy);
+            if(length<=0)return;
+            float nx=-dy/length*thickness/2, ny=dx/length*thickness/2;
+            GL11.glVertex2f(x1+nx,y1+ny); GL11.glVertex2f(x2+nx,y2+ny);
+            GL11.glVertex2f(x2-nx,y2-ny); GL11.glVertex2f(x1-nx,y1-ny);
+        }
     }
     private void createCardLabels() {
         float left=(width-stageWidth)/2;
@@ -189,8 +240,6 @@ public final class Moci_GachaBatchDialog extends BaseCustomUIPanelPlugin impleme
         try {
             if(pressed(closeButton)) { requestClose(false); return; }
             if(pressed(fast))sequence.fastForwardAll();
-            if(previousArrow!=null && pressed(previousArrow) && !listMode)sequence.previousPage();
-            if(nextArrow!=null && pressed(nextArrow) && !listMode)sequence.nextPage();
             if(pressed(again) && repeat!=null && sequence.allRevealed()) { requestClose(true); return; }
             // 画面绘制失败时直接全部揭晓并切到清单。
             if(artFailed && !listMode) {sequence.revealAll();toggleList();}
@@ -216,8 +265,6 @@ public final class Moci_GachaBatchDialog extends BaseCustomUIPanelPlugin impleme
         String key=sequence.page()+":"+sequence.revealedCount()+":"+sequence.focusIndex()+":"+sequence.focusRevealed()+":"+sequence.intro()+":"+(sequence.landing()>=1)+":"+sequence.automatic()+":"+listMode+":"+selectedIndex+":"+sequence.pageComplete()+":"+sequence.fastForwarding()+":"+(sequence.cardsVisibility()>0);
         if(key.equals(labelKey))return; labelKey=key;
         fast.setEnabled(!listMode && !sequence.allRevealed() && !sequence.fastForwarding());
-        if(previousArrow!=null)previousArrow.setEnabled(!listMode && sequence.page()>0 && sequence.pageComplete());
-        if(nextArrow!=null)nextArrow.setEnabled(!listMode && sequence.pageComplete() && sequence.page()+1<sequence.pageCount());
         again.setEnabled(repeat!=null && sequence.allRevealed());
         int focus=sequence.focusIndex();
         if(listMode)detail.setText(Moci_TextLoader.getText("code_Moci_GachaBatchDialog", "t024", "合并清单 · 所有奖励已到账"));
