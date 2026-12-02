@@ -13,6 +13,7 @@ import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
+import com.fs.starfarer.api.combat.ShipwideAIFlags.AIFlags;
 import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
@@ -37,6 +38,9 @@ import data.scripts.util.Moci_TextLoader;
  * - 如果所有主武器都打空：按 10000f 进行全图搜索
  * - 如果部分主武器有弹药：基础搜索距离800单位 + 每个弹药为0的非主武器增加800单位
  * - 如果是血量或CR不足：按 10000f 进行全图搜索
+ * 
+ * 高级船插机体（古铁、白骑士、拼装幽灵等，名单见 Moci_MobileSuitsIDcard）的弹药条件另有限制：
+ * 只有没有作战目标、并且 600 范围内有可用整备母舰时才因弹药整备；血量和CR条件不变。
  * 
  * 部署CR低于40%或部署结构低于50%的机体，本场战斗禁止整备。
  * 整备完成或中止后需等待至少3秒才能再次整备。
@@ -400,6 +404,11 @@ public class Moci_LandingSequence extends BaseHullMod {
      * @return 最大搜索距离
      */
     private static float getMaxSearchDistance(ShipAPI ship) {
+        // 高级船插机体只在母舰就在旁边时才因弹药整备，搜索范围要和触发条件一致。
+        if (Moci_RefitPolicy.usesStandaloneAmmoRefitRule(ship)) {
+            return Moci_RefitPolicy.STANDALONE_AMMO_REFIT_CARRIER_RANGE;
+        }
+
         // 检查是否所有主武器都打空
         Object allEmptyObj = ship.getCustomData().get("Moci_AllMainWeaponsEmpty");
         boolean allMainWeaponsEmpty = false;
@@ -466,6 +475,49 @@ public class Moci_LandingSequence extends BaseHullMod {
      */
     protected static boolean isSuitableCarrierToLand(ShipAPI carrier){
         return getCarrierLandingBlockReason(carrier) == null;
+    }
+
+    /**
+     * 高级船插机体因弹药整备的时机：没有作战目标，并且近处有可用的整备母舰。
+     * 两个条件缺一不可；不满足时这类机体不进入整备需求态，带着剩余武器继续作战。
+     */
+    private static boolean isStandaloneAmmoRefitOpportunity(ShipAPI ship) {
+        if (hasCombatTarget(ship)) {
+            return false;
+        }
+        float range = Moci_RefitPolicy.STANDALONE_AMMO_REFIT_CARRIER_RANGE;
+        for (ShipAPI ally : AIUtils.getAlliesOnMap(ship)) {
+            if (Misc.getDistance(ally.getLocation(), ship.getLocation()) <= range
+                    && isSuitableCarrierToLand(ally)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 是否仍有作战目标：AI 锁定的目标或机动目标是存活的敌舰，或者交战距离内还有存活的敌舰。
+     * 后一条用于不把目标写到舰船上的自定义 AI（例如作战小队僚机 AI）。
+     */
+    private static boolean hasCombatTarget(ShipAPI ship) {
+        if (isLiveEnemy(ship, ship.getShipTarget())) {
+            return true;
+        }
+        if (ship.getAIFlags() != null
+                && isLiveEnemy(ship, ship.getAIFlags().getCustom(AIFlags.MANEUVER_TARGET))) {
+            return true;
+        }
+        ShipAPI nearest = AIUtils.getNearestEnemy(ship);
+        return nearest != null && Misc.getDistance(nearest.getLocation(), ship.getLocation())
+                <= Moci_RefitPolicy.STANDALONE_AMMO_REFIT_ENEMY_RANGE;
+    }
+
+    private static boolean isLiveEnemy(ShipAPI ship, Object candidate) {
+        if (!(candidate instanceof ShipAPI)) {
+            return false;
+        }
+        ShipAPI other = (ShipAPI) candidate;
+        return other.isAlive() && !other.isHulk() && other.getOwner() != ship.getOwner();
     }
 
     public static void recordLandingMemory(ShipAPI ship, Moci_RepairBayScript.Moci_RepairBay bay) {
@@ -1011,6 +1063,12 @@ public class Moci_LandingSequence extends BaseHullMod {
         // 判断是否所有主武器都打空了
         boolean allMainWeaponsEmpty = mainWeaponCount > 0 && mainWeaponEmpty == mainWeaponCount;
         updateMainAmmoEmptyState(ship, allMainWeaponsEmpty, largestWeaponSize, mainWeaponCount, mainWeaponEmpty);
+
+        // 高级船插机体：还有作战目标，或者近处没有可用整备母舰时，不因弹药进入整备需求态。
+        if (needsAmmoRefill && Moci_RefitPolicy.usesStandaloneAmmoRefitRule(ship)
+                && !isStandaloneAmmoRefitOpportunity(ship)) {
+            needsAmmoRefill = false;
+        }
 
         if (needsAmmoRefill) {
             List<String> triggerWeapons = new ArrayList<String>();
