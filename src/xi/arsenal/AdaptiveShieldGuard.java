@@ -27,7 +27,7 @@ public final class AdaptiveShieldGuard {
         if(arm==null||arm.getSlot()==null||!"ARM_L".equals(arm.getSlot().getId()))return;
         CombatEngineAPI engine=Global.getCombatEngine();ShipAPI ship=arm.getShip();
         if(engine==null||ship==null)return;
-        if(engine.isCombatOver()||!ship.isAlive()||ship.isHulk()){AdaptiveShieldVisualLayer.releaseParent(engine,ship);return;}
+        if(engine.isCombatOver()||!ship.isAlive()||ship.isHulk())return;
         if(engine.isPaused())return;
         State state=state(engine,ship,arm);
         float stamp=engine.getTotalElapsedTime(false);
@@ -39,9 +39,8 @@ public final class AdaptiveShieldGuard {
         state.ordinaryPhase=false;
         Mount mount=state.declaration==null?null:state.declaration.mount(ship);
         ShipAPI shield=physicalShield(ship,mount);
-        if(mount==null||shield==null){if(!ensureXiShieldLayer(engine,ship))AdaptiveShieldVisualLayer.releaseParent(engine,ship);state.release("No declared live ARM_L / SHIELD_L structure");return;}
-        if(AdaptiveShieldVisualLayer.foldedForTransform(ship)){AdaptiveShieldVisualLayer.ensure(engine,ship,shield);state.release("Zeta transform owns the folded physical shield");return;}
-        AdaptiveShieldVisualLayer.ensure(engine,ship,shield);
+        if(mount==null||shield==null){state.release("No declared live ARM_L / SHIELD_L structure");return;}
+        // Zeta 变形期间由 blocked() 里的变形状态检查放行，盾牌外观交给 SHIELD_L_COVER。
         String blocked=blocked(engine,ship,arm);
         if(blocked!=null){state.release(blocked);return;}
         if(!state.resolveJoint(mount)){state.release(state.jointFailure);return;}
@@ -80,28 +79,6 @@ public final class AdaptiveShieldGuard {
         if(engine==null||arm==null||arm.getShip()==null||arm.getSlot()==null||!"ARM_L".equals(arm.getSlot().getId()))return;
         if(!Float.isFinite(amount)||amount<0)throw new IllegalArgumentException("Invalid native shield callback amount");
         state(engine,arm.getShip(),arm).pendingStep=amount;
-    }
-    /** Pose owners may keep the declared native shield foreground while guard steering is blocked. No clock advances. */
-    public static void ensureVisualLayer(ShipAPI ship) {
-        CombatEngineAPI engine=Global.getCombatEngine();
-        if(engine==null||ship==null)return;
-        if(!ship.isAlive()||ship.isHulk()||engine.isCombatOver()){AdaptiveShieldVisualLayer.releaseParent(engine,ship);return;}
-        for(WeaponAPI arm:ship.getAllWeapons())if(arm.getSlot()!=null&&"ARM_L".equals(arm.getSlot().getId())) {
-            Declaration declaration=guardDeclaration(engine, ship, arm);Mount mount=declaration==null?null:declaration.mount(ship);ShipAPI shield=physicalShield(ship,mount);
-            if(shield!=null)AdaptiveShieldVisualLayer.ensure(engine,ship,shield);else if(!ensureXiShieldLayer(engine,ship))AdaptiveShieldVisualLayer.releaseParent(engine,ship);
-            return;
-        }
-        AdaptiveShieldVisualLayer.releaseParent(engine,ship);
-    }
-    /** Keep the native shield foreground on Xi variants lacking a steering declaration. */
-    private static boolean ensureXiShieldLayer(CombatEngineAPI engine,ShipAPI ship){
-        if(!DskRifleCurveV2.isDsk(ship) && !XiRifleIdentity.isXi(ship))return false;
-        for(ShipAPI child:ship.getChildModulesCopy())if(child!=null&&child.getParentStation()==ship&&child.getStationSlot()!=null
-                &&"SHIELD_L".equals(child.getStationSlot().getId())&&child.isAlive()&&!child.isHulk()
-                &&matchesHull(child,"Moci_RX_105_SHIELD_L")){
-            AdaptiveShieldVisualLayer.ensure(engine,ship,child);return true;
-        }
-        return false;
     }
     static String originalEffect(CombatEngineAPI engine,String weaponId) {
         Declaration declaration=config(engine).byWeapon.get(weaponId);

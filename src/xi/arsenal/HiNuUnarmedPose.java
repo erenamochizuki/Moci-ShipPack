@@ -78,7 +78,7 @@ public final class HiNuUnarmedPose implements AutoCloseable {
    if(p.slot.equals("HEAD")&&swinging()&&!external){float headWeight=swingFrame(age,facing).weight(),look=Math.max(-50,Math.min(50,BimanualRifleKinematics.shortest(facing+yaw,swingAim)));angle=facing+yaw+look*headWeight+p.relative*(1-headWeight);}
    p.write(origin,angle);
   }
-  leftShift.set(Vector2f.sub(l,left.weapon.getLocation(),null));attachments.applyAll();for(Shield shield:shields)shield.apply(l,leftAngle);AdaptiveShieldGuard.ensureVisualLayer(ship);for(Wing wing:wings.values())wing.apply();hide();
+  leftShift.set(Vector2f.sub(l,left.weapon.getLocation(),null));attachments.applyAll();for(Shield shield:shields)shield.apply(l,leftAngle);for(Wing wing:wings.values())wing.apply();hide();
  }
  private HiNuMeleeDirection.Frame swingFrame(float sampleAge,float facing){return HiNuMeleeDirection.swing(style,sampleAge,windup,strikeSeconds(),followSeconds(),recovery,BimanualRifleKinematics.shortest(facing,swingAim),BimanualRifleKinematics.angle(hand==Hand.RIGHT?palm:leftPalm),hand==Hand.RIGHT?right.relative:left.relative);}
  public Vector2f swingPoint(float sampleAge,Vector2f shipPoint,float facing){HiNuMeleeDirection.Frame f=swingFrame(sampleAge,facing);Part active=hand==Hand.RIGHT?right:left;Vector2f bodyLocal=rot(Vector2f.sub(body.base(),ship.getLocation(),null),-ship.getFacing()),armLocal=rot(Vector2f.sub(active.base(),ship.getLocation(),null),-ship.getFacing());Vector2f socket=BimanualRifleKinematics.orbit(armLocal,bodyLocal,f.yaw());Vector2f result=Vector2f.add(shipPoint,rot(socket,facing),null);return Vector2f.add(result,rot(hand==Hand.RIGHT?palm:leftPalm,facing+f.yaw()+f.joint()),result);}

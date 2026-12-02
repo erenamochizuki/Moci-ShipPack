@@ -110,7 +110,7 @@ public final class RifleFiringPose {
         ShipAPI ship=weapon.getShip();if(!blockedReason(ship).isEmpty()||!ship.isAlive()||ship.isHulk()){clear(ship);return;}
         applyLegs(ship);
         Pose pose = state(ship);
-        if (pose != null) { Part part = pose.parts.get(weapon); if (part != null) {pose.apply(part);if("ARM_L".equals(part.slot))pose.leftAttachments.applyAll();}else LeftArmAttachments.apply(weapon); }
+        if (pose != null) { Part part = pose.parts.get(weapon); if (part != null) {pose.apply(part);if("ARM_L".equals(part.slot)){pose.leftAttachments.applyAll();Part cover=pose.bySlot.get("SHIELD_L_COVER");if(cover!=null)pose.apply(cover);}}else LeftArmAttachments.apply(weapon); }
     }
     public static void applyAll(ShipAPI ship) {
         if(!blockedReason(ship).isEmpty()||!ship.isAlive()||ship.isHulk()){clear(ship);return;}
@@ -277,7 +277,7 @@ public final class RifleFiringPose {
             RifleReleaseRig external=rig(ship);quinticMotion=external!=null&&external.useQuinticMotionCurve();recoverySeconds=quinticMotion?external.recoverySeconds():CLOSE_SECONDS;
             for (WeaponAPI w : ship.getAllWeapons()) if (w.getSlot() != null) {
                 String slot = w.getSlot().getId();
-                if (slot.equals("BODY") || slot.equals("BODY_ARMOR") || slot.equals("LEGS") && (external==null || !external.preserveNativeLegs()) || SHOULDERS.contains(slot) || slot.equals("ARM_L") || slot.equals("ARM_R") || slot.equals("HEAD") || slot.equals("BACKPACK")) {
+                if (slot.equals("BODY") || slot.equals("BODY_ARMOR") || slot.equals("LEGS") && (external==null || !external.preserveNativeLegs()) || SHOULDERS.contains(slot) || slot.equals("ARM_L") || slot.equals("ARM_R") || slot.equals("HEAD") || slot.equals("BACKPACK") || slot.equals("SHIELD_L_COVER")) {
                     Part part = new Part(w, ship); parts.put(w, part); bySlot.put(slot, part);
                     if(external!=null&&XiRifleIdentity.isXi(ship)&&(slot.equals("BODY")||slot.equals("BODY_ARMOR")||SHOULDERS.contains(slot)||slot.equals("BACKPACK")))part.relativeAngle=w.getSlot().getAngle();
                 }
@@ -437,7 +437,8 @@ public final class RifleFiringPose {
             float b = bodyBlend(); Vector2f shift = new Vector2f(); String slot = part.slot;
             boolean dsk = DskRifleCurveV2.isDsk(ship);
             if (stage == Stage.HOLDING && !slot.equals("ARM_R")) return;
-            if (slot.equals("ARM_L")) {
+            if (slot.equals("ARM_L") || slot.equals("SHIELD_L_COVER")) {
+                // 盾牌装饰与左臂同槽，跟左臂一起动
                 part.angle(leftAngle()); shift = orbit(part);
             } else if (slot.equals("ARM_R")) {
                 WeaponAPI source=sourceFor(ship);
@@ -472,7 +473,7 @@ public final class RifleFiringPose {
             }
             part.translate(shift);
         }
-        void applyShieldLinks() { if (!bodyClaimed) return; Part left=bySlot.get("ARM_L");Vector2f local = rotate(left==null?new Vector2f():orbit(left), -ship.getFacing()); for (ShieldLink shield : shields) shield.apply(ship, local); AdaptiveShieldGuard.ensureVisualLayer(ship); }
+        void applyShieldLinks() { if (!bodyClaimed) return; Part left=bySlot.get("ARM_L");Vector2f local = rotate(left==null?new Vector2f():orbit(left), -ship.getFacing()); for (ShieldLink shield : shields) shield.apply(ship, local);  }
         /** 是否已经有别的动作（齐射/光剑/变形/盾构外形）要接管同一批骨骼与机体贴图。 */
         private boolean handingOff() {
             if (!ship.isAlive() || ship.isHulk()) return false;
