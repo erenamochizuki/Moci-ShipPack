@@ -639,6 +639,11 @@ public final class Moci_AirSquadronDialog {
             TooltipMakerAPI header = text(content, layout.titleWidth(), 38f, false);
             header.addTitle(Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t010", "航空中队管理"), ACCENT);
             add(content, header, 12, 8);
+            // 关闭按钮固定在右上角。有未应用草稿时点它会先走确认（见 handle 的 close 分支），确认期间按钮禁用。
+            float closeWidth = 112f;
+            TooltipMakerAPI closeHost = text(content, closeWidth, 28f, false);
+            button(closeHost, Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t071", "关闭"), new Action("close", null), closeWidth, 26f, 0, true);
+            add(content, closeHost, width - 12f - closeWidth, 8f);
             refitBudget = null;
             String caption = Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t011", "改造值：请选择联队");
             String op = ""; // 未选中有效联队时不显示 OP 行。
@@ -664,7 +669,9 @@ public final class Moci_AirSquadronDialog {
             Moci_AirSquadronEnergyBar bar = new Moci_AirSquadronEnergyBar(refitBudget);
             CustomPanelAPI gauge = content.createCustomPanel(layout.gaugeWidth(), Moci_AirSquadronLayout.ENERGY_BAR_HEIGHT, bar);
             content.addComponent(gauge).inTL(layout.gaugeX(), layout.gaugeY());
-            TooltipMakerAPI details = text(content, layout.textWidth(), 36f, false);
+            // 数值文字和关闭按钮在同一行时，文字区域让出按钮的宽度。
+            float detailsWidth = layout.textY() < 36f ? Math.max(60f, layout.textWidth() - closeWidth - 12f) : layout.textWidth();
+            TooltipMakerAPI details = text(content, detailsWidth, 36f, false);
             LabelAPI label = details.addPara(caption, 0f);
             // 第一行的固定文字（「改造值」、基础 OP 等）保持原本的蓝色；只有当前值和百分比动态染色。
             label.setColor(Moci_AirSquadronEnergyBar.BLUE);
@@ -1107,8 +1114,6 @@ public final class Moci_AirSquadronDialog {
                 keep.getPosition().rightOfTop(apply, 4f);
             } else {
                 footer.addPara(Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t070", "草稿仅在应用后生效。关闭返回情报页。"), DIM, 4f);
-                ButtonAPI close = button(footer, Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t071", "关闭"), new Action("close", null), 112f, 32f, 0, true);
-                close.getPosition().inTR(4f, 0);
             }
             add(content, footer, 12, y);
         }
