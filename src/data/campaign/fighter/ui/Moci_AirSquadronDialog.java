@@ -397,7 +397,14 @@ public final class Moci_AirSquadronDialog {
             if (confirmation.isPending()) {
                 if ("keep".equals(action.kind())) { confirmation.keep(); rebuild(); return; }
                 if ("apply".equals(action.kind())) { confirmation.keep(); apply(); return; }
-                if (!"discard".equals(action.kind())) return;
+                if (!"discard".equals(action.kind())) {
+                    // 确认期间再点关闭或别的机库位：不执行，记住最新要做的动作（放弃草稿后执行它），并再提示一次。
+                    if ("close".equals(action.kind()) || "bay".equals(action.kind())) {
+                        confirmation.request(action, true);
+                        signalDraftBlocked();
+                    }
+                    return;
+                }
                 Action confirmed = confirmation.discard();
                 resetDraft();
                 notice = "";
@@ -690,10 +697,12 @@ public final class Moci_AirSquadronDialog {
             TooltipMakerAPI header = text(content, layout.titleWidth(), 38f, false);
             header.addTitle(Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t010", "航空中队管理"), ACCENT);
             add(content, header, 12, 8);
-            // 关闭按钮固定在右上角。有未应用草稿时点它会先走确认（见 handle 的 close 分支），确认期间按钮禁用。
+            // 关闭按钮固定在右上角，始终可点。有未应用草稿时点它会先走确认；确认期间再点只会再提示一次（见 handle）。
             float closeWidth = 112f;
             TooltipMakerAPI closeHost = text(content, closeWidth, 28f, false);
-            button(closeHost, Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t071", "关闭"), new Action("close", null), closeWidth, 26f, 0, true);
+            Action closeAction = new Action("close", null);
+            ButtonAPI closeButton = closeHost.addButton(Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t071", "关闭"), closeAction, ACCENT, DARK, closeWidth, 26f, 0);
+            registerButton(closeButton, closeAction);
             add(content, closeHost, width - 12f - closeWidth, 8f);
             refitBudget = null;
             String caption = Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t011", "改造值：请选择联队");
@@ -801,7 +810,6 @@ public final class Moci_AirSquadronDialog {
                 float iconWidth = Math.min(94f, cardWidth * 0.40f);
                 Moci_AirSquadronCanvas cardPlugin = new Moci_AirSquadronCanvas(art.weaponIcon(null), false, chosen,
                         0, 0, () -> {
-                            if (confirmation.isPending()) return;
                             playClickSound();
                             request(new Action("bay", bay));
                         });
