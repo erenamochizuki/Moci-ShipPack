@@ -8,5 +8,6 @@
 - 构建：`python scripts/setup_libs.py "<游戏目录>"` 收集依赖后 `mvn package`；产物拷成 `MociShipPack/jars/MociShipPack.jar`。
 - 直接改源码，不做字节码补丁，不复制改名（如 `MociR95_*`）。
 - 禁止用 `devMode` 当开关；反射和混淆类能不用就不用（游戏会拦截 `java.lang.reflect`）；显示给玩家的文字只用字库里有的字符。
+- 武器效果类的 `init` 遇到非专用槽位（如 `createFakeWeapon` 的假槽位 `blah`）不抛异常，改成不绑定、不工作；不要用 `try/catch` 吞掉异常让游戏继续跑，修根因。
 - 不要直接推送 `main`，在分支上工作并通过 Pull Request 合并。
 - 回复和提交说明用简体中文或英文均可；PR 里写清改了什么、在游戏里测了什么。
