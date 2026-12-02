@@ -580,6 +580,9 @@ public class Moci_bounty_plugin extends BaseModPlugin {
     public void onNewGameAfterTimePass() {
         Moci_CampaignTime.recordNewGameStart();
         Moci_NadesicoStoryRouteManager.initializeForNewGame();
+        // Lotus 的人员在 onNewGame 里生成，那时玩家舰队还不存在，剧情路线没定，百合香不会被放出来；
+        // 星系建好以后人员初始化也不会重跑。路线在上一行确定后补一次同步，抚子A 开局的百合香才会直接出现。
+        Moci_NergalHeavyIndustriesColonyManager.syncLotusStoryContacts();
         Moci_YurikaStoryManager.ensureLoaded();
         registerRecoverableShipCampaignPlugin();
         registerCombatLootListener();
