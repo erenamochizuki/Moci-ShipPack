@@ -19,6 +19,11 @@
 		},
 		
 	"graphics":{
+        "mociBurst": {
+            "core": "graphics/fx/Moci_burst_core.png",
+            "glow": "graphics/fx/Moci_burst_glow.png",
+            "flash": "graphics/fx/Moci_burst_flash.png"
+        },
         "mociWolfClaw": {
             "leftUpperArm": "graphics/ships/Mobile_Suit/ASW_G_08/combat/strike/leftUpperArm.png",
             "rightUpperArm": "graphics/ships/Mobile_Suit/ASW_G_08/combat/strike/rightUpperArm.png",
