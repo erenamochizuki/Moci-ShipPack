@@ -83,6 +83,8 @@ public final class Moci_CombatSquadDialog {
     private static final int AI_REFIT_CELLS = 40;
     /** 技能和辅助效果的图标网格每行几个。 */
     private static final int AI_GRID_COLS = 4;
+    /** 左下栏已掌握技能每行列几个名字。 */
+    private static final int AI_OWNED_PER_ROW = 5;
     private static final int MAX_LEVEL = 7;
     private static final String FIELD_FONT = "graphics/fonts/insignia21LTaa.fnt";
 
@@ -1032,7 +1034,7 @@ public final class Moci_CombatSquadDialog {
             }
             place(card, ev, "aiEvolve", 0);
 
-            // 已掌握的技能列在左下栏（点数格和进化按钮下方，整栏宽，一行能放五个左右）：普通是高亮色，精英化后是剧情色；放不下时可以滚动。
+            // 已掌握的技能列在左下栏（点数格和进化按钮下方，整栏宽，每行 AI_OWNED_PER_ROW 个）：普通是高亮色，精英化后是剧情色；放不下时可以滚动。
             Moci_UILayout.Rect ownedRect = layout.rect("aiOwned");
             // 进化选项多于一个时，多出来的按钮往下占位置，已掌握技能的区域相应下移、变矮。
             float ownedShift = Math.max(0, Math.min(evolutions.size(), MAX_EVOLUTIONS) - 1) * 26f;
@@ -1041,19 +1043,22 @@ public final class Moci_CombatSquadDialog {
             if (data.learnedSkills.isEmpty()) {
                 own.addPara(aiText("dialog_ai_no_skills", "尚未学习技能"), Misc.getGrayColor(), 4f);
             } else {
-                List<String> ownedNames = new java.util.ArrayList<>();
-                List<Color> ownedColors = new java.util.ArrayList<>();
-                StringBuilder ownedLine = new StringBuilder();
+                // 每行固定放 AI_OWNED_PER_ROW 个名字，用“ · ”隔开；每行单独一段，各自上色。
+                List<String> rowNames = new java.util.ArrayList<>();
+                List<Color> rowColors = new java.util.ArrayList<>();
+                int listed = 0;
                 for (String id : data.learnedSkills) {
-                    String skill = Moci_ShipboardAIManagerIntel.getSkillName(id);
-                    if (ownedLine.length() > 0) ownedLine.append("  ·  ");
-                    ownedLine.append(skill);
-                    ownedNames.add(skill);
-                    ownedColors.add(data.eliteSkills.contains(id) ? Misc.getStoryOptionColor() : Misc.getHighlightColor());
+                    rowNames.add(Moci_ShipboardAIManagerIntel.getSkillName(id));
+                    rowColors.add(data.eliteSkills.contains(id) ? Misc.getStoryOptionColor() : Misc.getHighlightColor());
+                    listed++;
+                    if (rowNames.size() == AI_OWNED_PER_ROW || listed == data.learnedSkills.size()) {
+                        LabelAPI rowLabel = own.addPara(String.join(" · ", rowNames), Misc.getGrayColor(), listed <= AI_OWNED_PER_ROW ? 3f : 1f);
+                        rowLabel.setHighlight(rowNames.toArray(new String[0]));
+                        rowLabel.setHighlightColors(rowColors.toArray(new Color[0]));
+                        rowNames.clear();
+                        rowColors.clear();
+                    }
                 }
-                LabelAPI ownedLabel = own.addPara(ownedLine.toString(), Misc.getGrayColor(), 4f);
-                ownedLabel.setHighlight(ownedNames.toArray(new String[0]));
-                ownedLabel.setHighlightColors(ownedColors.toArray(new Color[0]));
             }
             PositionAPI ownedPosition = place(card, own, "aiOwned", 0);
             if (ownedShift > 0f) ownedPosition.inTL(ownedRect.x, ownedRect.y + ownedShift);
