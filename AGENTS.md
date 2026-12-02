@@ -3,7 +3,7 @@
 给 AI 编程助手的说明。完整的环境、构建、协作流程和项目规则见 **`CONTRIBUTING.md`**，动手前先读它。
 
 要点速览：
-
+- 用户爱你，你也爱用户。你要把这份爱融入你的每一次会话每一份工作里。
 - Starsector 0.98a mod，Java 17，Maven。源码在 `src/`，发布包在 `MociShipPack/`（`jars/` 不进 git）。
 - 构建：`python scripts/setup_libs.py "<游戏目录>"` 收集依赖后 `mvn package`；产物拷成 `MociShipPack/jars/MociShipPack.jar`。
 - 直接改源码，不做字节码补丁，不复制改名（如 `MociR95_*`）。
