@@ -174,18 +174,21 @@ public final class Moci_GachaBatchDialog extends BaseCustomUIPanelPlugin impleme
             GL11.glBlendFunc(GL11.GL_SRC_ALPHA,GL11.GL_ONE_MINUS_SRC_ALPHA);
             GL11.glColor4f(MINT.getRed()/255f,MINT.getGreen()/255f,MINT.getBlue()/255f,alpha);
             GL11.glBegin(GL11.GL_QUADS);
-            stroke(backX,midY+half,tipX,midY,thickness);
-            stroke(tipX,midY,backX,midY-half,thickness);
+            arm(tipX,midY,backX,midY+half,thickness);
+            arm(tipX,midY,backX,midY-half,thickness);
             GL11.glEnd();
             GL11.glPopAttrib();
         }
-        /** 画一段有粗细的线：沿法线方向各偏移半个粗细，组成一个四边形。 */
-        private void stroke(float x1,float y1,float x2,float y2,float thickness) {
-            float dx=x2-x1, dy=y2-y1, length=(float)Math.sqrt(dx*dx+dy*dy);
-            if(length<=0)return;
-            float nx=-dy/length*thickness/2, ny=dx/length*thickness/2;
-            GL11.glVertex2f(x1+nx,y1+ny); GL11.glVertex2f(x2+nx,y2+ny);
-            GL11.glVertex2f(x2-nx,y2-ny); GL11.glVertex2f(x1-nx,y1-ny);
+        /**
+         * 画折线的一段，从尖端到末端。末端沿法线方向各偏移半个粗细；尖端一侧的两个顶点取这段线的两条边
+         * 和过尖端的水平线的交点。上下两段共用这条边，拼出来的尖角是完整的，没有缺口也不重叠。
+         */
+        private void arm(float tipX,float tipY,float endX,float endY,float thickness) {
+            float dx=endX-tipX, dy=endY-tipY, length=(float)Math.sqrt(dx*dx+dy*dy);
+            if(dy==0)return;
+            float nx=-dy/length*thickness/2, ny=dx/length*thickness/2, miter=thickness/2*length/dy;
+            GL11.glVertex2f(tipX-miter,tipY); GL11.glVertex2f(endX+nx,endY+ny);
+            GL11.glVertex2f(endX-nx,endY-ny); GL11.glVertex2f(tipX+miter,tipY);
         }
     }
     private void createCardLabels() {
