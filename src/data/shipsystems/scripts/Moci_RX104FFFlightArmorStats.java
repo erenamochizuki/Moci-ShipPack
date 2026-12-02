@@ -34,7 +34,7 @@ import data.scripts.weapons.units.Moci_RX104FFLegAnimationController;
  * RX-104FF 飞行装甲漂移。
  *
  * 系统期间整台机体（船体 + 所有部件）隐藏，由本类自己绘制：
- * 正常姿态（实时按部件位置拼装）→ 23 张翻滚帧（7 张原画 + 16 张光流补帧）→ 正常姿态，
+ * 正常姿态（实时按部件位置拼装）→ 23 张翻滚帧（3D 模型渲染的整圈侧滚）→ 正常姿态，
  * 相邻帧之间再做交叉淡化，所以任何帧率下都是连续的。
  *
  * 位移不再用推力 + 减速硬拉，而是直接按一条速度曲线写入：
@@ -48,13 +48,13 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
 
     // ---------------- 贴图 ----------------
     private static final String SPRITE_CATEGORY = "moci_rx104ff_flight_armor";
-    /** 补帧后的翻滚帧数量（tools/rx104ff_flight_armor_interp.py 生成）。 */
+    /** 翻滚帧数量：3D 模型渲染的整圈侧滚，第 i 帧转到 15° × (i + 1)。 */
     private static final int ROLL_FRAME_COUNT = 23;
     /** 序列位置 0 与 SEQ_LAST 是「正常姿态」，1..ROLL_FRAME_COUNT 是翻滚帧。 */
     private static final int SEQ_LAST = ROLL_FRAME_COUNT + 1;
-    /** 裁切后翻滚帧的图片中心相对舰船中心的偏移（贴图像素，x 向右、y 向下）。 */
-    private static final float FRAME_OFFSET_X = 3f;
-    private static final float FRAME_OFFSET_Y = 72.5f;
+    /** 裁切后翻滚帧的图片中心相对舰船中心的偏移（贴图像素，x 向右、y 向下）。帧图 487×468。 */
+    private static final float FRAME_OFFSET_X = -0.5f;
+    private static final float FRAME_OFFSET_Y = 52f;
 
     /** 系统期间要藏起来的部件槽位，按游戏里的绘制顺序（renderOrderMod 从低到高）。 */
     private static final String[] PART_SLOTS = {
