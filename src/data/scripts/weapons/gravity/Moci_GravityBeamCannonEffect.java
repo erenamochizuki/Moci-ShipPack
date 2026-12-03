@@ -127,6 +127,16 @@ public class Moci_GravityBeamCannonEffect implements EveryFrameWeaponEffectPlugi
     private final IntervalUtil pathMineTimer = new IntervalUtil(1.5f, 2.0f); // 路径地雷生成间隔（较长，因为一次生成完整链）
     private boolean pathMinesGenerated = false; // 是否已生成路径地雷链
 
+    /** A replacement renderer may supply its own charge light while sharing the system lockout. */
+    protected boolean useOriginalChargeVisuals() {
+        return true;
+    }
+
+    /** The original cannon distorts the background. Alternate presentations can keep the same mines and damage. */
+    protected boolean useScreenDistortion() {
+        return true;
+    }
+
     @Override
     public void advance(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
         if (engine.isPaused() || weapon == null || weapon.getShip() == null)
@@ -165,7 +175,7 @@ public class Moci_GravityBeamCannonEffect implements EveryFrameWeaponEffectPlugi
         }
         
         // 处理充能与发射阶段
-        if (isChargingOrFiring) {
+        if (isChargingOrFiring && useOriginalChargeVisuals()) {
             // 特效强度跟随武器真实充能等级（充能阶段 0→1，发射阶段恒为 1）
             effectLevel = weapon.getChargeLevel();
 
@@ -213,29 +223,7 @@ public class Moci_GravityBeamCannonEffect implements EveryFrameWeaponEffectPlugi
             pathMinesGenerated = false; // 重置路径地雷生成状态
         }
 
-        // 生成负粒子效果
-        negativeParticleTimer.advance(amount);
-        if (negativeParticleTimer.intervalElapsed()) {
-            spawnGravityNegativeParticles(engine, beam);
-        }
-
-        // 光束满亮度时，每 0.5 秒在开火点生成一次涟漪扭曲
-        if (beam.getBrightness() >= 1f) {
-            firePointRippleTimer.advance(amount);
-            if (firePointRippleTimer.intervalElapsed()) {
-                createFirePointRipple(beam.getFrom(), engine);
-            }
-        }
-
-        // 沿光束路径创建扭曲效果已删除
-
-        // 沿光束路径创建连贯电弧效果（可控制开关）
-        if (ENABLE_PATH_ARCS) {
-            beamArcTimer.advance(amount);
-            if (beamArcTimer.intervalElapsed() && beam.getBrightness() >= 1f) {
-                createBeamPathContinuousArcs(beam, engine);
-            }
-        }
+        advanceBeamVisuals(amount, engine, beam);
 
         // 沿光束路径生成连贯地雷链（独立于命中目标的地雷，可控制开关）
         if (ENABLE_PATH_MINES) {
@@ -316,6 +304,32 @@ public class Moci_GravityBeamCannonEffect implements EveryFrameWeaponEffectPlugi
         }
     }
 
+    private void advanceBeamVisuals(float amount, CombatEngineAPI engine, BeamAPI beam) {
+        // 原版重力波炮沿光束生成负粒子。
+        negativeParticleTimer.advance(amount);
+        if (negativeParticleTimer.intervalElapsed()) {
+            spawnGravityNegativeParticles(engine, beam);
+        }
+
+        // 光束满亮度时，每 0.5 秒在开火点生成一次涟漪扭曲
+        if (beam.getBrightness() >= 1f) {
+            firePointRippleTimer.advance(amount);
+            if (firePointRippleTimer.intervalElapsed()) {
+                createFirePointRipple(beam.getFrom(), engine);
+            }
+        }
+
+        // 沿光束路径创建扭曲效果已删除
+
+        // 沿光束路径创建连贯电弧效果（可控制开关）
+        if (ENABLE_PATH_ARCS) {
+            beamArcTimer.advance(amount);
+            if (beamArcTimer.intervalElapsed() && beam.getBrightness() >= 1f) {
+                createBeamPathContinuousArcs(beam, engine);
+            }
+        }
+    }
+
     /**
      * 生成重力负粒子效果 - 沿光束路径分布
      */
@@ -359,6 +373,7 @@ public class Moci_GravityBeamCannonEffect implements EveryFrameWeaponEffectPlugi
      * 在开火点创建涟漪扭曲效果
      */
     private void createFirePointRipple(Vector2f firePoint, CombatEngineAPI engine) {
+        if (!useScreenDistortion()) return;
         RippleDistortion ripple = new RippleDistortion();
         ripple.setLocation(firePoint);
         ripple.setIntensity(40f);
@@ -587,6 +602,7 @@ public class Moci_GravityBeamCannonEffect implements EveryFrameWeaponEffectPlugi
      * 创建地雷生成时的扭曲效果
      */
     private void createMineSpawnDistortion(Vector2f location, float sizeMult) {
+        if (!useScreenDistortion()) return;
         RippleDistortion ripple = new RippleDistortion();
         ripple.setLocation(location);
         ripple.setIntensity(35f * sizeMult);
@@ -678,6 +694,7 @@ public class Moci_GravityBeamCannonEffect implements EveryFrameWeaponEffectPlugi
      * 修复：使用RippleDistortion替代WaveDistortion，确保有完整的生命周期管理
      */
     private void createChargingDistortion(Vector2f firePoint, float chargeLevel) {
+        if (!useScreenDistortion()) return;
         // 使用RippleDistortion替代WaveDistortion，因为它有完整的生命周期管理
         RippleDistortion ripple = new RippleDistortion();
         ripple.setLocation(firePoint);

@@ -525,6 +525,17 @@
     [
         {"file":"sounds/fx/Moci_xi_rifle_shot_01.wav","pitch":1.00,"volume":1.0},
     ],
+    "moci_wpn_gravity_blast_charge": {"sounds": [{"file":"sounds/fx/moci_wpn_gravity_blast_charge.ogg","pitch":1.0,"volume":0.85}]},
+    "moci_wpn_gravity_blast_fire": {"sounds": [{"file":"sounds/fx/moci_wpn_gravity_blast_fire.ogg","pitch":1.0,"volume":1.0}]},
+    # 重力冲击炮收束爆点：每次从六项中抽一项，两段原声各有三档音量，音高保持原速。
+    "moci_wpn_gravity_blast_burst": [
+        {"file":"sounds/fx/moci_wpn_gravity_blast_burst_01.ogg","pitch":1.0,"volume":0.50},
+        {"file":"sounds/fx/moci_wpn_gravity_blast_burst_01.ogg","pitch":1.0,"volume":0.45},
+        {"file":"sounds/fx/moci_wpn_gravity_blast_burst_01.ogg","pitch":1.0,"volume":0.40},
+        {"file":"sounds/fx/moci_wpn_gravity_blast_burst_02.ogg","pitch":1.0,"volume":0.50},
+        {"file":"sounds/fx/moci_wpn_gravity_blast_burst_02.ogg","pitch":1.0,"volume":0.45},
+        {"file":"sounds/fx/moci_wpn_gravity_blast_burst_02.ogg","pitch":1.0,"volume":0.40}
+    ],
 
     # 抽卡专用音效注册：ID 对应 Moci_GachaAudio.java 中输出的声音名称。
     # 【替换素材】改 file 指向的文件，或用同名 OGG 覆盖 sounds/moci/gacha/ 下的素材。

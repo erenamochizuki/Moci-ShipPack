@@ -87,6 +87,8 @@ CR值流失速度提升{%s}，但该舰峰值时间增加{%s}；舰船装配小�
 集成了维护，检修专向为适应MS的高性能设备，为友军MS提供补给、维修服务，以维持这些高性能装备的持续作战。",,,graphics/hullmods/Moci_LandingBay.png
 机动兵器专用整备库,Moci_ms_repair_bay,,,独行轻骑兵,,特殊,,,TRUE,,0,0,0,0,data.hullmods.carrier.Moci_MSRepairBay,这艘舰船安装有专为机动战士设计的整备库，因此当机动战士在这艘舰船上进行整备时整备速度将提高 %s 。此外，机动战士的舰载机搭载在这艘舰船上时也在损失的时候进行快速增员，但这个效果需要等待舰载机整备时间的 %s 才能再次触发。,提高机动战士在这艘舰船上的整备速度。,,graphics/hullmods/Moci_ms_repair_bay.png
 重力波天线,Moci_GravityAntenna,,,独行轻骑兵,,,,,TRUE,,3,7,10,15,data.hullmods.Moci_GravityAntenna,抚子号上的相转移引擎可以产生重力波，并由重力波天线以不可见辐射波的形式，远程传输至安装有重力波接收器的机体，因此只要与母舰的连接不被中断，机体就能获得持续的能量供应，避免了频繁返航整备的麻烦。此外，高度集成化的系统让这艘舰船的船员需求降低了 %s 。,在抚子号身边，安装有重力波接收器的机体峰值与CR不会衰减，同时可以持续不断的恢复备弹。,,graphics/hullmods/Moci_GravityAntenna.png
+重力波炮控制器,Moci_GravityBlastMount,,,尼尔加重工,,,,,TRUE,TRUE,0,0,0,0,data.hullmods.ships.nadesico.Moci_GravityBlastRefit,根据本舰改装配置选择舰首重力波炮。,重力波炮控制器,,
+重力冲击炮组,Moci_GravityBlastRefit,,,尼尔加重工,no_build_in,,,TRUE,,,0,0,0,0,data.hullmods.ships.nadesico.Moci_GravityBlastRefit,为抚子(B)换装重力波炮·重力冲击，射程与耗能沿用标准炮组。九束能量光束呈扇形展开，收炮时沿光路连续引发小范围爆炸。拆除即可换回标准重力波炮。,切换舰首重力波炮的聚束程序。,,graphics/hullmods/Moci_GravityAntenna.png
 重力波接收器,Moci_GravityReceiver,,,独行轻骑兵,,特殊,,TRUE,,,4,8,12,20,data.hullmods.Moci_GravityReceiver,通用款的重力波接收器，在安装后即可接受来自抚子号的重力波。,通用款的重力波接收器，在安装后即可接受来自抚子号的重力波。,"尼尔加重工的舰船：获得 %s 。
 非尼尔加重工的舰船： %s 。",graphics/hullmods/Moci_GravityReceiver.png
 ,,,,,,,,,,,,,,,,,,,
