@@ -12,7 +12,7 @@
   "shieldRadius": 243.5,
   "viewOffset": 0,
   "builtInMods": [
-    "Moci_GravityBlastMount",
+    "Moci_GravityCannonMount",
     "Moci_PhaseShiftArmor",
     "Moci_LandingBay",
     "Moci_ms_repair_bay",
@@ -22,7 +22,7 @@
   ],
   "builtInWeapons": {
     "CHARGE_01": "Moci_Nadesico_LED",
-    "MAIN_01": "Moci_GravityWaveCannon",
+    "MAIN_01": "Moci_GravityBlast",
     "WS0001": "Moci_Nadesico_weapon_m",
     "WS0002": "Moci_Nadesico_weapon_m",
     "WS0003": "Moci_Nadesico_weapon_m",

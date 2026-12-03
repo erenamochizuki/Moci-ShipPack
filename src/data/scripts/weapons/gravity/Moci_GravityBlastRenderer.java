@@ -1,82 +1,133 @@
 package data.scripts.weapons.gravity;
 
-import com.fs.starfarer.api.Global;
-import com.fs.starfarer.api.combat.*;
+import com.fs.starfarer.api.combat.BaseCombatLayeredRenderingPlugin;
+import com.fs.starfarer.api.combat.BeamAPI;
+import com.fs.starfarer.api.combat.CombatEngineAPI;
+import com.fs.starfarer.api.combat.CombatEngineLayers;
+import com.fs.starfarer.api.combat.CombatEntityAPI;
+import com.fs.starfarer.api.combat.FogOfWarAPI;
+import com.fs.starfarer.api.combat.ShipAPI;
+import com.fs.starfarer.api.combat.ViewportAPI;
+import com.fs.starfarer.api.combat.WeaponAPI;
 import data.scripts.weapons.render.Moci_ShaderManager;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GLContext;
 import org.lwjgl.util.vector.Vector2f;
 
 import java.awt.Color;
+import java.nio.FloatBuffer;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.Iterator;
 import java.util.List;
 
-/** One visual per mounted cannon. Gameplay damage is handled independently of drawing or visibility. */
+/**
+ * 重力冲击的全部画面：舰首通道里的充能光、锥形光束、横在舰首的引力透镜环、命中和船体灼痕，
+ * 都由 data/shaders/Moci_gravity_blast 实时绘制。伤害与本类无关。
+ *
+ * 观感参照机战 V 的原作动画：光束是一道从炮口张开的白热锥体，边缘缠着不停重新劈下的闪电；
+ * 点火时舰首立起一圈透镜环，远半边被船体挡住，近半边压在船体上面。
+ *
+ * 九条射线各自有“可见终点”：变短（被挡住）时立刻跟上，变长时以光束速度向前伸；
+ * 命中程度在 0 和 1 之间平滑过渡，终点从“命中截止”连续地变成“未命中消散”。
+ */
 final class Moci_GravityBlastRenderer extends BaseCombatLayeredRenderingPlugin {
-    private static final EnumSet<CombatEngineLayers> LAYERS = EnumSet.of(CombatEngineLayers.BELOW_SHIPS_LAYER, CombatEngineLayers.ABOVE_PARTICLES_LOWER);
+    private static final EnumSet<CombatEngineLayers> LAYERS =
+            EnumSet.of(CombatEngineLayers.BELOW_SHIPS_LAYER, CombatEngineLayers.ABOVE_PARTICLES_LOWER);
     private static final String SHADER = "data/shaders/Moci_gravity_blast";
-    private static final float PULSE_SECONDS = 0.48f;
-    private static final float IMPACT_TAIL = 0.42f;
-    private static final float MUZZLE_SIZE = 400f;
-    private static final float RING_SIZE = 620f;
-    // On the Nadesico the muzzle sits 156 units aft of the bow tips.
+
+    static final float FRONT_SPEED = 15000f;          // 光束前沿速度，与 weapon_data.csv 的 beam speed 一致
+    private static final float HIT_IN = 0.035f;       // 命中亮起的时间常数（秒）
+    private static final float HIT_OUT = 0.12f;       // 离开目标后淡去的时间常数（秒）
+    private static final float SHIELD_BLEND = 0.05f;  // 护盾/船体样式切换的时间常数（秒）
+    private static final float PULSE_TIME = 0.35f;    // 新命中时那一圈冲击的时长（秒）
+    // 抚子号的炮口在两根舰首之间的通道根部，往前 156 是舰首尖端：这一段画在船体下面
     private static final float BOW_LENGTH = 160f;
-    private static final int SECTION_LENGTH = 64;
-    private static final Color WARMUP_CORE = new Color(191, 217, 255, 24);
-    private static final Color WARMUP_FRINGE = new Color(95, 82, 255, 14);
-    private static final Color TRANSPARENT = new Color(0, 0, 0, 0);
-    private static final float IMPACT_SIZE = 390f;
+    private static final float MUZZLE_BACK = 120f, MUZZLE_FRONT = 260f, MUZZLE_SIDE = 170f, MUZZLE_SIZE = 260f;
+    // 透镜环：圆心在炮口前方 RING_OFFSET 处，点火后在 RING_TIME 秒内从舰首迅速扩散到约 1.2 倍 RING_RADIUS 并消散
+    // （着色器里的 LENS_LIFE 与 RING_TIME 一致）
+    private static final float RING_OFFSET = 95f, RING_RADIUS = 240f, RING_TIME = 0.5f;
+    private static final float IMPACT_SIZE = 150f;
+    private static final float[] IMPACT_SCALE = {1f, 0.85f, 0.72f, 0.62f, 0.54f};
+    private static final float SCAR_LIFE = 1.1f, SCAR_INTERVAL = 0.05f, SCAR_INSET = 10f;
+    private static final int MAX_SCARS = 64;
+    // 光束条带在每个位置向两侧各展开几倍半径；着色器在 3.1 倍处已经暗透
+    private static final float STRIP_SPREAD = 3.3f, STRIP_PAD = 20f;
+    private static final int[] STRIP_STEPS = {64, 128, 256, 512, 1024};
+    // 着色器不可用时，让原生射线显示出来（.wpn 里的颜色是全透明的）
+    private static final Color FALLBACK_CORE = new Color(191, 217, 255, 160);
+    private static final Color FALLBACK_FRINGE = new Color(95, 82, 255, 110);
 
     private final CombatEngineAPI engine;
     private final WeaponAPI weapon;
     private final ShipAPI ship;
-    private final Moci_GravityBlastLights lights;
-    private final Vector2f muzzle = new Vector2f();
-    private final Vector2f impact = new Vector2f();
-    private float beamAngle, impactAngle, length, beamLevel, muzzleLevel;
-    private float impactLevel, lastHitLevel, contactHeat, release = 1f, shotTime;
-    private float chargeTime, shotSeed;
-    private float ignitionPulse = 1f, impactPulse = 1f;
-    private boolean cycling, ignited, coolingDown, shieldHit;
-    private CombatEntityAPI contact;
-    // The weapon config registers the centre barrel first. Each remaining angle has its own ray.
-    private final float[] lowerSlope, upperSlope;
+    private final Moci_GravityBlastEffect state;
+    private final Moci_GravityCannonLights lights;
+
+    // 射线按偏转角从小到大排序后的槽位，4 是中线。着色器按同样顺序读 uEnds/uHits/uAngles
+    static final int RAYS = 9;
+    private static final int MIDDLE = RAYS / 2;
+    private int[] order;
+    private final float[] angle = new float[RAYS];
+    private final float[] vis = new float[RAYS];
+    private final float[] hitF = new float[RAYS];
+    private final float[] shieldF = new float[RAYS];
+    private final float[] shieldR = new float[RAYS];
+    private final float[] pulse = new float[RAYS];
+    private final FloatBuffer endsBuffer = BufferUtils.createFloatBuffer(RAYS);
+    private final FloatBuffer hitsBuffer = BufferUtils.createFloatBuffer(RAYS);
+    private final FloatBuffer anglesBuffer = BufferUtils.createFloatBuffer(RAYS);
+    private final Vector2f origin = new Vector2f();
+    private float facing;
+    private float pendingDt;
+    private boolean raysLive;
+
+    private final List<Scar> scars = new ArrayList<>();
+    private float scarTimer;
 
     private int program = -1;
-    private int modeLoc, timeLoc, levelLoc, sizeLoc, pulseLoc, shieldLoc, releaseLoc;
-    private int chargeTimeLoc, seedLoc, chargingLoc, contactDepthLoc;
-    private float renderRadius = MUZZLE_SIZE;
+    private int modeLoc, timeLoc, seedLoc, levelLoc, chargeLoc, pulseLoc, sizeLoc, shieldLoc;
+    private int endsLoc, hitsLoc, anglesLoc, frontLoc, tailLoc, sideLoc;
+    private float renderRadius = 600f;
 
-    Moci_GravityBlastRenderer(CombatEngineAPI engine, WeaponAPI weapon) {
-        this.engine = engine;
-        this.weapon = weapon;
-        this.ship = weapon.getShip();
-        List<Float> offsets = weapon.getSlot().isHardpoint()
-                ? weapon.getSpec().getHardpointAngleOffsets() : weapon.getSpec().getTurretAngleOffsets();
-        int count = offsets.size();
-        lights = new Moci_GravityBlastLights(engine, ship, count);
-        lowerSlope = new float[count];
-        upperSlope = new float[count];
-        for (int i = 0; i < count; i++) {
-            float angle = offsets.get(i);
-            float left = Float.NEGATIVE_INFINITY, right = Float.POSITIVE_INFINITY;
-            for (int j = 0; j < count; j++) {
-                float other = offsets.get(j);
-                float mid = (angle + other) * 0.5f;
-                if (other < angle) left = Math.max(left, mid);
-                if (other > angle) right = Math.min(right, mid);
-            }
-            lowerSlope[i] = Float.isFinite(left) ? (float) Math.tan(Math.toRadians(left)) : left;
-            upperSlope[i] = Float.isFinite(right) ? (float) Math.tan(Math.toRadians(right)) : right;
+    private static final class Scar {
+        final CombatEntityAPI target;
+        final Vector2f local = new Vector2f();
+        final float size, seed;
+        float age;
+
+        Scar(CombatEntityAPI target, Vector2f world, float size, float seed) {
+            this.target = target;
+            this.size = size;
+            this.seed = seed;
+            Moci_GravityStreamEffect.toLocal(target, world, local);
         }
     }
 
+    Moci_GravityBlastRenderer(CombatEngineAPI engine, WeaponAPI weapon, Moci_GravityBlastEffect state) {
+        this.engine = engine;
+        this.weapon = weapon;
+        this.ship = weapon.getShip();
+        this.state = state;
+        this.lights = new Moci_GravityCannonLights(engine, ship);
+        Arrays.fill(pulse, 1f);
+    }
+
     @Override public EnumSet<CombatEngineLayers> getActiveLayers() { return LAYERS; }
-    @Override public void cleanup() { lights.clear(); }
     @Override public float getRenderRadius() { return renderRadius; }
     @Override public boolean isExpired() { return !ship.isAlive() || !engine.isEntityInPlay(ship); }
+    @Override public void cleanup() { lights.clear(); }
 
+    /** 光束白色主体的半径，和着色器里的 coneRadius() 一致。 */
+    static float coneRadius(float x) {
+        float xc = Math.max(x, 0f);
+        return 12f + 0.075f * xc + 24f * (1f - (float) Math.exp(-xc / 130f));
+    }
+
+    // ------------------------------------------------------------ 每帧状态
     @Override
     public void advance(float amount) {
         if (isExpired()) {
@@ -84,139 +135,191 @@ final class Moci_GravityBlastRenderer extends BaseCombatLayeredRenderingPlugin {
             return;
         }
         if (engine.isPaused() || amount <= 0f) return;
+        pendingDt += amount;
 
-        boolean charging = weapon.isFiring() && weapon.getCooldownRemaining() <= 0f && !weapon.isDisabled();
+        Iterator<Scar> it = scars.iterator();
+        while (it.hasNext()) {
+            Scar scar = it.next();
+            scar.age += amount / SCAR_LIFE;
+            if (scar.age >= 1f || !engine.isEntityInPlay(scar.target)) it.remove();
+        }
+        recordScars(amount);
+
+        if (program == 0) showNativeRays();
+        updateBounds();
+        updateLights();
+    }
+
+    /** 船体被光束扫过的地方留下一串逐渐冷却的灼痕，跟随目标移动。 */
+    private void recordScars(float amount) {
         List<BeamAPI> beams = weapon.getBeams();
-        BeamAPI beam = beams == null || beams.isEmpty() ? null : beams.get(0);
-        float brightness = beam == null ? 0f : Math.min(1f, Math.max(0f, beam.getBrightness()));
-        // A native burst ray already exists while this weapon is warming up.
-        // Keep its faint damage trace until the full-power visual takes over.
-        boolean active = charging || (cycling && ignited && brightness > 0.001f);
+        if (state.beamLevel() < 0.3f || beams == null) {
+            scarTimer = 0f;
+            return;
+        }
+        scarTimer -= amount;
+        if (scarTimer > 0f) return;
+        scarTimer += SCAR_INTERVAL;
+        if (scarTimer < 0f) scarTimer = 0f;
+        // 九条射线太密，隔一条取一条
+        for (int i = 0; i < beams.size(); i += 2) {
+            BeamAPI ray = beams.get(i);
+            CombatEntityAPI target = ray.getDamageTarget();
+            if (!(target instanceof ShipAPI)) continue;
+            // 武器和渲染插件都在碰撞之前推进：上一帧的终点才与 getDamageTarget() 对应
+            Vector2f end = ray.getRayEndPrevFrame();
+            if (Moci_GravityStreamRenderer.touchesShield(target, end)) continue;
+            Vector2f from = ray.getFrom();
+            float dx = end.x - from.x, dy = end.y - from.y;
+            float len = (float) Math.hypot(dx, dy);
+            if (len < 1f) continue;
+            Vector2f at = new Vector2f(end.x + dx / len * SCAR_INSET, end.y + dy / len * SCAR_INSET);
+            if (scars.size() >= MAX_SCARS) scars.remove(0);
+            scars.add(new Scar(target, at, 30f + 15f * (float) Math.random(), (float) (Math.random() * 97.0)));
+        }
+    }
 
-        if (!active && impactLevel <= 0f && !cycling) return;
-        muzzle.set(weapon.getFirePoint(0));
-        beamAngle = weapon.getCurrAngle();
-        length = 0f;
-        if (active && !cycling) {
-            shotTime = 0f;
-            chargeTime = 0f;
-            shotSeed = (float) (Math.random() * 251.0);
-            ignitionPulse = 1f;
-            ignited = false;
-            coolingDown = false;
-            if (charging) play("moci_wpn_gravity_blast_charge");
+    private void showNativeRays() {
+        List<BeamAPI> beams = weapon.getBeams();
+        if (beams == null) return;
+        for (BeamAPI ray : beams) {
+            if (!FALLBACK_CORE.equals(ray.getCoreColor())) ray.setCoreColor(FALLBACK_CORE);
+            if (!FALLBACK_FRINGE.equals(ray.getFringeColor())) ray.setFringeColor(FALLBACK_FRINGE);
         }
-        if (charging && brightness >= 0.99999f && !ignited) {
-            ignited = true;
-            ignitionPulse = 0f;
-            play("moci_wpn_gravity_blast_fire");
-        } else {
-            ignitionPulse = Math.min(1f, ignitionPulse + amount / PULSE_SECONDS);
-        }
-        // Arm only during a real discharge's descent. A cancelled warmup, disabled
-        // barrel or forced phase/vent never produces the stop flash.
-        boolean normalCooldown = ignited && weapon.getCooldownRemaining() > 0f
-                && !weapon.isDisabled() && !ship.isPhased() && !ship.getFluxTracker().isOverloadedOrVenting();
-        if (!normalCooldown) coolingDown = false;
-        else if (brightness > 0.001f && brightness < beamLevel) coolingDown = true;
-        if (coolingDown && beamLevel > 0.001f && brightness <= 0.001f) {
-            Moci_GravityBlastEmber.release(engine, weapon);
-            coolingDown = false;
-        }
-        beamLevel = ignited && active ? brightness : 0f;
-        boolean firing = beamLevel > 0.001f;
-        if (firing) {
-            muzzle.set(beam.getFrom());
-            float dx = beam.getTo().x - muzzle.x, dy = beam.getTo().y - muzzle.y;
-            length = (float) Math.hypot(dx, dy);
-            if (length > 0.1f) beamAngle = (float) Math.toDegrees(Math.atan2(dy, dx));
-        }
-        if (active && program > 0 && beams != null) {
-            // Mark the native ray's damage path during warmup. At ignition its
-            // matching strip in the custom fan takes over the drawing.
-            Color core = ignited ? TRANSPARENT : WARMUP_CORE;
-            Color fringe = ignited ? TRANSPARENT : WARMUP_FRINGE;
-            for (int i = 0; i < beams.size(); i++) {
-                BeamAPI ray = beams.get(i);
-                if (!core.equals(ray.getCoreColor())) ray.setCoreColor(core);
-                if (!fringe.equals(ray.getFringeColor())) ray.setFringeColor(fringe);
+    }
+
+    private void updateBounds() {
+        Vector2f muzzle = weapon.getFirePoint(0);
+        float minX = muzzle.x, maxX = muzzle.x, minY = muzzle.y, maxY = muzzle.y;
+        if (raysLive) {
+            for (int k = 0; k < RAYS; k++) {
+                double a = Math.toRadians(facing) + angle[k];
+                float ex = origin.x + (float) Math.cos(a) * vis[k], ey = origin.y + (float) Math.sin(a) * vis[k];
+                minX = Math.min(minX, ex);
+                maxX = Math.max(maxX, ex);
+                minY = Math.min(minY, ey);
+                maxY = Math.max(maxY, ey);
             }
         }
-        cycling = active;
-        shotTime += amount;
-        muzzleLevel = ignited ? beamLevel : (charging ? weapon.getChargeLevel() : 0f);
-        // Integrate frequency instead of multiplying elapsed time by a varying speed.
-        // Electrical strokes therefore decelerate without reversing as the globe grows.
-        float progression = Math.min(1f, Math.max(0f, (muzzleLevel - 0.05f) / 0.85f));
-        float motionRate = ignited ? 1f : 5f - 4f * progression * progression * (3f - 2f * progression);
-        chargeTime += amount * motionRate;
-
-        CombatEntityAPI hit = firing && length > 0.1f ? beam.getDamageTarget() : null;
-        if (hit != null) {
-            // Entity advance runs ahead of the engine collision pass. The previous ray end
-            // retains the intercepted length and is safe to keep when a contact disappears.
-            impact.set(beam.getRayEndPrevFrame());
-            impactAngle = beamAngle;
-            if (hit != contact) {
-                impactPulse = 0f;
-                contactHeat = 0f;
-            } else {
-                impactPulse = Math.min(1f, impactPulse + amount / PULSE_SECONDS);
-            }
-            release = 0f;
-            // Retain a pinpoint at the end of a sustained hit. Its area contracts
-            // continuously through native ramp-down, including if contact is lost early.
-            contactHeat = Math.min(0.065f, contactHeat + amount * beamLevel * 0.12f);
-            lastHitLevel = Math.max(beamLevel, contactHeat);
-            shieldHit = touchesShield(hit, impact);
-        } else {
-            release = Math.min(1f, release + amount / IMPACT_TAIL);
-            impactPulse = Math.min(1f, impactPulse + amount / PULSE_SECONDS);
+        for (Scar scar : scars) {
+            Vector2f p = scarPoint(scar);
+            minX = Math.min(minX, p.x);
+            maxX = Math.max(maxX, p.x);
+            minY = Math.min(minY, p.y);
+            maxY = Math.max(maxY, p.y);
         }
-        contact = hit;
-        impactLevel = lastHitLevel * (1f - release);
-        if (weapon.isDisabled() || ship.getFluxTracker().isOverloadedOrVenting()) lights.clear();
-        else lights.update(muzzle, muzzleLevel, ignited, beamLevel, beams);
-        updateBounds(beams);
+        entity.getLocation().set((minX + maxX) * 0.5f, (minY + maxY) * 0.5f);
+        // 远端的光束包络约为 3.3 倍半径，透镜环和炮口光在近处，取两者的较大值做余量
+        float reach = raysLive ? maxVis() : 0f;
+        float pad = Math.max(1.6f * RING_RADIUS + RING_OFFSET, STRIP_SPREAD * coneRadius(reach) + STRIP_PAD);
+        renderRadius = 0.5f * (float) Math.hypot(maxX - minX, maxY - minY) + pad;
     }
 
-    private void play(String sound) {
-        Global.getSoundPlayer().playSound(sound, 1f, 1f, muzzle, ship.getVelocity());
+    private float maxVis() {
+        float reach = 0f;
+        for (float v : vis) reach = Math.max(reach, v);
+        return reach;
     }
 
-    private static boolean touchesShield(CombatEntityAPI target, Vector2f point) {
-        ShieldAPI shield = target.getShield();
-        if (shield == null || !shield.isOn() || !shield.isWithinArc(point)) return false;
-        float dx = point.x - shield.getLocation().x, dy = point.y - shield.getLocation().y;
-        return Math.abs(Math.hypot(dx, dy) - shield.getRadius()) <= 12f;
-    }
-
-    private void updateBounds(List<BeamAPI> beams) {
-        float padding = RING_SIZE * 0.72f;
-        float xMin = muzzle.x, xMax = muzzle.x, yMin = muzzle.y, yMax = muzzle.y;
-        if (beams != null) {
-            for (int i = 0; i < beams.size(); i++) {
-                Vector2f end = beams.get(i).getTo();
-                xMin = Math.min(xMin, end.x);
-                xMax = Math.max(xMax, end.x);
-                yMin = Math.min(yMin, end.y);
-                yMax = Math.max(yMax, end.y);
+    private void updateLights() {
+        FogOfWarAPI fog = engine.getFogOfWar(0);
+        boolean visible = !ship.isPhased() && (fog == null || fog.isVisible(ship));
+        float muzzleLevel = state.isIgnited() ? state.beamLevel() : state.chargeLevel();
+        float beamLevel = state.isIgnited() && raysLive ? state.beamLevel() : 0f;
+        Vector2f end = null, impact = null;
+        float impactLevel = 0f;
+        if (beamLevel > 0f) {
+            end = rayPoint(MIDDLE, vis[MIDDLE]);
+            // 主命中点取离中线最近、正在命中的射线
+            for (int off = 0; off <= MIDDLE && impact == null; off++) {
+                for (int k : new int[]{MIDDLE - off, MIDDLE + off}) {
+                    if (hitF[k] > 0.01f) {
+                        impact = rayPoint(k, vis[k]);
+                        impactLevel = hitF[k] * beamLevel;
+                        break;
+                    }
+                }
             }
         }
-        if (impactLevel > 0f) {
-            xMin = Math.min(xMin, impact.x);
-            xMax = Math.max(xMax, impact.x);
-            yMin = Math.min(yMin, impact.y);
-            yMax = Math.max(yMax, impact.y);
+        lights.update(weapon.getFirePoint(0), muzzleLevel, end, beamLevel, impact, impactLevel, visible);
+    }
+
+    private Vector2f rayPoint(int k, float distance) {
+        double a = Math.toRadians(facing) + angle[k];
+        return new Vector2f(origin.x + (float) Math.cos(a) * distance, origin.y + (float) Math.sin(a) * distance);
+    }
+
+    /** 渲染之前碰撞已经结算，这里读到的终点和命中目标是本帧的。每帧只在第一次渲染时更新一次。 */
+    private void updateRays() {
+        float dt = Math.min(pendingDt, 0.1f);
+        pendingDt = 0f;
+        facing = weapon.getCurrAngle();
+        List<BeamAPI> beams = weapon.getBeams();
+        if (!state.isIgnited() || beams == null || beams.isEmpty()) {
+            origin.set(weapon.getFirePoint(0));
+            Arrays.fill(vis, 0f);
+            Arrays.fill(hitF, 0f);
+            Arrays.fill(pulse, 1f);
+            raysLive = false;
+            return;
         }
-        entity.getLocation().set((xMin + xMax) * 0.5f, (yMin + yMax) * 0.5f);
-        renderRadius = 0.5f * (float) Math.hypot(xMax - xMin, yMax - yMin) + padding;
+        origin.set(0f, 0f);
+        for (BeamAPI ray : beams) Vector2f.add(origin, ray.getFrom(), origin);
+        origin.scale(1f / beams.size());
+        if (order == null || !raysLive) sortRays(beams.size());
+        raysLive = true;
+
+        for (int k = 0; k < RAYS; k++) {
+            BeamAPI ray = beams.get(order[k]);
+            Vector2f from = ray.getFrom(), to = ray.getTo();
+            float length = (float) Math.hypot(to.x - from.x, to.y - from.y);
+            vis[k] = length < vis[k] ? length : Math.min(length, vis[k] + FRONT_SPEED * dt);
+
+            CombatEntityAPI target = ray.getDamageTarget();
+            float goal = target != null && ray.getBrightness() > 0f ? 1f : 0f;
+            if (goal > 0f && hitF[k] < 0.2f) pulse[k] = 0f;
+            hitF[k] = approach(hitF[k], goal, dt, goal > hitF[k] ? HIT_IN : HIT_OUT);
+            pulse[k] = Math.min(1f, pulse[k] + dt / PULSE_TIME);
+
+            boolean onShield = target != null && Moci_GravityStreamRenderer.touchesShield(target, to);
+            if (onShield) shieldR[k] = target.getShield().getRadius();
+            if (target != null) shieldF[k] = approach(shieldF[k], onShield ? 1f : 0f, dt, SHIELD_BLEND);
+        }
     }
 
-    boolean requiresChargeFallback() {
-        return program == 0;
+    /** 按 .wpn 里的偏转角排序；射线数不是九条时按比例把槽位映射到排好序的射线上（两端对齐两端）。 */
+    private void sortRays(int count) {
+        List<Float> offsets = weapon.getSlot().isHardpoint()
+                ? weapon.getSpec().getHardpointAngleOffsets() : weapon.getSpec().getTurretAngleOffsets();
+        int n = Math.min(count, offsets == null ? 0 : offsets.size());
+        Integer[] idx = new Integer[Math.max(n, 1)];
+        float[] deg = new float[Math.max(n, 1)];
+        for (int i = 0; i < idx.length; i++) {
+            idx[i] = i;
+            deg[i] = n > 0 ? offsets.get(i) : 0f;
+        }
+        Arrays.sort(idx, (a, b) -> Float.compare(deg[a], deg[b]));
+        order = new int[RAYS];
+        for (int k = 0; k < RAYS; k++) {
+            int slot = idx[Math.round(k * (idx.length - 1) / (float) (RAYS - 1))];
+            order[k] = slot;
+            angle[k] = (float) Math.toRadians(deg[slot]);
+        }
+        // 着色器按角度插值，相邻两条不能重合
+        for (int k = 1; k < RAYS; k++) angle[k] = Math.max(angle[k], angle[k - 1] + 1e-4f);
     }
 
+    private static float approach(float value, float goal, float dt, float tau) {
+        return value + (goal - value) * (1f - (float) Math.exp(-dt / tau));
+    }
+
+    private Vector2f scarPoint(Scar scar) {
+        Vector2f out = new Vector2f();
+        Moci_GravityStreamEffect.toWorld(scar.target, scar.local, out);
+        return out;
+    }
+
+    // ------------------------------------------------------------ 着色器
     private boolean shaderReady() {
         if (program < 0) {
             if (!GLContext.getCapabilities().OpenGL20) {
@@ -227,15 +330,18 @@ final class Moci_GravityBlastRenderer extends BaseCombatLayeredRenderingPlugin {
             if (program > 0) {
                 modeLoc = GL20.glGetUniformLocation(program, "uMode");
                 timeLoc = GL20.glGetUniformLocation(program, "uTime");
-                chargeTimeLoc = GL20.glGetUniformLocation(program, "uChargeTime");
                 seedLoc = GL20.glGetUniformLocation(program, "uSeed");
-                chargingLoc = GL20.glGetUniformLocation(program, "uCharging");
                 levelLoc = GL20.glGetUniformLocation(program, "uLevel");
-                sizeLoc = GL20.glGetUniformLocation(program, "uSize");
+                chargeLoc = GL20.glGetUniformLocation(program, "uCharge");
                 pulseLoc = GL20.glGetUniformLocation(program, "uPulse");
+                sizeLoc = GL20.glGetUniformLocation(program, "uSize");
                 shieldLoc = GL20.glGetUniformLocation(program, "uShield");
-                releaseLoc = GL20.glGetUniformLocation(program, "uRelease");
-                contactDepthLoc = GL20.glGetUniformLocation(program, "uContactDepth");
+                endsLoc = GL20.glGetUniformLocation(program, "uEnds");
+                hitsLoc = GL20.glGetUniformLocation(program, "uHits");
+                anglesLoc = GL20.glGetUniformLocation(program, "uAngles");
+                frontLoc = GL20.glGetUniformLocation(program, "uFront");
+                tailLoc = GL20.glGetUniformLocation(program, "uTail");
+                sideLoc = GL20.glGetUniformLocation(program, "uSide");
             }
         }
         return program > 0;
@@ -243,170 +349,176 @@ final class Moci_GravityBlastRenderer extends BaseCombatLayeredRenderingPlugin {
 
     @Override
     public void render(CombatEngineLayers layer, ViewportAPI viewport) {
+        if (isExpired()) return;
+        if (pendingDt > 0f) updateRays();
         boolean underHull = layer == CombatEngineLayers.BELOW_SHIPS_LAYER;
-        if (underHull && muzzleLevel <= 0f) return;
-        if ((muzzleLevel <= 0f && impactLevel <= 0f && beamLevel <= 0f) || isExpired()) return;
-        float alpha = viewport.getAlphaMult() * ship.getAlphaMult() * ship.getExtraAlphaMult() * ship.getExtraAlphaMult2();
+        boolean ignited = state.isIgnited();
+        float beamLevel = ignited && raysLive ? state.beamLevel() : 0f;
+        float muzzleLevel = ignited ? state.beamLevel() : state.chargeLevel();
+        boolean ring = ignited && beamLevel > 0f && state.sinceIgnition() < RING_TIME;
+        if (muzzleLevel <= 0f && beamLevel <= 0f && scars.isEmpty()) return;
+        float alpha = viewport.getAlphaMult();
         if (alpha <= 0f || !shaderReady()) return;
-
-        List<BeamAPI> beams = weapon.getBeams();
-        BeamAPI centerRay = beams == null || beams.isEmpty() ? null : beams.get(0);
-        Vector2f start = centerRay == null ? muzzle : centerRay.getFrom();
-        float facing = weapon.getCurrAngle();
-        boolean currentContact = contact != null && centerRay != null && centerRay.getDamageTarget() == contact;
-        Vector2f hitPoint = currentContact ? centerRay.getTo() : impact;
+        float shipAlpha = ship.getAlphaMult() * ship.getExtraAlphaMult() * ship.getExtraAlphaMult2();
         FogOfWarAPI fog = engine.getFogOfWar(0);
-        boolean seeMuzzle = fog == null || fog.isVisible(ship);
-        boolean seeImpact = impactLevel > 0f && (fog == null || fog.isVisible(hitPoint));
-        if (underHull && !seeMuzzle) return;
-        int previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        boolean seeShip = (fog == null || fog.isVisible(ship)) && !ship.isPhased();
+
+        int previous = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_TRANSFORM_BIT);
         try {
             GL11.glMatrixMode(GL11.GL_MODELVIEW);
             GL11.glEnable(GL11.GL_BLEND);
+            GL11.glDisable(GL11.GL_TEXTURE_2D);
             GL11.glDisable(GL11.GL_CULL_FACE);
             GL11.glDisable(GL11.GL_ALPHA_TEST);
-            GL11.glDisable(GL11.GL_LIGHTING);
             GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
             GL20.glUseProgram(program);
-            GL20.glUniform1f(timeLoc, shotTime);
-            GL11.glColor4f(1f, 1f, 1f, alpha);
-            if (underHull) {
-                GL20.glUniform1f(chargeTimeLoc, chargeTime);
-                GL20.glUniform1f(seedLoc, shotSeed);
-                GL20.glUniform1i(chargingLoc, ignited ? 0 : 1);
-                quad(0, start, facing, MUZZLE_SIZE, MUZZLE_SIZE, muzzleLevel, ignitionPulse, false,
-                        ignited ? 1f - beamLevel : 0f);
-            }
-            if (seeMuzzle && beamLevel > 0f && beams != null) {
-                drawFan(beams, facing, underHull);
-                if (!underHull && ignitionPulse < 1f) {
-                    quad(3, start, facing, RING_SIZE, RING_SIZE, beamLevel, ignitionPulse, false, 0f);
-                }
+            GL20.glUniform1f(seedLoc, state.seed());
+            anglesBuffer.clear();
+            anglesBuffer.put(angle).flip();
+            GL20.glUniform1(anglesLoc, anglesBuffer);
+
+            if (seeShip && shipAlpha > 0f) {
+                GL11.glColor4f(1f, 1f, 1f, alpha * shipAlpha);
+                if (underHull && muzzleLevel > 0f) drawMuzzle(muzzleLevel);
+                if (beamLevel > 0f) drawCone(underHull, beamLevel);
+                if (ring) drawLens(underHull, beamLevel);
             }
             if (underHull) return;
-            if (beamLevel > 0f && beams != null) drawSideContacts(beams, facing, fog);
-            if (seeImpact) {
-                quad(2, hitPoint, impactAngle, IMPACT_SIZE, IMPACT_SIZE, impactLevel, impactPulse, shieldHit, release);
-            }
+            GL11.glColor4f(1f, 1f, 1f, alpha);
+            if (beamLevel > 0f && seeShip) drawImpacts(beamLevel, fog);
+            drawScars(fog);
         } finally {
-            GL20.glUseProgram(previousProgram);
+            GL20.glUseProgram(previous);
             GL11.glPopAttrib();
         }
     }
 
-    /** The gameplay rays end at their individual collision planes. Only hull contacts
-     * carry a short, feathered lip beyond that plane, bounded by the intersected hull. */
-    private void drawFan(List<BeamAPI> beams, float facing, boolean underHull) {
-        double angle = Math.toRadians(facing);
-        float fx = (float) Math.cos(angle), fy = (float) Math.sin(angle);
-        int count = Math.min(beams.size(), lowerSlope.length);
-        for (int i = 0; i < count; i++) {
-            BeamAPI beam = beams.get(i);
-            Vector2f origin = beam.getFrom(), end = beam.getTo();
-            float length = (end.x - origin.x)*fx + (end.y - origin.y)*fy;
-            if (!Float.isFinite(length) || length <= 0.1f || beam.getBrightness() <= 0f) continue;
-            CombatEntityAPI hit = beam.getDamageTarget();
-            boolean shield = hit != null && touchesShield(hit, end);
-            float depth = 0f;
-            if (hit instanceof ShipAPI && !shield) {
-                float rayLength = (float) Math.hypot(end.x-origin.x, end.y-origin.y);
-                float hullLip = Math.min(42f, Math.max(0f, hit.getCollisionRadius())*0.22f);
-                depth = hullLip * beam.getBrightness() * (length/rayLength);
-            }
-            float drawnLength = length + depth;
-            float first = underHull ? 0f : BOW_LENGTH;
-            float last = underHull ? Math.min(BOW_LENGTH, drawnLength) : drawnLength;
-            if (last <= first) continue;
-            float height = 2f*beamEnvelope(drawnLength);
-            setPass(1, drawnLength, height, beam.getBrightness(), ignitionPulse, shield, 0f);
-            GL20.glUniform1f(contactDepthLoc, depth);
-            GL11.glPushMatrix();
-            try {
-                GL11.glTranslatef(origin.x, origin.y, 0f);
-                GL11.glRotatef(facing, 0f, 0f, 1f);
-                GL11.glBegin(GL11.GL_TRIANGLE_STRIP);
-                fanSection(i, first, drawnLength, height);
-                // Beyond 512 the flare's remaining curvature is under half a world unit.
-                // A shared subdivision grid prevents cracks between different length strips.
-                int next = ((int) (first / SECTION_LENGTH) + 1) * SECTION_LENGTH;
-                for (int x = next; x <= 512 && x < last; x += SECTION_LENGTH) {
-                    fanSection(i, x, drawnLength, height);
-                }
-                fanSection(i, last, drawnLength, height);
-                GL11.glEnd();
-            } finally {
-                GL11.glPopMatrix();
-            }
-        }
+    private void drawMuzzle(float muzzleLevel) {
+        boolean ignited = state.isIgnited();
+        GL20.glUniform1i(modeLoc, 0);
+        GL20.glUniform1f(timeLoc, state.shotTime());
+        GL20.glUniform1f(chargeLoc, state.chargeLevel());
+        GL20.glUniform1f(levelLoc, muzzleLevel);
+        GL20.glUniform1f(pulseLoc, ignited ? Math.min(1f, state.sinceIgnition() / 0.25f) : 0f);
+        GL20.glUniform1f(sizeLoc, MUZZLE_SIZE);
+        Vector2f at = raysLive ? origin : weapon.getFirePoint(0);
+        quad(at, weapon.getCurrAngle(), -MUZZLE_BACK, MUZZLE_FRONT, -MUZZLE_SIDE, MUZZLE_SIDE);
     }
 
-    /** The outer mesh includes space for wandering lightning and the diffuse blue corona. */
-    private static float beamEnvelope(float x) {
-        return 1.92f * Moci_GravityBlastEffect.beamCoreRadius(x) + 8f;
-    }
-
-    private void fanSection(int barrel, float x, float length, float height) {
-        // The common source has a finite aperture. Within a few dozen units the interior
-        // boundaries settle onto the physical angular bisectors of the real rays.
-        float projected = x + 28f*(float) Math.exp(-x/32f);
-        float lo = Float.isFinite(lowerSlope[barrel]) ? projected*lowerSlope[barrel] : -beamEnvelope(x);
-        float hi = Float.isFinite(upperSlope[barrel]) ? projected*upperSlope[barrel] : beamEnvelope(x);
-        float u = x/length;
-        vertex(u, 0.5f + lo/height, x, lo);
-        vertex(u, 0.5f + hi/height, x, hi);
-    }
-
-    private void drawSideContacts(List<BeamAPI> beams, float facing, FogOfWarAPI fog) {
-        for (int i = 1; i < beams.size(); i++) {
-            BeamAPI ray = beams.get(i);
-            CombatEntityAPI target = ray.getDamageTarget();
-            if (target == null || ray.getBrightness() <= 0f || (fog != null && !fog.isVisible(ray.getTo()))) continue;
-            // Show one flash per target, even when several adjacent barrels hit the same shield.
-            boolean seen = false;
-            for (int j = 0; j < i; j++) {
-                if (beams.get(j).getDamageTarget() == target) {
-                    seen = true;
-                    break;
-                }
-            }
-            if (!seen) {
-                quad(2, ray.getTo(), facing, IMPACT_SIZE*0.56f, IMPACT_SIZE*0.56f,
-                        ray.getBrightness()*0.80f, 1f, touchesShield(target, ray.getTo()), 0f);
-            }
-        }
-    }
-
-    private void setPass(int mode, float width, float height, float level, float pulse, boolean shield, float tail) {
-        GL20.glUniform1i(modeLoc, mode);
+    private void drawCone(boolean underHull, float level) {
+        float reach = maxVis();
+        float far = reach + 40f;
+        float first = underHull ? -10f : BOW_LENGTH;
+        float last = underHull ? Math.min(BOW_LENGTH, far) : far;
+        if (last <= first) return;
+        // 收炮时尾部随亮度下降加速离开炮口，残余能量顺着光路流走
+        float tail = state.isShuttingDown() ? reach * (float) Math.pow(1f - level, 1.5) : -1f;
+        GL20.glUniform1i(modeLoc, 1);
+        GL20.glUniform1f(timeLoc, state.shotTime());
         GL20.glUniform1f(levelLoc, level);
-        GL20.glUniform1f(pulseLoc, pulse);
-        GL20.glUniform1f(shieldLoc, shield ? 1f : 0f);
-        GL20.glUniform1f(releaseLoc, tail);
-        GL20.glUniform2f(sizeLoc, width, height);
-    }
-
-    private void quad(int mode, Vector2f origin, float angle, float width, float height, float level,
-                      float pulse, boolean shield, float tail) {
-        setPass(mode, width, height, level, pulse, shield, tail);
-        float left = -0.5f * width;
+        endsBuffer.clear();
+        endsBuffer.put(vis).flip();
+        hitsBuffer.clear();
+        hitsBuffer.put(hitF).flip();
+        GL20.glUniform1(endsLoc, endsBuffer);
+        GL20.glUniform1(hitsLoc, hitsBuffer);
+        GL20.glUniform1f(frontLoc, state.sinceIgnition() * FRONT_SPEED);
+        GL20.glUniform1f(tailLoc, tail);
         GL11.glPushMatrix();
         try {
             GL11.glTranslatef(origin.x, origin.y, 0f);
-            GL11.glRotatef(angle, 0f, 0f, 1f);
-            GL11.glBegin(GL11.GL_QUADS);
-            vertex(0f, 0f, left, -height * 0.5f);
-            vertex(1f, 0f, left + width, -height * 0.5f);
-            vertex(1f, 1f, left + width, height * 0.5f);
-            vertex(0f, 1f, left, height * 0.5f);
+            GL11.glRotatef(facing, 0f, 0f, 1f);
+            // 条带宽度跟着锥体张开，远处不必画一大块空矩形
+            GL11.glBegin(GL11.GL_TRIANGLE_STRIP);
+            stripSection(first);
+            for (int x : STRIP_STEPS) {
+                if (x > first && x < last) stripSection(x);
+            }
+            stripSection(last);
             GL11.glEnd();
         } finally {
             GL11.glPopMatrix();
         }
     }
 
-    private static void vertex(float u, float v, float x, float y) {
-        GL11.glTexCoord2f(u, v);
+    private static void stripSection(float x) {
+        float half = STRIP_SPREAD * coneRadius(x) + STRIP_PAD;
+        vertex(x, -half);
+        vertex(x, half);
+    }
+
+    /** 远半边画在船体下面（被舰首挡住），近半边画在船体上面。 */
+    private void drawLens(boolean underHull, float level) {
+        GL20.glUniform1i(modeLoc, 3);
+        GL20.glUniform1f(pulseLoc, state.sinceIgnition());
+        GL20.glUniform1f(levelLoc, level);
+        GL20.glUniform1f(sizeLoc, RING_RADIUS);
+        GL20.glUniform1f(sideLoc, underHull ? -1f : 1f);
+        float half = 1.75f * RING_RADIUS;
+        double a = Math.toRadians(facing);
+        Vector2f center = new Vector2f(origin.x + (float) Math.cos(a) * RING_OFFSET,
+                origin.y + (float) Math.sin(a) * RING_OFFSET);
+        // 环是扁椭圆（短轴沿光束，约为半径的 0.28 倍），沿光束方向不必画满
+        quad(center, facing, -0.75f * RING_RADIUS, 0.75f * RING_RADIUS, -half, half);
+    }
+
+    private void drawImpacts(float level, FogOfWarAPI fog) {
+        float reach = maxVis();
+        float tail = state.isShuttingDown() ? reach * (float) Math.pow(1f - level, 1.5) : -1f;
+        GL20.glUniform1i(modeLoc, 2);
+        GL20.glUniform1f(timeLoc, state.shotTime());
+        for (int k = 0; k < RAYS; k++) {
+            if (hitF[k] <= 0.01f || tail >= vis[k]) continue;
+            Vector2f at = rayPoint(k, vis[k]);
+            if (fog != null && !fog.isVisible(at)) continue;
+            // 中线的溅射最大，越靠两侧越小、越暗，九团叠在一起像一整片
+            float scale = IMPACT_SCALE[Math.min(Math.abs(k - MIDDLE), IMPACT_SCALE.length - 1)];
+            float size = IMPACT_SIZE * scale * (float) Math.sqrt(level);
+            GL20.glUniform1f(levelLoc, hitF[k] * Math.min(1f, level * 1.5f) * (0.45f + 0.55f * scale) * 0.7f);
+            GL20.glUniform1f(pulseLoc, pulse[k]);
+            GL20.glUniform1f(sizeLoc, size);
+            GL20.glUniform1f(shieldLoc, shieldF[k]);
+            GL20.glUniform1f(frontLoc, shieldR[k]);
+            float half = 1.6f * size;
+            quad(at, facing + (float) Math.toDegrees(angle[k]), -half, half, -half, half);
+        }
+    }
+
+    private void drawScars(FogOfWarAPI fog) {
+        if (scars.isEmpty()) return;
+        GL20.glUniform1i(modeLoc, 5);
+        for (Scar scar : scars) {
+            Vector2f at = scarPoint(scar);
+            if (fog != null && !fog.isVisible(at)) continue;
+            GL20.glUniform1f(pulseLoc, scar.age);
+            GL20.glUniform1f(sizeLoc, scar.size);
+            GL20.glUniform1f(seedLoc, scar.seed);
+            float half = 1.6f * scar.size;
+            quad(at, scar.target.getFacing(), -half, half, -half, half);
+        }
+        GL20.glUniform1f(seedLoc, state.seed());
+    }
+
+    /** 以 origin 为原点、朝 angle 方向的矩形；纹理坐标就是局部世界坐标。 */
+    private static void quad(Vector2f origin, float angle, float x0, float x1, float y0, float y1) {
+        GL11.glPushMatrix();
+        try {
+            GL11.glTranslatef(origin.x, origin.y, 0f);
+            GL11.glRotatef(angle, 0f, 0f, 1f);
+            GL11.glBegin(GL11.GL_QUADS);
+            vertex(x0, y0);
+            vertex(x1, y0);
+            vertex(x1, y1);
+            vertex(x0, y1);
+            GL11.glEnd();
+        } finally {
+            GL11.glPopMatrix();
+        }
+    }
+
+    private static void vertex(float x, float y) {
+        GL11.glTexCoord2f(x, y);
         GL11.glVertex2f(x, y);
     }
 }
