@@ -164,6 +164,7 @@ name,id,tier,rarity,base value,range,damage/second,damage/shot,emp,impact,turn r
 抚子LED,Moci_Nadesico_LED,,,0,0,1,,,0,360,0,,,,ENERGY,,0,0,0,,,,,,,1000000,,,,,SYSTEM,,,,,,,,,,,,,,,
 抚子A_LED,Moci_Nadesico_A_LED,,,0,0,1,,,0,360,0,,,,ENERGY,,0,0,0,,,,,,,1000000,,,,,SYSTEM,,,,,,,,,,,,,,,
 重力波炮,Moci_GravityWaveCannon,,,,1500,1000,,,0,0,0,,,,ENERGY,,3000,2,1,2,6,,,,,1000,,,,,"SYSTEM, STRIKE, USE_VS_FRIGATES",,SR_strike_only,未知,,通用,,,,,在命中时产生时空裂隙。开火距离越近，产生裂隙越多。每个裂隙对附近目标造成约 %s 的能量伤害。,800,,,,
+重力波炮·重力冲击,Moci_GravityBlast,,,,1500,6000,,,0,0,0,,,,ENERGY,,3000,2,1,2,6,,,,,15000,,,,,"SYSTEM, STRIKE, USE_VS_FRIGATES",,SR_strike_only,未知,,通用,,,,,破甲能力较低。只有对 %s 才能造成 %s 。结束时会产生相当于武器威力 %s 的爆炸。,大型目标 | 全额伤害 | 10%,,,,
 重力波炮布雷器,Moci_GravityWaveCannon_minelayer,,,,,,800,,25,,,,,,ENERGY,0,,,,1,,,,,,,0,0,20,1000,SYSTEM,,,未知,,,,,,,,,,,,
 高速导弹,Moci_Nadesico_Missile_L,,,,2500,,100,,15,20,20,100,0.45,,KINETIC,0,,0,0.5,1,,0,0,0,0,,725,50,5,150,"SYSTEM, DO_NOT_AIM, STRIKE, USE_VS_FRIGATES, MISSILE_SPREAD",,,压制,非常快,特殊,,,,,初始瞄准阶段结束后无制导。当作用于护盾时，谐振装置会让基础伤害提高 %s,150,,,,
 高速导弹,Moci_Nadesico_Missile_R,,,,2500,,100,,15,20,20,100,0.45,,KINETIC,0,,0,0.5,1,,0,0,0,0,,725,50,5,150,"SYSTEM, DO_NOT_AIM, STRIKE, USE_VS_FRIGATES, MISSILE_SPREAD",,,压制,非常快,特殊,,,,,初始瞄准阶段结束后无制导。当作用于护盾时，谐振装置会让基础伤害提高 %s,150,,,,
