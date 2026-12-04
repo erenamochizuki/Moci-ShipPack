@@ -10,15 +10,15 @@ import org.dark.shaders.util.ShaderHook;
 import org.dark.shaders.util.ShaderLib;
 import org.lwjgl.util.vector.Vector2f;
 
-/** 重力波炮（引力奔流、重力冲击）的 GraphicsLib 光源：炮口、沿光束中线的线光源、主命中点。 */
-final class Moci_GravityCannonLights {
+/** 重力波炮（引力奔流、重力冲击）和波动炮共用的 GraphicsLib 光源：炮口、沿光束中线的线光源、主命中点。 */
+public final class Moci_GravityCannonLights {
     private static final String LIGHT_DATA = "shaderlib_LightShader";
     private final CombatEngineAPI engine;
     private final ShipAPI ship;
     private Object registry;
     private StandardLight globe, line, impact;
 
-    Moci_GravityCannonLights(CombatEngineAPI engine, ShipAPI ship) {
+    public Moci_GravityCannonLights(CombatEngineAPI engine, ShipAPI ship) {
         this.engine = engine;
         this.ship = ship;
     }
@@ -28,7 +28,7 @@ final class Moci_GravityCannonLights {
      * @param beamLevel   光束亮度，0 表示没有光束
      * @param impactLevel 主命中点亮度，0 表示没有命中
      */
-    void update(Vector2f muzzle, float muzzleLevel, Vector2f beamEnd, float beamLevel,
+    public void update(Vector2f muzzle, float muzzleLevel, Vector2f beamEnd, float beamLevel,
                 Vector2f impactPoint, float impactLevel, boolean visible) {
         if (!visible || (muzzleLevel <= 0f && beamLevel <= 0f && impactLevel <= 0f)
                 || Global.getCombatEngine() != engine || engine.isCombatOver()
@@ -98,7 +98,7 @@ final class Moci_GravityCannonLights {
         }
     }
 
-    void clear() {
+    public void clear() {
         if (registry == null) return;
         remove(globe);
         remove(line);
