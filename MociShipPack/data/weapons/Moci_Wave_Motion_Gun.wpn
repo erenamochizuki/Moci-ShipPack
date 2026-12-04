@@ -3,8 +3,7 @@
   "specClass": "beam",
   "type": "ENERGY",
   "size": "LARGE",
-  "everyFrameEffect": "data.scripts.weapons.beam.Moci_WaveMotionGunChargeEffect",
-  "beamEffect": "data.scripts.weapons.beam.Moci_WaveMotionGunBeamEffect",
+  "everyFrameEffect": "data.scripts.weapons.beam.Moci_WaveMotionGunEffect",
   "collisionClass": "RAY",
   "collisionClassByFighter": "RAY_FIGHTER",
   "turretSprite": "graphics/weapons/tachyon_lance_turret_base.png",
@@ -38,13 +37,13 @@
     255,
     255,
     255,
-    255
+    0
   ],
   "coreColor": [
     255,
     255,
     255,
-    255
+    0
   ],
   "width": 128,
   "textureType": [
