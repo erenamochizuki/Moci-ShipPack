@@ -26,11 +26,13 @@ final class WolfFreeRakes {
     private int window=-1;
     private final boolean pushOnCut;
     private final boolean plantedSweep;
+    private final boolean drift;
     private ShipAPI marked;
     private final Vector2f push=new Vector2f();
     private float pushAge;
     private boolean pushed;
     void mark(ShipAPI target){marked=target;}
+    boolean hitTarget(ShipAPI target){return struck.containsKey(target);}
     void advancePush(float dt){
         if(!pushed || marked==null || pushAge>=1 || !engine.isEntityInPlay(marked))return;
         float next=Math.min(1,pushAge+dt/.22f);
@@ -46,6 +48,11 @@ final class WolfFreeRakes {
     }
     private void beginPush(ShipAPI target,Vector2f path){
         if(!pushOnCut || marked!=target || pushed || target.isStation() || target.isStationModule())return;
+        if(drift){
+            Vector2f direction=Vector2f.sub(target.getLocation(),pilot.getLocation(),null);
+            if(direction.lengthSquared()>0f){direction.normalise();direction.scale(plantedSweep?255f:155f);Vector2f.add(target.getVelocity(),direction,target.getVelocity());}
+            pushed=true;pushAge=1;return;
+        }
         float distance=switch(target.getHullSize()){
             case CAPITAL_SHIP -> 0f;
             case CRUISER -> 7f;
@@ -63,6 +70,7 @@ final class WolfFreeRakes {
     }
 
     WolfFreeRakes(CombatEngineAPI engine,ShipAPI pilot,JSONObject clip) throws JSONException {
+        drift=clip.optBoolean("forwardDrift");
         plantedSweep="plantedSweep".equals(clip.optString("role"));
         pushOnCut=plantedSweep || "quickGrip".equals(clip.optString("role"));
         this.engine=engine;
