@@ -751,13 +751,15 @@ final class WolfClawStrike {
 
     // Authored two-hand poses, sampled backwards to open the shoulder before release.
     private static final float MIRROR_GATHER_FRAME=99.5f, MIRROR_LOADED_FRAME=93f;
+    private static final float MIRROR_AIM_TIMEOUT=2f;
     private float mirrorCharge, mirrorRecoveryFrame;
+    private float mirrorAimAge;
 
     void beginChargedMirror(WolfClawStrike previous,ShipAPI target){
         // Rewind the actual right-hand sweep on its own authored skeleton.
         // Frames before 86 belong to the opposite grip and have different palm sprites.
         mirrorRecoveryFrame=previous.time/step;
-        mirrorCharge=0f;
+        mirrorAimAge=0f;
         beginMaceAt(mirrorRecoveryFrame,target);
         hammer.chargedMirror=true;
         hammer.frontChain=true;
@@ -997,14 +999,16 @@ final class WolfClawStrike {
         hammer.chargeProgress=mirrorCharge;
         bodyFacing=hammer.approach(engine,ship,bodyFacing,time/step,dt,step,travelLegs);
         if(hammer.chargedMirror && mirrorCharge<1f){
-            if(hammerTarget()!=null && !hammer.chargeAligned)return time;
+            mirrorAimAge+=dt;
+            boolean waitForAim=mirrorAimAge<MIRROR_AIM_TIMEOUT && hammerTarget()!=null;
+            if(waitForAim && !hammer.chargeAligned)return time;
             float cadence=1f+WolfLimitRelease.CADENCE*WolfLimitRelease.level(ship);
             if(hammer.chargeRaise<1f){
                 hammer.chargeRaise=Math.min(1f,hammer.chargeRaise+dt/(.42f*cadence));
                 float u=hammer.chargeRaise;
                 return mix(mirrorRecoveryFrame,MIRROR_GATHER_FRAME,u*u*(3f-2f*u))*step;
             }
-            if(hammerTarget()!=null && !hammer.chargeSideReady && mirrorCharge==0f)
+            if(waitForAim && !hammer.chargeSideReady && mirrorCharge==0f)
                 return MIRROR_GATHER_FRAME*step;
             float used=Math.min(dt,(1f-mirrorCharge)*cadence);
             mirrorCharge=Math.min(1f,mirrorCharge+used/cadence);
