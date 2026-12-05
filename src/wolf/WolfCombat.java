@@ -173,7 +173,7 @@ public final class WolfCombat {
             if (buffer.peekFirst().chordTime > 0f) return;
             Intent intent = buffer.removeFirst();
             if (intent.style == Style.CLAW && intent.button == Button.SPECIAL &&
-                    (intent.direction == Direction.BACK || intent.direction == Direction.FRONT)) continue;
+                    intent.direction == Direction.BACK) continue;
             Direction route = intent.direction;
             String root = key("", intent.style, intent.button, route);
             boolean special = released && intent.style == Style.CLAW && intent.button == Button.ATTACK && (intent.direction == Direction.FRONT ||

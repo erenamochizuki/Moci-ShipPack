@@ -28,6 +28,7 @@ final class WolfClawBlur {
     private Vector2f liveOrigin;
     private int latest,count;
     private float rootX,rootY,rootDx,rootDy,lastDt;
+    private boolean chargedSwing;
     private float exposureAge=Float.POSITIVE_INFINITY,hammerLoad;
 
     private final float[][][] frames;
@@ -85,7 +86,8 @@ final class WolfClawBlur {
         rootDx=previous.rootDx;rootDy=previous.rootDy;lastDt=previous.lastDt;
     }
 
-    void capture(float dt, ShipAPI ship, float[] world,float exposureAge,float hammerLoad){
+    void capture(float dt, ShipAPI ship, float[] world,float exposureAge,float hammerLoad,boolean chargedSwing){
+        this.chargedSwing=chargedSwing;
         this.hammerLoad=hammerLoad;
         this.exposureAge=exposureAge;
         if(count>0 && dt<=0f)return;
@@ -156,12 +158,14 @@ final class WolfClawBlur {
             float lift=Math.max(0f,Math.min(1f,(exposureAge-.035f)/.09f));
             smear=2f+(freeSwingSmear-2f)*lift*lift*(3f-2f*lift);
             smear+=(.65f-smear)*hammerLoad;
+            if(chargedSwing)smear=Math.max(smear,42f-21f*hammerLoad);
         }
         // Expose the rotating shaft for slightly longer than the hands on a fast free swing.
         float exposureTime=part==hammerShaft ? shutterTime+.008f*(1f-hammerLoad) : shutterTime;
+        if(chargedSwing && part==hammerShaft)exposureTime*=1.45f;
         float shutter = Math.min(exposureTime,smear/speed) * ramp*ramp*(3f-2f*ramp);
         int oldest = (latest + CAPACITY - count + 1) % CAPACITY;
-        shutter = Math.min(exposureAge,Math.min(maxShutter,Math.min(shutter,times[latest]-times[oldest])));
+        shutter = Math.min(chargedSwing && part==hammerShaft?Float.POSITIVE_INFINITY:exposureAge,Math.min(maxShutter,Math.min(shutter,times[latest]-times[oldest])));
         if (shutter*speed < .4f) return false;
         int newer = latest, offset = part*3;
         float renderDx = wholeBody ? liveOrigin.x-rootX : 0f;
