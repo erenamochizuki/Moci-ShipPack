@@ -3,6 +3,7 @@ package data.hullmods.carrier;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
+import data.hullmods.mobilesuit.Moci_MobileSuitsIDcard;
 
 /**
  * 机动兵器的整备资格与触发阈值。
@@ -17,6 +18,8 @@ import com.fs.starfarer.api.combat.ShipAPI;
  * 2. 部署结构低于 50% 时，本场禁止整备。
  *    部署结构为 50%～不足 70% 时，结构触发线为 50%；达到 70% 时触发线为 70%。
  * 3. 整备完成或中止后，必须经过 RepairTracker 维护的 3 秒冷却。
+ * 4. 高级船插机体不因弹药主动返航：只有没有作战目标、并且近处有可用整备母舰时才因弹药整备。
+ *    结构和 CR 触发的整备不受这一条影响。
  *
  * 本类提供资格和阈值；LandingSequence 使用当前 CR、结构和弹药判断是否需要返航，
  * LandingAI 与 RepairBayScript 负责实际起降和维修。
@@ -33,6 +36,12 @@ public final class Moci_RefitPolicy {
 
     /** 带伤部署机体的 50% 触发线，同时也是允许整备的最低部署结构。 */
     public static final float DAMAGED_DEPLOYMENT_HULL_THRESHOLD = 0.5f;
+
+    /** 高级船插机体因弹药整备时，可用的整备母舰必须在这个距离以内（两舰中心距）。 */
+    public static final float STANDALONE_AMMO_REFIT_CARRIER_RANGE = 600f;
+
+    /** 高级船插机体判断“没有作战目标”时，这个距离以内还有存活敌舰就视为仍有作战目标。 */
+    public static final float STANDALONE_AMMO_REFIT_ENEMY_RANGE = 2000f;
 
     /** 提供给导航提示的禁止原因；NONE 表示没有部署资格或冷却方面的限制。 */
     public enum BlockReason {
@@ -123,6 +132,15 @@ public final class Moci_RefitPolicy {
         Moci_MobileSuitRepairTracker tracker = Moci_MobileSuitRepairTracker.get(ship);
         // 接近、维修和起飞阶段都算进行中，防止同一机体重复申请泊位。
         return tracker == null || !tracker.isActive();
+    }
+
+    /**
+     * 是否按高级船插机体的规则处理弹药整备。
+     * 这类机体有单机作战能力，高级船插的名单由 Moci_MobileSuitsIDcard 统一维护，
+     * 以后加进名单的船插自动适用同一规则。具体时机由 LandingSequence 判断。
+     */
+    public static boolean usesStandaloneAmmoRefitRule(ShipAPI ship) {
+        return ship != null && Moci_MobileSuitsIDcard.hasAdvancedFrigateHullmod(ship.getVariant());
     }
 
     /** 返回固定的 CR 触发阈值；空对象使用 40% 作为安全默认值。 */

@@ -8,10 +8,9 @@ import java.util.*;
 import java.util.function.Function;
 import org.lwjgl.util.vector.Vector2f;
 
-/** Z-only single physical shield presentation.
- * Original behavior remains in Moci_MSZ006ShieldCoverEffect, advanced exactly once.
- * New: suppress its duplicate decorative cover and reconcile the real module with
- * the SAME pose shoulder anchor. No collision, health, damage or counter weapon is removed. */
+/** Z 高达左盾。原回调 Moci_MSZ006ShieldCoverEffect 每帧只推进一次，决定 COVER 帧（盾牌外观由 COVER 画）。
+ * COVER 作为左臂的一部分由各姿势类一起移动；这里在姿势之后把实体盾模块挪到同一肩锚点。
+ * 不改碰撞、血量、伤害和反制武器。 */
 public final class ZetaShieldCoverEffect implements EveryFrameWeaponEffectPluginWithAdvanceAfter {
     public static final String KEY="xi.arsenal.zeta.singleShield",WEAPON="Moci_MSZ_006_SHIELD_COVER";
     private static final String OWNER=KEY+".owner";
@@ -42,8 +41,7 @@ public final class ZetaShieldCoverEffect implements EveryFrameWeaponEffectPlugin
         for(ShipAPI child:ship.getChildModulesCopy())if(child!=null&&child.getParentStation()==ship&&child.getStationSlot()!=null&&"SHIELD_L".equals(child.getStationSlot().getId())&&child.isAlive()&&!child.isHulk()&&child.getHitpoints()>0&&child.getHullSpec()!=null&&"Moci_MSZ_006_SHIELD_L".equals(child.getHullSpec().getHullId())){module=child;break;}
         for(WeaponAPI candidate:ship.getAllWeapons())if(candidate.getSlot()!=null&&"ARM_L".equals(candidate.getSlot().getId())){arm=candidate;break;}
         if(module==null){reason="没有本机实体左盾，保留原回调结果";publish(ship,null,new Vector2f());return;}
-        if(cover.getAnimation()==null||cover.getAnimation().getNumFrames()<2)throw new IllegalStateException("Original Zeta shield cover blank frame1 is required");
-        cover.getAnimation().pause();cover.getAnimation().setFrame(1);
+        // 盾牌外观由 COVER 画（帧由原回调决定：MS 形态第 0 帧，变形 / 盾毁第 1 帧空白）。
         Vector2f shift=new Vector2f();
         if(!nonMs(ship)&&arm!=null){
             shift=Objects.requireNonNull(armTranslation.apply(ship),"Pose shoulder translation");
@@ -51,10 +49,10 @@ public final class ZetaShieldCoverEffect implements EveryFrameWeaponEffectPlugin
             // The original callback already positions this module at ARM_L. Reuse the
             // pose's actual world translation once, moving the real collision body too.
             module.getLocation().set(arm.getLocation().x+shift.x,arm.getLocation().y+shift.y);Float braceAngle=RifleBracedPose.shieldAngle(ship);module.setFacing(braceAngle==null?arm.getCurrAngle():braceAngle);
-            reason="仅实体左盾显示；实际肩锚点与碰撞位置一致";
+            reason="COVER 随左臂姿势移动；实体盾挪到同一肩锚点";
         }else reason="WR/变形保留原生后方10收纳；装饰盖保持空帧";
         publish(ship,module,shift);
     }
     private static boolean nonMs(ShipAPI ship){Map<String,Object> data=ship.getCustomData();if(Boolean.TRUE.equals(data.get(Moci_MechTransformController.CUSTOM_PARTS_HIDDEN))||Boolean.TRUE.equals(data.get(Moci_MechTransformController.CUSTOM_TRANSFORMED)))return true;Object state=data.get(Moci_MechTransformController.CUSTOM_TRANSFORM_STATE);return state!=null&&!"NORMAL".equals(String.valueOf(state));}
-    private void publish(ShipAPI ship,ShipAPI module,Vector2f shift){Map<String,Object> row=new LinkedHashMap<>();row.put("originalCallback",original.getClass().getName());row.put("originalAdvances",originalCalls);row.put("lateReconciliations",lateCalls);row.put("reason",reason);row.put("physicalShield",module==null?"":Objects.toString(module.getId(),""));row.put("armTranslation",List.of(shift.x,shift.y));row.put("coverBlankFrame",1);if(module!=null){row.put("physicalPosition",List.of(module.getLocation().x,module.getLocation().y));row.put("physicalFacing",module.getFacing());}ship.setCustomData(KEY,Collections.unmodifiableMap(row));}
+    private void publish(ShipAPI ship,ShipAPI module,Vector2f shift){Map<String,Object> row=new LinkedHashMap<>();row.put("originalCallback",original.getClass().getName());row.put("originalAdvances",originalCalls);row.put("lateReconciliations",lateCalls);row.put("reason",reason);row.put("physicalShield",module==null?"":Objects.toString(module.getId(),""));row.put("armTranslation",List.of(shift.x,shift.y));if(module!=null){row.put("physicalPosition",List.of(module.getLocation().x,module.getLocation().y));row.put("physicalFacing",module.getFacing());}ship.setCustomData(KEY,Collections.unmodifiableMap(row));}
 }

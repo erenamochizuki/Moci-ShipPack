@@ -18,7 +18,7 @@ Moci_RX_77_fighter_wing,Moci_RX_77_fighter,"fighter3, fighter, low, rare_bp, lea
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 Moci_Aestivalis_EX_wing,Moci_Aestivalis_EX,"interceptor3, interceptor, high, no_drop, no_sell, moci_ms, moci_ms_fighter",1,0.25,5,20,CLAW,2500,1000,500,1,INTERCEPTOR,截击机动兵器,30,30000,,,,,,,,,,,,,15.001
 Moci_Aestivalis_Super_wing,Moci_Aestivalis_Super,"support3, fighter, high, no_drop, no_sell, moci_ms, moci_ms_fighter",1,0.25,5,20,CLAW,0,1000,500,1,SUPPORT,支援机动兵器,30,30000,,,,,,,,,,,,,15.001
-Moci_Aestivalis_fighter_wing,Moci_Aestivalis_fighter,"interceptor3, interceptor, high, no_drop, no_sell, moci_ms, moci_ms_fighter",1,0.25,5,20,CLAW,2500,1000,500,1,INTERCEPTOR,通用机动兵器,30,30000,,,,,,,,,,,,,15.001
+Moci_Aestivalis_fighter_wing,Moci_Aestivalis_fighter,"interceptor3, interceptor, high, moci_ms, moci_ms_fighter",1,0.25,5,20,CLAW,2500,1000,500,1,INTERCEPTOR,通用机动兵器,30,30000,,,,,,,,,,,,,15.001
 Moci_Aestivalis_bit,Moci_Aestivalis_bit,"fighter3, fighter, no_drop, high, no_sell",2,0.5,8,17,V,1500,700,500,2,FIGHTER,浮游炮,6,80000,,,,,,,,,,,,,13.001
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 Moci_Gespenst_fighter_wing,Moci_Gespenst_fighter_Fighter,"fighter5, fighter, rare_bp, rare_bp, hist1t, merc, moci_ms, moci_ms_fighter",3,0.25,6,28,CLAW,4000,1000,500,2,FIGHTER,突击联队,40,30000,,,,,,,,,,,,,15.001

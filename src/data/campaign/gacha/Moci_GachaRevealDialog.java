@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import com.fs.starfarer.api.Global;
 import data.campaign.fighter.ui.Moci_AirSquadronArt;
 import com.fs.starfarer.api.campaign.BaseCustomUIPanelPlugin;
-import com.fs.starfarer.api.campaign.CustomDialogDelegate;
+import com.fs.starfarer.api.campaign.CustomVisualDialogDelegate;
 import com.fs.starfarer.api.campaign.CustomUIPanelPlugin;
 import com.fs.starfarer.api.campaign.InteractionDialogAPI;
 import com.fs.starfarer.api.campaign.VisualPanelAPI;
@@ -21,6 +21,7 @@ import com.fs.starfarer.api.ui.LabelAPI;
 import com.fs.starfarer.api.ui.PositionAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
+import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
 
 /**
@@ -29,7 +30,7 @@ import org.lwjgl.opengl.GL11;
  * 本文件主要用于调整“哪个操作触发继续／汇总”以及音画更新顺序。
  * 关闭、跳过、回看只影响展示，不再次扣费或发奖。
  */
-public final class Moci_GachaRevealDialog extends BaseCustomUIPanelPlugin implements CustomDialogDelegate {
+public final class Moci_GachaRevealDialog extends BaseCustomUIPanelPlugin implements CustomVisualDialogDelegate {
     private static final Color MINT = new Color(190, 247, 166);
     private static final Color DIM = new Color(164, 183, 176);
     private final List<Moci_GachaReward> rewards, bonuses;
@@ -40,11 +41,12 @@ public final class Moci_GachaRevealDialog extends BaseCustomUIPanelPlugin implem
     private Moci_GachaPortalRenderer renderer;
     private CustomPanelAPI panel;
     private CustomPanelAPI stagePanel;
-    private CustomDialogCallback callback;
+    private DialogCallbacks callbacks;
     private LabelAPI rewardName, detail;
-    private ButtonAPI next, summaryButton, automatic;
+    private ButtonAPI fast, closeButton;
     private float width, height, stageWidth, stageHeight, scale;
-    private boolean disposed, summaryBuilt, artFailed;
+    private boolean disposed, summaryBuilt, artFailed, dismissRequested;
+    private long lastAdvanceNanos;
     private int displayKey = -1;
     private PositionAPI panelPosition;
     // 窗口打开期间收起底层交互对话框的插画，关闭时恢复；见 hideVisual()。
@@ -76,7 +78,7 @@ public final class Moci_GachaRevealDialog extends BaseCustomUIPanelPlugin implem
             float width = size[0], height = size[1];
             Moci_GachaRevealDialog window = new Moci_GachaRevealDialog(receipt, draws);
             window.restoreVisual = hideVisual(dialog);
-            try { dialog.showCustomDialog(width, height, window); }
+            try { dialog.showCustomVisualDialog(width, height, window); }
             catch (RuntimeException ex) { window.restoreVisual.run(); throw ex; }
         } catch (RuntimeException ex) {
             Global.getLogger(Moci_GachaRevealDialog.class).error("抽奖反馈窗口打开失败；奖励已经按原流程结算", ex);
@@ -84,11 +86,11 @@ public final class Moci_GachaRevealDialog extends BaseCustomUIPanelPlugin implem
         }
     }
 
-    @Override public void createCustomDialog(CustomPanelAPI panel, CustomDialogCallback callback) {
+    @Override public void init(CustomPanelAPI panel, DialogCallbacks callbacks) {
         this.panel = panel;
-        this.callback = callback;
+        this.callbacks = callbacks;
         width = panel.getPosition().getWidth(); height = panel.getPosition().getHeight();
-        // 舞台保持 16:9，尽量占满窗口：上方标题 40，下方两行结果文字 50，底部按钮 40。
+        // 舞台保持 16:9，尽量占满窗口：顶栏 40（右上角按钮），下方两行结果文字 50，底边 12。
         stageWidth = Math.min(width - 40, (height - STAGE_RESERVED) * 16f / 9f);
         stageHeight = stageWidth * 9f / 16f;
         scale = Global.getSettings().getScreenScaleMult();
@@ -113,47 +115,53 @@ public final class Moci_GachaRevealDialog extends BaseCustomUIPanelPlugin implem
         rewardName = result.addPara("", MINT, 0); rewardName.setAlignment(Alignment.MID);
         detail = result.addPara("", DIM, 8); detail.setAlignment(Alignment.MID);
         panel.addUIElement(result).inTL(20, STAGE_TOP + 6 + stageHeight);
-        TooltipMakerAPI controls = panel.createUIElement(width - 40, 34, false);
-        float buttonWidth = (width - 64) / 3f;
-        // 按钮放在窗口最底部一行。
-        next = controls.addButton(Moci_TextLoader.getText("code_Moci_GachaRevealDialog", "t003", "揭晓"), "reveal", buttonWidth, 28, 0);
-        summaryButton = controls.addButton(Moci_TextLoader.getText("code_Moci_GachaRevealDialog", "t004", "全部显示"), "summary", buttonWidth, 28, 0);
-        summaryButton.getPosition().rightOfTop(next, 12);
-        automatic = controls.addButton(Moci_TextLoader.getText("code_Moci_GachaRevealDialog", "t005", "暂停自动播放"), "automatic", buttonWidth, 28, 0);
-        automatic.getPosition().rightOfTop(summaryButton, 12);
-        panel.addUIElement(controls).inTL(20, height - 32);
+        // 右上角：关闭在最右，快进（原“全部显示”）在它左边。舞台上点任意位置等同原来的“揭晓／下一项”。
+        TooltipMakerAPI controls = panel.createUIElement(TOP_BUTTON_W * 2 + 8, 26, false);
+        fast = controls.addButton(Moci_TextLoader.getText("code_Moci_GachaRevealDialog", "t029", "快进"), "fast", TOP_BUTTON_W, 26, 0);
+        closeButton = controls.addButton(Moci_TextLoader.getText("code_Moci_GachaRevealDialog", "t010", "关闭"), "close", TOP_BUTTON_W, 26, 0);
+        closeButton.getPosition().rightOfTop(fast, 8);
+        panel.addUIElement(controls).inTL(width - 20 - (TOP_BUTTON_W * 2 + 8), 7);
         updateLabels();
         // 窗口创建完成后播放一次开窗音；不要放到每帧 advance/render 中重复播放。
         audio.open();
     }
 
     // 每帧先处理按钮请求，再推进时间轴，最后按新的显露状态更新文字与音效。
-    // “揭晓／下一项”“全部显示”都立即生效；forceSummary() 用于 artFailed 异常兜底。
+    // “快进”立即显示全部；点舞台等同原来的“揭晓／下一项”；forceSummary() 用于 artFailed 异常兜底。
     @Override public void advance(float amount) {
         if (disposed || panel == null) return;
+        // 本对象既是窗口委托又是面板插件，两边的 advance 可能在同一帧都调到这里。
+        // 用实际流逝的时间推进：同一帧里的第二次调用得到的时间差接近 0，动画不会被加速。
+        long now = System.nanoTime();
+        float dt = lastAdvanceNanos == 0 ? Math.max(0f, Math.min(.1f, amount)) : Math.min(.1f, (now - lastAdvanceNanos) / 1e9f);
+        lastAdvanceNanos = now;
         try {
-            if (next.isChecked()) { next.setChecked(false); actNext(); }
-            if (disposed) return;
-            if (summaryButton.isChecked()) { summaryButton.setChecked(false); sequence.showSummary(); }
-            if (automatic.isChecked()) { automatic.setChecked(false); sequence.toggleAutomatic(); displayKey = -1; }
+            if (closeButton.isChecked()) { closeButton.setChecked(false); requestClose(); return; }
+            if (fast.isChecked()) { fast.setChecked(false); sequence.showSummary(); }
             if (artFailed) sequence.forceSummary();
             sequence.setRank(rewards.get(sequence.index()).rank());
-            sequence.advance(amount, rewards.get(sequence.index()).rank());
+            sequence.advance(dt, rewards.get(sequence.index()).rank());
             sequence.setRank(rewards.get(sequence.index()).rank());
             if (sequence.summary() && !summaryBuilt) buildSummary();
             audio.updateSingle(sequence,rewards);
             updateLabels();
         } catch (RuntimeException ex) {
-            disposed = true;
             Global.getLogger(Moci_GachaRevealDialog.class).error("抽奖反馈窗口更新失败；保留已结算奖励和原文字记录", ex);
-            restoreVisual.run();
-            callback.dismissCustomDialog(0);
+            requestClose();
         }
     }
 
+    /** 点舞台：还没到汇总时推进一步（揭晓／下一项／进入汇总）。汇总页用右上角“关闭”或 Esc 关掉。 */
     private void actNext() {
-        if (sequence.summary()) { disposed = true; restoreVisual.run(); callback.dismissCustomDialog(0); }
-        else sequence.next();
+        if (!sequence.summary()) sequence.next();
+    }
+
+    private void requestClose() {
+        if (dismissRequested) return;
+        dismissRequested = true;
+        disposed = true;
+        restoreVisual.run();
+        callbacks.dismissDialog();
     }
 
     private void updateLabels() {
@@ -161,10 +169,9 @@ public final class Moci_GachaRevealDialog extends BaseCustomUIPanelPlugin implem
                 + (sequence.automatic() ? 0 : 4096);
         if (displayKey == key) return;
         displayKey = key;
-        automatic.setText(sequence.automatic() ? Moci_TextLoader.getText("code_Moci_GachaRevealDialog", "t005", "暂停自动播放") : Moci_TextLoader.getText("code_Moci_GachaRevealDialog", "t006", "继续自动播放"));
         if (sequence.summary()) {
             rewardName.setText(""); detail.setText("");
-            next.setText(Moci_TextLoader.getText("code_Moci_GachaRevealDialog", "t010", "关闭")); summaryButton.setEnabled(false); automatic.setEnabled(false);
+            fast.setEnabled(false);
             return;
         }
         Moci_GachaReward r = rewards.get(sequence.index());
@@ -177,7 +184,6 @@ public final class Moci_GachaRevealDialog extends BaseCustomUIPanelPlugin implem
             rewardName.setText(sequence.silhouette() ? Moci_TextLoader.getText("code_Moci_GachaRevealDialog", "t013", "轮廓已确认") : sequence.charge() >= 0.55f ? Moci_TextLoader.getText("code_Moci_GachaRevealDialog", "t014", "信号汇聚中…") : Moci_TextLoader.getText("code_Moci_GachaRevealDialog", "t015", "通道连接中…"));
             detail.setText(Moci_TextLoader.getText("code_Moci_GachaRevealDialog", "t016", "奖励已到账") + bonusSuffix());
         }
-        next.setText(sequence.revealed() ? sequence.index() + 1 == sequence.count() ? Moci_TextLoader.getText("code_Moci_GachaRevealDialog", "t018", "查看汇总") : Moci_TextLoader.getText("code_Moci_GachaRevealDialog", "t019", "下一项") : Moci_TextLoader.getText("code_Moci_GachaRevealDialog", "t003", "揭晓"));
     }
 
     /** 附赠兑奖券显示在说明行末尾，例如“    附赠兑奖券 ×10”。 */
@@ -205,15 +211,16 @@ public final class Moci_GachaRevealDialog extends BaseCustomUIPanelPlugin implem
         audio.completeSingle(rewards);
     }
 
+    /** 窗口没有原生按钮，Esc 由这里处理：等同点右上角的“关闭”。点击由舞台自己处理（见 Stage）。 */
     @Override public void processInput(List<InputEventAPI> events) {
         if (disposed) return;
-        // Native buttons and the native dialog own clicks, Enter and Esc. No global input capture.
+        for (InputEventAPI event : events) {
+            if (event.isConsumed() || !event.isKeyDownEvent() || event.getEventValue() != Keyboard.KEY_ESCAPE) continue;
+            event.consume(); requestClose(); return;
+        }
     }
-    @Override public boolean hasCancelButton() { return false; }
-    @Override public String getConfirmText() { return Moci_TextLoader.getText("code_Moci_GachaRevealDialog", "t021", "关闭窗口"); }
-    @Override public String getCancelText() { return null; }
-    @Override public void customDialogConfirm() { disposed = true; restoreVisual.run(); }
-    @Override public void customDialogCancel() { disposed = true; restoreVisual.run(); }
+    @Override public float getNoiseAlpha() { return 0f; }
+    @Override public void reportDismissed(int option) { disposed = true; restoreVisual.run(); }
     @Override public void positionChanged(PositionAPI position) { panelPosition = position; }
     @Override public void renderBelow(float alphaMult) { drawBackdrop(panelPosition, alphaMult); }
     @Override public CustomUIPanelPlugin getCustomPanelPlugin() { return this; }
@@ -231,11 +238,22 @@ public final class Moci_GachaRevealDialog extends BaseCustomUIPanelPlugin implem
                 Global.getLogger(Moci_GachaRevealDialog.class).error("召唤通道渲染失败，切换到奖励清单", ex);
             }
         }
+        /** 点舞台任意位置推进一步。进入汇总后舞台会被移除，这里不再收到点击。 */
+        @Override public void processInput(List<InputEventAPI> events) {
+            if (position == null || disposed || sequence.summary()) return;
+            for (InputEventAPI event : events) {
+                if (event.isConsumed() || !event.isLMBDownEvent()) continue;
+                float x = event.getX() - position.getX(), y = event.getY() - position.getY();
+                if (x < 0 || x > position.getWidth() || y < 0 || y > position.getHeight()) continue;
+                actNext(); event.consume();
+            }
+        }
     }
 
-    // 不显示标题行（“MOCI / 召唤回响”之类会让人出戏）。舞台离窗口顶部 STAGE_TOP；
-    // 舞台以外需要预留的高度：顶部 12 + 结果文字 50 + 按钮 40。
-    static final float STAGE_TOP = 12f, STAGE_RESERVED = 102f;
+    // 不显示标题行（“MOCI / 召唤回响”之类会让人出戏）。舞台离窗口顶部 STAGE_TOP，这条顶栏只放右上角的“快进”和“关闭”；
+    // 舞台以外需要预留的高度：顶栏 40 + 结果文字 50 + 底边 12。
+    static final float STAGE_TOP = 40f, STAGE_RESERVED = 102f;
+    private static final float TOP_BUTTON_W = 96f;
 
     /**
      * 抽卡窗口尺寸（UI 像素）：几乎占满屏幕，只留出原生窗口边框和底部“关闭窗口”按钮的位置。

@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Objects;
 
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.opengl.GL11;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.BaseCustomUIPanelPlugin;
@@ -124,6 +125,47 @@ public final class Moci_AirSquadronDialog {
         @Override public Map<String, MemoryAPI> getMemoryMap() { return Collections.emptyMap(); }
     }
 
+    /** “放弃草稿”按钮外沿的红色闪框：只画不吃输入，闪到 until 给出的时刻（System.nanoTime）为止。 */
+    private static final class DraftFlash extends BaseCustomUIPanelPlugin {
+        static final long DURATION_NANOS = 900_000_000L;
+        private final PositionAPI target;
+        private final java.util.function.LongSupplier until;
+
+        private DraftFlash(PositionAPI target, java.util.function.LongSupplier until) {
+            this.target = target;
+            this.until = until;
+        }
+
+        @Override public void render(float alphaMult) {
+            long left = until.getAsLong() - System.nanoTime();
+            if (target == null || left <= 0L || alphaMult <= 0f) return;
+            // 0.9 秒里闪三下，整体逐渐变淡。
+            float progress = 1f - left / (float) DURATION_NANOS;
+            float pulse = (float) Math.abs(Math.sin(progress * Math.PI * 3.0));
+            float alpha = (0.25f + 0.75f * pulse) * (1f - 0.5f * progress) * alphaMult;
+            float x = target.getX() - 3f, y = target.getY() - 3f, w = target.getWidth() + 6f, h = target.getHeight() + 6f;
+            GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT);
+            GL11.glDisable(GL11.GL_TEXTURE_2D);
+            GL11.glEnable(GL11.GL_BLEND);
+            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GL11.glColor4f(1f, 0.22f, 0.18f, alpha);
+            GL11.glBegin(GL11.GL_QUADS);
+            quad(x, y, w, 2f);
+            quad(x, y + h - 2f, w, 2f);
+            quad(x, y, 2f, h);
+            quad(x + w - 2f, y, 2f, h);
+            GL11.glEnd();
+            GL11.glPopAttrib();
+        }
+
+        private static void quad(float x, float y, float w, float h) {
+            GL11.glVertex2f(x, y);
+            GL11.glVertex2f(x + w, y);
+            GL11.glVertex2f(x + w, y + h);
+            GL11.glVertex2f(x, y + h);
+        }
+    }
+
     private record Action(String kind, Object value) {}
     private record WeaponChoice(String slotId, String weaponId) {}
     /** M2：某栏在 rebuild 前的滚动状态——偏移，以及记下它时所在的母舰/选择上下文。 */
@@ -213,6 +255,15 @@ public final class Moci_AirSquadronDialog {
 
         @Override public CustomUIPanelPlugin getCustomPanelPlugin() { return this; }
         @Override public float getNoiseAlpha() { return 0f; }
+
+        // 操作被未应用草稿拦住（关闭、切换机库位）后，“放弃草稿”按钮外沿的红框闪到这个时刻为止（System.nanoTime）。
+        private long draftFlashUntil;
+
+        /** 操作被未应用草稿拦住：播放原版“点了不可用按钮”的提示音，并让“放弃草稿”按钮外沿闪红框。 */
+        private void signalDraftBlocked() {
+            draftFlashUntil = System.nanoTime() + DraftFlash.DURATION_NANOS;
+            Global.getSoundPlayer().playUISound("ui_button_disabled_pressed", 1f, 1f);
+        }
 
         /** 自绘点击区域（联队卡片、战术改装图标、预览图部位标记、武器格子）不经过原生按钮，需要手动补原版按钮音效。 */
         private static void playClickSound() {
@@ -346,22 +397,32 @@ public final class Moci_AirSquadronDialog {
             if (confirmation.isPending()) {
                 if ("keep".equals(action.kind())) { confirmation.keep(); rebuild(); return; }
                 if ("apply".equals(action.kind())) { confirmation.keep(); apply(); return; }
-                if (!"discard".equals(action.kind())) return;
-                Action confirmed = confirmation.discard();
-                resetDraft();
-                notice = "";
-                handle(confirmed);
-                return;
+                if (!"discard".equals(action.kind())) {
+                    // 确认期间再点关闭或别的机库位：不执行，记住最新要做的动作（放弃草稿后执行它），并再提示一次。
+                    if ("close".equals(action.kind()) || "bay".equals(action.kind())) {
+                        confirmation.request(action, true);
+                        signalDraftBlocked();
+                        return;
+                    }
+                    // 其它操作（选部位、换武器、换战术船插等）：玩家在继续编辑，等同先点了“继续编辑”，然后照常处理这个操作。
+                    confirmation.keep();
+                } else {
+                    Action confirmed = confirmation.discard();
+                    resetDraft();
+                    notice = "";
+                    handle(confirmed);
+                    return;
+                }
             }
             switch (action.kind()) {
                 case "close" -> {
-                    if (!confirmation.request(action, dirty())) { rebuild(); }
+                    if (!confirmation.request(action, dirty())) { signalDraftBlocked(); rebuild(); }
                     else { closing = true; callbacks.getPanelFader().fadeOut(); }
                 }
                 case "bay" -> {
                     BayEntry bay = (BayEntry) action.value();
                     if (selected != null && bay.index() == selected.index()) return;
-                    if (!confirmation.request(action, dirty())) { rebuild(); }
+                    if (!confirmation.request(action, dirty())) { signalDraftBlocked(); rebuild(); }
                     else { select(bay); notice = ""; rebuild(); }
                 }
                 case "slot" -> {
@@ -424,7 +485,7 @@ public final class Moci_AirSquadronDialog {
         }
 
         private boolean slotInteractionEnabled() {
-            return !closing && !applying && !confirmation.isPending() && weaponEditable();
+            return !closing && !applying && weaponEditable();
         }
 
         private boolean weaponEditable() {
@@ -432,7 +493,7 @@ public final class Moci_AirSquadronDialog {
         }
 
         private boolean tacticalInteractionEnabled() {
-            return !closing && !applying && !confirmation.isPending()
+            return !closing && !applying
                     && editable() && selected.tacticalEligible();
         }
 
@@ -490,7 +551,7 @@ public final class Moci_AirSquadronDialog {
 
         private ButtonAPI button(TooltipMakerAPI text, String label, Action action, float w, float h, float pad, boolean enabled) {
             ButtonAPI button = text.addButton(label, action, ACCENT, DARK, w, h, pad);
-            button.setEnabled(enabled && !confirmation.isPending());
+            button.setEnabled(enabled);
             registerButton(button, action);
             return button;
         }
@@ -639,6 +700,13 @@ public final class Moci_AirSquadronDialog {
             TooltipMakerAPI header = text(content, layout.titleWidth(), 38f, false);
             header.addTitle(Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t010", "航空中队管理"), ACCENT);
             add(content, header, 12, 8);
+            // 关闭按钮固定在右上角，始终可点。有未应用草稿时点它会先走确认；确认期间再点只会再提示一次（见 handle）。
+            float closeWidth = 112f;
+            TooltipMakerAPI closeHost = text(content, closeWidth, 28f, false);
+            Action closeAction = new Action("close", null);
+            ButtonAPI closeButton = closeHost.addButton(Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t071", "关闭"), closeAction, ACCENT, DARK, closeWidth, 26f, 0);
+            registerButton(closeButton, closeAction);
+            add(content, closeHost, width - 12f - closeWidth, 8f);
             refitBudget = null;
             String caption = Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t011", "改造值：请选择联队");
             String op = ""; // 未选中有效联队时不显示 OP 行。
@@ -664,7 +732,9 @@ public final class Moci_AirSquadronDialog {
             Moci_AirSquadronEnergyBar bar = new Moci_AirSquadronEnergyBar(refitBudget);
             CustomPanelAPI gauge = content.createCustomPanel(layout.gaugeWidth(), Moci_AirSquadronLayout.ENERGY_BAR_HEIGHT, bar);
             content.addComponent(gauge).inTL(layout.gaugeX(), layout.gaugeY());
-            TooltipMakerAPI details = text(content, layout.textWidth(), 36f, false);
+            // 数值文字和关闭按钮在同一行时，文字区域让出按钮的宽度。
+            float detailsWidth = layout.textY() < 36f ? Math.max(60f, layout.textWidth() - closeWidth - 12f) : layout.textWidth();
+            TooltipMakerAPI details = text(content, detailsWidth, 36f, false);
             LabelAPI label = details.addPara(caption, 0f);
             // 第一行的固定文字（「改造值」、基础 OP 等）保持原本的蓝色；只有当前值和百分比动态染色。
             label.setColor(Moci_AirSquadronEnergyBar.BLUE);
@@ -743,7 +813,6 @@ public final class Moci_AirSquadronDialog {
                 float iconWidth = Math.min(94f, cardWidth * 0.40f);
                 Moci_AirSquadronCanvas cardPlugin = new Moci_AirSquadronCanvas(art.weaponIcon(null), false, chosen,
                         0, 0, () -> {
-                            if (confirmation.isPending()) return;
                             playClickSound();
                             request(new Action("bay", bay));
                         });
@@ -1082,6 +1151,7 @@ public final class Moci_AirSquadronDialog {
 
         private void buildFooter(float y) {
             TooltipMakerAPI footer = text(content, width - 24f, 42f, false);
+            ButtonAPI flashTarget = null;
             if (dirty()) {
                 footer.addPara(confirmation.isPending() ? Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t065", "关闭前处理未应用草稿") : Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t066", "存在未应用草稿"), WARNING, 0);
                 float buttonWidth = Math.min(128f, Math.max(92f, (width - 48f) / 3f));
@@ -1091,6 +1161,7 @@ public final class Moci_AirSquadronDialog {
                 discard.setEnabled(true);
                 registerButton(discard, discardAction);
                 discard.getPosition().inTL(0, 16f);
+                flashTarget = discard;
 
                 Action applyAction = new Action("apply", null);
                 ButtonAPI apply = footer.addButton(Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t068", "应用草稿"), applyAction, ACCENT, DARK,
@@ -1107,10 +1178,13 @@ public final class Moci_AirSquadronDialog {
                 keep.getPosition().rightOfTop(apply, 4f);
             } else {
                 footer.addPara(Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t070", "草稿仅在应用后生效。关闭返回情报页。"), DIM, 4f);
-                ButtonAPI close = button(footer, Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t071", "关闭"), new Action("close", null), 112f, 32f, 0, true);
-                close.getPosition().inTR(4f, 0);
             }
             add(content, footer, 12, y);
+            // 红框面板加在页脚之后，画在按钮上面；它只画不吃输入，位置取按钮自己的屏幕坐标。
+            if (flashTarget != null) {
+                PositionAPI target = flashTarget.getPosition();
+                content.addComponent(content.createCustomPanel(1f, 1f, new DraftFlash(target, () -> draftFlashUntil))).inTL(0, 0);
+            }
         }
     }
 

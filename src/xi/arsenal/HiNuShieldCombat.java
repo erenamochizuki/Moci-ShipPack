@@ -39,7 +39,7 @@ public final class HiNuShieldCombat implements AutoCloseable {
   switch(state){case RAISING->{blend=curve(age/.38f);applyPose();if(age>=.38f){state=State.GUARD;age=0;}}
    case GUARD->{blend=1;applyPose();boolean w=ship.getEngineController().isAccelerating();if(w){ship.getMutableStats().getMaxSpeed().modifyMult(BOOST,2.2f);ship.getMutableStats().getAcceleration().modifyMult(BOOST,3.2f);ram();}else clearBoost();}
    case LOWERING->{blend=1-curve(age/.3f);applyPose();clearBoost();if(age>=.3f){finishPose();state=State.ATTACHED;age=0;}}
-   case THROWING->{clearBoost();float t=curve(age/.46f);pose.external(-24*(float)Math.sin(Math.PI*t),rightRest*(1-t),leftRest+(48-leftRest)*t,t);if(gun!=null)gun.apply();if(age>=.46f){thrown=new ThrownHiNuShield(engine,ship,shield,aim);AdaptiveShieldVisualLayer.releaseParent(engine,ship);shield.setDoNotRender(true);engine.removeEntity(shield);detached=true;throwsMade++;finishPose();state=State.FLOATING;age=0;}}
+   case THROWING->{clearBoost();float t=curve(age/.46f);pose.external(-24*(float)Math.sin(Math.PI*t),rightRest*(1-t),leftRest+(48-leftRest)*t,t);if(gun!=null)gun.apply();if(age>=.46f){thrown=new ThrownHiNuShield(engine,ship,shield,aim);shield.setDoNotRender(true);engine.removeEntity(shield);detached=true;throwsMade++;finishPose();state=State.FLOATING;age=0;}}
    case RETURNING->{float t=curve(age/.42f);blend=(float)Math.sin(Math.PI*t);applyPose();if(age>=.42f){finishPose();state=State.ATTACHED;age=0;}}
    default->clearBoost();}
   ship.setCustomData(KEY,status());
