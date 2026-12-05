@@ -23,6 +23,7 @@ moci_transform_hold_time,变身长按时间,Float,1.0,,长按X键触发变身所
 ,,,,,,,,
 moci_mechturretHeader,炮塔模式,Header,炮塔模式,,,,,机体设置
 Moci_MechTurretReleaseKey,炮塔模式释放键,Keycode,48,,炮塔模式的释放/禁止停靠按键（默认 B 键）。,,,机体设置
+Moci_MechTurretModeSwitchKey,炮塔模式切换键,Keycode,44,,玩家操控时在炮塔模式与整备模式之间切换的按键（默认 Z 键）。,,,机体设置
 ,,,,,,,,
 moci_mechHotkeyHeader,机体手动按键,Header,机体手动按键（0 = 由 MagicLib 自动分配子系统热键）,,,,,机体设置
 Moci_ZetaReloadKey,E-cap 换弹键（Z高达）,Keycode,0,,驾驶Z高达时长按 0.6 秒更换 E-cap。保持未绑定（0）时由 MagicLib 自动分配子系统热键（见战斗 HUD 子系统栏的「E-cap 换弹 [键]」）；设置后改用这里的键。下一场战斗生效。,,,机体设置
