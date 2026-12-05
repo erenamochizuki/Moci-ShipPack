@@ -7,12 +7,8 @@ import org.lazywizard.lazylib.MathUtils;
 import org.lwjgl.util.vector.Vector2f;
 import org.boxutil.manager.CombatRenderingManager;
 import org.boxutil.units.standard.entity.FlareEntity;
-import org.boxutil.units.standard.entity.TrailEntity;
 
 import java.awt.*;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
 
 /**
  * 汇聚蓄力特效系统
@@ -42,41 +38,6 @@ public class Moci_WaveMotionGunChargeEffect implements EveryFrameWeaponEffectPlu
     private static final String DEBUFF_ID = "moci_wave_motion_gun_charge";  // Debuff唯一ID
     private static final String STATUS_KEY = "moci_wave_motion_gun_status";  // 状态显示Key
     
-    // ==================== 粒子参数 ====================
-    private static final float PARTICLE_ANGLE_SPREAD = 160f;
-    private static final float PARTICLE_DISTANCE_MAX = 400f;
-    private static final float PARTICLE_DISTANCE_MIN = 100f;
-    private static final float PARTICLE_DURATION = 0.4f;
-    
-    // 蓝白色粒子
-    private static final Color PARTICLE_COLOR_BLUE = new Color(150, 200, 255, 255);
-    private static final float PARTICLE_SIZE_MIN_BLUE = 4f;
-    private static final float PARTICLE_SIZE_MAX_BLUE = 12f;
-    
-    // 橙黄色粒子
-    private static final Color PARTICLE_COLOR_ORANGE = new Color(255, 180, 80, 255);
-    private static final float PARTICLE_SIZE_MIN_ORANGE = 6f;
-    private static final float PARTICLE_SIZE_MAX_ORANGE = 16f;
-    
-    // ==================== 光线参数 ====================
-    private static final float TRAIL_DISTANCE_MAX = 450f;
-    private static final float TRAIL_DISTANCE_MIN = 80f;
-    private static final float TRAIL_DURATION = 0.6f;
-    
-    // 蓝白色光线
-    private static final Color TRAIL_COLOR_BLUE_CORE = new Color(200, 220, 255, 255);
-    private static final Color TRAIL_COLOR_BLUE_START = new Color(150, 180, 255, 100);
-    private static final Color TRAIL_COLOR_BLUE_END = new Color(180, 200, 255, 150);
-    private static final float TRAIL_WIDTH_START_BLUE = 1.0f;
-    private static final float TRAIL_WIDTH_END_BLUE = 5.0f;
-    
-    // 橙黄色光线
-    private static final Color TRAIL_COLOR_ORANGE_CORE = new Color(255, 200, 100, 255);
-    private static final Color TRAIL_COLOR_ORANGE_START = new Color(255, 180, 80, 100);
-    private static final Color TRAIL_COLOR_ORANGE_END = new Color(255, 150, 50, 150);
-    private static final float TRAIL_WIDTH_START_ORANGE = 2.0f;
-    private static final float TRAIL_WIDTH_END_ORANGE = 8.0f;
-    
     // ==================== 光晕参数 ====================
     private static final float FLARE_SIZE_MIN = 8f;
     private static final float FLARE_SIZE_MAX = 32;
@@ -95,7 +56,7 @@ public class Moci_WaveMotionGunChargeEffect implements EveryFrameWeaponEffectPlu
     
     // ==================== 状态变量 ====================
     private FlareEntity flareEntity = null;
-    private final List<TrailEntityWrapper> activeTrails = new ArrayList<>();
+    private final Moci_WaveMotionGunIntake intake = new Moci_WaveMotionGunIntake(CombatEngineLayers.ABOVE_PARTICLES_LOWER);
     private boolean hasFired = false;  // 武器是否已发射
     private float currentFlareSize = 0f;  // 当前光晕尺寸（用于闪光）
     
@@ -127,7 +88,7 @@ public class Moci_WaveMotionGunChargeEffect implements EveryFrameWeaponEffectPlu
         }
         
         // 更新光线
-        updateTrailEntities(amount);
+        intake.advance(amount);
         
         // 获取当前状态
         float chargeLevel = weapon.getChargeLevel();
@@ -195,20 +156,8 @@ public class Moci_WaveMotionGunChargeEffect implements EveryFrameWeaponEffectPlu
         // ==================== 蓄力特效 ====================
         // 只在未发射状态下生成蓄力特效
         if (isFiring && chargeLevel > 0 && !hasFired) {
-            // 计算粒子和光线的生成数量
-            int particleCount = calculateParticleCount(chargeLevel);
-            int trailCount = calculateTrailCount(chargeLevel);
-            
-            // 生成粒子
-            for (int i = 0; i < particleCount; i++) {
-                spawnParticle(muzzleLocation, shipFacing, shipVelocity, chargeLevel, engine);
-            }
-            
-            // 生成光线
-            for (int i = 0; i < trailCount; i++) {
-                spawnTrail(muzzleLocation, shipFacing, shipVelocity, chargeLevel, engine);
-            }
-            
+            intake.emit(engine, muzzleLocation, shipFacing, shipVelocity, chargeLevel);
+
             // ==================== 光球效果（0-0.5阶段）====================
             if (chargeLevel < STAGE_1_END) {
                 spawnChargingGlow(muzzleLocation, chargeLevel, engine);
@@ -252,55 +201,6 @@ public class Moci_WaveMotionGunChargeEffect implements EveryFrameWeaponEffectPlu
     }
     
     // ==================== 辅助方法 ====================
-    
-    /**
-     * 计算粒子/光线生成概率
-     * 0.8-1.0阶段急剧减少
-     */
-    private float calculateSpawnChance(float chargeLevel) {
-        if (chargeLevel < STAGE_2_END) {
-            return 1.0f;
-        }
-        // 0.8-1.0: 从1.0降到0
-        float progress = (chargeLevel - STAGE_2_END) / (1.0f - STAGE_2_END);
-        return 1.0f - progress;
-    }
-    
-    /**
-     * 计算粒子生成数量
-     */
-    private int calculateParticleCount(float chargeLevel) {
-        float spawnChance = calculateSpawnChance(chargeLevel);
-        if (Math.random() > spawnChance) {
-            return 0;
-        }
-        
-        if (chargeLevel < STAGE_1_END) {
-            return 3; // 0-0.5: 正常数量
-        } else if (chargeLevel < STAGE_2_END) {
-            return 4; // 0.5-0.8: 稍多
-        } else {
-            return 1; // 0.8-1.0: 急剧减少
-        }
-    }
-    
-    /**
-     * 计算光线生成数量
-     */
-    private int calculateTrailCount(float chargeLevel) {
-        float spawnChance = calculateSpawnChance(chargeLevel);
-        if (Math.random() > spawnChance) {
-            return 0;
-        }
-        
-        if (chargeLevel < STAGE_1_END) {
-            return 1; // 0-0.5: 正常数量
-        } else if (chargeLevel < STAGE_2_END) {
-            return 2; // 0.5-0.8: 更多
-        } else {
-            return 0; // 0.8-1.0: 几乎没有
-        }
-    }
     
     /**
      * 应用机动性Debuff
@@ -429,7 +329,7 @@ public class Moci_WaveMotionGunChargeEffect implements EveryFrameWeaponEffectPlu
         float glowSize = FLARE_SIZE_MIN * 2f * progress;
         
         // 使用橙黄色（与粒子颜色一致）
-        Color glowColor = PARTICLE_COLOR_ORANGE;
+        Color glowColor = FLARE_COLOR_ORANGE;
         
         // 亮度从1f增长到5f
         float brightness = 1f + progress * 4f;
@@ -443,232 +343,6 @@ public class Moci_WaveMotionGunChargeEffect implements EveryFrameWeaponEffectPlu
             0.1f,  // 短持续时间，每帧刷新
             glowColor
         );
-    }
-    
-    /**
-     * 生成粒子
-     */
-    private void spawnParticle(Vector2f muzzleLocation, float shipFacing, Vector2f shipVelocity, 
-                               float chargeLevel, CombatEngineAPI engine) {
-        // 计算距离范围和角度扩散
-        float distanceMultiplier;
-        float angleMultiplier;
-        
-        if (chargeLevel < STAGE_2_END) {
-            // 0-0.8: 随chargeLevel增加而增加
-            distanceMultiplier = 0.3f + chargeLevel * 0.7f; // 0.3-0.86
-            angleMultiplier = 1.0f; // 保持完整角度范围
-        } else {
-            // 0.8-1.0: 急剧收束到0
-            float progress = (chargeLevel - STAGE_2_END) / (1.0f - STAGE_2_END);
-            distanceMultiplier = 0.86f * (1.0f - progress); // 0.86-0
-            angleMultiplier = 1.0f - progress; // 1.0-0（角度范围也收束）
-        }
-        
-        float maxDistance = PARTICLE_DISTANCE_MAX * distanceMultiplier;
-        float minDistance = PARTICLE_DISTANCE_MIN * distanceMultiplier;
-        
-        // 随机距离
-        float distance = MathUtils.getRandomNumberInRange(minDistance, maxDistance);
-        
-        // 随机角度（角度范围也随收束而减小）
-        float angleSpread = PARTICLE_ANGLE_SPREAD * angleMultiplier;
-        float angle = MathUtils.getRandomNumberInRange(-0.5f * angleSpread, 0.5f * angleSpread);
-        
-        // 计算生成位置
-        Vector2f spawnLocation = MathUtils.getPointOnCircumference(muzzleLocation, distance, angle + shipFacing);
-        
-        // 计算速度
-        float duration = PARTICLE_DURATION * MathUtils.getRandomNumberInRange(0.5f, 1.5f);
-        float speed = distance / duration;
-        Vector2f particleVelocity = MathUtils.getPointOnCircumference(shipVelocity, speed, 180.0f + angle + shipFacing);
-        
-        // 决定颜色和尺寸
-        Color color;
-        float sizeMin, sizeMax;
-        
-        if (chargeLevel < STAGE_1_END) {
-            // 0-0.5: 只有橙黄色
-            color = PARTICLE_COLOR_ORANGE;
-            sizeMin = PARTICLE_SIZE_MIN_ORANGE;
-            sizeMax = PARTICLE_SIZE_MAX_ORANGE;
-        } else if (chargeLevel < STAGE_2_END) {
-            // 0.5-0.8: 混合橙黄色和蓝白色
-            // 蓝色比例从0%增长到100%
-            float blueChance = (chargeLevel - STAGE_1_END) / (STAGE_2_END - STAGE_1_END);
-            
-            if (Math.random() < blueChance) {
-                // 蓝白色粒子
-                color = PARTICLE_COLOR_BLUE;
-                sizeMin = PARTICLE_SIZE_MIN_BLUE;
-                sizeMax = PARTICLE_SIZE_MAX_BLUE;
-            } else {
-                // 橙黄色粒子
-                color = PARTICLE_COLOR_ORANGE;
-                sizeMin = PARTICLE_SIZE_MIN_ORANGE;
-                sizeMax = PARTICLE_SIZE_MAX_ORANGE;
-            }
-        } else {
-            // 0.8-1.0: 只有蓝白色
-            color = PARTICLE_COLOR_BLUE;
-            sizeMin = PARTICLE_SIZE_MIN_BLUE;
-            sizeMax = PARTICLE_SIZE_MAX_BLUE;
-        }
-        
-        // 尺寸随蓄力等级增加
-        float sizeMult = 0.5f + chargeLevel * 0.5f;
-        float size = MathUtils.getRandomNumberInRange(sizeMin, sizeMax) * sizeMult;
-        
-        // 亮度随蓄力等级增加
-        float brightness = 0.5f + chargeLevel * 0.5f;
-        
-        // 生成粒子
-        engine.addHitParticle(spawnLocation, particleVelocity, size, brightness, duration, color);
-    }
-    
-    /**
-     * 生成光线
-     */
-    private void spawnTrail(Vector2f muzzleLocation, float shipFacing, Vector2f shipVelocity, float chargeLevel, CombatEngineAPI engine) {
-        // 计算距离范围和角度扩散
-        float distanceMultiplier;
-        float angleMultiplier;
-        
-        if (chargeLevel < STAGE_2_END) {
-            // 0-0.8: 随chargeLevel增加而增加
-            distanceMultiplier = 0.3f + chargeLevel * 0.7f; // 0.3-0.86
-            angleMultiplier = 1.0f; // 保持完整角度范围
-        } else {
-            // 0.8-1.0: 急剧收束到0
-            float progress = (chargeLevel - STAGE_2_END) / (1.0f - STAGE_2_END);
-            distanceMultiplier = 0.86f * (1.0f - progress); // 0.86-0
-            angleMultiplier = 1.0f - progress; // 1.0-0（角度范围也收束）
-        }
-        
-        float maxDistance = TRAIL_DISTANCE_MAX * distanceMultiplier;
-        float minDistance = TRAIL_DISTANCE_MIN * distanceMultiplier;
-        
-        // 随机距离
-        float distance = MathUtils.getRandomNumberInRange(minDistance, maxDistance);
-        
-        // 随机角度（角度范围也随收束而减小）
-        float angleSpread = PARTICLE_ANGLE_SPREAD * 0.8f * angleMultiplier;
-        float angle = MathUtils.getRandomNumberInRange(-0.5f * angleSpread, 0.5f * angleSpread);
-        
-        // 计算起始位置
-        Vector2f startPos = MathUtils.getPointOnCircumference(muzzleLocation, distance, angle + shipFacing);
-        
-        // 计算方向向量
-        Vector2f direction = new Vector2f(
-            muzzleLocation.x - startPos.x,
-            muzzleLocation.y - startPos.y
-        );
-        
-        // 决定颜色和宽度
-        Color coreColor, startColor, endColor;
-        float startWidth, endWidth;
-        
-        if (chargeLevel < STAGE_1_END) {
-            // 0-0.5: 只有橙黄色
-            coreColor = TRAIL_COLOR_ORANGE_CORE;
-            startColor = TRAIL_COLOR_ORANGE_START;
-            endColor = TRAIL_COLOR_ORANGE_END;
-            startWidth = TRAIL_WIDTH_START_ORANGE;
-            endWidth = TRAIL_WIDTH_END_ORANGE;
-        } else if (chargeLevel < STAGE_2_END) {
-            // 0.5-0.8: 混合橙黄色和蓝白色
-            // 蓝色比例从0%增长到100%
-            float blueChance = (chargeLevel - STAGE_1_END) / (STAGE_2_END - STAGE_1_END);
-            
-            if (Math.random() < blueChance) {
-                // 蓝白色光线
-                coreColor = TRAIL_COLOR_BLUE_CORE;
-                startColor = TRAIL_COLOR_BLUE_START;
-                endColor = TRAIL_COLOR_BLUE_END;
-                startWidth = TRAIL_WIDTH_START_BLUE;
-                endWidth = TRAIL_WIDTH_END_BLUE;
-            } else {
-                // 橙黄色光线
-                coreColor = TRAIL_COLOR_ORANGE_CORE;
-                startColor = TRAIL_COLOR_ORANGE_START;
-                endColor = TRAIL_COLOR_ORANGE_END;
-                startWidth = TRAIL_WIDTH_START_ORANGE;
-                endWidth = TRAIL_WIDTH_END_ORANGE;
-            }
-        } else {
-            // 0.8-1.0: 只有蓝白色
-            coreColor = TRAIL_COLOR_BLUE_CORE;
-            startColor = TRAIL_COLOR_BLUE_START;
-            endColor = TRAIL_COLOR_BLUE_END;
-            startWidth = TRAIL_WIDTH_START_BLUE;
-            endWidth = TRAIL_WIDTH_END_BLUE;
-        }
-        
-        // 宽度随蓄力等级增加
-        float widthMult = 0.7f + chargeLevel * 0.3f;
-        startWidth *= widthMult;
-        endWidth *= widthMult;
-        
-        // 创建TrailEntity
-        TrailEntity trail = new TrailEntity();
-        
-        // 设置材质
-        trail.getMaterialData().setDiffuse(Global.getSettings().getSprite("graphics/fx/beamfringeb.png"));
-        trail.getMaterialData().setEmissive(Global.getSettings().getSprite("graphics/fx/beamcoreb.png"));
-        trail.getMaterialData().setEmissiveColor(coreColor);
-        trail.getMaterialData().setEmissiveColorAlpha(0.4f);
-        
-        // 设置颜色
-        trail.setStartColor(startColor);
-        trail.setEndColor(endColor);
-        
-        // 设置宽度
-        trail.setStartWidth(startWidth);
-        trail.setEndWidth(endWidth);
-        
-        // 效果设置
-        trail.setJitterPower(0.0f);
-        trail.setFlick(true);
-        trail.setFlickMixValue(0.5f);
-        
-        // 纹理参数
-        trail.setTexturePixels(256.0f);
-        trail.setTextureSpeed(100.0f);
-        
-        // 填充设置
-        trail.setFillStartAlpha(0.0f);
-        trail.setFillEndAlpha(0.0f);
-        trail.setFillStartFactor(0.9f);
-        trail.setFillEndFactor(0.9f);
-        
-        // 渲染层级
-        trail.setLayer(CombatEngineLayers.ABOVE_PARTICLES_LOWER);
-        
-        // 混合模式
-        trail.setAdditiveBlend();
-        
-        // 添加节点
-        trail.addNode(new Vector2f(0, 0));
-        trail.addNode(new Vector2f(direction.x * 0.01f, direction.y * 0.01f));
-        
-        // 设置位置
-        trail.setLocation(startPos);
-        
-        // 线条模式
-        trail.setStripLineMode(true);
-        
-        // 提交节点
-        trail.setNodeRefreshAllFromCurrentIndex();
-        trail.submitNodes();
-        
-        // 定时器
-        trail.setGlobalTimer(0.0f, TRAIL_DURATION, 0.3f);
-        
-        // 添加到渲染系统
-        CombatRenderingManager.addEntity(trail);
-        
-        // 添加到活跃列表（传入舰船速度）
-        activeTrails.add(new TrailEntityWrapper(trail, TRAIL_DURATION, startPos, muzzleLocation, endColor, shipVelocity));
     }
     
     /**
@@ -883,65 +557,6 @@ public class Moci_WaveMotionGunChargeEffect implements EveryFrameWeaponEffectPlu
     }
     
     /**
-     * 更新所有活跃的TrailEntity
-     */
-    private void updateTrailEntities(float amount) {
-        if (activeTrails.isEmpty()) {
-            return;
-        }
-        
-        Iterator<TrailEntityWrapper> iterator = activeTrails.iterator();
-        
-        while (iterator.hasNext()) {
-            TrailEntityWrapper wrapper = iterator.next();
-            wrapper.age += amount;
-            
-            float progress = wrapper.age / wrapper.maxAge;
-            
-            if (progress >= 1.0f) {
-                wrapper.trail.delete();
-                iterator.remove();
-            } else {
-                // 更新位置（跟随舰船速度移动）
-                wrapper.startPos.x += wrapper.shipVelocity.x * amount;
-                wrapper.startPos.y += wrapper.shipVelocity.y * amount;
-                wrapper.trail.setLocation(wrapper.startPos);
-                
-                Vector2f currentDirection = new Vector2f(
-                    wrapper.fullDirection.x * progress,
-                    wrapper.fullDirection.y * progress
-                );
-                
-                List<Vector2f> nodes = wrapper.trail.getNodes();
-                if (nodes != null && nodes.size() >= 2) {
-                    nodes.get(0).set(0, 0);
-                    nodes.get(1).set(currentDirection);
-                    
-                    wrapper.trail.setNodeRefreshIndex(0);
-                    wrapper.trail.setNodeRefreshSize(2);
-                    wrapper.trail.submitNodes();
-                }
-                
-                // 淡出效果
-                float alpha = 1.0f;
-                if (progress > 0.7f) {
-                    alpha = (1.0f - progress) / 0.3f;
-                }
-                
-                Color originalEnd = wrapper.originalEndColor;
-                Color endColor = new Color(
-                    originalEnd.getRed(),
-                    originalEnd.getGreen(),
-                    originalEnd.getBlue(),
-                    (int)(originalEnd.getAlpha() * alpha)
-                );
-                
-                wrapper.trail.setEndColor(endColor);
-            }
-        }
-    }
-    
-    /**
      * 生成电弧
      */
     private void spawnArc(Vector2f muzzleLocation, float shipFacing, Vector2f shipVelocity, float chargeLevel, CombatEngineAPI engine) {
@@ -1025,34 +640,5 @@ public class Moci_WaveMotionGunChargeEffect implements EveryFrameWeaponEffectPlu
             fringeColor,     // 边缘颜色
             coreColor        // 核心颜色
         );
-    }
-    
-    
-    /**
-     * TrailEntity包装类
-     */
-    private static class TrailEntityWrapper {
-        public final TrailEntity trail;
-        public final float maxAge;
-        public float age;
-        public final Vector2f startPos;
-        public final Vector2f fullDirection;
-        public final Color originalEndColor;
-        public final Vector2f shipVelocity;  // 舰船速度
-        
-        public TrailEntityWrapper(TrailEntity trail, float maxAge, Vector2f startPos, Vector2f targetPos, Color endColor, Vector2f shipVelocity) {
-            this.trail = trail;
-            this.maxAge = maxAge;
-            this.age = 0f;
-            this.startPos = new Vector2f(startPos);
-            this.fullDirection = new Vector2f(
-                targetPos.x - startPos.x,
-                targetPos.y - startPos.y
-            );
-            // 保存原始结束颜色用于淡出计算
-            this.originalEndColor = endColor;
-            // 保存舰船速度用于位置更新
-            this.shipVelocity = new Vector2f(shipVelocity);
-        }
     }
 }

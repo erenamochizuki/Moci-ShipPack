@@ -26,11 +26,12 @@ public final class ZetaWristMount implements EveryFrameWeaponEffectPluginWithAdv
             if (bound != weapon) throw new IllegalStateException("Wrist callback shared between weapon instances");
             return;
         }
-        if (weapon == null || !WEAPON_ID.equals(weapon.getId()) || weapon.getSlot() == null)
-            throw new IllegalArgumentException("Zeta wrist callback requires its own weapon and slot");
-        slot = weapon.getSlot().getId();
-        if (!LEFT_SLOT.equals(slot) && !RIGHT_SLOT.equals(slot))
-            throw new IllegalArgumentException("Unknown Zeta wrist slot: " + slot);
+        // createFakeWeapon（原版和其他 mod 都会调用）用假槽位构造武器并调用 init。
+        // 不是装在专用腕部槽位上的本武器就不绑定、保持不工作，不能抛异常。
+        if (weapon == null || !WEAPON_ID.equals(weapon.getId()) || weapon.getSlot() == null) return;
+        String mounted = weapon.getSlot().getId();
+        if (!LEFT_SLOT.equals(mounted) && !RIGHT_SLOT.equals(mounted)) return;
+        slot = mounted;
         left = LEFT_SLOT.equals(slot);
         bound = weapon;
         // Native BaseWeaponSpec.clone creates new lists but shares their Vector2f entries.
@@ -44,6 +45,7 @@ public final class ZetaWristMount implements EveryFrameWeaponEffectPluginWithAdv
 
     @Override public void advance(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
         if (bound == null) init(weapon);
+        if (bound == null) return; // init 没有绑定：不在专用槽位上
         if (bound != weapon) throw new IllegalStateException("Zeta wrist instance mismatch");
         if (engine.isPaused()) return;
         synchronize();
@@ -53,6 +55,7 @@ public final class ZetaWristMount implements EveryFrameWeaponEffectPluginWithAdv
 
     @Override public void advanceAfter(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
         if (bound == null) init(weapon);
+        if (bound == null) return;
         if (engine.isPaused()) return;
         synchronize();
         if (!ready) weapon.setForceNoFireOneFrame(true);
@@ -117,6 +120,7 @@ public final class ZetaWristMount implements EveryFrameWeaponEffectPluginWithAdv
     }
 
     void nativeShot(DamagingProjectileAPI projectile) {
+        if (bound == null) return; // 未绑定的实例不记录射击
         shots++;
         Vector2f actual = new Vector2f(projectile.getLocation());
         float best = Float.POSITIVE_INFINITY;

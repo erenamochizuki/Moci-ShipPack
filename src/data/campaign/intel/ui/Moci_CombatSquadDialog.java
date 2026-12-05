@@ -79,6 +79,12 @@ public final class Moci_CombatSquadDialog {
     private static final int MAX_SHIP_HULLMOD_ICONS = 12;
     private static final int MAX_AI_OPTIONS = 18;
     private static final int MAX_EVOLUTIONS = 4;
+    /** 右栏 AI 改装预留格子的数量：5 列 8 行。 */
+    private static final int AI_REFIT_CELLS = 40;
+    /** 技能（已掌握、可学习、可精英化）和辅助效果的图标网格每行几个。 */
+    private static final int AI_GRID_COLS = 4;
+    /** 图标网格里格子之间的间距。 */
+    private static final float AI_GRID_GAP = 6f;
     private static final int MAX_LEVEL = 7;
     private static final String FIELD_FONT = "graphics/fonts/insignia21LTaa.fnt";
 
@@ -88,7 +94,8 @@ public final class Moci_CombatSquadDialog {
     private static final Color C_BACKDROP = new Color(0, 0, 0, 200);
     private static final Color C_BORDER = new Color(90, 160, 200, 170);
     private static final Color C_GOLD = new Color(255, 215, 0);
-    private static final float NINE_FIGURE_SCALE = 1.2f;
+    /** 奈因立绘相对 aiFigure 槽位的放大倍数（其它 AI 是 1）；立绘是正方形，按默认槽位 1.5 倍是 240×240，不会碰到四角的信息签。 */
+    private static final float NINE_FIGURE_SCALE = 1.5f;
     /** 奈因立绘背后的旋转齿轮：true 显示，false 隐藏；修改后需重新打包 JAR。 */
     private static final boolean SHOW_NINE_GEAR = false;
     private static final Color[] AI_FX = {
@@ -105,7 +112,7 @@ public final class Moci_CombatSquadDialog {
     static {
         // 代码内置默认值；JSON 同名槽位逐字段覆盖。坐标相对父槽位（in），y 向下，逻辑屏 1280×800。
         // 第 3 稿：弹窗 1216×704；页签是 repeat 槽位 tab（按可见顺序占位）；编队页 = 顶部横条 + 两列成员卡片；
-        // AI 页 = TacP 风格舞台（脉冲圆环 + 立绘 + 引线 + 四个信息签）+ 右侧技能 / 辅助两列。
+        // AI 页 = 三栏：左栏舞台（脉冲圆环 + 立绘 + 引线 + 四个信息签）和点数、进化；中栏技能 / 辅助；右栏 AI 改装预留格子。
         Moci_UILayout.registerDefaults(LAYOUT_ID, 1216f, 704f)
                 .slot("header", null, 0, 0, 1216, 36)
                 .slot("title", "header", 16, 8, 600, 22)
@@ -130,21 +137,31 @@ public final class Moci_CombatSquadDialog {
                 .slot("memberActions", "memberCard", 16, 438, 545, 36)
                 .repeat("memberAction", "memberActions", 0, 8, 125, 22, 140, 0, 0)
                 // 舰载 AI 页
-                .slot("aiCard", "body", 0, 0, 760, 618)
-                .slot("aiStage", "aiCard", 0, 0, 760, 440)
-                .slot("aiBackdrop", "aiStage", 230, 70, 300, 300)
-                .slot("aiFigure", "aiStage", 260, 40, 240, 360)
-                .slot("aiLines", "aiStage", 0, 0, 760, 440)
-                .slot("aiTagName", "aiStage", 16, 60, 220, 44)
-                .slot("aiTagLevel", "aiStage", 16, 250, 220, 44)
-                .slot("aiTagExp", "aiStage", 524, 60, 220, 44)
-                .slot("aiTagPersonality", "aiStage", 524, 250, 220, 44)
-                .slot("aiNameField", "aiCard", 16, 456, 300, 28)
-                .slot("aiRenameButton", "aiCard", 326, 460, 90, 20)
-                .slot("aiPoints", "aiCard", 440, 452, 304, 36)
-                .slot("aiEvolve", "aiCard", 16, 500, 728, 102)
-                .slot("aiSkills", "body", 776, 0, 200, 618)
-                .slot("aiAux", "body", 984, 0, 200, 618)
+                // 第 4 稿（2026-12-02）：三栏。左栏 aiCard = 舞台（立绘居中，四个信息签在四角）+ 分隔线 + 点数格和进化按钮（2×2）+ 改名；
+                // 中栏 aiMiddle = 上技能、下辅助效果，中间一条分隔线；右栏 aiRefit = AI 改装的预留格子。
+                .slot("aiCard", "body", 0, 0, 420, 618)
+                .slot("aiStage", "aiCard", 0, 0, 420, 420)
+                .slot("aiBackdrop", "aiStage", 90, 90, 240, 240)
+                .slot("aiFigure", "aiStage", 130, 70, 160, 280)
+                .slot("aiLines", "aiStage", 0, 0, 420, 420)
+                .slot("aiTagName", "aiStage", 6, 10, 120, 44)
+                .slot("aiTagLevel", "aiStage", 6, 366, 120, 44)
+                .slot("aiTagExp", "aiStage", 294, 10, 120, 44)
+                .slot("aiTagPersonality", "aiStage", 294, 366, 120, 44)
+                .slot("aiCardDivider", "aiCard", 12, 428, 396, 1)
+                .slot("aiPoints", "aiCard", 16, 438, 388, 20)
+                .repeat("aiPointCell", "aiCard", 16, 462, 188, 28, 200, 36, 2)
+                .slot("aiEvolve", "aiCard", 216, 498, 188, 80)
+                .slot("aiNameField", "aiCard", 16, 584, 268, 28)
+                .slot("aiRenameButton", "aiCard", 296, 588, 108, 20)
+                .slot("aiMiddle", "body", 432, 0, 380, 618)
+                .slot("aiSkills", "body", 440, 8, 364, 296)
+                .slot("aiDivider", "body", 444, 310, 356, 1)
+                .slot("aiAux", "body", 440, 318, 364, 292)
+                .slot("aiRefit", "body", 824, 0, 360, 618)
+                .slot("aiRefitTitle", "aiRefit", 8, 8, 344, 22)
+                .repeat("aiRefitCell", "aiRefit", 16, 44, 60, 60, 67, 67, 5)
+                .slot("aiRefitNote", "aiRefit", 16, 584, 328, 24)
                 // 弹出菜单：外框按 1216×704 居中，内部子槽位不变
                 .slot("popupBackdrop", null, 0, 0, 1216, 704)
                 .slot("popupPortrait", null, 208, 92, 800, 520)
@@ -965,56 +982,66 @@ public final class Moci_CombatSquadDialog {
             int skillPicks = Moci_ShipboardAIManager.getAvailableSkillPickCount(data, type);
             int elitePicks = Moci_ShipboardAIManager.getAvailableElitePickCount(data, type);
             int auxPicks = Moci_ShipboardAIManager.getAvailableAuxPickCount(data, type);
-            // 可用点数拆成两行（灰色标题 + 三个数），aiPoints 只有 304 宽
+            panel(card, "aiCardDivider", 0, new Fill(C_BORDER, C_BORDER, this));
+            // 可用点数：标题一行，下面三个格子（技能 / 精英 / 辅助），按 aiPointCell 的 2 列排列；
+            // 第四个格子的位置留给进化按钮（aiEvolve），四者排成 2×2。
             TooltipMakerAPI pts = text(card, "aiPoints", 0);
-            float pw = width("aiPoints", 0);
-            pts.addPara(fit(aiText("dialog_ai_points_title", "可用点数"), pw), Misc.getGrayColor(), 0f);
-            pts.addPara(fit(aiFormat("dialog_ai_points", "技能 {normal} / 精英 {elite} / 辅助 {aux}", "normal",
-                    String.valueOf(skillPicks), "elite", String.valueOf(elitePicks), "aux", String.valueOf(auxPicks)), pw),
-                    Misc.getHighlightColor(), 2f);
+            pts.addPara(fit(aiText("dialog_ai_points_title", "可用点数"), width("aiPoints", 0)), Misc.getHighlightColor(), 0f);
             place(card, pts, "aiPoints", 0);
+            String[][] points = {
+                    {aiText("dialog_ai_points_skill", "技能"), String.valueOf(skillPicks)},
+                    {aiText("dialog_ai_points_elite", "精英"), String.valueOf(elitePicks)},
+                    {aiText("dialog_ai_points_aux", "辅助"), String.valueOf(auxPicks)}};
+            for (int i = 0; i < points.length; i++) {
+                CustomPanelAPI cell = panel(card, "aiPointCell", i, new Fill(C_ROW, C_BORDER, this));
+                Moci_UILayout.Rect cr = layout.rect("aiPointCell", i);
+                TooltipMakerAPI ct = cell.createUIElement(cr.w, cr.h, false);
+                LabelAPI cl = ct.addPara(points[i][0] + "  " + points[i][1], Misc.getTextColor(), 6f);
+                cl.setHighlight(points[i][1]);
+                cl.setHighlightColor(Misc.getHighlightColor());
+                cl.setAlignment(Alignment.MID);
+                cell.addUIElement(ct).inTL(0, 0);
+            }
 
             List<String> evolutions = safeList(Moci_ShipboardAIManager.getAvailableEvolutionOptions(ship));
             Moci_UILayout.Rect er = layout.rect("aiEvolve");
             TooltipMakerAPI ev = text(card, "aiEvolve", 0);
             float ew = width("aiEvolve", 0);
-            ev.addPara(evolutions.isEmpty() ? aiText("dialog_ai_evolution", "进化")
-                    : aiText("intel_evolution_options", "可选进化路线"), Misc.getHighlightColor(), 0f);
             if (!evolutions.isEmpty()) {
-                // 标题 15 + 每个按钮（间距 4 + 高 22），按槽位高度决定最多放几个
-                int limit = Math.min(MAX_EVOLUTIONS, Math.max(1, (int) ((er.h - 15f) / 26f)));
+                // 进化按钮是和点数格一样大小的普通按钮，不再横跨整排。每个按钮高 22、间距 4，按槽位高度决定最多放几个。
+                int limit = Math.min(MAX_EVOLUTIONS, Math.max(1, (int) ((er.h + 4f) / 26f)));
                 if (evolutions.size() > limit) {
                     LOG.warn(P + "进化选项 " + evolutions.size() + " 个，aiEvolve 只放得下 " + limit + " 个 member=" + memberId);
                 }
                 int shown = 0;
                 for (String targetId : evolutions) {
-                    if (shown++ >= limit) break;
+                    if (shown >= limit) break;
                     Moci_ShipboardAIConfigLoader.AITypeDefinition t = Moci_ShipboardAIConfigLoader.getAiType(targetId);
                     String name = t == null ? targetId : t.name;
                     Action a = act("ai_evolve", targetId, null, false);
                     ButtonAPI b = ev.addButton(fit(aiFormat("intel_evolution_button", "进化为 {name}", "name", name), ew - 16f),
-                            a, ew, 22f, 4f);
+                            a, ew, 22f, shown == 0 ? 3f : 4f);
                     track(b, a);
+                    shown++;
                 }
             } else if (type.hasEvolutionRoute) {
                 ev.addPara(fit(aiFormat("intel_evolution_requirement", "进化条件：达到等级 {level}", "level",
-                        String.valueOf(type.evolutionLevel)), ew), Misc.getGrayColor(), 4f);
+                        String.valueOf(type.evolutionLevel)), ew), Misc.getGrayColor(), 6f);
             } else if (type.isEvolved) {
-                ev.addPara(fit(aiText("dialog_ai_evolved", "已进化"), ew), Misc.getStoryOptionColor(), 4f);
+                ev.addPara(fit(aiText("dialog_ai_evolved", "已进化"), ew), Misc.getStoryOptionColor(), 6f);
             } else {
-                ev.addPara(fit(aiText("dialog_ai_no_evolution", "没有进化路线"), ew), Misc.getGrayColor(), 4f);
+                ev.addPara(fit(aiText("dialog_ai_no_evolution", "没有进化路线"), ew), Misc.getGrayColor(), 6f);
             }
             place(card, ev, "aiEvolve", 0);
+
+            // 中栏底板：上半是技能，下半是辅助效果，分隔线在两个列表都加完之后再画。
+            panel(body, "aiMiddle", 0, new Fill(C_CARD, C_BORDER, this));
 
             Moci_UILayout.Rect sr = layout.rect("aiSkills");
             TooltipMakerAPI sk = body.createUIElement(sr.w, sr.h, true);
             sk.addSectionHeading(aiText("intel_section_skills", "技能"), Alignment.MID, 0f);
-            if (data.learnedSkills.isEmpty()) sk.addPara(aiText("dialog_ai_no_skills", "尚未学习技能"), Misc.getGrayColor(), 6f);
-            for (String id : data.learnedSkills) {
-                boolean elite = data.eliteSkills.contains(id);
-                sk.addPara(Moci_ShipboardAIManagerIntel.getSkillName(id),
-                        elite ? Misc.getStoryOptionColor() : C_GOLD, 4f);
-            }
+            // 已掌握的技能排在最前面，和可学习、可精英化的技能用同一种图标网格（不可点，悬停显示详情）。
+            aiOwnedSkills(sk, data, sr.w - 25f);
             if (skillPicks > 0) {
                 aiButtons(sk, "ai_learn", aiFormat("intel_available_skill_heading", "可学习技能（剩余 {count} 次）", "count",
                         String.valueOf(skillPicks)), Moci_ShipboardAIManager.getAvailableSkillOptions(ship), sr.w - 25f, data.aiPerson);
@@ -1043,6 +1070,17 @@ public final class Moci_CombatSquadDialog {
                 ax.addPara(aiText("intel_no_actions", "当前暂无可执行操作。"), Misc.getGrayColor(), 10f);
             }
             place(body, ax, "aiAux", 0);
+            panel(body, "aiDivider", 0, new Fill(C_BORDER, C_BORDER, this));
+
+            // 右栏：AI 改装的预留栏位。现在只画空格子，没有任何交互；功能做出来以后在这里接。
+            CustomPanelAPI refit = panel(body, "aiRefit", 0, new Fill(C_CARD, C_BORDER, this));
+            TooltipMakerAPI rt = text(refit, "aiRefitTitle", 0);
+            rt.addSectionHeading(aiText("dialog_ai_refit_title", "AI 改装"), Alignment.MID, 0f);
+            place(refit, rt, "aiRefitTitle", 0);
+            for (int i = 0; i < AI_REFIT_CELLS; i++) panel(refit, "aiRefitCell", i, new Fill(C_ROW, C_BORDER, this));
+            TooltipMakerAPI rn = text(refit, "aiRefitNote", 0);
+            rn.addPara(fit(aiText("dialog_ai_refit_note", "栏位预留，功能尚未开放。"), width("aiRefitNote", 0)), Misc.getGrayColor(), 0f);
+            place(refit, rn, "aiRefitNote", 0);
         }
 
         /**
@@ -1195,29 +1233,138 @@ public final class Moci_CombatSquadDialog {
             place(stage, t, slot, 0);
         }
 
+        /** 可学习技能、可精英化技能、可学习辅助效果：每行 AI_GRID_COLS 个的网格，上图标下名称，整格可点，悬停显示详情。 */
         private void aiButtons(TooltipMakerAPI t, String kind, String heading, List<String> ids, float bw, PersonAPI person) {
             List<String> list = safeList(ids);
             if (list.isEmpty()) return;
             t.addPara(heading, Misc.getHighlightColor(), 10f);
             boolean aux = "ai_aux".equals(kind);
-            int n = 0;
+            boolean elite = "ai_elite".equals(kind);
+            float cellW = aiCellWidth(bw);
+            // 技能格：图标 + 名称 + 操作提示两行字；辅助效果格：图标 + 名称一行字。
+            float cellH = aux ? 72f : 88f;
+            List<CustomPanelAPI> cells = new java.util.ArrayList<>();
             for (String id : list) {
-                if (n++ >= MAX_AI_OPTIONS) break;
+                if (cells.size() >= MAX_AI_OPTIONS) break;
                 Action a = act(kind, id, null, false);
-                if (!aux) {
-                    boolean elite = "ai_elite".equals(kind);
-                    CustomPanelAPI choice = skillChoice(content, bw, 40f, id,
-                            elite ? csText("upgrade_elite_tag", "精英化") : csText("skill_tooltip_learn", "学习"),
-                            person, elite ? 2f : 1f, a, false);
-                    t.addCustom(choice, 4f);
-                    continue;
-                }
-                String name = Moci_ShipboardAIManagerIntel.getAuxEffectDisplayName(id);
-                ButtonAPI b = t.addButton(Moci_ShipboardAIManagerIntel.escapeTooltipFormat(fit(name, bw - 16f)), a, bw, 20f, 4f);
-                track(b, a);
-                String desc = Moci_ShipboardAIAuxEffectRegistry.getEffectDescription(id, 1f);
-                if (desc != null && !desc.isEmpty()) t.addPara(desc, Misc.getGrayColor(), 2f);
+                cells.add(aux ? auxChoice(content, cellW, cellH, id, a)
+                        : skillChoice(content, cellW, cellH, id,
+                                elite ? csText("upgrade_elite_tag", "精英化") : csText("skill_tooltip_learn", "学习"),
+                                person, elite ? 2f : 1f, a, true));
             }
+            aiGrid(t, cells, cellW, cellH, 4f);
+        }
+
+        /** 已掌握的技能：和可学习技能同样的图标网格，放在技能区最前面；一个都没有时显示一句提示。 */
+        private void aiOwnedSkills(TooltipMakerAPI t, Moci_ShipboardAIManager.ShipboardAIData data, float bw) {
+            if (data.learnedSkills.isEmpty()) {
+                t.addPara(aiText("dialog_ai_no_skills", "尚未学习技能"), Misc.getGrayColor(), 6f);
+                return;
+            }
+            float cellW = aiCellWidth(bw);
+            // 图标 + 名称一行字，和辅助效果格一样高。
+            float cellH = 72f;
+            List<CustomPanelAPI> cells = new java.util.ArrayList<>();
+            for (String id : data.learnedSkills) {
+                cells.add(ownedSkill(content, cellW, cellH, id, data.eliteSkills.contains(id), data.aiPerson));
+            }
+            aiGrid(t, cells, cellW, cellH, 6f);
+        }
+
+        private static float aiCellWidth(float bw) {
+            return (float) Math.floor((bw - AI_GRID_GAP * (AI_GRID_COLS - 1)) / AI_GRID_COLS);
+        }
+
+        /** 把格子排成每行 AI_GRID_COLS 个的网格，加进滚动列表。 */
+        private void aiGrid(TooltipMakerAPI t, List<CustomPanelAPI> cells, float cellW, float cellH, float pad) {
+            int rows = (cells.size() + AI_GRID_COLS - 1) / AI_GRID_COLS;
+            CustomPanelAPI grid = content.createCustomPanel(AI_GRID_COLS * cellW + (AI_GRID_COLS - 1) * AI_GRID_GAP,
+                    rows * cellH + (rows - 1) * AI_GRID_GAP, null);
+            for (int i = 0; i < cells.size(); i++) {
+                grid.addComponent(cells.get(i)).inTL((i % AI_GRID_COLS) * (cellW + AI_GRID_GAP),
+                        (i / AI_GRID_COLS) * (cellH + AI_GRID_GAP));
+            }
+            t.addCustom(grid, pad);
+        }
+
+        /**
+         * 已掌握技能的格子：上图标下名称，样式同可学习技能，但不是按钮（点了没有反应），悬停显示这个技能当前等级的详情。
+         * 名称普通是高亮色，精英化后是剧情色。
+         */
+        private CustomPanelAPI ownedSkill(CustomPanelAPI parent, float w, float h, String skillId, boolean elite, PersonAPI person) {
+            CustomPanelAPI cell = parent.createCustomPanel(w, h, new Fill(C_ROW, C_BORDER, this));
+            SkillSpecAPI spec = Global.getSettings().getSkillSpec(skillId);
+            float iconSize = Math.min(44f, h - 4f);
+            if (spec != null) {
+                TooltipMakerAPI icon = cell.createUIElement(iconSize, iconSize, false);
+                icon.addImage(spec.getSpriteName(), iconSize, iconSize, 0f);
+                pin(icon.getPrev());
+                cell.addUIElement(icon).inTL((w - iconSize) / 2f, 4f);
+            }
+            TooltipMakerAPI label = cell.createUIElement(w - 10f, h - iconSize - 8f, false);
+            LabelAPI title = label.addPara(fit(skillName(skillId), w - 20f),
+                    elite ? Misc.getStoryOptionColor() : Misc.getHighlightColor(), 0f);
+            title.setAlignment(Alignment.MID);
+            cell.addUIElement(label).inTL(5f, iconSize + 8f);
+            if (spec != null) {
+                String owned = aiText("dialog_ai_owned_tag", "已掌握");
+                label.addTooltipTo(new SkillTooltip(spec, person, elite ? 2f : 1f,
+                                elite ? owned + " · " + csText("upgrade_elite_tag", "精英化") : owned),
+                        cell, TooltipMakerAPI.TooltipLocation.RIGHT, false);
+            }
+            return cell;
+        }
+
+        /** 辅助效果的网格格子：上图标下名称，整格可点，悬停显示效果说明。 */
+        private CustomPanelAPI auxChoice(CustomPanelAPI parent, float w, float h, String id, Action action) {
+            CustomPanelAPI cell = parent.createCustomPanel(w, h, null);
+            TooltipMakerAPI hit = cell.createUIElement(w, h, false);
+            ButtonAPI button = hit.addAreaCheckbox("", action, Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(),
+                    Misc.getBrightPlayerColor(), w, h, 0f);
+            pin(button);
+            cell.addUIElement(hit).inTL(0f, 0f);
+            track(button, action);
+
+            float iconSize = Math.min(44f, h - 4f);
+            TooltipMakerAPI icon = cell.createUIElement(iconSize, iconSize, false);
+            icon.addImage(auxIcon(id), iconSize, iconSize, 0f);
+            pin(icon.getPrev());
+            cell.addUIElement(icon).inTL((w - iconSize) / 2f, 4f);
+
+            final String name = Moci_ShipboardAIManagerIntel.getAuxEffectDisplayName(id);
+            final String desc = Moci_ShipboardAIAuxEffectRegistry.getEffectDescription(id, 1f);
+            TooltipMakerAPI label = cell.createUIElement(w - 10f, h - iconSize - 8f, false);
+            LabelAPI title = label.addPara(fit(name, w - 20f), Misc.getTextColor(), 0f);
+            title.setAlignment(Alignment.MID);
+            cell.addUIElement(label).inTL(5f, iconSize + 8f);
+
+            hit.addTooltipTo(new TooltipMakerAPI.TooltipCreator() {
+                @Override public boolean isTooltipExpandable(Object tooltipParam) { return false; }
+                @Override public float getTooltipWidth(Object tooltipParam) { return 320f; }
+                @Override public void createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam) {
+                    tooltip.addPara(name, Misc.getHighlightColor(), 0f);
+                    if (desc != null && !desc.isEmpty()) tooltip.addPara(desc, Misc.getTextColor(), 6f);
+                }
+            }, cell, TooltipMakerAPI.TooltipLocation.RIGHT, false);
+            return cell;
+        }
+
+        /**
+         * 辅助效果还没有专用图标：编号本身是已登记的技能就用它的图标，否则按编号固定借用一个原版战斗技能的图标。
+         * 以后有了图标资源，只改这一个方法。
+         */
+        private static String auxIcon(String id) {
+            List<String> known = Global.getSettings().getSkillIds();
+            if (id != null && known.contains(id)) return Global.getSettings().getSkillSpec(id).getSpriteName();
+            String[] borrowed = {"gunnery_implants", "systems_expertise", "field_modulation", "helmsmanship",
+                    "energy_weapon_mastery", "combat_endurance", "ballistic_mastery", "target_analysis",
+                    "damage_control", "impact_mitigation", "missile_specialization", "point_defense"};
+            int start = id == null ? 0 : Math.floorMod(id.hashCode(), borrowed.length);
+            for (int i = 0; i < borrowed.length; i++) {
+                String candidate = borrowed[(start + i) % borrowed.length];
+                if (known.contains(candidate)) return Global.getSettings().getSkillSpec(candidate).getSpriteName();
+            }
+            return Global.getSettings().getSkillSpec(known.get(0)).getSpriteName();
         }
 
         // ------------------------------ 弹出菜单 ------------------------------

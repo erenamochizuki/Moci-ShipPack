@@ -411,6 +411,10 @@ public class Moci_Pa_SlotRandomizer extends BaseHullMod {
     if (Global.getSettings().getModManager().isModEnabled("pa_random_starsector")) {
       return;
     }
+    // 没有战役时（标题画面的任务、模拟战）没有地方存取槽位记录：不做随机化，舰船保持原槽位。
+    if (Global.getSector() == null) {
+      return;
+    }
     
     String permanentId = generateStablePermanentId(stats.getVariant());
     Map<String, ShipSlotData> globalData = getGlobalSlotData();

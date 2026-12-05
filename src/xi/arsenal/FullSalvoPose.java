@@ -163,6 +163,15 @@ public final class FullSalvoPose {
             float target = "ARM_L".equals(key) ? LEFT_RELATIVE_DEGREES : RIGHT_RELATIVE_DEGREES;
             float relative = from + shortest(target - from) * blend;
             weapon.setCurrAngle(normalize(ship.getFacing() + relative));
+            if ("ARM_L".equals(key)) {
+                // 盾牌装饰与左臂同槽，跟左臂一起转
+                for (WeaponAPI cover : ship.getAllWeapons()) {
+                    if (cover.getSlot() != null && "SHIELD_L_COVER".equals(cover.getSlot().getId())) {
+                        cover.setCurrAngle(weapon.getCurrAngle());
+                        break;
+                    }
+                }
+            }
             if (isRightSource(weapon) && (active || opening > EPSILON)) {
                 weapon.setForceNoFireOneFrame(true);
             }

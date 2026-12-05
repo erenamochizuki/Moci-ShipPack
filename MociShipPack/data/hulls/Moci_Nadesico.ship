@@ -12,6 +12,7 @@
   "shieldRadius": 243.5,
   "viewOffset": 0,
   "builtInMods": [
+    "Moci_GravityCannonMount",
     "Moci_PhaseShiftArmor",
     "Moci_LandingBay",
     "Moci_ms_repair_bay",
@@ -19,13 +20,9 @@
     "ground_support",
     "Moci_GravityAntenna"
   ],
-  "builtInWings": [
-    "Moci_Aestivalis_EX_wing",
-    "Moci_Aestivalis_Super_wing"
-  ],
   "builtInWeapons": {
     "CHARGE_01": "Moci_Nadesico_LED",
-    "MAIN_01": "Moci_GravityWaveCannon",
+    "MAIN_01": "Moci_GravityBlast",
     "WS0001": "Moci_Nadesico_weapon_m",
     "WS0002": "Moci_Nadesico_weapon_m",
     "WS0003": "Moci_Nadesico_weapon_m",
