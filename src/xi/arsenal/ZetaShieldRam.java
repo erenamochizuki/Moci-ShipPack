@@ -94,9 +94,12 @@ public final class ZetaShieldRam implements AutoCloseable {
         requireOwner();if(closed)return reject("closed");if(phase!=Phase.IDLE)return reject("busy");
         if(!liveSource()||ship.isPhased())return reject("source-unavailable");
         if(!finite(point))return reject("invalid-point");Vector2f tip=nose.get();if(!finite(tip))return reject("physical-nose-unavailable");
-        float dx=point.x-tip.x,dy=point.y-tip.y,len=(float)Math.hypot(dx,dy);if(len<20)return reject("point-too-close");
-        start.set(tip);previousNose.set(tip);previousRoot.set(ship.getLocation());direction.set(dx/len,dy/len);distance=Math.min(MAX_DISTANCE,len);
-        aimPoint.set(tip.x+direction.x*distance,tip.y+direction.y*distance);travelled=0;dashTime=0;
+        // The ship turns about its root, so the heading is taken from there. Taken from the nose it flips
+        // as the nose swings past a nearby aim point, which is what happens alongside a large target.
+        Vector2f root=ship.getLocation();float dx=point.x-root.x,dy=point.y-root.y,len=(float)Math.hypot(dx,dy);if(len<20)return reject("point-too-close");
+        float reach=Math.min(len,MAX_DISTANCE+(float)Math.hypot(tip.x-root.x,tip.y-root.y));
+        start.set(tip);previousNose.set(tip);previousRoot.set(root);direction.set(dx/len,dy/len);distance=Math.min(MAX_DISTANCE,reach);
+        aimPoint.set(root.x+direction.x*reach,root.y+direction.y*reach);travelled=0;dashTime=0;
         totalDamage=penetrationDepth=requestedPenetration=0;insideAtImpact=false;impactPoint=List.of();
         contactKind="";contactTarget="";resolvedCollision=false;collisionToi=-1;resolutionFrom=List.of();resolutionTo=List.of();resolvedPoint=List.of();previousTargets.clear();snapshotTargets();phaseTime=0;phase=Phase.ALIGN;
         enginePlumeCount=0;visualPlumeLength=peakVisualLength=0;renderedEnginePlumes=List.of();
@@ -117,8 +120,8 @@ public final class ZetaShieldRam implements AutoCloseable {
             applyAlignAssist();
             applyEngineCharge(false);
             // Alignment may swing the real attachment nose around the root. Keep the captured aim
-            // position fixed, and settle its final straight direction from the actual nose.
-            float aimDx=aimPoint.x-tip.x,aimDy=aimPoint.y-tip.y,aimDistance=(float)Math.hypot(aimDx,aimDy);
+            // position fixed and head for it from the root, which that swing does not move.
+            Vector2f root=ship.getLocation();float aimDx=aimPoint.x-root.x,aimDy=aimPoint.y-root.y,aimDistance=(float)Math.hypot(aimDx,aimDy);
             if(aimDistance>8)direction.set(aimDx/aimDistance,aimDy/aimDistance);
             brake();turn();previousNose.set(tip);previousRoot.set(ship.getLocation());
             if(!allowed){publish();return;}
