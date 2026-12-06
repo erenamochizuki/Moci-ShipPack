@@ -85,9 +85,35 @@ final class WolfRushDrive {
         }
     }
 
-    private boolean valid(ShipAPI other) {
-        return WolfAim.solidEnemy(ship,other) && engine.isEntityInPlay(other);
+    static void turnToward(ShipAPI pilot,float bearing){
+        turnToward(pilot,bearing,0f);
     }
+
+    static void faceTarget(ShipAPI pilot,ShipAPI target){
+        Vector2f d=Vector2f.sub(target.getLocation(),pilot.getLocation(),null);
+        Vector2f v=Vector2f.sub(target.getVelocity(),pilot.getVelocity(),null);
+        float rate=(float)Math.toDegrees((d.x*v.y-d.y*v.x)/Math.max(1f,d.lengthSquared()));
+        turnToward(pilot,WolfAim.bearingTo(pilot,target),rate);
+    }
+
+    private static void turnToward(ShipAPI pilot,float bearing,float trackingRate){
+        float error=(float)Math.IEEEremainder(bearing-pilot.getFacing(),360);
+        float brake=Math.max(1f,pilot.getEngineController().getTurnDeceleration());
+        float rate=Math.min(6f*Math.abs(error),(float)Math.sqrt(1.5f*brake*Math.abs(error)));
+        rate=Math.max(-pilot.getMaxTurnRate(),Math.min(pilot.getMaxTurnRate(),trackingRate+Math.copySign(rate,error)));
+        WolfHammerSwing.flightAxis(pilot,rate-pilot.getAngularVelocity(),2f,ShipCommand.TURN_LEFT,ShipCommand.TURN_RIGHT);
+    }
+
+    static void flyToContact(ShipAPI pilot,ShipAPI target,Vector2f error,float speedLimit){
+        float gap=error.length();
+        float gain=Math.min(7f,Math.min(speedLimit,(float)Math.sqrt(2f*Math.max(1f,pilot.getDeceleration())*gap))/Math.max(.01f,gap));
+        Vector2f velocity=Vector2f.sub(target.getVelocity(),pilot.getVelocity(),null);
+        velocity.translate(error.x*gain,error.y*gain);
+        Vector2f local=WolfGrip.rotate(velocity.x,velocity.y,-pilot.getFacing());
+        WolfHammerSwing.flightAxis(pilot,local.x,4f,ShipCommand.ACCELERATE,ShipCommand.ACCELERATE_BACKWARDS);
+        WolfHammerSwing.flightAxis(pilot,local.y,4f,ShipCommand.STRAFE_LEFT,ShipCommand.STRAFE_RIGHT);
+    }
+    private boolean valid(ShipAPI other){return WolfAim.solidEnemy(ship,other) && engine.isEntityInPlay(other);}
 
     void begin(ShipAPI other, float x, float y, float heading,float startFacing) {
         target=other;
