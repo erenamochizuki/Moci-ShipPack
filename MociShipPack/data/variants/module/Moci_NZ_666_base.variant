@@ -6,11 +6,7 @@
   "hullId": "Moci_NZ_666",
   "hullMods": [],
   "variantId": "Moci_NZ_666_base",
-  "weaponGroups": [
-    {"autofire": false, "mode": "LINKED", "weapons": {"WING_LF_WEAPON": "Moci_NZ_666_funnel_control", "WING_RF_WEAPON": "Moci_NZ_666_funnel_control", "WING_LB_WEAPON": "Moci_NZ_666_funnel_control", "WING_RB_WEAPON": "Moci_NZ_666_funnel_control"}},
-    {"autofire": false, "mode": "LINKED", "weapons": {"SABER_L": "Moci_NZ_666_beam_saber", "SABER_R": "Moci_NZ_666_beam_saber"}},
-    {"autofire": false, "mode": "LINKED", "weapons": {"CHEST_MEGA": "Moci_NZ_666_chest_mega"}}
-  ],
+  "weaponGroups": [],
   "wings": [],
   "modules": [
     {

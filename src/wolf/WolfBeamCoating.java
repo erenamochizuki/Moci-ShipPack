@@ -1,8 +1,5 @@
 package wolf;
 
-import data.scripts.combat.optics.Moci_OpticalProjectiles;
-import data.scripts.combat.optics.Moci_BeamDeflection;
-import data.scripts.combat.optics.Moci_ArmorBeamReflection;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.listeners.DamageTakenModifier;
@@ -38,25 +35,16 @@ public final class WolfBeamCoating extends BaseHullMod {
         @Override
         public String modifyDamageTaken(Object source, CombatEntityAPI entity, DamageAPI damage,
                                         Vector2f point, boolean shieldHit) {
-            if (!(entity instanceof ShipAPI ship) || shieldHit || !ship.isAlive()) return null;
-            DamagingProjectileAPI bolt = source instanceof DamagingProjectileAPI p && Moci_OpticalProjectiles.qualifies(p) ? p : null;
-            if (!(source instanceof BeamAPI) && bolt == null) return null;
-            if (bolt != null && Moci_OpticalProjectiles.spent(bolt)) return null;
+            if (!(source instanceof BeamAPI) || !(entity instanceof ShipAPI ship) || shieldHit || !ship.isAlive()) return null;
             CombatEngineAPI engine = Global.getCombatEngine();
-            float heat = (bolt == null ? damage.computeDamageDealt(engine.getElapsedInLastFrame()) : damage.getDamage()) * ABSORPTION;
+            float heat = damage.computeDamageDealt(engine.getElapsedInLastFrame()) * ABSORPTION;
             FluxTrackerAPI flux = ship.getFluxTracker();
             // Absorbed beam heat may fill the flux bar up to the overload threshold.
             heat = Math.min(heat, flux.getMaxFlux() - flux.getCurrFlux() - 1f);
             if (heat > 0) flux.increaseFlux(heat, false);
-            if (bolt != null) {
-                // Discrete shots bypass the native beam multiplier. Transmit the same fraction to armor once.
-                if (point != null) Moci_BeamDeflection.forSurface(ship).contactBolt(bolt,point,Float.NaN,damage.getDamage());
-                damage.getModifier().modifyMult("moci_wolf_optical_bolt", TRANSMISSION);
-                return "moci_wolf_optical_bolt";
-            }
             if (!rendering) {
                 rendering = true;
-                engine.addLayeredRenderingPlugin(new Moci_ArmorBeamReflection(ship)).getLocation().set(ship.getLocation());
+                engine.addLayeredRenderingPlugin(new WolfBeamReflection(ship)).getLocation().set(ship.getLocation());
             }
             return null;
         }

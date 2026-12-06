@@ -120,10 +120,10 @@ public class Moci_Weapon2Effect implements EveryFrameWeaponEffectPlugin {
     private WeaponAPI otherWeapon = null;
 
     // 自动瞄准相关常量
-    private static final float AUTO_AIM_SEARCH_CONE_ANGLE = 80f; // 索敌锥角 (度)
+    private static final float AUTO_AIM_SEARCH_CONE_ANGLE = 10f; // 索敌锥角 (度)
     private static final float AUTO_AIM_SEARCH_RANGE = 500f;     // 索敌范围
     private static final float AUTO_AIM_WEIGHT_BALANCE_DISTANCE = 350f; // 权重平衡距离
-    private static final float AUTO_AIM_ROTATION_DEGREES_PER_SECOND = 180f; // 每秒最大辅助转角
+    private static final float AUTO_AIM_ROTATION_DEGREES_PER_SECOND = 5f; // 每秒转向度数 (60fps下每帧1度)
     private ShipAPI autoAimTarget = null; // 当前自动瞄准的目标
 
 
@@ -193,12 +193,6 @@ public class Moci_Weapon2Effect implements EveryFrameWeaponEffectPlugin {
 
         // 改为public以便外部访问
         public State state = State.IDLE;
-        private Vector2f entry;
-        private float headingOffset;
-        private float depth() {
-          if (timer < .24f) return 9f * Math.min(1f, timer / .12f);
-          return 19f - 35f * Math.min(1f, Math.max(0f, (timer - .34f) / .22f));
-        }
 
         /**
          * 获取当前武器状态
@@ -293,7 +287,6 @@ public class Moci_Weapon2Effect implements EveryFrameWeaponEffectPlugin {
             float angleToPTarget = VectorUtils.getAngle(ship.getLocation(), pTarget.getLocation());
             float angleDiff = Math.abs(Misc.getAngleDiff(ship.getFacing(), angleToPTarget));
             if (angleDiff <= AUTO_AIM_SEARCH_CONE_ANGLE / 2f) { // 在锥形范围内
-                if (pTarget == ship.getShipTarget()) { currentBestTarget = pTarget; break; }
                 float weight = calculateTargetWeight(pTarget, ship);
                 if (weight > bestWeight) {
                     bestWeight = weight;
@@ -305,24 +298,24 @@ public class Moci_Weapon2Effect implements EveryFrameWeaponEffectPlugin {
 
         // ---- 自动转向逻辑 ----
         if (autoAimTarget != null) {
-            Vector2f tip = weapon.getFirePoint(0);
-            Vector2f aim = autoAimTarget.getLocation();
-            Vector2f cursor = ship.getMouseTarget();
-            if (ship == engine.getPlayerShip() && cursor != null &&
-                    CollisionUtils.isPointWithinBounds(cursor, autoAimTarget)) aim = cursor;
-            if (!CollisionUtils.isPointWithinBounds(tip, autoAimTarget)) {
-                float bearing = VectorUtils.getAngle(tip, aim);
-                float error = MathUtils.getShortestRotation(ship.getFacing(), bearing);
-                float step = AUTO_AIM_ROTATION_DEGREES_PER_SECOND * amount;
-                ship.setFacing(ship.getFacing() + Math.max(-step, Math.min(step, error)));
-                float gap = Misc.getDistance(tip, autoAimTarget.getLocation()) - autoAimTarget.getCollisionRadius();
-                if (gap < 90f) {
-                    double radians = Math.toRadians(bearing);
-                    float pull = 32f * amount;
-                    ship.getVelocity().translate((float)Math.cos(radians) * pull, (float)Math.sin(radians) * pull);
+            float angleToAimTarget = VectorUtils.getAngle(ship.getLocation(), autoAimTarget.getLocation());
+            float shipFacing = ship.getFacing();
+            float signedAngleDiff = Misc.getAngleDiff(shipFacing, angleToAimTarget); // 带符号的角度差
+            float maxRotationThisFrame = AUTO_AIM_ROTATION_DEGREES_PER_SECOND * amount;
+
+            if (Math.abs(signedAngleDiff) > 0.1f) { // 避免抖动
+                if (Math.abs(signedAngleDiff) <= maxRotationThisFrame) {
+                    ship.setFacing(angleToAimTarget); // 如果足够近，直接对准
+                } else {
+                    if (signedAngleDiff > 0) { // 目标在右边
+                        ship.setFacing(shipFacing + maxRotationThisFrame);
+                    } else { // 目标在左边
+                        ship.setFacing(shipFacing - maxRotationThisFrame);
+                    }
                 }
             }
         }
+        
         // ---- 碰撞与打桩逻辑 ----
         ShipAPI hitTargetForPunch = null;
         // 优先检查自动瞄准的目标
@@ -365,12 +358,15 @@ public class Moci_Weapon2Effect implements EveryFrameWeaponEffectPlugin {
           ship.getMutableStats().getMaxSpeed().unmodify("Moci_Weapon2");
           ship.getMutableStats().getAcceleration().unmodify("Moci_Weapon2");
           normalizeShipSpeed();
-          entry = LocationToOffSet(target, weapon.getFirePoint(0));
-          headingOffset = weapon.getCurrAngle() - target.getFacing();
+          if (collision != null) {
+              ship.setCollisionClass(collision);
+              collision = null;
+          }
           state = State.PUNCH;
-          timer = 0f;
-          weapon.getAnimation().setFrame(chargeUP);
-          engine.addLayeredRenderingPlugin(new EmbeddedPile(this));
+          if (controller != null) {
+            controller.setTarget(-30, 0.15f, 0.1f, State.PUNCH);
+          }
+          executePunchEffect(engine, this.target);
           autoAimTarget = null; // 重置自动瞄准目标
         } else if (timer > State.CHARGE_UP.duration) { // 充能时间结束，未命中
                     ship.getMutableStats().getMaxSpeed().unmodify("Moci_Weapon2");
@@ -393,34 +389,21 @@ public class Moci_Weapon2Effect implements EveryFrameWeaponEffectPlugin {
       } 
       // 打击状态处理
       else if (state == State.PUNCH) {
-        timer += amount;
-        boolean attached = ship.isAlive() && target.isAlive() && !target.isPhased() && engine.isEntityInPlay(target);
-        if (attached) {
-          float heading = target.getFacing() + headingOffset;
-          Vector2f anchor = MathUtils.getPoint(OffSetToLocation(target, entry), depth(), heading);
-          Vector2f tip = weapon.getFirePoint(0);
-          ship.getLocation().translate(anchor.x - tip.x, anchor.y - tip.y);
-          ship.getVelocity().set(target.getVelocity());
-          if (timer >= .24f && !fired) {
-            fired = true;
-            executePunchEffect(engine, target);
-          }
-          if (fired) weapon.getAnimation().setFrame(Math.min(weapon.getAnimation().getNumFrames()-1,
-              fire + (int)((timer - .24f) * weapon.getAnimation().getFrameRate())));
+        weapon.getAnimation().play();
+                int current = weapon.getAnimation().getFrame();
+        if (current == fire && !fired) {
+          fired = true;
         }
-        if (!attached || timer >= .56f) {
-          if (attached) {
-            Vector2f recoil = MathUtils.getPoint(new Vector2f(), 90f, target.getFacing() + headingOffset + 180f);
-            Vector2f.add(target.getVelocity(), recoil, ship.getVelocity());
-          }
-          if (collision != null) ship.setCollisionClass(collision);
-          collision = null;
+        // 动画结束后转为反弹状态
+        if (current == weapon.getAnimation().getNumFrames() - 1 || current < chargeUP) {
           weapon.getAnimation().setFrame(0);
           state = State.REBOUND;
           timer = 0;
-          if (controller != null) controller.setTarget(20, .2f, .1f, State.REBOUND);
+          if (controller != null) {
+            controller.setTarget(20, 0.2f, 0.1f, State.REBOUND);
+          }
         }
-      }
+      } 
       // 反弹状态处理
       else if (state == State.REBOUND) {
         timer += amount;
@@ -955,29 +938,6 @@ public class Moci_Weapon2Effect implements EveryFrameWeaponEffectPlugin {
    * 打桩锚点效果类
    * 实现打桩后在目标上留下的视觉效果和延迟爆炸
    */
-    private static class EmbeddedPile extends BaseCombatLayeredRenderingPlugin {
-        private final Moci_EffectScript action;
-        private final SpriteAPI pile = Global.getSettings().getSprite("graphics/missiles/Moci_pile.png");
-        EmbeddedPile(Moci_EffectScript action) {
-            this.action = action;
-            layer = CombatEngineLayers.BELOW_SHIPS_LAYER;
-        }
-        public boolean isExpired() { return action.state != Moci_EffectScript.State.PUNCH; }
-        public float getRenderRadius() { return 150f; }
-        public void advance(float amount) {
-            if (!isExpired()) entity.getLocation().set(OffSetToLocation(action.target, action.entry));
-        }
-        public void render(CombatEngineLayers layer, ViewportAPI viewport) {
-            if (isExpired()) return;
-            float heading = action.target.getFacing() + action.headingOffset;
-            Vector2f center = MathUtils.getPoint(OffSetToLocation(action.target, action.entry),
-                    action.depth() - pile.getHeight() * .5f, heading);
-            pile.setAngle(heading - 90f);
-            pile.setColor(Color.WHITE);
-            pile.renderAtCenter(center.x, center.y);
-        }
-    }
-
     private static class anchorEffect extends BaseCombatLayeredRenderingPlugin {
         final ShipAPI ship;
         final Vector2f offset;
@@ -1031,6 +991,25 @@ public class Moci_Weapon2Effect implements EveryFrameWeaponEffectPlugin {
 
     /**
      * 渲染方法，绘制打桩锚点
+     */
+        @Override
+        public void render(CombatEngineLayers layer, ViewportAPI viewport) {
+            if (layer == this.layer) {
+                sprite.setAngle(facing + ship.getFacing() - 90);
+        // 在爆炸前闪烁效果
+                if (timer < EXPLODE_DELAY) {
+          float flashIntensity = (float) Math.sin(timer * 10f) * 0.5f + 0.5f;
+          flashColor = new Color(1f, 1f - flashIntensity, 1f - flashIntensity, 1f);
+          sprite.setColor(flashColor);
+                } else {
+                    sprite.setColor(Color.WHITE);
+                }
+                sprite.renderAtCenter(location.x, location.y);
+            }
+        }
+
+    /**
+     * 每帧更新方法，处理锚点效果逻辑
      */
         @Override
         public void advance(float amount) {

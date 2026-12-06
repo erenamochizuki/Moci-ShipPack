@@ -17,8 +17,6 @@ public final class XiAgilityHullmod extends BaseHullMod {
         baseline(stats.getDeceleration(),DECELERATION);
         baseline(stats.getMaxTurnRate(),TURN_RATE);
         baseline(stats.getTurnAcceleration(),TURN_ACCELERATION);
-        stats.getBeamDamageTakenMult().modifyMult(MODIFIER, .85f);
-        stats.getBeamShieldDamageTakenMult().modifyMult(MODIFIER, .85f);
         // Public per-ship framework refit bonuses; never modify the shared captain's skill limits.
         stats.getDynamic().getMod("host.refit.maxVents").modifyFlat(MODIFIER, 20f);
         stats.getDynamic().getMod("host.refit.maxCapacitors").modifyFlat(MODIFIER, 20f);
@@ -28,5 +26,5 @@ public final class XiAgilityHullmod extends BaseHullMod {
         stat.modifyFlat(MODIFIER,Math.max(0f,target-stat.getBaseValue()));
     }
     @Override public boolean isApplicableToShip(ShipAPI ship) { return false; }
-    @Override public String getUnapplicableReason(ShipAPI ship) { return "柯西高达内置的米诺夫斯基飞行系统"; }
+    @Override public String getUnapplicableReason(ShipAPI ship) { return "仅为柯西精神力武装型的固定内置机动组件"; }
 }

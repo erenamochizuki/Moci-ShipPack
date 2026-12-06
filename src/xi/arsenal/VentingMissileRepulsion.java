@@ -15,7 +15,7 @@ public final class VentingMissileRepulsion implements AutoCloseable {
     public static final float EDGE_RANGE=320f,OUTWARD_SPEED=900f,SCAN_SECONDS=.08f;
     public static final int MAX_SOURCES=128,MAX_SOURCE_SCAN=2048,MAX_MISSILE_SCAN=4096,
             MAX_HELD_PER_SOURCE=512,MAX_HELD_TOTAL=4096,MAX_IMPULSES_PER_SCAN=128,MAX_PULSES=64;
-    private static final Set<String> HULLS=Set.of("Moci_DSK_105","Moci_RX_105_framework_arsenal","Moci_RX_104FF","Moci_RX_104FF_framework_arsenal",
+    private static final Set<String> HULLS=Set.of("Moci_RX_105","Moci_RX_105_framework_arsenal","Moci_RX_104FF","Moci_RX_104FF_framework_arsenal",
             "Moci_MSN_04_2","Moci_RX_93","Moci_RX_93_v2","Moci_RX_93_v2_HWS");
     private final CombatEngineAPI engine;
     private final Map<ShipAPI,Actor> actors=new IdentityHashMap<>();
