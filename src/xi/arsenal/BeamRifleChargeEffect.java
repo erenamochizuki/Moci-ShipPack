@@ -1,5 +1,7 @@
 package xi.arsenal;
 
+import data.scripts.weapons.animation.Moci_RifleFireRing;
+
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import java.util.*;
@@ -12,6 +14,8 @@ public final class BeamRifleChargeEffect implements EveryFrameWeaponEffectPlugin
     private Map<String,Object> opticalFacts;private NativeRifleEmp nativeEmp;
     private final String damageId="xi.arsenal.rifle.charge."+UUID.randomUUID();private DamageAPI previous;
     private boolean loggedRenderFailure;
+    /** 通用开火环：光束亮起的那一帧炸一圈。 */
+    private final Moci_RifleFireRing.BeamEdge fireRing=new Moci_RifleFireRing.BeamEdge();
     /** 所有权契约：只有本地驾驶机体的蓄力枪需要预先禁火、等玩家输入驱动原生首亮；
      *  AI 载机的原生开火指令不归 xi 语义接管（否则会永久哑火）。 */
     @Override public void init(WeaponAPI weapon){if(bound!=null&&bound!=weapon)throw new IllegalStateException("Charge rifle callback shared between weapons");if(!BeamRifleModes.isCharge(weapon))throw new IllegalArgumentException("Owned charge rifle required");bound=weapon;weapon.ensureClonedSpec();for(var offsets:List.of(weapon.getSpec().getTurretFireOffsets(),weapon.getSpec().getHardpointFireOffsets(),weapon.getSpec().getHiddenFireOffsets()))for(int i=0;i<offsets.size();i++)offsets.set(i,new Vector2f(offsets.get(i)));if(BeamRifleModes.controlOwned(weapon.getShip()))weapon.setForceNoFireOneFrame(true);}
@@ -19,6 +23,7 @@ public final class BeamRifleChargeEffect implements EveryFrameWeaponEffectPlugin
         // AI 由原生武器组扣扳机；控制器只否决未到节拍的射击。两种驾驶模式都安装光学层。
         BeamRifleHost.ensure(weapon.getShip());
         BeamRifleModes.beforeWeapon(weapon);
+        fireRing.advance(engine,weapon,1.3f,BeamRifleModes.firingScale(weapon));
         if(!rendered){engine.addLayeredRenderingPlugin(new Visual());rendered=true;}}
     @Override public void advanceAfter(float amount,CombatEngineAPI engine,WeaponAPI weapon){if(!closed&&!engine.isPaused()){
         BeamRifleModes.afterWeapon(weapon);BeamRifleModes own=BeamRifleModes.instance(weapon.getShip());

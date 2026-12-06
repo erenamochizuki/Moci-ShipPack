@@ -1,5 +1,7 @@
 package xi.arsenal;
 
+import data.scripts.weapons.units.Moci_MsRifleProfile;
+
 import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 import org.lwjgl.util.vector.Vector2f;
@@ -21,7 +23,7 @@ public record RifleBraceProfile(String id,float width,float height,
         if(BeamRiflePalette.XI_WEAPON.equals(gun.getId()))return XI;
         if(BeamRiflePalette.PENELOPE_WEAPON.equals(gun.getId()))return PENELOPE;
         if(ZetaRifleModes.BURST.equals(gun.getId()))return ZETA;
-        if(HiNuHandCannon.supports(gun.getShip()) && (HiNuGripAnchors.RIFLE.weaponId().equals(gun.getId()) || HiNuGripAnchors.BAZOOKA.weaponId().equals(gun.getId())))return HINU;
+        if(Moci_MsRifleProfile.hiNuRig(gun.getShip()) && (HiNuGripAnchors.RIFLE.weaponId().equals(gun.getId()) || HiNuGripAnchors.BAZOOKA.weaponId().equals(gun.getId())))return HINU;
         return null;
     }
     public boolean scaledRig(){return this==ZETA||this==HINU;}

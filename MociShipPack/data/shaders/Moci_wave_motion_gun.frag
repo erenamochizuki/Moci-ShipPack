@@ -13,6 +13,9 @@ uniform float uPulse;   // per-mode 0..1 progress (mode 0: bubble bursting after
 uniform float uSize;    // size reference: beam half width, bubble radius, head size, shock radius
 uniform float uEnd;     // visible beam length (mode 1)
 uniform float uTail;    // shutdown tail position, negative otherwise (mode 1)
+uniform float uField;   // mode 0: weight of the inflow field and the bubble
+uniform float uCore;    // mode 0: weight of the light in the muzzle (a twin gun draws the field once
+                        // between its muzzles and the light at each muzzle)
 
 const vec3 WHITE = vec3(1.0, 0.99, 1.0);
 const vec3 CYAN = vec3(0.22, 0.78, 1.0);
@@ -331,11 +334,11 @@ vec3 charge() {
     float burst = exp(-r * r / (0.09 * R * R + 1.0)) * (1.0 - smoothstep(0.0, 0.45, pop)) * fired;
     float beat = (0.85 + 0.15 * sin(t * 30.0)) * (1.0 - fired);
 
-    vec3 col = glowCol * core + glowCol * halo
-             + tint * inflow * (0.5 + 0.7 * c) + WHITE * sparks * 1.3 + tint * rings
-             + (mix(BLUE, AQUA, swirl) * membrane * (1.0 + 0.3 * beat) + CYAN * fill * 0.6
+    vec3 col = (glowCol * core + glowCol * halo) * uCore
+             + (tint * inflow * (0.5 + 0.7 * c) + WHITE * sparks * 1.3 + tint * rings) * uField
+             + uField * (mix(BLUE, AQUA, swirl) * membrane * (1.0 + 0.3 * beat) + CYAN * fill * 0.6
                 + mix(AQUA, WHITE, 0.35) * rim * 1.5) * shell
-             + WHITE * burst * 2.0;
+             + uField * WHITE * burst * 2.0;
     return col * smoothstep(0.0, 0.03, c) * smoothstep(1.05 * FIELD_MAX, FIELD_MAX, r);
 }
 
