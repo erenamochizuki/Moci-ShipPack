@@ -5,9 +5,10 @@ import com.fs.starfarer.api.combat.listeners.WeaponRangeModifier;
 import com.fs.starfarer.api.combat.listeners.DamageDealtModifier;
 import com.fs.starfarer.api.loading.BeamWeaponSpecAPI;
 import com.fs.starfarer.api.util.Misc;
-import data.hullmods.mobilesuit.Moci_NZ666IField;
 import data.shipsystems.scripts.Moci_NZ666Psycommu;
 import org.lazywizard.lazylib.CollisionUtils;
+import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.Display;
 import org.lwjgl.util.vector.Vector2f;
 
 import java.util.ArrayList;
@@ -22,6 +23,8 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
     static final int PER_PORT=6, SCATTER_COUNT=4*PER_PORT;
     private static final int WAVES=4, PER_WAVE=SCATTER_COUNT/WAVES;
     private static final float WAVE_INTERVAL=.12f, WAVE_HOLD=.56f, WAVE_FADE=.28f, SCATTER_POWER=.60f;
+    // Scatter reaches a third of the long-range volley. HOLD matches the funnel long press.
+    private static final float SCATTER_RANGE=1f/3f, HOLD=.34f, AI_SCATTER_LEEWAY=1.15f;
     // Forward distances at which to compare the actual curved ribbons across both banks.
     private static final float[] COVERAGE_DEPTHS={.22f,.45f,.65f,.78f};
     private final Random random=new Random();
@@ -41,6 +44,8 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
     private float waveSpeed;
     boolean emitted;
     private float relax;
+    private float held;
+    private boolean tapped;
 
     static final class Ray {
         final Vector2f[] path=new Vector2f[BEND_STEPS+1];
@@ -98,7 +103,7 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
             ports[i].set(ZetaRifleMount.imageMuzzle(body,body.getSprite(),340,244,PORT_X[i],PORT_Y[frame][i%2]));
         if(charge<=.001f)patternReady=false;
         if(!latched){
-            boolean next=Moci_NZ666IField.isProjecting(ship);
+            boolean next=wantsScatter(engine,ship,dt);
             if(count==0 || scatter!=next)configure(next);
             if(scatter && charge>0f && !patternReady){
                 rollSpread();
@@ -126,13 +131,44 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
         gun.updateBeamFromPoints();
     }
 
+    // Manual fire: releasing the trigger within HOLD scatters, keeping it down fires the long-range volley.
+    // Under AI or autofire the mode follows the distance to the target and stays fixed once charging starts.
+    private boolean wantsScatter(CombatEngineAPI engine,ShipAPI ship,float dt){
+        CombatUIAPI ui=engine.getCombatUI();
+        boolean manual=engine.getPlayerShip()==ship && ui!=null && !ui.isAutopilotOn()
+                && ship.getWeaponGroupFor(gun)==ship.getSelectedGroupAPI();
+        if(!manual){
+            held=0f;tapped=false;
+            return charge>.001f?scatter:targetWithinScatter(engine,ship);
+        }
+        if(charge<=.001f){held=0f;tapped=false;return false;}
+        if(!tapped && held<HOLD){
+            if(Display.isActive() && Mouse.isButtonDown(0))held+=dt;
+            else tapped=true;
+        }
+        return tapped;
+    }
+    private boolean targetWithinScatter(CombatEngineAPI engine,ShipAPI ship){
+        // The current range already includes the scatter multiplier while that mode is configured.
+        float reach=scatter?gun.getRange()*AI_SCATTER_LEEWAY:gun.getRange()*SCATTER_RANGE;
+        Vector2f at=ship.getLocation();
+        ShipAPI target=ship.getShipTarget();
+        if(target!=null && target.isAlive() && !target.isHulk())
+            return Misc.getDistance(at,target.getLocation())-target.getCollisionRadius()<=reach;
+        for(ShipAPI other:engine.getShips()){
+            if(other.getOwner()!=1-ship.getOwner() || !other.isAlive() || other.isHulk() || other.isFighter())continue;
+            if(Misc.getDistance(at,other.getLocation())-other.getCollisionRadius()<=reach)return true;
+        }
+        return false;
+    }
+
     private void configure(boolean refracted){
         // Read the full effective range before applying our own multiplier, including hull bonuses.
         rangeMult=1f;
         float fullRange=gun.getRange();
         scatter=refracted;
         patternReady=false;
-        rangeMult=scatter?1f/3f:1f;
+        rangeMult=scatter?SCATTER_RANGE:1f;
         count=scatter?SCATTER_COUNT:4;
         BeamWeaponSpecAPI spec=(BeamWeaponSpecAPI)gun.getSpec();
         BeamWeaponSpecAPI original=(BeamWeaponSpecAPI)gun.getOriginalSpec();
