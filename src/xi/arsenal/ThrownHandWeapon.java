@@ -48,7 +48,7 @@ public final class ThrownHandWeapon implements AutoCloseable {
     }
     public ShipAPI entity(){return entity;}
     public Condition condition(){return new Condition(entity.getHitpoints(),entity.getArmorGrid()==null?null:entity.getArmorGrid().getGrid());}
-    public boolean alive(){return !closed&&!destroyed&&entity.isAlive()&&!entity.isHulk()&&!entity.wasRemoved()&&entity.getHitpoints()>0&&engine.isEntityInPlay(entity);}
+    public boolean alive(){return !closed&&!destroyed&&entity.isAlive()&&!entity.isHulk()&&!entity.wasRemoved()&&entity.getHitpoints()>0&&LiveBattle.inPlay(engine,entity);}
     public boolean readyForPickup(){return alive()&&clearedOwner&&age>=.25f;}
     public boolean destroyed(){return destroyed;}
     public Vector2f gunPivot(){return Vector2f.sub(entity.getLocation(),BimanualRifleKinematics.rotate(pivotOffset,facing),null);}
@@ -76,5 +76,5 @@ public final class ThrownHandWeapon implements AutoCloseable {
     private static float armor(ShipAPI target){if(target.getArmorGrid()==null)return 0;float total=0;for(float[] row:target.getArmorGrid().getGrid())for(float a:row)total+=a;return total;}
     public void collect(){if(!alive())throw new IllegalStateException("Destroyed weapon cannot be collected");collected=true;lastDecoy=decoy.status();close();}
     public Map<String,Object> status(){Map<String,Object> result=new LinkedHashMap<>();result.put("alive",alive());result.put("destroyed",destroyed);result.put("collected",collected);result.put("age",age);result.put("clearedOwner",clearedOwner);result.put("pickupReady",readyForPickup());result.put("structure",entity.getHitpoints());result.put("maxStructure",entity.getMaxHitpoints());result.put("speed",entity.getVelocity().length());result.put("facing",entity.getFacing());result.put("impacts",impacts);result.put("nativeImpactDamage",settledDamage);result.put("decoy",closed?lastDecoy:decoy.status());result.put("nativeHull",entity.getHullSpec().getHullId());result.put("positionWrites",1);return Collections.unmodifiableMap(result);}
-    @Override public void close(){if(closed)return;decoy.close();lastDecoy=decoy.status();closed=true;entity.setDoNotRender(true);if(engine.isEntityInPlay(entity))engine.removeEntity(entity);}
+    @Override public void close(){if(closed)return;decoy.close();lastDecoy=decoy.status();closed=true;entity.setDoNotRender(true);if(LiveBattle.inPlay(engine,entity))engine.removeEntity(entity);}
 }

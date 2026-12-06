@@ -81,6 +81,6 @@ public final class HiNuGrabStab implements AutoCloseable {
   public float damageBudgetFraction(WeaponAPI w){return isActionActive(w)?1:0;}
   public int rayPhase(WeaponAPI w){return isActionActive(w)?1:0;}
   public float collisionProgress(WeaponAPI w){return isActionActive(w)?stage==Stage.THRUST?strokeProgress:1:0;}
-  void drain(){draining=true;if(poseClosed&&blade.getBeams()!=null)for(BeamAPI b:blade.getBeams())b.setWidth(0);blade.setForceNoFireOneFrame(true);blade.stopFiring();if(dark()||!ship.isAlive()||ship.wasRemoved()||!engine.isEntityInPlay(ship)||engine.isCombatOver()){released=true;Moci_BladeMotionRegistry.unregister(blade,this);}}
+  void drain(){draining=true;if(poseClosed&&blade.getBeams()!=null)for(BeamAPI b:blade.getBeams())b.setWidth(0);blade.setForceNoFireOneFrame(true);blade.stopFiring();if(dark()||!ship.isAlive()||ship.wasRemoved()||!LiveBattle.inPlay(engine,ship)||engine.isCombatOver()){released=true;Moci_BladeMotionRegistry.unregister(blade,this);}}
  }
 }
