@@ -92,7 +92,8 @@ public final class RifleBracedPose implements AutoCloseable {
         HiNuUnarmedPose fist = HiNuUnarmedPose.instance(ship);
         if (fist != null) return fist.leftAngle();
         RifleBracedPose pose = instance(ship);
-        if (pose == null || !pose.profile.scaledRig()) return null;
+        // Out of reach the arm is back in its native one-hand pose and leftAngle is the last braced value.
+        if (pose == null || !pose.profile.scaledRig() || !pose.reachable) return null;
         return pose.leftAngle;
     }
     public static void apply(WeaponAPI weapon){RifleBracedPose p=weapon==null?null:instance(weapon.getShip());if(p!=null&&p.parts.containsKey(weapon)){p.requireOwner();Part part=p.parts.get(weapon);if(!p.profile.scaledRig())part.observeNative();p.applyAll();}else if(weapon!=null){HiNuUnarmedPose fist=HiNuUnarmedPose.instance(weapon.getShip());if(fist!=null)fist.applyAll();}}
