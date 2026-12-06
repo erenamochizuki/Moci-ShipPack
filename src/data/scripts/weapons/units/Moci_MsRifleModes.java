@@ -384,7 +384,8 @@ public final class Moci_MsRifleModes implements AutoCloseable, Moci_CombatSink {
         boolean holdFire = ship.isHoldFire() || ship.isHoldFireOneFrame();
         boolean beamAllowed = phase == Phase.RELEASING || phase == Phase.FIRING;
         if (holdFire || !beamAllowed) beam.setForceNoFireOneFrame(true);
-        boolean pulseAllowed = phase == Phase.IDLE && cooldown <= 0 && (!playerOwned() || tapPending || ZetaRifleModes.cycleActive(pulse));
+        boolean pulseAllowed = phase == Phase.IDLE && cooldown <= 0
+                && (!playerOwned() || tapPending || ZetaRifleModes.cycleActive(pulse) || !pulseSelected());
         if (holdFire || !pulseAllowed) pulse.setForceNoFireOneFrame(true);
     }
 
