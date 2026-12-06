@@ -15,6 +15,7 @@ public final class Moci_NZ666FieldShape {
     private static final Map<String,Moci_NZ666FieldShape> CACHE = new HashMap<>();
     final int width,height;
     private final int padding;
+    private final float inverseSourceWidth, inverseSourceHeight;
     private final boolean[] mask;
     private int left,top,right,bottom;
     private int[] standoffSpans;
@@ -38,6 +39,8 @@ public final class Moci_NZ666FieldShape {
     }
     private Moci_NZ666FieldShape(BufferedImage image, int padding) {
         this.padding=padding;
+        inverseSourceWidth=1f/image.getWidth();
+        inverseSourceHeight=1f/image.getHeight();
         width=image.getWidth()+2*padding;
         height=image.getHeight()+2*padding;
         mask=new boolean[width*height];
@@ -59,6 +62,10 @@ public final class Moci_NZ666FieldShape {
             }
         }
     }
+    public float maxPixelSize(float spriteWidth, float spriteHeight) {
+        return Math.max(spriteWidth * inverseSourceWidth, spriteHeight * inverseSourceHeight);
+    }
+
     // Test the whole turning craft against the expanded mask in source-image pixels.
     public boolean overlapsDisc(float x, float y, float spriteWidth, float spriteHeight, float radius) {
         float sx=(width-2*padding)/spriteWidth, sy=(height-2*padding)/spriteHeight;

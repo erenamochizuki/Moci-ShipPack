@@ -22,14 +22,15 @@ final class Moci_NZ666FunnelStop {
     }
 
     boolean allowed(Vector2f point, ShipAPI drone, CombatEntityAPI target, float range, CombatEngineAPI engine) {
-        if (Misc.getDistance(target.getLocation(),point) > range) {
+        float rangeSquared = range * range;
+        if (Misc.getDistanceSq(target.getLocation(),point) > rangeSquared) {
             if (!(target instanceof ShipAPI ship)) return false;
             Vector2f hit = CollisionUtils.getCollisionPoint(point,ship.getLocation(),ship);
-            if (hit == null || Misc.getDistance(hit,point) > range) {
+            if (hit == null || Misc.getDistanceSq(hit,point) > rangeSquared) {
                 ShieldAPI shield = ship.getShield();
                 if (shield == null || !shield.isOn()) return false;
                 hit = Misc.intersectSegmentAndCircle(point,ship.getLocation(),shield.getLocation(),shield.getRadius());
-                if (hit == null || !shield.isWithinArc(hit) || Misc.getDistance(hit,point)>range) return false;
+                if (hit == null || !shield.isWithinArc(hit) || Misc.getDistanceSq(hit,point)>rangeSquared) return false;
             }
         }
         SpriteAPI craft = drone.getSpriteAPI();
@@ -50,20 +51,31 @@ final class Moci_NZ666FunnelStop {
             float w=sprite.getWidth(), h=sprite.getHeight();
             float cx=sprite.getCenterX()<0 ? w*.5f : sprite.getCenterX();
             float cy=sprite.getCenterY()<0 ? h*.5f : sprite.getCenterY();
-            double a=Math.toRadians(ship.getFacing()-90f), c=Math.cos(a), s=Math.sin(a);
-            float x=(float)(dx*c+dy*s)+cx, y=h-(float)(dy*c-dx*s)-cy;
             Object active=ship.getCustomData().get(Moci_NZ666WingPose.ACTIVE_SPRITE);
             String path=active instanceof String frame ? frame : ship.getHullSpec().getSpriteName();
             if (path!=null) {
+                // A rotated, off-centre sprite fits inside this radius. Before loading its PNG,
+                // even a one-pixel source scaled to the full sprite must fit the clearance bound.
+                Moci_NZ666FieldShape mask = silhouettes.get(path);
+                float pixelSize = mask == null ? Math.max(w,h) : mask.maxPixelSize(w,h);
+                float extent = Math.max(cx,w-cx) + Math.max(cy,h-cy) + (CLEARANCE+2)*pixelSize;
+                float reach = footprint + Math.max(extent,ship.getCollisionRadius()+CLEARANCE);
+                if (distanceSquared > reach*reach) return false;
                 if (!silhouettes.containsKey(path)) {
-                    try { silhouettes.put(path,Moci_NZ666FieldShape.load(path,CLEARANCE)); }
+                    try {
+                        mask = Moci_NZ666FieldShape.load(path,CLEARANCE);
+                        silhouettes.put(path,mask);
+                    }
                     catch (IllegalStateException e) {
                         silhouettes.put(path,null);
                         Global.getLogger(Moci_NZ666FunnelStop.class).warn("Unavailable funnel clearance sprite: "+path,e);
                     }
                 }
-                Moci_NZ666FieldShape mask=silhouettes.get(path);
-                if (mask!=null) return mask.overlapsDisc(x,y,w,h,footprint);
+                if (mask!=null) {
+                    double a=Math.toRadians(ship.getFacing()-90f), c=Math.cos(a), s=Math.sin(a);
+                    float x=(float)(dx*c+dy*s)+cx, y=h-(float)(dy*c-dx*s)-cy;
+                    return mask.overlapsDisc(x,y,w,h,footprint);
+                }
             }
         }
         float radius = ship.getCollisionRadius()+footprint+CLEARANCE;
