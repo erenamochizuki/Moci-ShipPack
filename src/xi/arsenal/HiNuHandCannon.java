@@ -90,7 +90,7 @@ public final class HiNuHandCannon implements AutoCloseable {
     private static WeaponAPI find(ShipAPI ship,String slot,String id){for(WeaponAPI w:ship.getAllWeapons())if(w!=null&&w.getSlot()!=null&&slot.equals(w.getSlot().getId())&&(id==null||id.equals(w.getId())))return w;return null;}
     private boolean wasManuallyControlled;
     private boolean manualControl(){return engine.getPlayerShip()==ship && ship.getShipAI()==null;}
-    private boolean live(){return ship.isAlive()&&!ship.isHulk()&&!ship.wasRemoved()&&engine.isEntityInPlay(ship)&&Global.getCombatEngine()==engine;}
+    private boolean live(){return ship.isAlive()&&!ship.isHulk()&&!ship.wasRemoved()&&LiveBattle.inPlay(engine,ship);}
     private String controlBlock(){
         if(closed||!live())return "机体或战场失效";
         if(engine.isPaused()||engine.isUIShowingDialog()||ship.controlsLocked())return "当前控制已暂停";

@@ -36,7 +36,7 @@
     {
       "id": "UNICORN_MAGNUM_CHARGE",
       "size": "LARGE",
-      "type": "ENERGY",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
       "arc": 90,
       "angle": 0,

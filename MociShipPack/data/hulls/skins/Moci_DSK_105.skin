@@ -33,9 +33,6 @@
     "WS0010": "Moci_fw_psycho_missile_5",
     "ARSENAL_RIFLE_CHARGE": "Moci_fw_xi_rifle_charge"
   },
-  "removeWeaponSlots": [
-    "WS0003"
-  ],
   "weaponSlotChanges": {
     "WS0002": {
       "arc": 8

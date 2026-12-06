@@ -9,6 +9,7 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CargoStackAPI;
 import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.ShipAPI;
+import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 
 /**
@@ -22,6 +23,9 @@ import com.fs.starfarer.api.combat.ShipVariantAPI;
 public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
 
     public static final Map<String, hullModComfig> HULL_MOD_CONFIGS = new HashMap<>();
+
+    /** Hi-ν 右臂展开炮试装型的皮肤 id。它的甩枪/拾枪只量过步枪和火箭炮的握点，所以单独一组轮换，不走普通海牛带光束军刀的三段轮换。 */
+    private static final String HINU_HAND_SKIN = "Moci_fw_hinu_hand";
 
     static {
         /*
@@ -205,6 +209,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         HULL_MOD_CONFIGS.put("Moci_RX_93_v2_WeaponSwap_rifle", config);
         // 限制只能安装在RX-93 v2系列舰船上
         config.hulls.add("Moci_RX_93_v2");
+        config.excludedSkins.add(HINU_HAND_SKIN);
         // 武器槽配置：光束步枪模式
         config.replaceSlots.put("ARM_R_SOURCE", "RX_93_v2_arm_right_gun_rifle");
         // 轮替设置
@@ -221,6 +226,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         HULL_MOD_CONFIGS.put("Moci_RX_93_v2_WeaponSwap_bazooka", config);
         // 限制只能安装在RX-93 v2系列舰船上
         config.hulls.add("Moci_RX_93_v2");
+        config.excludedSkins.add(HINU_HAND_SKIN);
         // 武器槽配置：高能火箭炮模式
         config.replaceSlots.put("ARM_R_SOURCE", "RX_93_v2_arm_right_gun_bazooka");
         // 轮替设置
@@ -237,6 +243,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         HULL_MOD_CONFIGS.put("Moci_RX_93_v2_WeaponSwap_Sabre", config);
         // 限制只能安装在RX-93 v2系列舰船上
         config.hulls.add("Moci_RX_93_v2");
+        config.excludedSkins.add(HINU_HAND_SKIN);
         // 武器槽配置：光束军刀模式
         config.replaceSlots.put("ARM_R_SOURCE", "RX_93_v2_arm_right_gun_Sabre");
         // 轮替设置
@@ -246,6 +253,31 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         config.displaySortOrder = 3402;
         config.displayCategoryIndex = 2; // 舰船系统类
         // 武器清理：管理RX-93 v2武器相关的武器ID
+        config.managedWeaponPrefixes.add("RX_93_v2_arm_right");
+
+        // Hi-ν 右臂展开炮试装型：只在光束步枪和高能火箭炮之间轮换
+        // 光束步枪模式（默认武器）
+        config = new hullModComfig("Moci_fw_hinu_hand_WeaponSwap_rifle");
+        HULL_MOD_CONFIGS.put("Moci_fw_hinu_hand_WeaponSwap_rifle", config);
+        config.hulls.add("Moci_RX_93_v2");
+        config.skins.add(HINU_HAND_SKIN);
+        config.replaceSlots.put("ARM_R_SOURCE", "RX_93_v2_arm_right_gun_rifle");
+        config.nextHullMod = "Moci_fw_hinu_hand_WeaponSwap_bazooka";
+        config.sourceHullMod = "Moci_fw_hinu_hand_WeaponSwap_rifle";
+        config.displaySortOrder = 3410;
+        config.displayCategoryIndex = 2; // 舰船系统类
+        config.managedWeaponPrefixes.add("RX_93_v2_arm_right");
+
+        // 高能火箭炮模式
+        config = new hullModComfig("Moci_fw_hinu_hand_WeaponSwap_bazooka");
+        HULL_MOD_CONFIGS.put("Moci_fw_hinu_hand_WeaponSwap_bazooka", config);
+        config.hulls.add("Moci_RX_93_v2");
+        config.skins.add(HINU_HAND_SKIN);
+        config.replaceSlots.put("ARM_R_SOURCE", "RX_93_v2_arm_right_gun_bazooka");
+        config.nextHullMod = "Moci_fw_hinu_hand_WeaponSwap_rifle";
+        config.sourceHullMod = "Moci_fw_hinu_hand_WeaponSwap_rifle";
+        config.displaySortOrder = 3411;
+        config.displayCategoryIndex = 2; // 舰船系统类
         config.managedWeaponPrefixes.add("RX_93_v2_arm_right");
 
         // RX-78-2系列武器切换系统配置
@@ -558,6 +590,9 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
     public static class hullModComfig {
         private final Set<String> conflictHullMods = new HashSet<>();
         private final Set<String> hulls = new HashSet<>();
+        // hulls 按底盘（baseHullId）匹配。同一底盘的不同皮肤要用不同的轮换组时，用下面两项按皮肤 id 区分。
+        private final Set<String> skins = new HashSet<>(); // 不为空时只适用于这些皮肤
+        private final Set<String> excludedSkins = new HashSet<>(); // 在这些皮肤上不适用
         private String nextHullMod = null;
         private String sourceHullMod = null;
         private final Map<String, String> replaceSlots = new HashMap<>();
@@ -634,7 +669,12 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         }
 
         public boolean isApplicableToShip(ShipVariantAPI variant) {
-            String hullID = variant.getHullSpec().getBaseHullId();
+            ShipHullSpecAPI hullSpec = variant.getHullSpec();
+            String skinID = hullSpec.isDHull() ? hullSpec.getDParentHullId() : hullSpec.getHullId();
+            if (excludedSkins.contains(skinID) || !skins.isEmpty() && !skins.contains(skinID)) {
+                return false;
+            }
+            String hullID = hullSpec.getBaseHullId();
             if (!hulls.isEmpty() && !hulls.contains(hullID)) {
                 return false;
             }

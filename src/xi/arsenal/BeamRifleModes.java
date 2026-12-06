@@ -67,10 +67,12 @@ public final class BeamRifleModes implements AutoCloseable {
     private float hold,duration,scale=1,fired,cooldown,wait,presenting;
     private double localElapsed,firstLightLocal=-1;
     private String reason="就绪",authorityOwner="";
-    /** 抬枪阶段最后卡在哪道闸门上；只用于 HUD 与日志，不参与任何判定。 */
+    /** 抬枪阶段最后卡在哪道闸门上；只写进 status 供排查，不显示给玩家，不参与任何判定。 */
     private String gateNote="";
-    /** 处决门（锁定 + 超载/残血/无防护之一）的只读判定结论，只写进 HUD/status，不参与任何判定。 */
+    /** 处决门（锁定 + 超载/残血/无防护之一）的只读判定结论；详细原因只写进 status 供排查，不参与任何判定。 */
     private String executionNote="";
+    /** 处决门此刻是否放行；状态栏只显示这一个结论。 */
+    private boolean executionOpen;
     private float previewHold=-1f;
     private long authorityEpoch,shots,cancellations;
     private BooleanSupplier authority;
@@ -353,7 +355,7 @@ public final class BeamRifleModes implements AutoCloseable {
         if(mode==Mode.PULSE&&pulse.getCooldownRemaining()>.0001f)return no("点射冷却未完成");
         if(ammo!=null){ammo.observe();if(ammo.reserve()<1)return no("步枪弹仓为空");}
         else if(!aiCanPay())return no("步枪弹仓为空");
-        fireDown=true;hold=0;confirmed=false;overlimit=false;overlimitPower=0;lockoutApplied=false;activeRangeMult=1;shotWidth=42;firstLightLocal=-1;phase=Phase.HOLDING;reason="按住蓄力，松手照射";executionNote="";previewHold=-1f;
+        fireDown=true;hold=0;confirmed=false;overlimit=false;overlimitPower=0;lockoutApplied=false;activeRangeMult=1;shotWidth=42;firstLightLocal=-1;phase=Phase.HOLDING;reason="按住蓄力，松手照射";executionNote="";executionOpen=false;previewHold=-1f;
         prime();
         publish();
         return new Request(true,reason);
@@ -588,7 +590,7 @@ public final class BeamRifleModes implements AutoCloseable {
         if(!aiCanPay()){cancel("步枪弹仓为空");return;}
         phase=Phase.RELEASING;
         wait=0;
-        reason="AI 释放蓄力，等待原生首亮";
+        reason="即将照射";
     }
     private boolean aiCanPay(){return beam.getAmmo()>0||beam.getMaxAmmo()<=0;}
     /** 蓄力/抬枪/释放/照射期间任何阻断条件都立刻取消。 */
@@ -830,7 +832,7 @@ public final class BeamRifleModes implements AutoCloseable {
         gateNote="";
         phase=Phase.RELEASING;
         wait=0;
-        reason=executionPose!=null?"处决瞄准完成，等待这一发原生首亮":bracePose!=null&&bracePose.ready()?"双手托握完成，等待原生首亮":"极限角度使用原生单手，等待原生首亮";
+        reason="即将照射";
         publish();
     }
     private void confirm(){
@@ -918,7 +920,7 @@ public final class BeamRifleModes implements AutoCloseable {
             if(!(blocked instanceof IllegalStateException))Global.getLogger(BeamRifleModes.class).warn("Execution start failed, falling back to normal beam: "+blocked);
             if(executionTime==temporal){executionTime=null;executionFactor=1;}
             String detail=blocked.getMessage()!=null?blocked.getMessage():blocked.getClass().getSimpleName();
-            reason="处决动作不可用，改为普通照射："+detail;return false;
+            executionNote="处决动作不可用："+detail;executionOpen=false;reason="改为普通照射";return false;
         }
         executionTime=temporal;executionPose=pose;executionTarget=target;
         executionElapsed=executionRecovery=0;executionFactor=executionRecoveryFactor=executionMaxFactor=1;executionRecovering=false;executionAttempts++;
@@ -989,7 +991,7 @@ public final class BeamRifleModes implements AutoCloseable {
             /* 姿态所有权被外力改写（骨架被别的动作抢占、租约被替换）时 advance() 会抛。
                以前它穿透到 fail()，而 fail() 不关姿态 ⇒ 每帧重抛、永久卡死。
                这里就地转入有界收势，下一帧由 RECOVERY_DEADLINE 保证收干净。 */
-            reason="处决姿态异常，转入收势："+failure.getMessage();
+            executionNote="处决姿态异常："+failure.getMessage();reason="处决中断，收势";
             beginExecutionRecovery();
         }
     }
@@ -1105,7 +1107,7 @@ public final class BeamRifleModes implements AutoCloseable {
         r.put("rightArmAttackSlots",rightArmAttacks().stream().map(w->w.getSlot().getId()).sorted().toList());
         r.put("armLockScope","This arm native SOURCE/CHARGE and exact declared arm binding attacks; no ship-wide disabled/repair writes");
         r.put("lockoutPending",lockoutPending);r.put("activeRangeMultiplier",activeRangeMult);r.put("chargeRange",beam.getRange());r.put("pointRange",pulse.getRange());
-        r.put("firingWidth",shotWidth);r.put("cooldownRemaining",cooldown);r.put("sharedAmmo",ammo==null?beam.getAmmo():ammo.reserve());r.put("ammo",ammo==null?Map.of("mode","ai-native","beamAmmo",beam.getAmmo()):ammo.status());r.put("reason",reason);
+        r.put("firingWidth",shotWidth);r.put("cooldownRemaining",cooldown);r.put("sharedAmmo",ammo==null?beam.getAmmo():ammo.reserve());r.put("ammo",ammo==null?Map.of("mode","ai-native","beamAmmo",beam.getAmmo()):ammo.status());r.put("reason",reason);r.put("gateNote",gateNote);
         r.put("shots",shots);r.put("cancellations",cancellations);r.put("authority",authority==null?"local-native-pilot":authorityOwner);r.put("possessionEpoch",authorityEpoch);
         r.put("groups",groups==null?Map.of("mode","ai-native"):groups.status());r.put("pose",RifleFiringPose.status(ship));r.put("closed",closed);
         return Collections.unmodifiableMap(r);
@@ -1125,11 +1127,13 @@ public final class BeamRifleModes implements AutoCloseable {
         ShipAPI target=ship.getShipTarget();
         executionNote=executionVerdict(RifleExecutionGate.evaluate(engine,ship,target),target);
     }
-    /** 把处决门的只读判定翻成一句人话，写进 HUD 与 status；不改判定本身。 */
+    /** 把处决门的只读判定翻成一句人话，写进 status，并记下是否放行；不改判定本身。 */
     private String executionVerdict(RifleExecutionGate.Snapshot snapshot,ShipAPI target){
+        executionOpen=false;
         if(!snapshot.allowed())return "处决不可触发 · "+snapshot.reason()+hullPercentText(snapshot);
         if(engine.getPlayerShip()!=ship)return "处决不可触发 · 非本地驾驶机体"+hullPercentText(snapshot);
         if(target==null||!ContentTargetLocks.inRange(ship,target,beam.getRange()))return "处决不可触发 · 目标超出蓄力枪射程"+hullPercentText(snapshot);
+        executionOpen=true;
         return "处决可触发 · "+snapshot.reason()+hullPercentText(snapshot);
     }
     private String hullPercentText(RifleExecutionGate.Snapshot snapshot){
@@ -1140,15 +1144,14 @@ public final class BeamRifleModes implements AutoCloseable {
                 :String.format(Locale.ROOT,"（结构 %.0f%%/处决线 %.0f%%）",fraction*100f,threshold*100f);
     }
     private String hudText(){
-        if(pulseExecution)return "处决连发 "+pulseExecutionRounds+" / "+PULSE_EXECUTION_ROUNDS+" · "+phase;
+        if(pulseExecution)return "处决连发 "+pulseExecutionRounds+" / "+PULSE_EXECUTION_ROUNDS;
         return lockoutPending||lockoutRemaining>0
                 ?String.format(Locale.ROOT,"破限后右臂武装宕机 %.1f秒",lockoutPending?OVERLIMIT_LOCKOUT_SECONDS:lockoutRemaining)
                 :phase==Phase.HOLDING
                         ?String.format(Locale.ROOT,(overlimit?"破限蓄力 %.1f秒 · 威力×%.2f":"蓄力 %.1f秒 · 松手照射"),hold,displayScale())
-                                +(executionNote.isEmpty()?"":" · "+executionNote)
+                                +(executionOpen?" · 可处决":"")
                         :phase==Phase.PRESENTING
                                 ?String.format(Locale.ROOT,"抬枪对准 %.0f%%",Math.min(1,presenting/presentationSeconds())*100)
-                                        +(gateNote.isEmpty()?"":" · "+gateNote)
                                 :phase==Phase.FIRING?String.format(Locale.ROOT,"照射 %.1f/%.1f秒 · 伤害×%.2f",fired,duration,displayScale())
                                         :phase==Phase.COOLDOWN?String.format(Locale.ROOT,"冷却 %.1f秒",cooldown):reason;
     }
