@@ -162,6 +162,7 @@ final class WolfClawSurface {
             BufferedImage img=ImageIO.read(in);
             return img==null?EMPTY:img;
         } catch (IOException ex) {
+            Global.getLogger(WolfClawSurface.class).warn("[MOCI-WOLF] 读不到爪面遮罩图，按空图处理: " + path, ex);
             return EMPTY;
         }
     }
