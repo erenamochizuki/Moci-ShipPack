@@ -21,8 +21,13 @@ public class Moci_NZ666FullBodyAnimationController implements EveryFrameWeaponEf
     private static final float WING_TURN_ACCEL = 1120f, SABER_POSE_FPS = 24f;
     // During a saber attack the legs and torso reach their full lean at this speed along the facing.
     private static final float SABER_LEAN_SPEED = 220f;
+    // Steering toward the cursor can drop and reissue its turn command from frame to frame.
+    // The last turn is held this long so the wings, plumes and ignition flash see one continuous burn.
+    private static final float TURN_HOLD = .12f;
     private float saberSpin, aimSpin, previousYaw;
     private float bodyPose = NEUTRAL_MOVEMENT_FRAME;
+    private int heldTurn;
+    private float turnHold;
     private final Vector2f assistJet = new Vector2f();
     private static final ShipCommand[] MOTOR_COMMANDS = {ShipCommand.ACCELERATE, ShipCommand.ACCELERATE_BACKWARDS,
             ShipCommand.DECELERATE, ShipCommand.STRAFE_LEFT, ShipCommand.STRAFE_RIGHT, ShipCommand.TURN_LEFT, ShipCommand.TURN_RIGHT};
@@ -59,7 +64,9 @@ public class Moci_NZ666FullBodyAnimationController implements EveryFrameWeaponEf
             longitudinal=(controls.isAccelerating()?1:0)-(controls.isAcceleratingBackwards()?1:0);
             strafe=(controls.isStrafingLeft()?1:0)-(controls.isStrafingRight()?1:0);
             turn=strafe!=0 ? strafe : (controls.isTurningLeft()?1:0)-(controls.isTurningRight()?1:0);
-        }
+            if(turn!=0){heldTurn=turn;turnHold=TURN_HOLD;}
+            else if(turnHold>0f){turnHold-=dt;turn=heldTurn;}
+        } else turnHold=0f;
         KshatriyaSaberCombo combo = KshatriyaSaberCombo.current(ship);
         // The combat engine dissipates a little spin between ticks. Charge that loss to
         // the maneuver while leaving external angular impulses with the ship.
@@ -90,14 +97,21 @@ public class Moci_NZ666FullBodyAnimationController implements EveryFrameWeaponEf
         float poseFPS = spinning || saberTurn != 0 ? SABER_POSE_FPS : legs.getAnimation().getFrameRate();
         frontPose.step(mode,dt,Math.max(1,poseFPS*response),goalLeft,goalRight);
         rearPose.step(mode,dt,Math.max(1,(spinning ? 14f : poseFPS)*response),goalLeft,goalRight);
-        float bodyGoal = (frontPose.left+frontPose.right)/2;
+        // Legs and torso run on their own drive, independent of the wings:
+        // forward thrust leans them in, braking or reversing leans them back.
+        float bodyGoal = NEUTRAL_MOVEMENT_FRAME;
+        float bodyFPS = legs.getAnimation().getFrameRate();
         if (combo != null && combo.active()) {
-            // The saber owns the wings, so the legs and torso follow the hull's own motion along its facing.
+            // A saber attack moves the hull without engine commands, so read its motion along the facing.
             double heading = Math.toRadians(ship.getFacing());
             float along = ship.getVelocity().x*(float)Math.cos(heading)+ship.getVelocity().y*(float)Math.sin(heading);
-            bodyGoal = NEUTRAL_MOVEMENT_FRAME + 4f*Math.max(-1f,Math.min(1f,along*(1f/SABER_LEAN_SPEED)));
+            bodyGoal += 4f*Math.max(-1f,Math.min(1f,along*(1f/SABER_LEAN_SPEED)));
+            bodyFPS = SABER_POSE_FPS;
+        } else if (enabled) {
+            if (controls.isAccelerating()) bodyGoal = 8f;
+            else if (controls.isAcceleratingBackwards() || controls.isDecelerating()) bodyGoal = 0f;
         }
-        bodyPose = moveToward(bodyPose,bodyGoal,Math.max(1f,poseFPS*response)*dt);
+        bodyPose = moveToward(bodyPose,bodyGoal,Math.max(1f,bodyFPS*response)*dt);
         applyPose(ship,legs,Math.round(bodyPose));
         int attached=0,live=0,aimed=0;
         for(WeaponAPI w:ship.getAllWeapons()){
