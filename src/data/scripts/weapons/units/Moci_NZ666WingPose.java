@@ -9,6 +9,7 @@ import org.lwjgl.util.vector.Vector2f;
 import java.util.List;
 
 final class Moci_NZ666WingPose {
+    static final String ACTIVE_SPRITE = "moci.nz666.wingSpritePath";
     private static final int LIVE_FRAMES = 9;
 
     private enum Outline {
@@ -111,6 +112,7 @@ final class Moci_NZ666WingPose {
         if (rebuild) edges = bounds.getOrigSegments();
         bounds.update(module.getLocation(), module.getFacing());
         module.setSprite(sprite);
+        module.setCustomData(ACTIVE_SPRITE, frame==0 ? module.getHullSpec().getSpriteName() : spritePrefix+frame+".png");
         appliedFrame = frame;
         return appliedFrame;
     }
