@@ -346,6 +346,9 @@ public class Moci_bounty_plugin extends BaseModPlugin {
         // Dynamic fighter specs must exist before the game starts deserializing saved variants.
         Moci_FighterLoadoutService.initializeApplication();
         initShaderLib();
+        // BoxUtil 的模型表要在它预初始化之后才能加载。
+        org.boxutil.BoxUtilModPlugin.initPre();
+        org.boxutil.manager.ModelManager.loadModelDataCSV("data/config/Moci_BoxUtil/Moci_obj_data.csv");
         Moci_MechTurretAI.loadSettings();
 
         // 初始化MagicLib子系统管理器（可选依赖，失败不影响主功能）
