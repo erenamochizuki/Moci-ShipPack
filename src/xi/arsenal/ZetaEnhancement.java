@@ -138,7 +138,7 @@ public final class ZetaEnhancement implements AutoCloseable, data.scripts.combat
         if(size>limit)budgetSkips+=size-limit;cursor=size==0?0:(cursor+limit)%size;
     }
     private boolean live(ShipAPI ship){return ship!=null&&ship.isAlive()&&!ship.isHulk()&&!ship.wasRemoved()&&engine.isEntityInPlay(ship);}
-    private void hud(){Actor player=actors.get(engine.getPlayerShip());if(player==null||!engine.isUIShowingHUD())return;
+    private void hud(){Actor player=actors.get(engine.getPlayerShip());if(player==null||!engine.isUIShowingHUD())return;if(!player.wr&&!player.overdrive.active())return; // 普通 MS 形态的武器组是默认排法，不占状态栏
         String form=player.wr?"冲浪者":"MS";String text="X 变形 · "+form;
         if(!player.wr){Map<String,Object> guns=player.rifle.status();text+=player.overdrive.active()?" · 超载步枪"+guns.get("burstGroupNumber")+" / 高速榴弹"+guns.get("wristGroupNumber")+" · 弹开见武器组":" · 三连"+guns.get("burstGroupNumber")+" / 狙击"+guns.get("sniperGroupNumber")+" / 腕榴弹"+guns.get("wristGroupNumber");}
         if(player.eligible){Object number=player.group.status().get("groupNumber");text+=" · 第"+number+"组：机首冲击";}

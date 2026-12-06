@@ -174,7 +174,7 @@ public final class ZetaTetherCombo implements AutoCloseable {
         String readyBlock=phase==Phase.IDLE?readyBlock():"";
         String detail=phase==Phase.COOLDOWN?String.format(Locale.ROOT,"冷却 %.1f秒",cooldown):phase==Phase.IDLE?(readyBlock.isEmpty()?"就绪 · 准星±45° · 组 "+(index<0?"暂不可选":index+1)+" 点按 · 命中自动连携":"未就绪："+readyBlock):reason;
         if(active()&&!followupReason.isEmpty())detail+=" · "+followupReason;
-        engine.maintainStatusForPlayerShip(KEY,"graphics/icons/hullsys/high_energy_focus.png","钢索弹 · "+launcher.getAmmo()+"发",detail,phase==Phase.COOLDOWN||!readyBlock.isEmpty()||!ZetaRifleModes.msForm(ship));}}
+        if(phase!=Phase.IDLE||!readyBlock.isEmpty())engine.maintainStatusForPlayerShip(KEY,"graphics/icons/hullsys/high_energy_focus.png","钢索弹 · "+launcher.getAmmo()+"发",detail,phase==Phase.COOLDOWN||!readyBlock.isEmpty()||!ZetaRifleModes.msForm(ship));}}
     private void check(){if(Thread.currentThread()!=thread)throw new IllegalStateException("Tether requires combat owner thread");if(closed)throw new IllegalStateException("Tether closed");}
     @Override public void close(){if(closed)return;check();try{releaseOwned();}finally{closed=true;phase=Phase.CLOSED;if(ship.getCustomData().get(KEY+".owner")==this)ship.removeCustomData(KEY+".owner");publish();}}
     private static List<Float> point(Vector2f value){return List.of(value.x,value.y);}

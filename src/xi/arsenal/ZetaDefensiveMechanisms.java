@@ -247,7 +247,7 @@ public final class ZetaDefensiveMechanisms implements AutoCloseable,DamageTakenM
         boolean holding=reloadHeld&&!reloadLatched;
         if(hotkey!=null)hotkey.setStatus(holding?"换弹中":"E-cap "+ecaps+"/"+DEFAULT_ECAPS,holding?hold/RELOAD_HOLD_SECONDS:(float)ecaps/DEFAULT_ECAPS);
         if(!engine.isUIShowingHUD())return;String key=binding.available()?binding.keyName():"未分配键";
-        engine.maintainStatusForPlayerShip(KEY,"graphics/icons/hullsys/ammo_feeder.png","Z防御 / E-cap "+ecaps+"/"+DEFAULT_ECAPS,key+" 长按0.6秒 · "+(binding.available()?reloadReason:binding.error()),false);
+        if(reloadHeld||!binding.available())engine.maintainStatusForPlayerShip(KEY,"graphics/icons/hullsys/ammo_feeder.png","Z防御 / E-cap "+ecaps+"/"+DEFAULT_ECAPS,key+" 长按0.6秒 · "+(binding.available()?reloadReason:binding.error()),false);
         if(bio)engine.maintainStatusForPlayerShip(KEY+".bio","graphics/icons/hullsys/high_energy_focus.png","生物传感器 · 光束吸收 / 原生EMP免疫",String.format(Locale.ROOT,"幅能光束伤害 ×%.2f · 实际开火降低幅能",fluxDamageMultiplier(ship.getFluxTracker().getFluxLevel())),false);
     }
     private boolean live(ShipAPI part){return part!=null&&part.isAlive()&&!part.isHulk()&&!part.wasRemoved()&&engine.isEntityInPlay(part);}
