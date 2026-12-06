@@ -590,7 +590,7 @@ public final class BeamRifleModes implements AutoCloseable {
         if(!aiCanPay()){cancel("步枪弹仓为空");return;}
         phase=Phase.RELEASING;
         wait=0;
-        reason="AI 释放蓄力，等待原生首亮";
+        reason="即将照射";
     }
     private boolean aiCanPay(){return beam.getAmmo()>0||beam.getMaxAmmo()<=0;}
     /** 蓄力/抬枪/释放/照射期间任何阻断条件都立刻取消。 */
@@ -832,7 +832,7 @@ public final class BeamRifleModes implements AutoCloseable {
         gateNote="";
         phase=Phase.RELEASING;
         wait=0;
-        reason=executionPose!=null?"处决瞄准完成，等待这一发原生首亮":bracePose!=null&&bracePose.ready()?"双手托握完成，等待原生首亮":"极限角度使用原生单手，等待原生首亮";
+        reason="即将照射";
         publish();
     }
     private void confirm(){
