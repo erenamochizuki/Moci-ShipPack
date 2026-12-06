@@ -1,5 +1,7 @@
 package xi.arsenal;
 
+import data.scripts.weapons.animation.Moci_RifleFireRing;
+
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.listeners.ApplyDamageResultAPI;
 import java.awt.Color;
@@ -14,7 +16,7 @@ public final class ZetaRifleBurstFx implements OnFireEffectPlugin,OnHitEffectPlu
         Object old=weapon.getShip().getCustomData().get(KEY);List<Map<String,Object>> rows=new ArrayList<>();
         if(old instanceof List<?> list)for(Object item:list)if(item instanceof Map<?,?> map){Map<String,Object> row=new LinkedHashMap<>();map.forEach((k,v)->row.put(String.valueOf(k),v));rows.add(row);}
         if(rows.size()>=128)rows.remove(0);rows.add(Map.of("engineTime",engine.getTotalElapsedTime(false),"slot",weapon.getSlot().getId(),"damage",projectile.getDamage().getDamage(),"spawn",List.of(projectile.getSpawnLocation().x,projectile.getSpawnLocation().y)));weapon.getShip().setCustomData(KEY,List.copyOf(rows));
-        ZetaDefensiveMechanisms.opticalShotFired(projectile,weapon);
+        ZetaDefensiveMechanisms.opticalShotFired(projectile,weapon);Moci_RifleFireRing.projectileFired(projectile,weapon,engine);
         Vector2f at=projectile.getSpawnLocation(),v=weapon.getShip().getVelocity();engine.addHitParticle(at,v,54,1,.1f,new Color(255,230,255,240));engine.addSmoothParticle(at,v,82,.7f,.16f,new Color(255,80,185,180));
     }
     @Override public void onHit(DamagingProjectileAPI projectile,CombatEntityAPI target,Vector2f point,boolean shieldHit,ApplyDamageResultAPI result,CombatEngineAPI engine){

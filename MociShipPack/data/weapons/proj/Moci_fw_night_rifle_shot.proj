@@ -1,17 +1,19 @@
 {
 	"id":"Moci_fw_night_rifle_shot",
 	"specClass":"projectile",
+	"onFireEffect":"data.scripts.weapons.units.Moci_NightRifleShotFx",
+	"onHitEffect":"data.scripts.weapons.units.Moci_NightRifleShotFx",
 	"spawnType":"BALLISTIC_AS_BEAM",
 	"collisionClass":"RAY",
 	"collisionClassByFighter":"RAY_FIGHTER",
 	
 	"length":175.0,
-	"width":100.0,
+	"width":30.0,
 	"fadeTime":0.25,
 	"hitGlowRadius":250,
-	"fringeColor":[196,255,70,0],
-	"coreColor":[255,255,255,0],
-	"glowColor":[196,255,70,0],
+	"fringeColor":[196,255,70,200],
+	"coreColor":[255,255,255,230],
+	"glowColor":[196,255,70,110],
 	"glowSize":200,
 	"textureType":"ROUGH",  # only needed for BEAM spawnType
 	"textureScrollSpeed":-256.0,

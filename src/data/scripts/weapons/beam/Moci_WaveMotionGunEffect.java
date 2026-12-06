@@ -23,14 +23,15 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * 大和号的波动炮（Moci_Wave_Motion_Gun）。参照机战 V 的原作动画重做的画面由 {@link Moci_WaveMotionGunRenderer}
+ * 大和号的波动炮（Moci_Wave_Motion_Gun）和春兰的双联装波动炮（Moci_Wave_Motion_Dual_Gun）。参照机战 V 的原作动画重做的画面由 {@link Moci_WaveMotionGunRenderer}
  * 绘制；本类负责射击阶段、音效、充能时的空间锚（机动性下降、质量增加、封锁战术系统/护盾/散热）、
  * 充能时炮口的光球、光晕、电弧（{@link Moci_WaveMotionGunChargeFx}，沿用旧版）、
  * 随充能增长的射程（只作用于这门炮：充能 0→100% 时射程从 1 倍升到 2 倍，开火和收炮期间保持 2 倍；
  * AI 按充能前的原射程判断能不能打，打出去的光束却能伸到两倍远）、
  * 光束终点每 0.5 秒一次的范围爆炸和把敌舰吸向光束的力场。
- * 玩法数值沿用旧版（Moci_WaveMotionGunChargeEffect / Moci_WaveMotionGunBeamEffect，
- * 双联装波动炮仍在用它们）。
+ * 玩法数值沿用旧版（Moci_WaveMotionGunChargeEffect / Moci_WaveMotionGunBeamEffect，两门炮都换成本类后已删除，见 git 历史）。
+ * 多根炮管时：充能的光、泡泡和点火都在各炮口的中点；每条光束各有自己的范围爆炸和力场（与旧版双联装相同），
+ * 冲击波画面每次只放一组，圆心在各光束前端的中点。
  */
 public final class Moci_WaveMotionGunEffect implements EveryFrameWeaponEffectPlugin {
     private static final String CHARGE_SOUND = "moci_wpn_wave_cannon_charge_heavy";
@@ -104,14 +105,18 @@ public final class Moci_WaveMotionGunEffect implements EveryFrameWeaponEffectPlu
         if (engine.isPaused() || weapon == null || weapon.getShip() == null) return;
         ShipAPI ship = weapon.getShip();
         boolean charging = weapon.isFiring() && weapon.getCooldownRemaining() <= 0f && !weapon.isDisabled();
-        BeamAPI beam = weapon.getBeams() == null || weapon.getBeams().isEmpty() ? null : weapon.getBeams().get(0);
-        float brightness = beam == null ? 0f : beam.getBrightness();
+        List<BeamAPI> beams = weapon.getBeams();
+        float brightness = 0f;
+        if (beams != null) {
+            for (BeamAPI b : beams) brightness = Math.max(brightness, b.getBrightness());
+        }
+        Vector2f muzzle = muzzleCenter(weapon);
 
         if (rangeWeapon == null) {
             rangeWeapon = weapon;
             ship.addListener(rangeModifier);
         }
-        advanceShocks(amount, beam, weapon);
+        advanceShocks(amount, beams, brightness, weapon);
 
         if (charging && !engaged) startShot();
         if (engaged) {
@@ -122,7 +127,7 @@ public final class Moci_WaveMotionGunEffect implements EveryFrameWeaponEffectPlu
                     chargeSoundPlayed = true;
                     play(CHARGE_SOUND, weapon);
                 }
-                if (charging && brightness >= 0.99999f) ignite(engine, weapon);
+                if (charging && brightness >= 0.99999f) ignite(engine, weapon, muzzle);
             }
             beamLevel = ignited ? brightness : 0f;
             if (ignited && !shutdown && weapon.getCooldownRemaining() > 0f && brightness < 0.99999f) shutdown = true;
@@ -130,9 +135,9 @@ public final class Moci_WaveMotionGunEffect implements EveryFrameWeaponEffectPlu
                 endSoundPlayed = true;
                 play(END_SOUND, weapon);
             }
-            if (ignited && beam != null && brightness > 0f) advanceBlasts(amount, engine, weapon, beam);
+            if (ignited && beams != null && !beams.isEmpty() && brightness > 0f) advanceBlasts(amount, engine, weapon, beams);
 
-            chargeFx.advance(amount, engine, weapon.getFirePoint(0), weapon.getCurrAngle(),
+            chargeFx.advance(amount, engine, muzzle, weapon.getCurrAngle(),
                     ignited ? beamLevel : chargeLevel, ignited);
 
             boolean finished = ignited ? !charging && brightness <= 0f : !charging && chargeLevel <= 0f;
@@ -164,12 +169,12 @@ public final class Moci_WaveMotionGunEffect implements EveryFrameWeaponEffectPlu
         seed = (float) (Math.random() * 251.0);
     }
 
-    private void ignite(CombatEngineAPI engine, WeaponAPI weapon) {
+    private void ignite(CombatEngineAPI engine, WeaponAPI weapon, Vector2f muzzle) {
         ignited = true;
         ignitionTime = shotTime;
         chargeLevel = 1f;
         play(FIRE_SOUND, weapon);
-        chargeFx.ignite(engine, weapon.getFirePoint(0), weapon.getShip().getVelocity());
+        chargeFx.ignite(engine, muzzle, weapon.getShip().getVelocity());
     }
 
     private static void play(String sound, WeaponAPI weapon) {
@@ -240,12 +245,16 @@ public final class Moci_WaveMotionGunEffect implements EveryFrameWeaponEffectPlu
     }
 
     // ------------------------------------------------------------ 终点范围爆炸与力场
-    private void advanceBlasts(float amount, CombatEngineAPI engine, WeaponAPI weapon, BeamAPI beam) {
+    private void advanceBlasts(float amount, CombatEngineAPI engine, WeaponAPI weapon, List<BeamAPI> beams) {
         if (!blastsArmed) {
             // 光束前沿还在推进时不爆：等伸到最大长度或碰到第一个目标，第一发在那一帧
-            Vector2f from = beam.getFrom(), to = beam.getTo();
-            float length = (float) Math.hypot(to.x - from.x, to.y - from.y);
-            if (length < weapon.getRange() - 5f && beam.getDamageTarget() == null) return;
+            boolean reached = false;
+            for (BeamAPI beam : beams) {
+                Vector2f from = beam.getFrom(), to = beam.getTo();
+                float length = (float) Math.hypot(to.x - from.x, to.y - from.y);
+                if (length >= weapon.getRange() - 5f || beam.getDamageTarget() != null) reached = true;
+            }
+            if (!reached) return;
             blastsArmed = true;
             blastTimer = 0f;
         }
@@ -255,19 +264,22 @@ public final class Moci_WaveMotionGunEffect implements EveryFrameWeaponEffectPlu
         if (blastTimer < 0f) blastTimer = 0f;
 
         double angle = Math.toRadians(weapon.getCurrAngle());
-        Vector2f end = beam.getTo();
-        Vector2f at = new Vector2f(end.x + (float) Math.cos(angle) * BLAST_OFFSET,
-                end.y + (float) Math.sin(angle) * BLAST_OFFSET);
         ShipAPI ship = weapon.getShip();
         float damage = weapon.getDerivedStats().getDps() * BLAST_DAMAGE_FRACTION;
-        DamagingExplosionSpec spec = new DamagingExplosionSpec(0.1f, BLAST_RADIUS, BLAST_CORE, damage, damage,
-                CollisionClass.PROJECTILE_FF, CollisionClass.PROJECTILE_NO_FF,
-                0f, 0f, 0f, 0, Color.WHITE, Color.WHITE);
-        spec.setDamageType(DamageType.HIGH_EXPLOSIVE);
-        spec.setShowGraphic(false);
-        spec.setUseDetailedExplosion(false);
-        engine.spawnDamagingExplosion(spec, ship, at, false);
-        pullTowardsBeam(engine, beam, at, ship);
+        for (BeamAPI beam : beams) {
+            Vector2f to = beam.getTo();
+            Vector2f at = new Vector2f(to.x + (float) Math.cos(angle) * BLAST_OFFSET,
+                    to.y + (float) Math.sin(angle) * BLAST_OFFSET);
+            DamagingExplosionSpec spec = new DamagingExplosionSpec(0.1f, BLAST_RADIUS, BLAST_CORE, damage, damage,
+                    CollisionClass.PROJECTILE_FF, CollisionClass.PROJECTILE_NO_FF,
+                    0f, 0f, 0f, 0, Color.WHITE, Color.WHITE);
+            spec.setDamageType(DamageType.HIGH_EXPLOSIVE);
+            spec.setShowGraphic(false);
+            spec.setUseDetailedExplosion(false);
+            engine.spawnDamagingExplosion(spec, ship, at, false);
+            pullTowardsBeam(engine, beam, at, ship);
+        }
+        Vector2f end = endCenter(beams);
 
         FogOfWarAPI fog = engine.getFogOfWar(0);
         // 冲击波和火星从光束前端的光球出来（范围爆炸本身仍落在前方 64 处）
@@ -282,8 +294,9 @@ public final class Moci_WaveMotionGunEffect implements EveryFrameWeaponEffectPlu
         }
     }
 
-    private void advanceShocks(float amount, BeamAPI beam, WeaponAPI weapon) {
-        boolean follow = beam != null && beam.getBrightness() > 0f;
+    private void advanceShocks(float amount, List<BeamAPI> beams, float brightness, WeaponAPI weapon) {
+        boolean follow = beams != null && !beams.isEmpty() && brightness > 0f;
+        Vector2f end = follow ? endCenter(beams) : null;
         Iterator<Shock> it = shocks.iterator();
         while (it.hasNext()) {
             Shock s = it.next();
@@ -293,10 +306,30 @@ public final class Moci_WaveMotionGunEffect implements EveryFrameWeaponEffectPlu
                 continue;
             }
             if (follow) {
-                s.point.set(beam.getTo());
+                s.point.set(end);
                 s.facing = weapon.getCurrAngle();
             }
         }
+    }
+
+    /** 各炮口的中点；getFirePoint(0) 只是第一根炮管的炮口。 */
+    static Vector2f muzzleCenter(WeaponAPI weapon) {
+        List<Vector2f> offsets = weapon.getSlot().isHardpoint()
+                ? weapon.getSpec().getHardpointFireOffsets() : weapon.getSpec().getTurretFireOffsets();
+        int count = offsets == null ? 0 : offsets.size();
+        if (count <= 1) return new Vector2f(weapon.getFirePoint(0));
+        Vector2f out = new Vector2f();
+        for (int i = 0; i < count; i++) Vector2f.add(out, weapon.getFirePoint(i), out);
+        out.scale(1f / count);
+        return out;
+    }
+
+    /** 各光束前端的中点。 */
+    private static Vector2f endCenter(List<BeamAPI> beams) {
+        Vector2f out = new Vector2f();
+        for (BeamAPI b : beams) Vector2f.add(out, b.getTo(), out);
+        out.scale(1f / beams.size());
+        return out;
     }
 
     /** 光束两侧和终点周围的敌舰直接获得指向光束的速度（不按质量折算），上限为自身最大速度的 4 倍。 */

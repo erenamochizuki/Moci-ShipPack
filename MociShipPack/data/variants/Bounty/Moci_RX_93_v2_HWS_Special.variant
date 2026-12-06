@@ -72,6 +72,13 @@
                 "HEAD_SOURCE": "RX_93_v2_head_vulcan",
             }
         },
+        {
+            "autofire": true,
+            "mode": "LINKED",
+            "weapons": {
+                "ARM_L_MAIN": "Moci_fw_hinu_shield_cannon_link",
+            }
+        },
     ],
     "wings": [],
     "modules": [

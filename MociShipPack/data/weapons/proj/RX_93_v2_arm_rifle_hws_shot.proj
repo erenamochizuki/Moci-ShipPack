@@ -1,6 +1,7 @@
 {
 	"id":"RX_93_v2_arm_rifle_hws_shot",
 	"specClass":"projectile",
+	"onFireEffect":"data.scripts.weapons.animation.Moci_RifleFireRingOnFire",
 	"spawnType":"BALLISTIC_AS_BEAM",
 	"collisionClass":"RAY",
 	"collisionClassByFighter":"RAY_FIGHTER",
