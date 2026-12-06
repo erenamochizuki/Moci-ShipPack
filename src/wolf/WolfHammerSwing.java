@@ -45,6 +45,10 @@ public final class WolfHammerSwing {
 
     private final boolean haftStrike, twoHanded;
     private boolean headOnly;
+    boolean chargedMirror;
+    boolean chargeAligned;
+    float chargeProgress, chargeRaise;
+    boolean chargeSideReady;
     boolean comboSpin,carryRake,frontSingleStroke,frontChain;
     private float catchupTime;
     // Last striking station relative to the target, for the gap between swings.
@@ -327,6 +331,10 @@ public final class WolfHammerSwing {
 
     void reset(ShipAPI ship, ShipAPI target) {
         frontChain=haveFollowOffset=false;catchupTime=0f;
+        chargedMirror=false;
+        chargeAligned=false;
+        chargeProgress=chargeRaise=0f;
+        chargeSideReady=false;
         comboSpin=carryRake=frontSingleStroke=false;unspentTime=0f;linkRate=1f;rakeTarget=null;rakeTravel=rakeBudget=0f;
         cableStrike=launchWinchedTarget=false;
         selectLightPhase(0);lightConnected=false; preparingStroke=-1; stanceTarget=target; wielder=ship; inertia=SwingInertia.REST; elbowYield=elbowSpeed=0f; shoulderLoad=shoulderRoll=shoulderSpeed=0f;
@@ -434,7 +442,8 @@ public final class WolfHammerSwing {
         desiredStanceVelocity.set(pilot.getVelocity());
         WolfHammerDrive drive=(WolfHammerDrive)pilot.getCustomData().get(WolfHammerDrive.KEY);
         if(drive!=null)drive.freeFlight(desiredStanceVelocity);
-        float heading=aimStance(engine,pilot,facing,tick,dt,step,drive);
+        float planningTick=chargedMirror && chargeProgress<1f ? 97f : tick;
+        float heading=aimStance(engine,pilot,facing,planningTick,dt,step,drive);
         float settle=approachRate<previousRate?.06f:.045f;
         approachRate=previousRate+(approachRate-previousRate)*-(float)Math.expm1(-dt/settle);
         // Resolve a world-space request through the ship's engines. Physics owns the hull transform.
@@ -444,6 +453,20 @@ public final class WolfHammerSwing {
         float deadband=Math.max(2f,.65f*dt*pilot.getAcceleration());
         flightAxis(pilot,c*dx+s*dy,deadband,ShipCommand.ACCELERATE,ShipCommand.ACCELERATE_BACKWARDS);
         flightAxis(pilot,-s*dx+c*dy,deadband,ShipCommand.STRAFE_LEFT,ShipCommand.STRAFE_RIGHT);
+        if(chargedMirror && stanceTarget!=null){
+            facing=pilot.getFacing();
+            float bearing=(float)Math.toDegrees(Math.atan2(stanceTarget.getLocation().y-pilot.getLocation().y,
+                    stanceTarget.getLocation().x-pilot.getLocation().x));
+            if(Math.abs(turn(facing,bearing))<8f)chargeAligned=true;
+            float load=chargeRaise*chargeRaise*(3f-2f*chargeRaise);
+            chargeSideReady=Math.abs(turn(facing,bearing-64f))<=6f;
+            // Plant the near shoulder first, then wind the hull farther right with the grip.
+            float wind=Math.min(1f,chargeProgress/.85f);
+            float right=64f*load+38f*wind*wind*(3f-2f*wind);
+            float swing=chargeProgress<1f?0f:Math.max(0f,Math.min(1f,(tick-93f)/10f));
+            float finish=chargeProgress<1f?0f:28f*ease((tick-103f)/10f);
+            heading=bearing-right+(right+10f)*ease(swing)+finish;
+        }
         float turnError=turn(facing,heading);
         float rate=Math.min(pilot.getMaxTurnRate(),Math.min(5f*Math.abs(turnError),
                 (float)Math.sqrt(1.4f*pilot.getTurnAcceleration()*Math.abs(turnError))));
@@ -459,7 +482,7 @@ public final class WolfHammerSwing {
             Stance stance=stances[stroke];
             float start=stroke==0 ? 0f : stances[stroke-1].tick+3f;
             float end=Math.min(windows[stroke][1],stance.tick+.12f/step);
-            if(tick<start || tick>=end || stance.reach<=0f)continue;
+            if(tick<start || (tick>=end && !(chargedMirror && chargeProgress<1f && stroke==stances.length-1)) || stance.reach<=0f)continue;
             if(activeStroke==stroke && struck.containsKey(stanceTarget))continue;
             if(bite!=null && bite.exitFraction<1f)break;
             if(preparingStroke!=stroke){
@@ -538,6 +561,13 @@ public final class WolfHammerSwing {
             float ax=stanceAxis.x*cos-stanceAxis.y*sin,ay=stanceAxis.y*cos+stanceAxis.x*sin;
             Vector2f error=Vector2f.sub(surface,origin,null);
             error.translate(-ax*reach-ay*stance.lateral,-ay*reach+ax*stance.lateral);
+            if(chargedMirror){
+                // During the short drive the hull is still unwinding from the loaded yaw.
+                double impactYaw=Math.atan2(gap.y,gap.x)+Math.toRadians(-78f);
+                float cx=(float)Math.cos(impactYaw),sy=(float)Math.sin(impactYaw);
+                error.set(surface.x-origin.x-cx*reach-sy*stance.lateral,
+                          surface.y-origin.y-sy*reach+cx*stance.lateral);
+            }
             float distance=error.length();
             float goal=(float)Math.toDegrees(Math.atan2(ay,ax))+stance.rollIn;
             boolean heavy=lightPhase==6 && stroke==0;
@@ -562,10 +592,18 @@ public final class WolfHammerSwing {
             }
             float yawError=turn(facing,goal);
             float deadline=frontChain?Math.max(.12f,Math.min(.55f,toBeat)):toBeat;
-            if(drive!=null && (frontChain || !usedEmergencyThrust) && (!heavy || frontChain || distance>stance.maxReach*.7f))
+            if(!chargedMirror && drive!=null && (frontChain || !usedEmergencyThrust) && (!heavy || frontChain || distance>stance.maxReach*.7f))
                 usedEmergencyThrust=drive.assist(target,error,deadline,yawError);
             float brake=drive==null?pilot.getDeceleration():drive.brakingAcceleration();
             float gain=Math.min(frontChain?7.5f:4.5f,(float)Math.sqrt((frontChain?2.1f:1.4f)*brake/Math.max(1f,distance)));
+            if(chargedMirror){
+                // Brake the approach in the target frame, including inherited lateral velocity.
+                float travelLeft=Math.max(0f,distance-3f);
+                float correction=Math.min(70f,Math.min(2.8f*travelLeft,
+                        (float)Math.sqrt(1.1f*Math.max(1f,pilot.getDeceleration())*travelLeft)));
+                gain=correction/Math.max(1f,distance);
+                if(chargeProgress>0f && chargeProgress<1f)gain=0f;
+            }
             stationVelocity(pilot,target,error.x,error.y,gain);
             if(frontChain){
                 followOffset.set(error.x-gap.x,error.y-gap.y);
@@ -599,7 +637,15 @@ public final class WolfHammerSwing {
                 approachRate=Math.min(approachRate,1f-.975f*late);
                 catchupTime+=dt*(1f-approachRate);
             }
+            // Once the head can reach the hull, let the engines finish lining up
+            // alongside the authored swing instead of parking the arms in midair.
+            if(range-radius<=stance.maxReach && remaining>0f)
+                approachRate=Math.max(approachRate,.85f);
             return goal;
+        }
+        if(chargedMirror && stanceTarget!=null){
+            desiredStanceVelocity.set(stanceTarget.getVelocity());
+            return facing;
         }
         if(frontChain && haveFollowOffset && stanceTarget!=null && preparingStroke>=0){
             Vector2f delta=Vector2f.sub(stanceTarget.getLocation(),pilot.getLocation(),null);
@@ -670,11 +716,16 @@ public final class WolfHammerSwing {
         void point(float px,float py,Vector2f p) { p.set(x+cos*px-sin*py,y+sin*px+cos*py); }
     }
 
+    float chargedFollowThrough(float tick){
+        if(!chargedMirror || chargeProgress<1f)return 0f;
+        return 46f*ease((tick-104f)/14f)*(1f-ease((tick-118f)/19f));
+    }
+
     private Pose pose(ShipAPI pilot,float facing,float[][] frames,int col,float tick,float progress) {
         int i=Math.min((int)tick,frames.length-1);
         float blend=tick-i;
         float[] a=frames[i], b=frames[Math.min(i+1,frames.length-1)];
-        float root=lastFacing+turn(lastFacing,facing)*progress-90f;
+        float root=lastFacing+turn(lastFacing,facing)*progress-90f+chargedFollowThrough(tick);
         double angle=Math.toRadians(root);
         float dx=a[col]+(b[col]-a[col])*blend,dy=a[col+1]+(b[col+1]-a[col+1])*blend;
         float yaw=a[col+2]+turn(a[col+2],b[col+2])*blend;
@@ -718,6 +769,11 @@ public final class WolfHammerSwing {
         return (to-from)*step*(1f/finisherRate(from)+4f/finisherRate(.5f*(from+to))+1f/finisherRate(to))/6f;
     }
     private float driveRate(float tick,int stroke) {
+        if(chargedMirror && stroke==windows.length-1){
+            float launch=ease((tick-93f)/7f);
+            float settle=ease((tick-102f)/11f);
+            return (.80f+2.05f*launch)*(1f-.64f*settle);
+        }
         if(lightPhase==TETHER_FINISH)return finisherRate(tick);
         if(stroke<0){
             if(reboundOnContact || windows.length==0 || tick>=windows[0][0])return 1f;
@@ -741,6 +797,11 @@ public final class WolfHammerSwing {
     private float playbackRate() { return rate; }
 
     private float resistance(float age) {
+        if(chargedMirror && Float.isFinite(age)){
+            // Compress briefly on contact, then drive the remaining arc through at positive speed.
+            float load=ease(age/.045f);
+            return 1f-.44f*load*(1f-ease((age-.045f)/.14f));
+        }
         if(bite!=null){
             float u=ease(age/pressTime);
             float loaded=minimumScale;
@@ -1452,6 +1513,7 @@ public final class WolfHammerSwing {
                 // setting it. Reserve the strike for the driven portion of the swing.
                 if(haftStrike && (arc<4f || relative.x*to.sin-relative.y*to.cos < .7f*speed))continue;
                 float strength=power(arc,speed,head[i]);
+                if(chargedMirror && head[i])strength*=2f;
                 if(head[i] && lightPhase>=3 && lightPhase<=6 && activeStroke==0)
                     strength*=switch(lightPhase){case 4 -> 1.15f; case 5 -> 1.30f; case 6 -> 1.60f; default -> 1f;};
                 if(strength>.01f)best=new Impact(head[i],hit,relative,fraction,arc,speed,strength,i);

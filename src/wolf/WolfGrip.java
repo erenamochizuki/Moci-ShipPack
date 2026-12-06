@@ -17,6 +17,18 @@ final class WolfGrip implements DamageDealtModifier {
     private final CombatEngineAPI engine;
     private final ShipAPI pilot;
     private final int contact, release;
+    final boolean forwardThrow;
+    private float acquireAge;
+    private float extendedAge,heldSeconds;
+    private final int firstShot;
+    private final int[] padParts;
+    private final Vector2f[] padOffsets, previousPads;
+    private final Vector2f firstTouchOffset=new Vector2f();
+    private final Vector2f shieldGripNormal=new Vector2f();
+    private boolean havePreviousPads;
+    private float latchHeading;
+    float latchHeading(){return latchHeading;}
+    WolfHammerDrive approachDrive;
     private final float[][] points;
     private final float[][] windows;
     private final float[][][] tips;
@@ -40,6 +52,9 @@ final class WolfGrip implements DamageDealtModifier {
     private final boolean quickGrip, cannonThrow, sideThrow;
     private final int throwSign;
     boolean connected() { return madeContact; }
+    private boolean threwForward;
+    boolean completedForwardThrow() { return threwForward; }
+    boolean pastThrowFollowThrough(float tick){return threwForward && tick>=release+8;}
     ShipAPI heldTarget() { return attached && !targetLost() ? target : null; }
     float contactTime() { return contact * frameSeconds; }
     float finishStart() { return doubleGripFrame * frameSeconds; }
@@ -52,10 +67,29 @@ final class WolfGrip implements DamageDealtModifier {
         this.pilot = pilot;
         String role=clip.optString("role");
         quickGrip="quickGrip".equals(role);
-        cannonThrow="gripCannonThrow".equals(role);
+        forwardThrow="forwardCannonThrow".equals(role);
+        cannonThrow=forwardThrow || "gripCannonThrow".equals(role);
         sideThrow=cannonThrow || "gripSideThrow".equals(role);
         throwSign=clip.optInt("frontArm",1)==0?-1:1;
         contact = clip.getInt("gripFrame");
+        JSONArray pads=clip.optJSONArray("leftContactPads");
+        java.util.List<Integer> legacy=new java.util.ArrayList<>();
+        if(forwardThrow && pads==null){
+            JSONArray parts=clip.getJSONArray("parts");
+            for(int i=0;i<parts.length();i++){
+                String name=parts.getJSONObject(i).getString("file");
+                if(name.startsWith("rig/left_"))legacy.add(i);
+            }
+        }
+        int count=pads==null?legacy.size():pads.length();
+        padParts=new int[count];padOffsets=new Vector2f[count];previousPads=new Vector2f[count];
+        for(int i=0;i<count;i++){
+            JSONArray row=pads==null?null:pads.getJSONArray(i);
+            padParts[i]=row==null?legacy.get(i):row.getInt(0);
+            padOffsets[i]=row==null?new Vector2f():new Vector2f((float)row.getDouble(1),(float)row.getDouble(2));
+            previousPads[i]=new Vector2f();
+        }
+        firstShot=forwardThrow?clip.getJSONArray("shots").getJSONArray(0).getInt(0):0;
         release = clip.getInt("releaseFrame");
         steadyGrip = clip.optBoolean("steadyGrip",false);
         frameSeconds = clip.getInt("frameMs") / 1000f;
@@ -70,6 +104,7 @@ final class WolfGrip implements DamageDealtModifier {
         tearAxis = direction==null ? null : new Vector2f((float)direction.getDouble(0),(float)direction.getDouble(1));
         partGrip = clip.has("partGrip") ? new WolfPartGrip(clip.getJSONObject("partGrip"),frameSeconds) : null;
         pursuit = clip.has("shots") ? new WolfPursuit(engine, pilot, clip) : null;
+        if(forwardThrow && pursuit!=null)pursuit.braced=true;
         JSONArray anchors = clip.getJSONArray("gripPoints");
         points = new float[anchors.length()][2];
         JSONArray rakes = clip.getJSONArray("rakes");
@@ -96,10 +131,136 @@ final class WolfGrip implements DamageDealtModifier {
     void begin(ShipAPI candidate) {
         endContactEffects();
         shieldGrip=false;target = candidate; madeContact=false; attached = false; attempted = false;
+        threwForward=false;
+        acquireAge=extendedAge=heldSeconds=0f;havePreviousPads=false;firstTouchOffset.set(0,0);
         lastStroke = -1;
         if (pursuit != null) pursuit.reset();
         if(partGrip!=null) {partGrip.reset();partGrip.aim(candidate,pilot.getMouseTarget());}
         checkedBoth = false; heldBoth = false; torn = false;
+    }
+    // Fly the near face of the selected target. Its first solid surface can be shield or hull.
+    float forwardClock(float clock,float animation,float dt){
+        if(madeContact){
+            heldSeconds+=dt;
+            float untilShot=Math.max(0f,firstShot*frameSeconds-clock);
+            return clock+animation+Math.min(1.6f*animation,untilShot*(1f-1f/2.6f));
+        }
+        if(target==null || targetLost())return -1f;
+        acquireAge+=dt;
+        if(acquireAge>3.2f || extendedAge>.30f)return -1f;
+        Vector2f origin=pilot.getLocation(),center=target.getLocation();
+        Vector2f edge=WolfClawSurface.hullOrShield(target,origin,center);
+        if(edge==null)edge=center;
+        float bearing=WolfAim.bearingTo(pilot,target);
+        float angle=Math.abs((float)Math.IEEEremainder(bearing-pilot.getFacing(),360f));
+        Vector2f arm=rotate(points[contact][0],points[contact][1],bearing-90f);
+        Vector2f error=Vector2f.sub(edge,origin,null);
+        Vector2f.sub(error,arm,error);
+        Vector2f inward=rotate(1,0,bearing);
+        error.translate(inward.x*9f,inward.y*9f);
+        if(angle>45f)error.scale(.18f);
+        else if(approachDrive!=null && angle<20f && Vector2f.dot(error,inward)>80f)
+            approachDrive.assist(target,error,.32f,angle);
+        WolfRushDrive.flyToContact(pilot,target,error,650f);
+        float distance=Vector2f.sub(edge,origin,null).length();
+        float reach=(float)Math.hypot(points[contact][0],points[contact][1]);
+        float ready=Math.max(0f,Math.min(1f,(reach+39f-distance)/28f));
+        ready*=Math.max(0f,Math.min(1f,(55f-angle)/28f));
+        float end=contact*frameSeconds,requested=end*ready;
+        float next=clock+Math.max(-animation,Math.min(1.5f*animation,requested-clock));
+        extendedAge=next>=end-.018f?extendedAge+dt:0f;
+        return next;
+    }
+
+    private boolean shieldSurface(Vector2f p,float tolerance){
+        var s=target.getShield();
+        return s!=null && s.isOn() && s.getActiveArc()>.1f && s.isWithinArc(p)
+                && Math.abs(Vector2f.sub(p,s.getLocation(),null).length()-s.getRadius())<=tolerance;
+    }
+
+    // Test the same palm and finger pixels the renderer just placed, including their swept path.
+    private void touchForward(float[] world,Vector2f palm,float facing){
+        Vector2f center=target.getLocation();
+        float best=Float.POSITIVE_INFINITY;
+        Vector2f point=null,tipOffset=null;
+        for(int i=0;i<padParts.length;i++){
+            int p=3*padParts[i];
+            Vector2f tip=rotate(padOffsets[i].x,padOffsets[i].y,world[p+2]);
+            tip.translate(world[p],world[p+1]);
+            Vector2f local=Vector2f.sub(tip,center,null);
+            Vector2f start=rotate(previousPads[i].x,previousPads[i].y,target.getFacing());
+            Vector2f.add(start,center,start);
+            Vector2f hit=havePreviousPads?WolfClawSurface.hullOrShield(target,start,tip):null;
+            // The engine also returns the segment endpoint when it lies inside the shield disk.
+            if(hit!=null && !shieldSurface(hit,2.5f) &&
+                    WolfAim.hullGapSquared(target,hit,Vector2f.sub(hit,center,null).lengthSquared(),target.getCollisionRadius())>4f)
+                hit=null;
+            float fraction=1f;
+            if(hit!=null){
+                fraction=Vector2f.sub(hit,start,null).length()/Math.max(.001f,Vector2f.sub(tip,start,null).length());
+            }else if(shieldSurface(tip,2f) || WolfAim.hullGapSquared(target,tip,local.lengthSquared(),target.getCollisionRadius())<=4f
+                    || WolfClawSurface.componentAt(target,tip)!=null)hit=tip;
+            previousPads[i].set(rotate(local.x,local.y,-target.getFacing()));
+            if(hit==null || fraction>=best)continue;
+            best=fraction;point=hit;tipOffset=rotate(tip.x-palm.x,tip.y-palm.y,90f-facing);
+        }
+        havePreviousPads=true;
+        if(point==null)return;
+        firstTouchOffset.set(tipOffset);
+        shieldGrip=shieldSurface(point,2.5f);
+        if(shieldGrip){
+            Vector2f normal=Vector2f.sub(point,target.getShield().getLocation(),null);
+            if(normal.lengthSquared()>.0001f)normal.normalise();
+            shieldGripNormal.set(rotate(normal.x,normal.y,-facing));
+        }
+        Vector2f d=Vector2f.sub(point,center,null);
+        offset.set(rotate(d.x,d.y,-target.getFacing()));
+        latchHeading=facing;heldSeconds=0;
+        madeContact=attached=attempted=true;
+        WolfSound.CLAMP.play(pilot);
+        WolfMeleeContact.hit(engine,target,point,65f,shieldGrip,WolfMeleeContact.Kind.CLAW);
+    }
+
+    void advanceForward(float tick,float facing,float[] world,int palmPart,Vector2f gaze){
+        if(target==null || targetLost())return;
+        Vector2f palm=new Vector2f(world[palmPart*3],world[palmPart*3+1]);
+        if(!madeContact && tick<release)touchForward(world,palm,facing);
+        if(!madeContact)return;
+        if(attached && shieldGrip){
+            // A circular shield face stays under the braced hand as the hull rotates inside it.
+            var shield=target.getShield();
+            if(shield!=null && shield.isOn()){
+                Vector2f surface=rotate(shieldGripNormal.x,shieldGripNormal.y,facing);
+                surface.scale(shield.getRadius());
+                Vector2f.add(surface,shield.getLocation(),surface);
+                if(shield.isWithinArc(surface)){
+                    Vector2f d=Vector2f.sub(surface,target.getLocation(),null);
+                    offset.set(rotate(d.x,d.y,-target.getFacing()));
+                }else attached=false;
+            }else attached=false;
+            if(!attached){shieldGrip=false;havePreviousPads=false;}
+        }
+        if(!attached){clear();return;}
+        float close=Math.max(0f,1f-heldSeconds/.10f);
+        Vector2f delta=rotate(firstTouchOffset.x,firstTouchOffset.y,facing-90f);
+        delta.scale(close*close*(3f-2f*close));
+        palm.translate(delta.x,delta.y);
+        pin(palm,facing);
+        gaze.set(palm);
+        pursuit.advance(tick,facing,target);
+        if(tick>=release){
+            // Release along the braced forward axis during the inward stroke.
+            // Measure the hand's forward speed across authored samples, independent of render FPS.
+            int before=Math.max(0,release-2);
+            float forwardSpeed=(points[release][1]-points[before][1])/((release-before)*frameSeconds);
+            float ratio=Math.max(1f,pilot.getMass())/Math.max(1f,target.getMass());
+            float massScale=.80f+.20f*Math.min(1f,(float)Math.sqrt(ratio));
+            float speed=Math.min(throwSpeed,Math.max(0f,forwardSpeed)*1.75f)*massScale;
+            Vector2f impulse=rotate(speed,0f,latchHeading);
+            target.getVelocity().translate(impulse.x,impulse.y);
+            threwForward=speed>0f;
+            clear();
+        }
     }
     float authoredTime(float elapsed){
         if(partGrip==null)return elapsed;
@@ -273,6 +434,11 @@ final class WolfGrip implements DamageDealtModifier {
             Vector2f socket=rotate(offset.x,offset.y,target.getFacing());
             Vector2f.add(socket,target.getLocation(),socket);
             correction=Vector2f.sub(anchor,socket,null);
+        }
+        if(forwardThrow){
+            target.getLocation().translate(correction.x,correction.y);
+            target.getVelocity().set(pilot.getVelocity());
+            return;
         }
         float pilotX=-(1f-targetShare)*correction.x, pilotY=-(1f-targetShare)*correction.y;
         pilot.getLocation().translate(pilotX,pilotY);

@@ -438,15 +438,23 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
     }
 
     private ShipAPI tetherTarget;
+    private boolean clawTether;
     private final Vector2f tetherHand=new Vector2f();
     private boolean handOnCable;
     boolean castTether(ShipAPI target){
         if(!readyForCast())return false;
         if(!startCast(target.getLocation(),target,Flight.TETHER))return false;
-        tetherTarget=target;handOnCable=false;return true;
+        clawTether=false;tetherTarget=target;handOnCable=false;return true;
+    }
+    boolean castClawTether(ShipAPI target){
+        if(!castTether(target))return false;
+        clawTether=true;return true;
     }
     boolean tetherSeated(){
-        return tetherTarget!=null && embedded!=null && embedded.victim==tetherTarget && !reeling;
+        if(tetherTarget==null || embedded==null || reeling)return false;
+        if(embedded.victim==tetherTarget)return true;
+        return clawTether && embedded.victim.isAlive() && engine.isEntityInPlay(embedded.victim)
+                && CastPath.sameShip(embedded.victim,tetherTarget);
     }
     boolean tetherFlying(){return active() && stopTime<0 && shieldSlide==null;}
     Vector2f cableEnd(){return new Vector2f(root);}
