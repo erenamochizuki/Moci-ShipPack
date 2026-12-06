@@ -239,7 +239,7 @@ final class WolfArmorWear extends BaseCombatLayeredRenderingPlugin {
         int y=(int)Math.floor(view.convertWorldYtoScreenY(point.y-chip.size));
         int w=(int)Math.ceil(view.convertWorldXtoScreenX(point.x+chip.size))-x;
         int h=(int)Math.ceil(view.convertWorldYtoScreenY(point.y+chip.size))-y;
-        glScissor(x,y,w,h);
+        data.scripts.combat.Moci_DrivingView.chipScissor(x,y,w,h);
         glStencilMask(STENCIL_BIT);
         glClearStencil(0);
         glClear(GL_STENCIL_BUFFER_BIT);
