@@ -208,7 +208,7 @@ Hi-Nu 高达,Moci_RX_93_v2,NT专用MS,阿纳海姆电子(特装),plasmajets,28,5
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 Alpha瓦索龙,Moci_NZ_333,NT专用MA ,阿克西斯,plasmajets,30,10000,1200,28000,31250,1350,200,,35,35,25,8,8,3900,FRONT,,360,0.4 ,0.8,,,1,4,150,200,10,30,8,1000000,4,20,540,0.25,60,60,,,,,,,"SHIP_WITH_MODULES, RENDER_ENGINES_BELOW_HULL","no_dealer, no_sell, moci_ms",,0,,,,114514.1920
-,Moci_NZ_333_MODULE_FRONT,I立场发生器,,emp,1,5000,1000,8000,,600,70,,,,,,,200,NONE,,75,0.4,1,,,,,,,,,,,,,,,,,,,,,,,"UNBOARDABLE,HIDE_IN_CODEX","restricted, no_dealer, no_sell",,1,2,4,,303.002
+,Moci_NZ_333_MODULE_FRONT,I力场发生器,,emp,1,5000,1000,8000,,600,70,,,,,,,200,NONE,,75,0.4,1,,,,,,,,,,,,,,,,,,,,,,,"UNBOARDABLE,HIDE_IN_CODEX","restricted, no_dealer, no_sell",,1,2,4,,303.002
 ,Moci_NZ_333_MODULE_LEFT,左臂,,emp,1,6000,1500,6000,,500,90,,,,,,,200,NONE,,75,0.4,1,,,,,,,,,,,,,,,,,,,,,,,"UNBOARDABLE,HIDE_IN_CODEX","restricted, no_dealer, no_sell",,1,2,4,,303.002
 ,Moci_NZ_333_MODULE_RIGHT,右臂,,emp,1,6000,1500,6000,,500,90,,,,,,,200,NONE,,75,0.4,1,,,,,,,,,,,,,,,,,,,,,,,"UNBOARDABLE,HIDE_IN_CODEX","restricted, no_dealer, no_sell",,1,2,4,,303.002
 ,Moci_NZ_333_MODULE_BACK,背包,,forgevats,1,4000,2000,5000,,450,65,,,,,,,200,NONE,,75,0.4,1,,,,,,,,,,,,,,,,,,,,,,,"UNBOARDABLE,HIDE_IN_CODEX","restricted, no_dealer, no_sell",,1,2,4,,303.002
