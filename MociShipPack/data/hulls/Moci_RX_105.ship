@@ -329,7 +329,7 @@
     {
       "id": "ARSENAL_RIFLE_CHARGE",
       "size": "LARGE",
-      "type": "ENERGY",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
       "arc": 100,
       "angle": 0,

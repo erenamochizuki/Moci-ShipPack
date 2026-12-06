@@ -34,7 +34,35 @@
   ],
   "weaponSlotChanges": {
     "WS0005": {
+      "type": "BUILT_IN",
       "arc": 8
+    },
+    "WS0001": {
+      "type": "BUILT_IN"
+    },
+    "WS0002": {
+      "type": "BUILT_IN"
+    },
+    "WS0003": {
+      "type": "BUILT_IN"
+    },
+    "WS0004": {
+      "type": "BUILT_IN"
+    },
+    "WS0007": {
+      "type": "BUILT_IN"
+    },
+    "WS0008": {
+      "type": "BUILT_IN"
+    },
+    "WS0009": {
+      "type": "BUILT_IN"
+    },
+    "WS0010": {
+      "type": "BUILT_IN"
+    },
+    "ARSENAL_RIFLE_CHARGE": {
+      "type": "BUILT_IN"
     }
   }
 }
