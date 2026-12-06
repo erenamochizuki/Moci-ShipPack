@@ -62,7 +62,8 @@ public final class AdaptiveShieldGuard {
         state.reason="Physical shield follows a predicted threat";state.writes++;
         state.publish(mount,shield,desired);
     }
-    private static void writeJointPose(ShipAPI ship,WeaponAPI arm,ShipAPI shield,float local) {
+    /** 也给海牛 HWS 盾炮瞄准用（data.scripts.weapons.units.Moci_HiNuShieldCannon）：同一套左臂 / 盾牌模块写法。 */
+    public static void writeJointPose(ShipAPI ship,WeaponAPI arm,ShipAPI shield,float local) {
         float world=normalize(ship.getFacing()+local);
         arm.setCurrAngle(world);
         int checked=0;

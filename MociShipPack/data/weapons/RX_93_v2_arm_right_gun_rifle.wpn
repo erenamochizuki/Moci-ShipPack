@@ -1,7 +1,7 @@
 {
   "id": "RX_93_v2_arm_right_gun_rifle",
   "specClass": "projectile",
-  "projectileSpecId": "RX_93_v2_arm_right_gun_rifle_shot",
+  "projectileSpecId": "Moci_hinu_rifle_shot",
   "type": "ENERGY",
   "size": "MEDIUM",
   "everyFrameEffect": "xi.arsenal.HiNuRifleBraceEffect",

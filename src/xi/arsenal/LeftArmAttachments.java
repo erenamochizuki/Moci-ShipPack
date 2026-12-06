@@ -1,5 +1,7 @@
 package xi.arsenal;
 
+import data.scripts.weapons.units.Moci_MsRifleProfile;
+
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.settings.OoOO;
@@ -25,7 +27,7 @@ public final class LeftArmAttachments implements AutoCloseable {
         this.ship=Objects.requireNonNull(ship);this.angle=Objects.requireNonNull(angle);this.translation=Objects.requireNonNull(translation);this.valid=Objects.requireNonNull(valid);
         arm=ZetaRifleMount.slot(ship,"ARM_L");WeaponAPI source=ZetaRifleMount.slot(ship,"ARM_L_SOURCE");
         // Explicit HiNu source declaration; other ships retain the Zeta-only policy.
-        hiNu=HiNuHandCannon.supports(ship)&&source!=null&&"RX_93_v2_arm_left_gun_Sabre".equals(source.getId());
+        hiNu=Moci_MsRifleProfile.hiNuRig(ship)&&source!=null&&"RX_93_v2_arm_left_gun_Sabre".equals(source.getId());
         this.stableCentres=stableCentres||hiNu;
         if(arm==null||source==null||(!hiNu&&(!ZetaMobility.supports(ship)||!ZETA_SOURCE.equals(source.getId())))||!source.isBeam()||source.isDecorative())return;
         if(ship.getCustomData().containsKey(KEY))throw new IllegalStateException("A left attachment pose lease is already active");
