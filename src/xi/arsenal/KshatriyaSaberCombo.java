@@ -20,6 +20,8 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
     private static final int SPIN = 2, AIM = 3, CROSS = 4, RETREAT = 5, RELEASE = 6;
     // Seconds the ready pose waits for the next press, and the unpowered return from that pose.
     private static final float CHAIN_WINDOW = .7f, RELEASE_TIME = .36f;
+    // The first twin cut hands over this long after its swing. The other arm tucks during that swing.
+    private static final float TWIN_HANDOFF = .10f;
 
     /**
      * One entry per attack. Each press plays the next entry and the chain loops after the last one.
@@ -33,7 +35,7 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
     }
     private Move move = Move.CROSS_CUT;
     private boolean queued, awaiting, wingsRetracting;
-    private float aimDelay;
+    private float aimDelay, cutEntry;
     private static final float SPIN_SPEED = 650f, SPIN_ANGLE = 360f;
     private final CombatEngineAPI engine;
     private final ShipAPI ship;
@@ -230,13 +232,15 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
         }
     }
 
-    public boolean drivingWrist() { return active() && (cut>=SPIN || time>=SWING_START); }
+    public boolean drivingWrist() { return active() && (cut>=1 || time>=SWING_START); }
 
     public float wristProgress(boolean left) {
         return wristProgress(left, time);
     }
     float wristProgress(boolean left, float time) {
-        if (!takesCut(left)) return 0f;
+        // The first twin cut's wrist keeps relaxing through the hand-off into the second cut.
+        if (!takesCut(left))
+            return cut == 1 ? blend(1f, 0f, (time - cutEntry + TWIN_HANDOFF - .016f) / (RECOVERY - .016f), .85f) : 0f;
         float start = swingStart() + .024f, end = recoverAt() + .016f;
         if (time < end) return profile((time - start) / (end - start), 1.08f);
         return blend(1f, 0f, (time - end) / (recoverAt() + RECOVERY - end), .85f);
@@ -254,8 +258,13 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
         if (cut == AIM) return blend(start, inward, time / TUCK, 1.3f);
         if (cut == RELEASE) return blend(inward, 0f, time / RELEASE_TIME, .78f);
         if (cut == CROSS && time < swingStart()) return inward;
-        if (!takesCut(left)) return blend(start, 0f, time / TUCK, 1f);
-        if (time < swingStart()) return blend(start, inward, time / TUCK, 1.3f);
+        if (!takesCut(left)) {
+            // During the first twin cut the other arm tucks in, so the second cut can follow at once.
+            if (cut == 0 && time >= swingStart()) return blend(0f, inward, (time - swingStart()) / TUCK, 1.3f);
+            if (cut == 1) return blend(start, 0f, (time - cutEntry) / RECOVERY, .78f);
+            return blend(start, 0f, time / TUCK, 1f);
+        }
+        if (time < swingStart()) return blend(start, inward, (time - cutEntry) / TUCK, 1.3f);
         if (time < recoverAt()) return blend(inward, outward, (time - swingStart()) / sweep(), 1.48f);
         return blend(outward, 0f, (time - recoverAt()) / RECOVERY, .78f);
     }
@@ -270,7 +279,9 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
         if (cut == RETREAT) return blend(0f,ready,(time-.58f)/.27f,1f);
         // Fold the inspection blades as the first wind-up begins. Ignite only at the inward stop.
         if (cut == 0 && time < .12f) return blend(ready, 0f, time / .12f, 1f);
-        if (!takesCut(left)) return 0f;
+        // The blade of the first twin cut keeps fading through the hand-off.
+        if (!takesCut(left))
+            return cut == 1 ? blend(1f, 0f, (time - cutEntry + TWIN_HANDOFF) / (.65f * RECOVERY), 1f) : 0f;
         if (time < recoverAt()) return cut == CROSS ? 1f : blend(0f, 1f, (time - TUCK) / IGNITION, 1f);
         return blend(1f, 0f, (time - recoverAt()) / (.65f * RECOVERY), 1f);
     }
@@ -316,7 +327,7 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
         cut = next.entry;
         time = 0f;
         queued = awaiting = wingsRetracting = false;
-        aimDelay = 0f;
+        aimDelay = cutEntry = 0f;
         resetHits();
         leftStart = (float) Math.IEEEremainder(leftArm.getCurrAngle() - ship.getFacing(), 360);
         rightStart = (float) Math.IEEEremainder(rightArm.getCurrAngle() - ship.getFacing(), 360);
@@ -456,7 +467,7 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
         }
         float remaining = dt;
         while (remaining > 0f) {
-            float end = recoverAt() + RECOVERY;
+            float end = recoverAt() + (cut == 0 ? TWIN_HANDOFF : RECOVERY);
             float step = Math.min(remaining, end - time);
             float first = Math.max(time, swingStart());
             float last = Math.min(time + step, recoverAt());
@@ -470,11 +481,12 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
             remaining -= step;
             if (time >= end) {
                 if (cut == 0) {
-                    // Second half of the twin cut.
+                    // Second half of the twin cut. Its arm is already tucked, so the wind-up is skipped.
                     resetHits();
+                    leftStart = (float) Math.IEEEremainder(leftArm.getCurrAngle() - ship.getFacing(), 360);
+                    rightStart = (float) Math.IEEEremainder(rightArm.getCurrAngle() - ship.getFacing(), 360);
                     cut = 1;
-                    time = 0f;
-                    leftStart = rightStart = 0f;
+                    time = cutEntry = TUCK;
                     continue;
                 }
                 if (queued) {
