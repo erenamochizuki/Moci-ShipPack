@@ -221,31 +221,19 @@
     {
       "id": "WS0002",
       "size": "SMALL",
-      "type": "MISSILE",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
       "arc": 8,
       "angle": 0,
       "locations": [
         16.5,
-        -17.5
-      ]
-    },
-    {
-      "id": "WS0003",
-      "size": "SMALL",
-      "type": "MISSILE",
-      "mount": "HIDDEN",
-      "arc": 360,
-      "angle": 0,
-      "locations": [
-        16.5,
-        17.5
+        0
       ]
     },
     {
       "id": "WS0001",
       "size": "SMALL",
-      "type": "MISSILE",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
       "arc": 360,
       "angle": 0,
@@ -257,7 +245,7 @@
     {
       "id": "WS0004",
       "size": "SMALL",
-      "type": "MISSILE",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
       "arc": 360,
       "angle": 0,
@@ -269,7 +257,7 @@
     {
       "id": "WS0005",
       "size": "SMALL",
-      "type": "MISSILE",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
       "arc": 360,
       "angle": 0,
@@ -281,7 +269,7 @@
     {
       "id": "WS0006",
       "size": "SMALL",
-      "type": "MISSILE",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
       "arc": 360,
       "angle": 0,
@@ -293,7 +281,7 @@
     {
       "id": "WS0007",
       "size": "SMALL",
-      "type": "MISSILE",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
       "arc": 360,
       "angle": 0,
@@ -305,7 +293,7 @@
     {
       "id": "WS0008",
       "size": "SMALL",
-      "type": "MISSILE",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
       "arc": 360,
       "angle": 0,
@@ -317,7 +305,7 @@
     {
       "id": "WS0009",
       "size": "SMALL",
-      "type": "MISSILE",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
       "arc": 360,
       "angle": 0,
@@ -329,7 +317,7 @@
     {
       "id": "WS0010",
       "size": "SMALL",
-      "type": "MISSILE",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
       "arc": 360,
       "angle": 0,
