@@ -291,7 +291,7 @@ final class WolfParry {
                 twist=swingTwist(-sign,elapsed);
                 canContact=true;
             }
-            default -> throw new IllegalStateException();
+            default -> throw new IllegalStateException("Unexpected Wolf parry phase: "+phase);
         }
         // A flameout slows the change of shoulders. It does not unwind a seated guard.
         float flankScale=.86f+.14f*driveWeight;
