@@ -102,7 +102,7 @@ public final class HiNuCannonChargePose implements AutoCloseable {
 
     @Override public void close(){
         requireOwner();if(closed)return;
-        try{lease.close();closed=true;}catch(Exception failure){throw new IllegalStateException("Hi-Nu cannon pose cleanup failed",failure);}
+        try{lease.close();}catch(Exception failure){throw new IllegalStateException("Hi-Nu cannon pose cleanup failed",failure);}finally{closed=true;}
     }
 
     /** Joint-angle recoil preserves the real shoulder pivot and cannon length. */
