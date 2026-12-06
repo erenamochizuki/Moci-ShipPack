@@ -5,7 +5,6 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.listeners.WeaponRangeModifier;
 import com.fs.starfarer.api.input.InputEventAPI;
-import com.fs.starfarer.combat.entities.Ship;
 import java.util.*;
 import java.util.function.BooleanSupplier;
 import org.lwjgl.util.vector.Vector2f;
@@ -74,7 +73,7 @@ public final class ZetaRifleModes implements AutoCloseable {
     }
     public static Charge estimate(float seconds){if(!Float.isFinite(seconds)||seconds<0)throw new IllegalArgumentException("Invalid Zeta held charge");float q=Math.max(0,Math.min(1,(seconds-MIN_HOLD)/(FULL_HOLD-MIN_HOLD)));return new Charge(MIN_DURATION+(MAX_DURATION-MIN_DURATION)*q,1+(MAX_DAMAGE-1)*q,1f,MIN_WIDTH+(BASE_WIDTH-MIN_WIDTH)*q);}
     /** Only the outer actor may create native groups. Firing callbacks never edit a live group iterator. */
-    public static void prepareGroups(ShipAPI ship){if(ship==null||!ZetaOverdriveStats.supports(ship))return;if(ship instanceof Ship){ZetaWeaponGroups.ensure(ship);return;}for(WeaponAPI weapon:ship.getAllWeapons())if((BURST.equals(weapon.getId())||WRIST.equals(weapon.getId()))&&ship.getWeaponGroupFor(weapon)==null)throw new IllegalStateException("Native Ship needed to install missing Zeta groups");}
+    public static void prepareGroups(ShipAPI ship){if(ship==null||!ZetaOverdriveStats.supports(ship))return;if(ZetaWeaponGroups.supported(ship)){ZetaWeaponGroups.ensure(ship);return;}for(WeaponAPI weapon:ship.getAllWeapons())if((BURST.equals(weapon.getId())||WRIST.equals(weapon.getId()))&&ship.getWeaponGroupFor(weapon)==null)throw new IllegalStateException("Native Ship needed to install missing Zeta groups");}
     public Request requestMode(Mode wanted){check();Objects.requireNonNull(wanted);if(combo!=null)return no("钢索连携正在独占步枪");if(!live())return no("机体失效");if(wanted!=mode)cancel("手动切换步枪模式");mode=wanted;pending=null;groupSyncFrames=4;if(form!=Form.TRANSITION)selectMode();publish();return new Request(true,"已请求原生步枪组");}
     public Request requestFire(boolean down){
         check();if(combo!=null&&!comboCall)return no("钢索连携正在独占步枪");updateForm(false);

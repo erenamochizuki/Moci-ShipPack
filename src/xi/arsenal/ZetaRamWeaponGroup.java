@@ -1,7 +1,6 @@
 package xi.arsenal;
 
 import com.fs.starfarer.api.combat.*;
-import com.fs.starfarer.combat.entities.Ship;
 import java.util.*;
 
 /** Manual trigger guard; ZetaWeaponGroups parks the complete real native group. */
@@ -13,14 +12,14 @@ final class ZetaRamWeaponGroup implements AutoCloseable {
     ZetaRamWeaponGroup(ShipAPI ship){this.ship=Objects.requireNonNull(ship);WeaponAPI found=null;
         for(WeaponAPI candidate:ship.getAllWeapons())if(ZetaContent.RAM.equals(candidate.getId())&&candidate.getSlot()!=null&&ZetaContent.SLOT.equals(candidate.getSlot().getId())){
             if(found!=null)throw new IllegalStateException("Duplicate Zeta ram trigger slot");found=candidate;}
-        weapon=found;if(weapon!=null){if(ship instanceof Ship)ZetaWeaponGroups.ensure(ship);weapon.setForceNoFireOneFrame(true);}
+        weapon=found;if(weapon!=null){if(ZetaWeaponGroups.supported(ship))ZetaWeaponGroups.ensure(ship);weapon.setForceNoFireOneFrame(true);}
     }
     void advance(boolean eligible,boolean busy){this.eligible=eligible;
         if(closed||weapon==null){reason=weapon==null?"missing-native-ram-weapon":"closed";return;}
         boolean installed=ship.getAllWeapons().stream().anyMatch(actual->actual==weapon);
         WeaponGroupAPI group=installed?ship.getWeaponGroupFor(weapon):null;
         boolean visible=group!=null&&ship.getWeaponGroupsCopy().stream().anyMatch(actual->actual==group);
-        reason=!installed?"ram-weapon-was-removed":!(ship instanceof Ship)?"unsupported-native-group-owner":!eligible?"not-unlocked":visible?"overloaded-waverider-unlocked":"waiting-for-native-form-group-owner";
+        reason=!installed?"ram-weapon-was-removed":!ZetaWeaponGroups.supported(ship)?"unsupported-native-group-owner":!eligible?"not-unlocked":visible?"overloaded-waverider-unlocked":"waiting-for-native-form-group-owner";
         if(!eligible||busy||!visible){weapon.setForceNoFireOneFrame(true);weapon.stopFiring();}
     }
     WeaponAPI weapon(){return weapon;}
