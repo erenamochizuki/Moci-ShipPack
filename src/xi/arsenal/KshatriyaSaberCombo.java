@@ -274,8 +274,9 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
         float ready = 0f;
         if (!active()) return ready;
         if (cut == SPIN) return 0f;
-        if (cut == AIM) return time < aimDelay ? 0f : profile((time - aimDelay) / IGNITION, 1f);
-        if (cut == RELEASE) return blend(1f, 0f, time / (.65f * RELEASE_TIME), 1f);
+        // The ready pose after a spin stays dark until the next press arrives.
+        if (cut == AIM) return awaiting || time < aimDelay ? 0f : profile((time - aimDelay) / IGNITION, 1f);
+        if (cut == RELEASE) return 0f;
         if (cut == RETREAT) return blend(0f,ready,(time-.58f)/.27f,1f);
         // Fold the inspection blades as the first wind-up begins. Ignite only at the inward stop.
         if (cut == 0 && time < .12f) return blend(ready, 0f, time / .12f, 1f);
@@ -419,7 +420,7 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
         float error=(float)Math.IEEEremainder(attackBearing-ship.getFacing(),360f);
         aimRate=Math.max(-215f,Math.min(215f,error*6.5f));
         if (awaiting) {
-            if (queued) awaiting=queued=false;
+            if (queued) { awaiting=queued=false; aimDelay=time; }
             else if (time>=CHAIN_WINDOW) { cut=RELEASE;time=0f;aimRate=0f; }
             return;
         }
