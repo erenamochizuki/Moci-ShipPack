@@ -20,7 +20,11 @@ public final class BeamRifleModes implements AutoCloseable {
     /** AI 意图排查开关（常驻、可审计、与 devMode 无关）：每船 2 秒最多一条 [MOCI-RIFLE-AI] 行。 */
     public static final boolean TRACE_AI=true;
     /** MAX_HOLD is the legacy normal-full visual alias, never a held-time cap. */
-    public static final float MIN_HOLD=.2f,MAX_HOLD=3f,MIN_DURATION=.45f,MAX_DURATION=2.4f,MAX_DAMAGE_SCALE=2.5f,COOLDOWN=2.4f;
+    /** 照射时长固定 1.5 秒（用户 2026-12-05 定）：蓄力只涨伤害倍率 1～2.5×，不再拉长照射。 */
+    public static final float MIN_HOLD=.2f,MAX_HOLD=3f,MIN_DURATION=1.5f,MAX_DURATION=1.5f,MAX_DAMAGE_SCALE=2.5f,COOLDOWN=2.4f;
+    /** 破限总开关（用户 2026-12-05 关闭）：false 时按住超过 10 秒也只停在满蓄 2.5×，不进破限、不锁右臂。
+     *  所有破限表现（伤害、射程、宽度、拉长的甩枪、电弧、宕机）都从 estimate() 的 overlimit 派生，关这一处即全关。 */
+    public static final boolean OVERLIMIT_ENABLED=false;
     public static final float NORMAL_FULL_HOLD=MAX_HOLD,OVERLIMIT_HOLD=10f,OVERLIMIT_FULL_HOLD=15f,MAX_ACTUAL_DAMAGE_SCALE=4f,OVERLIMIT_LOCKOUT_SECONDS=5f;
     /** AI 固定蓄力档位（m01502 裁决）：AI 必须蓄满 1.5 秒才允许发射，
      *  蓄力时长与伤害倍率都取这一档 —— 不再按「已照时长」实时插值。 */
@@ -279,7 +283,7 @@ public final class BeamRifleModes implements AutoCloseable {
     public static Charge estimate(float held){
         if(!Float.isFinite(held)||held<0)throw new IllegalArgumentException("Hold duration must be finite and nonnegative");
         float q=Math.max(0,Math.min(1,(held-MIN_HOLD)/(NORMAL_FULL_HOLD-MIN_HOLD)));
-        boolean over=held>OVERLIMIT_HOLD;
+        boolean over=OVERLIMIT_ENABLED&&held>OVERLIMIT_HOLD;
         float power=over?.2f+.8f*Math.max(0,Math.min(1,(held-OVERLIMIT_HOLD)/(OVERLIMIT_FULL_HOLD-OVERLIMIT_HOLD))):0;
         return new Charge(MIN_DURATION+(MAX_DURATION-MIN_DURATION)*q,over?MAX_DAMAGE_SCALE+(MAX_ACTUAL_DAMAGE_SCALE-MAX_DAMAGE_SCALE)*power:1+(MAX_DAMAGE_SCALE-1)*q,over,power,1+.25f*power,over?110+30*power:42+18*q);
     }
@@ -768,11 +772,24 @@ public final class BeamRifleModes implements AutoCloseable {
         if(executionPose!=null&&!executionRecovering&&executionTarget!=null&&executionTarget.isAlive()&&!executionTarget.isHulk()){
             aim=executionAim();
             pulse.setCurrAngle(shortest(executionPose.aimAngle(aim)));
-        }else if(whipRelease){
-            aim=RifleFiringPose.gunAimAngle(pulse,aim);
+        }else if(whipRelease&&(phase==Phase.PRESENTING||phase==Phase.RELEASING)){
+            // 原版瞄准追踪器（0.98a trackers.oOOO）被 setCurrAngle 写过后，下一次更新跳过自动转向。
+            // 所以只在甩枪举枪到等待首亮这段写枪口，并且甩向准星；照射和收势交还原生炮塔转向。
+            // 以前整个甩枪期间都写、且拿枪自己的角度当目标：枪先甩到胸前左侧被夹在射界最左，再也甩不回来。
+            aim=RifleFiringPose.gunAimAngle(pulse,intendedAim());
             pulse.setCurrAngle(aim);
         }
         beam.setCurrAngle(aim);
+    }
+    /** 甩枪要甩向的方向：本地玩家驾驶时取准星方向并夹在步枪槽射界内；其余情况沿用原生炮塔当前角度。 */
+    private float intendedAim(){
+        float current=pulse.getCurrAngle();
+        if(authority!=null||engine.getPlayerShip()!=ship||ship.getShipAI()!=null)return current;
+        Vector2f mouse=ship.getMouseTarget(),at=pulse.getLocation();if(mouse==null||at==null)return current;
+        float wanted=(float)Math.toDegrees(Math.atan2(mouse.y-at.y,mouse.x-at.x));
+        float center=ship.getFacing()+pulse.getSlot().getAngle(),half=pulse.getSlot().getArc()*.5f;
+        float offset=((wanted-center)%360+540)%360-180;
+        return center+Math.max(-half,Math.min(half,offset));
     }
     /** 原生光束的发射点必须落在可见枪口上：先同步可见炮管，再把本地枪口写进三组 fireOffsets。 */
     private void applyVisibleMuzzleToNativeBeam(){
@@ -854,10 +871,10 @@ public final class BeamRifleModes implements AutoCloseable {
         }
     }
 
+    /** 没有处决目标时的蓄力释放：不再甩枪（甩枪只给处决用，和 DS柯西一致）。
+     *  站立时托枪保持到照射结束，由 armAfterPresenting 等托握就绪后放这一发；飞行时单手照射。 */
     private void startXiChargePose(){
-        closeBrace();
-        whipRelease=!stancePolicy.update(ship.getVelocity().length());
-        if(whipRelease)RifleFiringPose.advance(ship,RifleFiringPose.Stage.PRESENTING,0f);
+        whipRelease=false;
     }
 
     private void advanceXiChargePose(float dt){
@@ -884,8 +901,7 @@ public final class BeamRifleModes implements AutoCloseable {
            AI   —— 由 Moci_bounty_plugin 挂上的 BeamRifleAutofireAI 通过 requestAiMode 表达的「期望照射」。
            AI 没有武器组（groups 恒 null），旧判据在首行就 return false，举盾永远不会发生。 */
         boolean owner=(engine.getPlayerShip()==ship&&groups!=null&&(ship.getSelectedGroupAPI()==groups.chargeGroup||sampleXi()&&ship.getSelectedGroupAPI()==groups.pulseGroup))||(aiMode&&aiChargeWanted);
-        if(!owner||whipRelease||!aiMode&&sampleXi()&&(stancePolicy.flying()
-                ||phase==Phase.PRESENTING||phase==Phase.RELEASING||phase==Phase.FIRING)
+        if(!owner||whipRelease||!aiMode&&sampleXi()&&stancePolicy.flying()
                 ||mode!=Mode.CHARGE&&(aiMode||!sampleXi()))return false;
         return executionPose==null&&pendingExecutionTarget==null&&live()&&!ship.getFluxTracker().isOverloadedOrVenting()&&!rightArmLocked()&&!FullSalvoPose.isBlockingRifle(ship)&&!ship.controlsLocked()&&(aiMode||authority!=null||engine.getPlayerShip()==ship);
     }

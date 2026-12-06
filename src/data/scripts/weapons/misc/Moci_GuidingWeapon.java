@@ -1,5 +1,7 @@
 package data.scripts.weapons.misc;
 
+import data.scripts.weapons.units.Moci_NightingaleOptics;
+
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.graphics.SpriteAPI;
@@ -145,6 +147,18 @@ public class Moci_GuidingWeapon implements EveryFrameWeaponEffectPlugin, OnFireE
         try { xi.arsenal.PsychoArmamentVisuals.ensure(engine); } catch (RuntimeException | LinkageError ignored) { }
         // 更新TrailEntity光线
         updateTrailEntities(amount);
+
+        // 夜莺胸部扩散式米加粒子炮：旧的粒子/光线/贴图充能特效整体换成 Moci_NightingaleOptics（只画上升段的蓄力），
+        // 弹道收束仍在 onFire 里照旧处理。
+        if (data.scripts.weapons.units.Moci_NightingaleOptics.CHEST_ID.equals(weapon.getId())) {
+            float charge = weapon.getChargeLevel();
+            if (!engine.isPaused() && weapon.isFiring() && charge > 0.02f && charge > lastChargeLevel) {
+                data.scripts.weapons.units.Moci_NightingaleOptics.chestCharge(engine, weapon, charge);
+            }
+            lastChargeLevel = weapon.isFiring() ? charge : 0f;
+            lastWeaponAmmo = weapon.getAmmo();
+            return;
+        }
         
         // ==================== 初始化MSN_04_2特效渲染 ====================
         if (!renderPluginInitialized && weapon.getSpec().hasTag("Moci_MSN_04_2")) {
@@ -260,6 +274,9 @@ public class Moci_GuidingWeapon implements EveryFrameWeaponEffectPlugin, OnFireE
     public void onFire(DamagingProjectileAPI projectile, WeaponAPI weapon, CombatEngineAPI engine) {
         if (projectile == null || weapon == null) {
             return;
+        }
+        if (data.scripts.weapons.units.Moci_NightingaleOptics.CHEST_ID.equals(weapon.getId())) {
+            data.scripts.weapons.units.Moci_NightingaleOptics.chestFired(projectile, weapon, engine);
         }
         
         // ==================== 计算收束目标点 ====================

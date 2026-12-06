@@ -15,7 +15,7 @@
 	"removeWeaponSlots":[], 		# ids
 	"removeEngineSlots":[], 		# indices, as engine slots have no id in the .ship file
 	"removeBuiltInMods":["Moci_RX_93_v2_WeaponSwap"], 		# hullmod ids
-	"removeBuiltInWeapons":[], 		# weapon slot ids
+	"removeBuiltInWeapons":["MS_RIFLE_CHARGE"], 		# weapon slot ids
 	"builtInMods":[
     "Moci_RX93v2HWS"
 ],
@@ -27,9 +27,16 @@
     "SHOULDER_R": "Moci_RX_93_v2_shoulder_right_hws",
     "WING_L": "Moci_RX_93_v2_wing_left_hws",
     "WING_R": "Moci_RX_93_v2_wing_right_hws",
-    "WS0003": "RX_93_v2_body_missile_hws"
+    "WS0003": "RX_93_v2_body_missile_hws",
+    "ARM_L_MAIN": "Moci_fw_hinu_shield_cannon_link"
      },
  	"weaponSlotChanges":{
+        "ARM_L_MAIN": {
+            "type": "BUILT_IN",
+            "mount": "HIDDEN",
+            "size": "LARGE",
+            "arc": 360
+        },
         "WS0001": {
             "angle": 0,
             "mount": "HARDPOINT",

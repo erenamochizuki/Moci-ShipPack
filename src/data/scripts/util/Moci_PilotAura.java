@@ -79,7 +79,7 @@ public final class Moci_PilotAura {
     private static final LayerSpec[] LAYERS = {
             // 底层：宽而暗，几乎不动，缓慢正弦呼吸，偶尔有大片柔和的闪焰
             new LayerSpec(
-                    0.85f, 0.55f,       // 厚度倍率、亮度
+                    0.85f, 0.38f,       // 厚度倍率、亮度（不透明度，2026-12-05 各层降 30%）
                     4f, 10f, 0.03f,     // 转速（度/秒）、光带脉动相位速度（度/秒）、光带脉动幅度
                     2, 0.10f, 0.12f,    // 外缘波峰数、波幅、波形相对本层的漂移（弧度/秒）
                     BreathCurve.SINE, 0.07f, 5.5f, // 呼吸曲线、幅度、周期（秒）
@@ -89,7 +89,7 @@ public final class Moci_PilotAura {
                     0f),                // 颜色渐变的相位偏移（周期）
             // 中层：反向转，三瓣波形，呼吸在两端停留（缓入缓出的三角波），闪焰中等
             new LayerSpec(
-                    1.0f, 0.5f,
+                    1.0f, 0.35f,
                     -7f, -14f, 0.04f,
                     3, 0.12f, -0.2f,
                     BreathCurve.EASED_TRIANGLE, 0.06f, 3.8f,
@@ -99,7 +99,7 @@ public final class Moci_PilotAura {
                     0.33f),
             // 外层：细丝，伸得最远，两个不成整数比的正弦叠加，几乎不重复；闪焰小而快
             new LayerSpec(
-                    1.15f, 0.35f,
+                    1.15f, 0.25f,
                     11f, 20f, 0.05f,
                     5, 0.07f, 0.35f,
                     BreathCurve.DRIFT, 0.05f, 2.9f,

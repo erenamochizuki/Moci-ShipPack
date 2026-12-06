@@ -1,0 +1,54 @@
+{
+  "id": "Moci_fw_hinu_rifle_charge",
+  "specClass": "beam",
+  "type": "ENERGY",
+  "size": "MEDIUM",
+  "everyFrameEffect": "data.scripts.weapons.units.Moci_MsRifleBeamWeapon",
+  "beamEffect": "data.scripts.weapons.beam.Moci_MsRifleBeamFx",
+  "collisionClass": "RAY",
+  "collisionClassByFighter": "RAY_FIGHTER",
+  "turretSprite": "graphics/fx/empty.png",
+  "hardpointSprite": "graphics/fx/empty.png",
+  "turretOffsets": [
+    0,
+    0
+  ],
+  "hardpointOffsets": [
+    0,
+    0
+  ],
+  "turretAngleOffsets": [
+    0
+  ],
+  "hardpointAngleOffsets": [
+    0
+  ],
+  "beamFireOnlyOnFullCharge": true,
+  "fringeColor": [
+    255,
+    65,
+    180,
+    255
+  ],
+  "coreColor": [
+    255,
+    245,
+    255,
+    255
+  ],
+  "glowColor": [
+    245,
+    80,
+    210,
+    200
+  ],
+  "width": 48,
+  "hitGlowRadius": 80,
+  "textureType": [
+    "graphics/fx/Moci_magnum_beam_fringe.png",
+    "graphics/fx/Moci_magnum_beam_core.png"
+  ],
+  "textureScrollSpeed": 600,
+  "pixelsPerTexel": 4,
+  "autocharge": false
+}
