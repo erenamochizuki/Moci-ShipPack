@@ -102,7 +102,8 @@ public class Moci_GooseModelDemo extends BaseHullMod {
                 bank += (wanted - bank) * Math.min(1f, dt * BANK_RESPONSE);
                 if (spinning) spin = (spin + SPIN_RATE * dt) % 360f;
                 boxTurn = (boxTurn + BOX_SPIN * dt) % 360f;
-                age += dt;
+                // 开场卡顿的那一帧时间步长很大，限制一下，状态日志才会真的在第 1、5 秒写。
+                age += Math.min(dt, 0.1f);
                 if (ship == engine.getPlayerShip() && !engine.isUIShowingDialog()) readKeys(engine, dt);
             }
 
