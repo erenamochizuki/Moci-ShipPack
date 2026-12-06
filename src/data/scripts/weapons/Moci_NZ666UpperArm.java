@@ -19,6 +19,12 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
     private static final float MAX_INSPECTION_RATE = 100f;
     private static final float MAX_WRIST_TURN = 30f;
     private static final float WRIST_TURN_SECONDS = .4f;
+    // The arm whose gun group is selected reaches forward by GUN_REACH pixels within a quarter second.
+    private static final float GUN_REACH = 8f, GUN_REACH_RATE = 4f;
+    // Palm centre on the 74 x 106 hand PNG. The arm gun fires from here in every pose.
+    private static final float PALM_X_LEFT = 17.5f, PALM_X_RIGHT = 56.5f, PALM_Y = 7f;
+    private float gunReach;
+    private java.util.List<Vector2f> turretMuzzle, hardpointMuzzle, hiddenMuzzle;
 
     private void poseWrist(WeaponAPI arm, float outwardYaw, boolean saberSelected, KshatriyaSaberCombo combo, float dt) {
         float limit = aimMount.getArc() * .5f + (left ? 1f : -1f) * aimMount.getSlot().getAngle();
@@ -163,6 +169,15 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
         }
         arm.setCurrAngle(ship.getFacing()+armAngle);
         SpriteAPI lower=arm.getSprite();
+        WeaponGroupAPI gunGroup = ship.getWeaponGroupFor(aimMount);
+        boolean gunSelected = !attacking && (chest == null || !chest.posesArms()) && ship == engine.getPlayerShip()
+                && gunGroup != null && gunGroup == ship.getSelectedGroupAPI()
+                && engine.getCombatUI() != null && !engine.getCombatUI().isAutopilotOn();
+        float reachStep = amount * GUN_REACH_RATE;
+        gunReach += Math.max(-reachStep, Math.min(reachStep, (gunSelected ? 1f : 0f) - gunReach));
+        // The base class restores the sprite centre every frame, so this offset does not accumulate.
+        if (gunReach > 0f)
+            lower.setCenter(lower.getCenterX(), lower.getCenterY() - GUN_REACH * gunReach*gunReach*(3f-2f*gunReach));
         Vector2f recoil=rotate(37-lower.getCenterX(),53-lower.getCenterY(),armAngle);
         float inward=left ? -armAngle : armAngle;
         if (inward>0) {
@@ -173,6 +188,36 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
         WeaponGroupAPI group = saber == null ? null : ship.getWeaponGroupFor(saber);
         boolean inspecting = ship == engine.getPlayerShip() && group != null && group == ship.getSelectedGroupAPI();
         poseWrist(arm, -inward, attacking || inspecting, combo, amount);
+        placeMuzzle();
+    }
+
+    // Move the arm gun's fire point onto the palm of the posed hand.
+    private void placeMuzzle() {
+        if (turretMuzzle == null) {
+            // Each arm gets its own spec so several NZ-666 in one battle do not share fire points.
+            aimMount.ensureClonedSpec();
+            var spec = aimMount.getSpec();
+            turretMuzzle = detach(spec.getTurretFireOffsets());
+            hardpointMuzzle = detach(spec.getHardpointFireOffsets());
+            hiddenMuzzle = detach(spec.getHiddenFireOffsets());
+        }
+        SpriteAPI hand = wrist.getSprite();
+        // Image pixel to weapon-local (forward, left), the same mapping as xi.arsenal.ZetaRifleMount.
+        float forward = (106f - PALM_Y) * hand.getHeight() * (1f/106f) - hand.getCenterY();
+        float leftward = hand.getCenterX() - (left ? PALM_X_LEFT : PALM_X_RIGHT) * hand.getWidth() * (1f/74f);
+        Vector2f palm = rotate(forward, leftward, wrist.getCurrAngle());
+        Vector2f local = rotate(palm.x + wrist.getLocation().x - aimMount.getLocation().x,
+                palm.y + wrist.getLocation().y - aimMount.getLocation().y, -aimMount.getCurrAngle());
+        place(turretMuzzle, local);
+        place(hardpointMuzzle, local);
+        place(hiddenMuzzle, local);
+    }
+    private static java.util.List<Vector2f> detach(java.util.List<Vector2f> offsets) {
+        for (int i = 0; i < offsets.size(); i++) offsets.set(i, new Vector2f(offsets.get(i)));
+        return offsets;
+    }
+    private static void place(java.util.List<Vector2f> offsets, Vector2f local) {
+        for (int i = 0; i < offsets.size(); i++) offsets.get(i).set(local);
     }
 
     private void placeOutwardUpperArm(WeaponAPI arm, float basis, float armAngle, SpriteAPI lower, Vector2f recoil) {
