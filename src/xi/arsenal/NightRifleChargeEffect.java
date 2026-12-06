@@ -19,7 +19,7 @@ public final class NightRifleChargeEffect implements EveryFrameWeaponEffectPlugi
     private float lastCharge;
 
     @Override public void advance(float amount,CombatEngineAPI engine,WeaponAPI weapon){
-        if(engine==null||weapon==null)throw new IllegalArgumentException("Nightingale charge visual requires native engine and weapon");
+        if(engine==null||weapon==null)return;
         if(!WEAPON_ID.equals(weapon.getId()))throw new IllegalArgumentException("Nightingale charge visual bound to the wrong weapon");
         if(boundWeapon==null){boundWeapon=weapon;boundEngine=engine;}
         else if(boundWeapon!=weapon||boundEngine!=engine)throw new IllegalStateException("Nightingale charge visual instance changed ownership");
