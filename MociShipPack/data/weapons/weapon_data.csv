@@ -1303,7 +1303,7 @@ Hi-v光束步枪·蓄力照射,Moci_fw_hinu_rifle_charge,,,0,1200,800,,,0,15,0,3
 高能光束步枪·佩涅罗佩蓄力照射,Moci_fw_penelope_rifle_charge,5,,0,3000,600,,,0,15,0,36,0,6,ENERGY,,500,0,0.15,,,.5,2.0,0,,10000,,,,,"SYSTEM, FIRE_WHEN_INEFFICIENT, DO_NOT_CONSERVE","restricted, fw_xi_builtin",,,,长按蓄力 · 松开持续照射,,,,,,,蓄力0.2至3秒，伤害倍率1至2.5；照射固定1.5秒；与点射共享36发弹仓，每次照射扣1发，照射期间持续消耗幅能。,,,
 盾牌反制导弹,Moci_fw_zeta_shield_counter,,,0,3200,,200,,1,720,0,,,,HIGH_EXPLOSIVE,0,,0,1,1,0.01,0,0,,,,1000,160,5,150,"SYSTEM, DO_NOT_AIM, DO_NOT_CONSERVE","restricted, fw_zeta_builtin",,Z生物传感器武装,,实体盾受击反制,,,,,实体左盾承受实际伤害后，两门内置发射器各反击一枚导弹,,原生发射与命中；1秒反制触发冷却；不占用根机体玩家武器组,,TRUE,
 WR内置后向火箭弹,Moci_fw_zeta_rear_rocket,,,,1300,,120,,5,0,0,120,0,1,HIGH_EXPLOSIVE,0,,0,1.4,12,0.075,0,0,0,0,,700,650,2.1,30,DO_NOT_CONSERVE,"restricted, fw_zeta_builtin",,,,WR后向压制,快速后抛,无制导,,,仅完整WR形态；后向双口交替十二连发,,,,,
-钢索弹,Moci_fw_zeta_tether_command,,,,1500,,0,,1,180,0,,,,ENERGY,0,,0,0,1,0.2,,,,,,1,,,,"DO_NOT_AIM, DO_NOT_CONSERVE","restricted, fw_zeta_builtin",,,,准星发射，无需先锁定；命中自动牵引并以右枪及榴弹追击,,,,,,,,,,
+钢索弹,Moci_fw_zeta_tether_command,,,,1500,,0,,1,180,0,4,,,ENERGY,0,,0,0,1,0.2,,,,,,1,,,,"DO_NOT_AIM, DO_NOT_CONSERVE","restricted, fw_zeta_builtin",,,,准星发射，无需先锁定；命中自动牵引并以右枪及榴弹追击,,,,,,,,,,
 内置钢索飞弹,Moci_fw_zeta_tether_launcher,,,,1500,,120,,1,180,0,4,0.08,1,FRAGMENTATION,120,,0,0,1,1,,,,,,2200,1200,3,150,,"restricted, fw_zeta_builtin",,,,原生命中才挂接；牵引随质量/体型衰减，护盾可阻挡,,,,,,,,,,
 光束弹开,Moci_fw_zeta_beam_deflection,,,,1500,,0,,1,180,0,,,,ENERGY,0,,0,0,1,.35,,,,,,1,,,,"DO_NOT_AIM, DO_NOT_CONSERVE","restricted, fw_zeta_builtin",,,,超载限定 · 点按进入/退出3秒光束弹开,,,,,,,,,,
 海牛右臂 · 展开炮结构,Moci_fw_hinu_hand_arm,,,0,0,1,,,0,360,0,,,,ENERGY,,0,0,0,,,,,,,1000000,,,,,SYSTEM,,,,,,,,,,,,,,,
