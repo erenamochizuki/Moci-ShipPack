@@ -44,6 +44,10 @@ public final class KshatriyaSaber implements EveryFrameWeaponEffectPlugin {
         private final KshatriyaWingSaber wing;
         private final SpriteAPI light = Global.getSettings().getSprite("fx", "moci_nz666_saber_blade");
         private final WingMask[] masks;
+        // While the blade is dark the whole blade texture is drawn this short and this much narrower,
+        // so the hilt glow keeps the blade's own soft tip.
+        private static final float IDLE_GLOW = 9f, IDLE_WIDTH = .5f;
+        private boolean stub;
 
         Blade(WeaponAPI saber, WeaponAPI wrist, boolean left, KshatriyaSaberCombo combo,KshatriyaWingSaber wing) {
             super(CombatEngineLayers.BELOW_INDICATORS_LAYER);
@@ -74,8 +78,11 @@ public final class KshatriyaSaber implements EveryFrameWeaponEffectPlugin {
                 if (!wing.powered()) return;
             }
             if (ship!=Global.getCombatEngine().getPlayerShip()) return;
-            float extension = wing == null ? combo.extension(left, group != null && group == ship.getSelectedGroupAPI())
-                    : combo.wingExtension();
+            boolean selected = group != null && group == ship.getSelectedGroupAPI();
+            float extension = wing == null ? combo.extension(left, selected) : combo.wingExtension();
+            // A dark hand blade keeps only a short glow at the hilt while its group is selected.
+            stub = wing == null && extension <= 0f && selected;
+            if (stub) extension = IDLE_GLOW / 174f;
             if (extension <= 0f) return;
             // The hilt is painted on the wrist. Read its final pose for both the core and halo.
             Vector2f root=mount==null ? ZetaRifleMount.imageMuzzle(wrist,wrist.getSprite(),74,106,left?25.5f:48.5f,6) : mount.root();
@@ -137,7 +144,7 @@ public final class KshatriyaSaber implements EveryFrameWeaponEffectPlugin {
             double radians=Math.toRadians(heading);
             float ux=(float)Math.cos(radians), uy=(float)Math.sin(radians);
             float endV=1f;
-            if (combo.active()) {
+            if (!stub && combo.active()) {
                 float reach=saber.getSpec().getMaxRange()*extension;
                 KshatriyaSaberSweep stroke=wing==null ? combo.stroke(left) : wing;
                 float length=stroke.visibleLength(root,ux,uy,reach);
@@ -146,7 +153,7 @@ public final class KshatriyaSaber implements EveryFrameWeaponEffectPlugin {
             }
             for(int i=0;i<4;i++) {
                 float u=i==1||i==2?1:0, v=i>=2?endV:0f;
-                float across=(left ? u-.5f : .5f-u)*26f, along=(v*178f-4f)*extension;
+                float across=(left ? u-.5f : .5f-u)*(stub ? 26f*IDLE_WIDTH : 26f), along=(v*178f-4f)*extension;
                 float x=root.x+ux*along+uy*across, y=root.y+uy*along-ux*across;
                 glMultiTexCoord2f(GL_TEXTURE0,light.getTexX()+u*light.getTexWidth(),light.getTexY()+v*light.getTexHeight());
                 for(int j=0;j<masks.length;j++) masks[j].coords(j,x,y);

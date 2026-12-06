@@ -1,7 +1,7 @@
 {
   "hullName": "Moci_NZ_666",
   "hullId": "Moci_NZ_666",
-  "hullSize": "CAPITAL_SHIP",
+  "hullSize": "CRUISER",
   "spriteName": "graphics/ships/Mobile_Suit/NZ_666/body/NZ_666_body_00.png",
   "style": "MOCI_MS",
   "height": 244,
@@ -14,7 +14,8 @@
   "builtInMods": [
     "Moci_antibeamcoating",
     "Moci_PsycommuControl",
-    "Moci_MobileSuits"
+    "Moci_MobileSuits",
+    "Moci_GNShield"
   ],
   "builtInWeapons": {
     "SABER_L": "Moci_NZ_666_beam_saber",

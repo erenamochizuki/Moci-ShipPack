@@ -9,6 +9,6 @@ import data.scripts.weapons.mech.Moci_MechProjDecoWeaponEffect_noHide;
 public final class FullSalvoArmEffect extends Moci_MechProjDecoWeaponEffect_noHide
         implements EveryFrameWeaponEffectPluginWithAdvanceAfter {
     @Override public void advanceAfter(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
-        if (engine != null && !engine.isPaused()) {FullSalvoPose.applyWeaponPose(weapon);RifleFiringPose.apply(weapon);AdaptiveShieldGuard.applyAfter(weapon);RifleBracedPose.apply(weapon);BeamRifleModes.afterWeapon(weapon);}
+        if (engine != null && !engine.isPaused()) {FullSalvoPose.applyWeaponPose(weapon);RifleFiringPose.apply(weapon);AdaptiveShieldGuard.applyAfter(weapon);RifleBracedPose.apply(weapon);BeamRifleModes.afterWeapon(weapon);ChestCannonBrace.apply(weapon);}
     }
 }
