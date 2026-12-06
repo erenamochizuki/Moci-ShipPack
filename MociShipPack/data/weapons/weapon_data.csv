@@ -1276,7 +1276,7 @@ Moci_excelsior_auxglow,Moci_excelsior_auxglow,,,,1,1,,,,,,,,,,,,,10,,,,,,,,,,,,S
 独角兽3号机_腿部,Moci_RX_0_3_legs,,,0,0,1,,,0,360,0,,,,ENERGY,,0,0,0,,,,,,,1000000,,,,,SYSTEM,,,,,,,,,,,,,,,
 独角兽2号机_盾牌遮盖,Moci_RX_0_2_SHIELD_COVER,,,0,0,1,,,0,360,0,,,,ENERGY,,0,0,0,,,,,,,1000000,,,,,SYSTEM,,,,,,,,,,,,,,,
 独角兽2号机_背包,Moci_RX_0_2_backpack,,,0,0,1,,,0,360,0,,,,ENERGY,,0,0,0,,,,,,,1000000,,,,,SYSTEM,,,,,,,,,,,,,,,
-米加粒子炮,Moci_fw_xi_mega_particle,5,,0,2500,2000,,,1,90,0,,,,ENERGY,,600,1,0.2,2.3,10,0,0,,,10000,,,,,"FIRE_WHEN_INEFFICIENT, DO_NOT_CONSERVE","restricted, fw_xi_builtin",,精神力试制武装,,持续照射内置光束炮,,,,,,,每发照射含淡出2.5秒 · 原生蓄力1秒 · 单次持续火力,,,
+米加粒子炮,Moci_fw_xi_mega_particle,5,,0,833,8000,,,1,0,0,,,,ENERGY,,1500,2.25,0.3,1.15,10,0,0,,,18000,,,,,"FIRE_WHEN_INEFFICIENT, DO_NOT_CONSERVE","restricted, fw_xi_builtin",,精神力试制武装,,内置重型光束炮,,,,,短按开火键，两侧炮口快速交替发射四波弧光，每波六束，各波独立消散。长按开火键，两侧炮口齐射远程光束，射程为三倍。,,,,,
 精神力浮游导弹,Moci_fw_xi_psycho_missile,5,,0,5000,,480,,1,360,0,4,0.16666667,4,HIGH_EXPLOSIVE,90,,0.5,6,1,0.001,0,0,,,,1450,180,12,1500,"DO_NOT_AIM, DO_NOT_CONSERVE, IGNORES_FLARES","restricted, fw_xi_builtin",,精神力试制武装,,全弹发射 · 单槽4发,,,,,,,,,,
 高能光束步枪·加强型,Moci_fw_xi_beam_rifle,,,0,875,,400,,0,15,0,36,1.5,6,KINETIC,255,,0,0.16,1,0.001,,,,,,3200,,,,"SYSTEM, FIRE_WHEN_INEFFICIENT, DO_NOT_CONSERVE","restricted, fw_xi_builtin",,,,反护盾,高速,,,,,,短按一次点射一发，可快速连点；长按蓄力并在松手时照射，两者共用36发弹仓，每秒回复1.5发。,,,
 精神力浮游导弹,Moci_fw_psycho_missile_5,5,,0,5000,,480,,1,360,0,5,0.20833333,5,HIGH_EXPLOSIVE,90,,0.5,6,1,0.001,0,0,,,,1450,180,12,1500,"DO_NOT_AIM, DO_NOT_CONSERVE, IGNORES_FLARES","restricted, fw_xi_builtin",,精神力试制武装,,全弹发射 · 单槽5发,,,,,,,,,,
