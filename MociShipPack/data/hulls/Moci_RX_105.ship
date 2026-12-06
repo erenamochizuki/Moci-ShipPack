@@ -38,7 +38,16 @@
     "SHOULDER_R": "Moci_RX_105_shoulder_right",
     "SHOULDER_R_UNDER": "Moci_RX_105_shoulder_right_under",
     "SHIELD_L_COVER": "Moci_RX_105_SHIELD_COVER",
-    "ARSENAL_RIFLE_CHARGE": "Moci_fw_xi_rifle_charge"
+    "ARSENAL_RIFLE_CHARGE": "Moci_fw_xi_rifle_charge",
+    "WS0002": "Moci_fw_xi_mega_particle",
+    "WS0001": "Moci_fw_psycho_missile_6",
+    "WS0004": "Moci_fw_psycho_missile_6",
+    "WS0005": "Moci_fw_psycho_missile_5",
+    "WS0006": "Moci_fw_psycho_missile_5",
+    "WS0007": "Moci_fw_psycho_missile_6",
+    "WS0008": "Moci_fw_psycho_missile_6",
+    "WS0009": "Moci_fw_psycho_missile_5",
+    "WS0010": "Moci_fw_psycho_missile_5"
   },
   "weaponSlots": [
     {
@@ -214,7 +223,7 @@
       "size": "SMALL",
       "type": "MISSILE",
       "mount": "HIDDEN",
-      "arc": 360,
+      "arc": 8,
       "angle": 0,
       "locations": [
         16.5,
