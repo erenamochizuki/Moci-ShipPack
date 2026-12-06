@@ -19,8 +19,9 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
     private static final float MAX_INSPECTION_RATE = 100f;
     private static final float MAX_WRIST_TURN = 30f;
     private static final float WRIST_TURN_SECONDS = .4f;
-    // The arm whose gun group is selected reaches forward by GUN_REACH pixels within a quarter second.
-    private static final float GUN_REACH = 8f, GUN_REACH_RATE = 4f;
+    // The arm whose gun group is selected straightens within a quarter second: the shoulder lifts and the
+    // upper arm swings forward by STRAIGHT_LIFT degrees from its painted pose, in line with the forearm.
+    private static final float STRAIGHT_LIFT = 69f, GUN_REACH_RATE = 4f;
     // Palm centre on the 74 x 106 hand PNG. The arm gun fires from here in every pose.
     private static final float PALM_X_LEFT = 17.5f, PALM_X_RIGHT = 56.5f, PALM_Y = 7f;
     private float gunReach;
@@ -69,7 +70,12 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
         float center = aimMount.getSlot().getAngle();
         float limit = aimMount.getArc()*.5f + (left ? -center : center);
         float reach = shoulderReach(inward,limit);
-        float lift = shoulderLift(yaw,reach);
+        float reveal = Math.min(1f, inward/18f);
+        poseLifted(arm,yaw,reach,shoulderLift(yaw,reach),reveal*reveal*(3-2*reveal),recoil);
+    }
+
+    // Shoulder-lifted pose from explicit joint values. reveal fades the upper arm in from its rest opacity.
+    private void poseLifted(WeaponAPI arm, float yaw, float reach, float lift, float reveal, Vector2f recoil) {
         float socketX = left ? 35.5f : 38.5f, socketY = 53f;
         float elbowX = left ? 22.5f : 51.5f, elbowY = 58f;
         Vector2f socket = liftedSocket(left,reach);
@@ -78,8 +84,7 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
         Vector2f upperCenter = rotate(socketOffsetX,socketOffsetY,-lift);
         upper.setCurrAngle(arm.getShip().getFacing()+lift);
         upper.getSprite().setCenter(socketX-upperCenter.x,socketY-upperCenter.y);
-        float reveal = Math.min(1f, inward/18f);
-        upper.getSprite().setAlphaMult(restAlpha + (1f-restAlpha)*reveal*reveal*(3-2*reveal));
+        upper.getSprite().setAlphaMult(restAlpha + (1f-restAlpha)*reveal);
         Vector2f elbow = rotate(socketOffsetX+link.x,socketOffsetY+link.y,-yaw);
         arm.getSprite().setCenter(elbowX-elbow.x,elbowY-elbow.y);
     }
@@ -175,12 +180,21 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
                 && engine.getCombatUI() != null && !engine.getCombatUI().isAutopilotOn();
         float reachStep = amount * GUN_REACH_RATE;
         gunReach += Math.max(-reachStep, Math.min(reachStep, (gunSelected ? 1f : 0f) - gunReach));
-        // The base class restores the sprite centre every frame, so this offset does not accumulate.
-        if (gunReach > 0f)
-            lower.setCenter(lower.getCenterX(), lower.getCenterY() - GUN_REACH * gunReach*gunReach*(3f-2f*gunReach));
+        float straight = gunReach*gunReach*(3f-2f*gunReach);
         Vector2f recoil=rotate(37-lower.getCenterX(),53-lower.getCenterY(),armAngle);
         float inward=left ? -armAngle : armAngle;
-        if (inward>0) {
+        if (straight>0f) {
+            // Blend from the ordinary pose to a straight arm: full shoulder reach, the upper arm on the forearm's line.
+            float center = aimMount.getSlot().getAngle();
+            float limit = aimMount.getArc()*.5f + (left ? -center : center);
+            float reach = inward>0 ? shoulderReach(inward,limit) : 0f;
+            float lift = inward>0 ? shoulderLift(armAngle,reach) : 0f;
+            float reveal = inward>0 ? Math.min(1f, inward/18f) : 0f;
+            reveal = reveal*reveal*(3-2*reveal);
+            float straightLift = armAngle + (left ? -STRAIGHT_LIFT : STRAIGHT_LIFT);
+            poseLifted(arm,armAngle,reach+(1f-reach)*straight,lift+(straightLift-lift)*straight,
+                    reveal+(1f-reveal)*straight,recoil);
+        } else if (inward>0) {
             liftAtShoulder(arm,armAngle,inward,recoil);
         } else {
             placeOutwardUpperArm(arm, basis, armAngle, lower, recoil);
