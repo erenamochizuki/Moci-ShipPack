@@ -1,6 +1,7 @@
 package data.scripts.combat;
 
 import data.scripts.util.Moci_TextLoader;
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.MutableStat;
 import com.fs.starfarer.api.combat.ShipAPI;
@@ -51,7 +52,12 @@ public final class Moci_TimeScaleHud implements Moci_CombatSink {
     /** 读数变化小于这个量就不重拼字符串（避免每帧分配）。 */
     private static final float EPSILON = 0.01f;
 
+    /** LunaLib 设置项：是否在状态栏显示这一行。默认关；日志里的修饰符记录不受它影响。 */
+    public static final String SHOW_SETTING = "Moci_showTimeFlowStatus";
+
     private final CombatEngineAPI engine;
+    /** 每场战斗开始时读一次。 */
+    private final boolean showStatus;
 
     private boolean closed;
     private boolean built;
@@ -68,6 +74,14 @@ public final class Moci_TimeScaleHud implements Moci_CombatSink {
 
     private Moci_TimeScaleHud(CombatEngineAPI engine) {
         this.engine = engine;
+        this.showStatus = readShowSetting();
+    }
+
+    private static boolean readShowSetting() {
+        if (!Global.getSettings().getModManager().isModEnabled("lunalib")) {
+            return false;
+        }
+        return Boolean.TRUE.equals(lunalib.lunaSettings.LunaSettings.getBoolean("moci_shippack", SHOW_SETTING));
     }
 
     /**
@@ -160,7 +174,7 @@ public final class Moci_TimeScaleHud implements Moci_CombatSink {
         }
 
         try {
-            if (shownWorldMods + (shownShip ? shownShipMods : 0) > 0 || changed(shownWorld, 1f) || shownShip && changed(shownShipValue, 1f)) engine.maintainStatusForPlayerShip(STATUS_ID, ICON, title, text, false);
+            if (showStatus) engine.maintainStatusForPlayerShip(STATUS_ID, ICON, title, text, false);
         } catch (RuntimeException | LinkageError failure) {
             if (!loggedOnce) {
                 loggedOnce = true;
