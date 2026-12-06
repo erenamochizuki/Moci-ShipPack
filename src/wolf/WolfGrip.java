@@ -7,7 +7,6 @@ import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.CombatEntityAPI;
 import com.fs.starfarer.api.combat.DamageAPI;
 import com.fs.starfarer.api.combat.listeners.DamageDealtModifier;
-import com.fs.starfarer.combat.entities.Ship;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -47,7 +46,7 @@ final class WolfGrip implements DamageDealtModifier {
     private int lastStroke;
     private final Vector2f offset = new Vector2f();
     private ShipAPI target;
-    private Ship contactHull;
+    private ShipAPI contactHull;
     private boolean attached, attempted, madeContact, shieldGrip;
     private final boolean quickGrip, cannonThrow, sideThrow;
     private final int throwSign;
@@ -314,8 +313,8 @@ final class WolfGrip implements DamageDealtModifier {
     }
 
     private void beginContactEffects(ShipAPI candidate) {
-        if (partGrip!=null && candidate instanceof Ship hull && contactHull==null) {
-            contactHull=hull;
+        if (partGrip!=null && candidate!=null && contactHull==null) {
+            contactHull=candidate;
             pilot.addListener(this);
         }
     }
