@@ -33,8 +33,10 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
     // points, left pair first. Each of their two muzzles carries two apertures.
     private static final float[][] XI_PORTS={{16.5f,19f},{16.5f,16f},{16.5f,-16f},{16.5f,-19f}};
     private static final float[][] PENELOPE_PORTS={{22f,54.5f},{22f,51.5f},{22f,-51.5f},{22f,-54.5f}};
-    // Row-major colour matrix for the Xi frame, which keeps the violet of its former mega particle beam.
-    // Every row sums to one, so white stays white.
+    // Row-major colour matrices. Every row sums to one, so white stays white.
+    // The Xi takes the green of its beam rifle (BeamRiflePalette.GREEN), a little lighter than the NZ-666 green.
+    private static final float[] RIFLE_GREEN={.876f,.124f,0f, 0f,1f,0f, 0f,.174f,.826f};
+    // The Penelope keeps the violet of its former mega particle beam.
     private static final float[] VIOLET={.35f,.65f,0f, .45f,.39f,.16f, 0f,1f,0f};
     private float[][] fixedPorts;
     // Arm brace in degrees: folded inward while charging, thrown open on release.
@@ -97,7 +99,7 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
                 body=ZetaRifleMount.slot(ship,"BODY");
                 if(body==null)return;
             } else if("WS0002".equals(slot) && isHull(ship,"Moci_RX_105")){
-                fixedPorts=XI_PORTS;tint=VIOLET;
+                fixedPorts=XI_PORTS;tint=RIFLE_GREEN;
             } else if("WS0005".equals(slot) && isHull(ship,"Moci_RX_104FF")){
                 // These muzzles sit on the forearms, so the arms only level out towards the nose.
                 fixedPorts=PENELOPE_PORTS;tint=VIOLET;foldYaw=0f;openYaw=0f;
