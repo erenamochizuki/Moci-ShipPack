@@ -1017,10 +1017,12 @@ public final class BeamRifleModes implements AutoCloseable {
            「Execution cleanup refused to clear a foreign skeleton」；
            若把置空写在 close() 之后，抛一次就永久留下一枚非空的 executionPose。 */
         RifleExecutionPose pose=executionPose;
-        executionPose=null;executionTarget=null;executionRecovering=false;executionRecovery=0;pulseExecution=false;pulseGunShake.reset();
+        executionPose=null;executionTarget=null;executionRecovering=false;executionRecovery=0;pulseExecution=false;
         try{pose.close();}
         catch(RuntimeException|LinkageError failure){Global.getLogger(BeamRifleModes.class).warn("Execution pose cleanup skipped: "+failure);}
         finally{closeExecutionTime();}
+        // 放在姿态和时缓都释放之后：它抛错也不会留下没人能关的处决姿态。
+        pulseGunShake.reset();
     }
     public Map<String,Object> executionStatus(){
         Map<String,Object> result=new LinkedHashMap<>();
