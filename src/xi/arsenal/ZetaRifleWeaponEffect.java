@@ -12,7 +12,7 @@ import org.lwjgl.util.vector.Vector2f;
 public final class ZetaRifleWeaponEffect implements EveryFrameWeaponEffectPluginWithAdvanceAfter,WeaponEffectPluginWithInit,AutoCloseable {
     public static final String OPTICS_KEY=ZetaRifleModes.KEY+".optics";
     private WeaponAPI bound,source;private ZetaRifleMount mount;private CombatEngineAPI engine;
-    private final Moci_RifleFireRing.BeamEdge fireRing=new Moci_RifleFireRing.BeamEdge();private boolean sniper,rendererInstalled,closed;private Map<String,Object> opticalFacts;
+    private final Moci_RifleFireRing.BeamEdge fireRing=new Moci_RifleFireRing.BeamEdge();private boolean sniper,rendererInstalled,closed,sourceMissingLogged;private Map<String,Object> opticalFacts;
     @Override public void init(WeaponAPI weapon){
         if(bound!=null){if(bound!=weapon)throw new IllegalStateException("Zeta rifle callback reused");return;}
         bound=weapon;sniper=ZetaRifleModes.SNIPER.equals(weapon.getId());
@@ -22,14 +22,16 @@ public final class ZetaRifleWeaponEffect implements EveryFrameWeaponEffectPlugin
     @Override public void advance(float amount,CombatEngineAPI engine,WeaponAPI weapon){
         if(bound==null)init(weapon);if(bound!=weapon)throw new IllegalStateException("Zeta rifle instance mismatch");
         if(closed||engine==null||engine.isPaused())return;this.engine=engine;
-        if(sniper&&source==null){String sourceSlot=ZetaRifleMount.isWr(weapon)?ZetaRifleModes.WR_SOURCE_SLOT:ZetaRifleModes.SOURCE_SLOT;source=ZetaRifleMount.slot(weapon.getShip(),sourceSlot);if(source==null)throw new IllegalStateException("Zeta deployed native rifle SOURCE missing");}
+        if(sniper&&source==null){String sourceSlot=ZetaRifleMount.isWr(weapon)?ZetaRifleModes.WR_SOURCE_SLOT:ZetaRifleModes.SOURCE_SLOT;source=ZetaRifleMount.slot(weapon.getShip(),sourceSlot);
+            // 装配不全（旧存档、被别的模组改装）时机体上可能没有源步枪。这把狙击枪禁火，不接入姿态和光效；源步枪出现后恢复。
+            if(source==null){if(!sourceMissingLogged){sourceMissingLogged=true;ShipAPI ship=weapon.getShip();Global.getLogger(ZetaRifleWeaponEffect.class).warn("[MOCI-ZETA] 狙击步枪停用：机体上找不到源步枪。ship="+ship.getId()+" hull="+ship.getHullSpec().getHullId()+" variant="+ship.getVariant().getHullVariantId()+" 狙击枪槽位="+weapon.getSlot().getId()+" 缺少的槽位="+sourceSlot);}weapon.setForceNoFireOneFrame(true);return;}}
         ZetaEnhancement.ensure(engine);
         ZetaRifleModes.beforeWeapon(weapon);
         if(sniper)fireRing.advance(engine,weapon,1.35f,ZetaRifleModes.firingScale(weapon));
         // 无引擎外资源：close() 只有 closed=true 并从舰船移除 OPTICS_KEY；渲染插件由 Visual.isExpired() 收尾。
         if(!rendererInstalled&&sniper&&ZetaRifleModes.SNIPER_SLOT.equals(weapon.getSlot().getId())){engine.addLayeredRenderingPlugin(new Visual());rendererInstalled=true;}
     }
-    @Override public void advanceAfter(float amount,CombatEngineAPI engine,WeaponAPI weapon){if(closed||engine==null||engine.isPaused())return;ZetaRifleModes.afterWeapon(weapon);}
+    @Override public void advanceAfter(float amount,CombatEngineAPI engine,WeaponAPI weapon){if(closed||engine==null||engine.isPaused()||sniper&&source==null)return;ZetaRifleModes.afterWeapon(weapon);}
     /** Idempotent end-of-bone pass. Never advances another callback or changes group membership. */
     public static void reconcile(WeaponAPI source){if(source!=null&&source.getEffectPlugin() instanceof ZetaRifleWeaponEffect effect&&effect.mount!=null)effect.mount.reconcile();}
     private final class Visual extends BaseCombatLayeredRenderingPlugin {
