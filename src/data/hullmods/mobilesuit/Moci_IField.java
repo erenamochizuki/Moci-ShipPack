@@ -4,6 +4,8 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.lazywizard.lazylib.ui.FontException;
+import org.lazywizard.lazylib.ui.LazyFont;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.util.vector.Vector2f;
 
@@ -27,8 +29,8 @@ import data.scripts.combat.optics.Moci_BeamDeflection;
 import data.scripts.util.Moci_TextLoader;
 
 /**
- * I 立场：被动的光束防护。
- * 谁装谁生效，立场贴着安装者自己的碰撞轮廓，只拦持续光束（BeamAPI），代价记在独立的能量条上。
+ * I 力场：被动的光束防护。
+ * 谁装谁生效，力场贴着安装者自己的碰撞轮廓，只拦持续光束（BeamAPI），代价记在独立的能量条上。
  * 母舰装了不覆盖模块，模块要各自安装。弹丸、导弹、爆炸不在拦截范围内。
  */
 public class Moci_IField extends BaseHullMod {
@@ -45,7 +47,7 @@ public class Moci_IField extends BaseHullMod {
     public static final float REGEN_DELAY = 1f;
     /** 耗尽停机后，回复到上限的这个比例才重启。 */
     public static final float RESTART_FRACTION = 0.3f;
-    /** 立场边界在碰撞轮廓外的距离（像素）。 */
+    /** 力场边界在碰撞轮廓外的距离（像素）。 */
     public static final float PADDING = 5f;
 
     // 瞬时 DPS 达到这个值时散射画成喷流，否则画成扇面。
@@ -54,7 +56,7 @@ public class Moci_IField extends BaseHullMod {
     private static final float REACH_SLACK = 2f;
 
     /**
-     * 让某个安装者的立场停机或恢复。能量照常回复，只是不拦截。
+     * 让某个安装者的力场停机或恢复。能量照常回复，只是不拦截。
      * 供需要额外供能条件的机体使用，例如刹帝利的翼部武装离线。
      */
     public static void setSuppressed(ShipAPI ship, boolean suppressed) {
@@ -174,7 +176,7 @@ public class Moci_IField extends BaseHullMod {
             this.engine = engine;
         }
 
-        /** 沿光线最先碰到的、正在工作的敌对立场。命中距离和入射角记在返回的 Field 上。 */
+        /** 沿光线最先碰到的、正在工作的敌对力场。命中距离和入射角记在返回的 Field 上。 */
         Field nearest(ShipAPI source, float fx, float fy, float dx, float dy, float reach) {
             Field found = null;
             float best = Float.POSITIVE_INFINITY;
@@ -252,10 +254,17 @@ public class Moci_IField extends BaseHullMod {
         }
     }
 
-    /** 玩家座舰和当前锁定目标身上每个立场的能量条，画在安装者中心，屏幕上大小固定。 */
+    /**
+     * 玩家座舰和当前锁定目标身上每个力场的能量条，屏幕上大小固定。
+     * 模块的条画在母舰外围、该模块的外侧；装在舰体上的画在舰体下方。
+     */
     private static final class Bars extends BaseCombatLayeredRenderingPlugin {
-        private static final float WIDTH = 44f, HEIGHT = 4f, BORDER = 1f;
+        private static final float WIDTH = 44f, HEIGHT = 4f, BORDER = 1f, MARGIN = 16f, LABEL_GAP = 4f;
+        private static final Color LABEL_COLOR = new Color(150, 205, 255);
+        // 文字只建一次，整个游戏进程里复用。
+        private static LazyFont.DrawableString label;
         final Manager manager;
+        private final Vector2f anchor = new Vector2f();
 
         Bars(Manager manager) {
             super(CombatEngineLayers.ABOVE_SHIPS_AND_MISSILES_LAYER);
@@ -282,7 +291,7 @@ public class Moci_IField extends BaseHullMod {
             ShipAPI target = player.getShipTarget();
             float scale = view.getViewMult();
             float alpha = view.getAlphaMult();
-            GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT);
+            GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_TEXTURE_BIT);
             GL11.glDisable(GL11.GL_TEXTURE_2D);
             GL11.glEnable(GL11.GL_BLEND);
             GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
@@ -290,11 +299,60 @@ public class Moci_IField extends BaseHullMod {
                 ShipAPI root = field.ship.getParentStation() != null ? field.ship.getParentStation() : field.ship;
                 if (root != player && root != target) continue;
                 if (!field.ship.isAlive() || field.ship.isPhased()) continue;
-                Vector2f at = field.ship.getLocation();
-                if (!view.isNearViewport(at, field.ship.getCollisionRadius())) continue;
-                draw(field, at.x, at.y, scale, alpha);
+                place(field, scale);
+                if (!view.isNearViewport(anchor, WIDTH * scale)) continue;
+                draw(field, anchor.x, anchor.y, scale, alpha);
+                drawLabel(anchor.x - (WIDTH * 0.5f + BORDER + LABEL_GAP) * scale, anchor.y, scale);
             }
             GL11.glPopAttrib();
+        }
+
+        // 把这根条的中心算到 anchor 里。模块：沿母舰中心指向模块轮廓中心的方向，放到模块最远点之外。
+        private void place(Field field, float scale) {
+            ShipAPI ship = field.ship, parent = ship.getParentStation();
+            Vector2f center = parent != null ? parent.getLocation() : ship.getLocation();
+            float sumX = 0f, sumY = 0f, farthest = 0f;
+            int count = 0;
+            BoundsAPI bounds = parent == null ? null : ship.getExactBounds();
+            if (bounds != null) {
+                bounds.update(ship.getLocation(), ship.getFacing());
+                for (BoundsAPI.SegmentAPI edge : bounds.getSegments()) {
+                    Vector2f p = edge.getP1();
+                    float dx = p.x - center.x, dy = p.y - center.y;
+                    sumX += dx;
+                    sumY += dy;
+                    count++;
+                    farthest = Math.max(farthest, dx * dx + dy * dy);
+                }
+            }
+            float lengthSquared = sumX * sumX + sumY * sumY;
+            if (count == 0 || lengthSquared < 1f) {
+                anchor.set(center.x, center.y - ship.getCollisionRadius() - MARGIN * scale);
+                return;
+            }
+            float reach = ((float) Math.sqrt(farthest) + MARGIN * scale) / (float) Math.sqrt(lengthSquared);
+            anchor.set(center.x + sumX * reach, center.y + sumY * reach);
+        }
+
+        // 文字标签画在条的左边，右端对齐到 right，竖直方向以 y 居中。
+        private static void drawLabel(float right, float y, float scale) {
+            if (label == null) {
+                try {
+                    LazyFont font = LazyFont.loadFont("graphics/fonts/victor10.fnt");
+                    label = font.createText(Moci_TextLoader.getText(TEXT_ID, "status.title"), LABEL_COLOR,
+                            font.getBaseHeight());
+                    label.setAnchor(LazyFont.TextAnchor.TOP_LEFT);
+                } catch (FontException e) {
+                    throw new IllegalStateException("Cannot load the I-field label font", e);
+                }
+            }
+            GL11.glEnable(GL11.GL_TEXTURE_2D);
+            GL11.glPushMatrix();
+            GL11.glTranslatef(right, y, 0f);
+            GL11.glScalef(scale, scale, 1f);
+            label.draw(-label.getWidth(), label.getHeight() * 0.5f);
+            GL11.glPopMatrix();
+            GL11.glDisable(GL11.GL_TEXTURE_2D);
         }
 
         private static void draw(Field field, float x, float y, float scale, float alpha) {
@@ -311,7 +369,7 @@ public class Moci_IField extends BaseHullMod {
             }
             quad(x - halfWidth, y - halfHeight, x - halfWidth + 2f * halfWidth * level, y + halfHeight);
             if (!field.active()) {
-                // 重启线：回充到这里立场才会重新工作。
+                // 重启线：回充到这里力场才会重新工作。
                 float mark = x - halfWidth + 2f * halfWidth * RESTART_FRACTION;
                 GL11.glColor4f(1f, 1f, 1f, 0.8f * alpha);
                 quad(mark - 0.5f * border, y - halfHeight, mark + 0.5f * border, y + halfHeight);
