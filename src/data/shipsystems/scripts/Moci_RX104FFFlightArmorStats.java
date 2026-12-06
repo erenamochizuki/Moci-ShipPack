@@ -383,6 +383,8 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
         }
 
         private void hideRealShip() {
+            // 机体由别的脚本自己画时，这里没有要藏的东西，也不去动透明度。
+            if (ship.getCustomData().containsKey(EXTERNAL_BODY_KEY)) return;
             ship.setExtraAlphaMult2(0f);
             for (String slotId : PART_SLOTS) {
                 setSlotFrame(slotId, "LEGS".equals(slotId) ? LEG_BLANK_FRAME : BLANK_FRAME);
@@ -394,6 +396,7 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
         }
 
         private void restoreRealShip() {
+            if (ship.getCustomData().containsKey(EXTERNAL_BODY_KEY)) return;
             ship.setExtraAlphaMult2(1f);
             for (String slotId : PART_SLOTS) {
                 setSlotFrame(slotId, "LEGS".equals(slotId) ? LEG_DEFAULT_FRAME : 0);
