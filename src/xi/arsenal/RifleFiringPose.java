@@ -163,7 +163,13 @@ public final class RifleFiringPose {
         void apply() { int actual = weapon.getAnimation().getFrame(); if (!written || actual != frame) nativeFrame = actual; weapon.getAnimation().setFrame(frame); written = true; }
         void restore() { if (written && weapon.getAnimation().getFrame() == frame) weapon.getAnimation().setFrame(nativeFrame); }
     }
-    private static int standingFrame(ShipAPI ship) { RifleReleaseRig external=rig(ship);if(external!=null)return external.standingLegFrame();WeaponAPI source=sourceFor(ship);return source!=null&&BeamRiflePalette.PENELOPE_WEAPON.equals(source.getId())?4:3; }
+    private static int standingFrame(ShipAPI ship) {
+        RifleReleaseRig external = rig(ship);
+        if (external != null) return external.standingLegFrame();
+        if (ship.getHullSpec() != null && "Moci_RX_105_legs".equals(ship.getHullSpec().getBuiltInWeapons().get("LEGS"))) return 0;
+        WeaponAPI source = sourceFor(ship);
+        return source != null && BeamRiflePalette.PENELOPE_WEAPON.equals(source.getId()) ? 4 : 3;
+    }
     private static StandingLeg legState(ShipAPI ship) { Object value = ship.getCustomData().get(LEG_KEY); return value instanceof StandingLeg leg ? leg : null; }
     private static void holdLegs(ShipAPI ship) { RifleReleaseRig current=rig(ship);if(XiRifleLegPose.supports(ship)||current!=null&&current.preserveNativeLegs())return;StandingLeg leg = legState(ship); if (leg == null) { WeaponAPI weapon = ship.getAllWeapons().stream().filter(w -> w.getSlot() != null && "LEGS".equals(w.getSlot().getId())).findFirst().orElseThrow(() -> new IllegalStateException("Native rifle standing leg bone missing")); if (weapon.getAnimation() == null) throw new IllegalStateException("Native standing leg animation missing"); leg = new StandingLeg(weapon, standingFrame(ship)); ship.setCustomData(LEG_KEY, leg); } leg.apply(); }
     private static void applyLegs(ShipAPI ship) { StandingLeg leg = legState(ship); if (leg != null) leg.apply(); }

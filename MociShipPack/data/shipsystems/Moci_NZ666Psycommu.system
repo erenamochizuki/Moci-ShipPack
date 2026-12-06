@@ -1,0 +1,8 @@
+{
+  "id": "Moci_NZ666Psycommu",
+  "type": "STAT_MOD",
+  "aiType": "WEAPON_BOOST",
+  "statsScript": "data.shipsystems.scripts.Moci_NZ666Psycommu",
+  "useSound": "system_high_energy_focus_activate",
+  "deactivateSound": "system_high_energy_focus_deactivate"
+}

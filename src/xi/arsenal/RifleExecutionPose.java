@@ -53,7 +53,7 @@ public final class RifleExecutionPose implements AutoCloseable {
             public ShipAPI ship() { return RifleExecutionPose.this.ship; }
             public WeaponAPI source() { return pulse; }
             public float presentationPower() { return power; }
-            public int standingLegFrame() { return 3; }
+            public int standingLegFrame() { return 0; }
             public boolean preserveNativeLegs() { return true; }
             public boolean useQuinticMotionCurve(){return !DskRifleCurveV2.isDsk(ship);}
             public float recoverySeconds(){return RECOVER_SECONDS;}

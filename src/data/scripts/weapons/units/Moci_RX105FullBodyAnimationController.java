@@ -159,6 +159,19 @@ public class Moci_RX105FullBodyAnimationController implements EveryFrameWeaponEf
             return;
         }
         int maxFrame = Math.max(0, weapon.getAnimation().getNumFrames() - 1);
-        weapon.getAnimation().setFrame(Math.max(0, Math.min(frame, maxFrame)));
+        int spriteFrame = spriteFrame(weapon.getId(), frame);
+        weapon.getAnimation().setFrame(Math.max(0, Math.min(spriteFrame, maxFrame)));
+    }
+
+    /** Campaign/refit art starts at zero. Combat poses still use the authored movement timeline. */
+    public static int spriteFrame(String weaponId, int frame) {
+        int standing = switch (weaponId) {
+            case "Moci_RX_105_legs" -> LEG_DEFAULT_FRAME;
+            case "Moci_RX_105_body", "Moci_RX_105_head", "Moci_RX_105_shoulder_left", "Moci_RX_105_shoulder_right" -> 1;
+            default -> 0;
+        };
+        if (frame == 0) return standing;
+        if (frame == standing) return 0;
+        return frame;
     }
 }

@@ -34,6 +34,7 @@ public enum PsychoSalvoProfile {
 
     public static PsychoSalvoProfile forHull(ShipHullSpecAPI spec) {
         if (spec == null) return LEGACY;
+        if (hasXiScanner(spec)) return XI;
         Set<ShipHullSpecAPI> seen = Collections.newSetFromMap(new IdentityHashMap<>());
         ArrayDeque<ShipHullSpecAPI> queue = new ArrayDeque<>(); queue.add(spec);
         // Exact owned IDs, bounded traversal and identity cycle detection; no prefix/name tests.
@@ -49,6 +50,13 @@ public enum PsychoSalvoProfile {
             if (parent != null && !seen.contains(parent)) queue.addLast(parent);
         }
         return LEGACY;
+    }
+
+    static boolean hasXiScanner(ShipHullSpecAPI spec) {
+        if (spec == null) return false;
+        String hullId = spec.isDHull() ? spec.getDParentHullId() : spec.getHullId();
+        // A skin may share the ordinary hull and the same launchers (e.g. DS Xi).
+        return "Moci_RX_105".equals(hullId) || "Moci_RX_105_framework_arsenal".equals(hullId);
     }
 
     private static PsychoSalvoProfile ownedId(String id) {
