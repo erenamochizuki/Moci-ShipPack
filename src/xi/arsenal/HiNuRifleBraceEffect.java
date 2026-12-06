@@ -1,5 +1,7 @@
 package xi.arsenal;
 
+import data.scripts.weapons.units.Moci_MsRifleModes;
+
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 import java.util.IdentityHashMap;
@@ -36,23 +38,30 @@ public final class HiNuRifleBraceEffect implements EveryFrameWeaponEffectPluginW
 
     @Override public void advance(float dt, CombatEngineAPI engine, WeaponAPI weapon) {
         if (gun == null) init(weapon);
-        if (engine != null && !engine.isPaused()) reconcile();
+        if (engine == null || engine.isPaused()) return;
+        // 普通海牛：点射 / 蓄力照射控制器由步枪自己惰性登记（右臂展开炮试装型不登记）。
+        Moci_MsRifleModes.ensure(weapon.getShip());
+        Moci_MsRifleModes.beforeWeapon(weapon);
+        reconcile();
     }
 
     @Override public void advanceAfter(float dt, CombatEngineAPI engine, WeaponAPI weapon) {
         if (engine == null || engine.isPaused()) return;
+        Moci_MsRifleModes.afterWeapon(weapon);
         RifleBracedPose pose = RifleBracedPose.instance(weapon.getShip());
         if (pose != null) pose.applyAll();
         else reconcile();
     }
 
-    void reconcile() {
+    public void reconcile() {
         // Native init can run before the rest of the hull's weapons are present.
-        if (gun == null || HiNuHandCannon.instance(gun.getShip()) == null) return;
+        if (gun == null || HiNuHandCannon.instance(gun.getShip()) == null && Moci_MsRifleModes.instance(gun.getShip()) == null) return;
         if (!prepared) prepare();
         if (HiNuShieldCombat.applyHeld(gun)) return;
         SpriteAPI sprite = HiNuGripAnchors.nativePart(gun);
         Vector2f shift = RifleBracedPose.gunTranslation(gun);
+        // 处决甩枪：枪随右臂一起绕躯干转动（没有甩枪姿态时为零位移）。
+        if (shift == null && Moci_MsRifleModes.instance(gun.getShip()) != null) shift = RifleFiringPose.gunTranslation(gun);
         Vector2f local = shift == null ? new Vector2f()
                 : BimanualRifleKinematics.rotate(shift, -gun.getCurrAngle());
         float forward = local.x - RifleScaledMount.recoil(gun);

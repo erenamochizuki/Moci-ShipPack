@@ -9,5 +9,5 @@ public final class HiNuShoulderBraceEffect extends data.scripts.weapons.mech.Moc
   super.advance(dt,engine,weapon);
   if(bracing&&wing!=null)RifleBracedPose.applyHiNuWing(wing);
  }
- @Override public void advanceAfter(float dt,CombatEngineAPI engine,WeaponAPI weapon){if(engine!=null&&!engine.isPaused())RifleBracedPose.apply(weapon);}
+ @Override public void advanceAfter(float dt,CombatEngineAPI engine,WeaponAPI weapon){if(engine!=null&&!engine.isPaused()){RifleFiringPose.apply(weapon);RifleBracedPose.apply(weapon);}}
 }

@@ -295,8 +295,11 @@ public class Moci_Util {
 		TravelHullBounds b=new TravelHullBounds();
 		double a=Math.toRadians(ship.getFacing()), x=Math.cos(a), y=Math.sin(a);
 		b.measure(ship,ship,x,y);
+		// 离舰体中心超过碰撞半径 5 倍的模块不算：大和的宇宙隼被 Moci_Hidden_module 挪到战场外，只用作生成舰载机的参考，算进来会把门撑满屏幕。
+		float farSq=5f*ship.getCollisionRadius(); farSq*=farSq;
 		for(ShipAPI child:ship.getChildModulesCopy()) {
-			if(child!=null && child.getParentStation()==ship && child.isAlive() && engine.isEntityInPlay(child))
+			if(child!=null && child.getParentStation()==ship && child.isAlive() && engine.isEntityInPlay(child)
+					&& Vector2f.sub(child.getLocation(),ship.getLocation(),null).lengthSquared()<=farSq)
 				b.hasModules |= b.measure(ship,child,x,y);
 		}
 		return b;
