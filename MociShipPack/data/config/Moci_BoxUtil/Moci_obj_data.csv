@@ -1,0 +1,4 @@
+obj_id,obj_path,diffuse_path,normal_path,complex_path,emissive_path,tangent_path,isTangentAngleMap,type
+Moci_goose_0,graphics/objs/Moci_goose_0.obj,graphics/textures/diffuse/Moci_goose_0.png,,,,,,F32
+Moci_goose_1,graphics/objs/Moci_goose_1.obj,graphics/textures/diffuse/Moci_goose_1.png,,,,,,F32
+Moci_goose_2,graphics/objs/Moci_goose_2.obj,graphics/textures/diffuse/Moci_goose_2.png,,,,,,F32
