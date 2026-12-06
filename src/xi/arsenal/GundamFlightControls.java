@@ -15,7 +15,6 @@ import org.lwjgl.util.vector.Vector2f;
 
 public final class GundamFlightControls extends BaseEveryFrameCombatPlugin {
     static final String ID = "moci.gundam.flightControls";
-    private static final String ACTIVE_BOOST = ID + ".boostingShip";
     private static final String MOUSE_AIM = ID + ".mouseAim";
     private static final String XI = "Moci_RX_105_framework_arsenal";
     private static final float TAP_WINDOW = .26f;
@@ -80,8 +79,6 @@ public final class GundamFlightControls extends BaseEveryFrameCombatPlugin {
         boolean boostRequested = canPilot() && shiftDown()
                 && (forward != reverse || left != right && mouseAim());
         boolean boosting = boostRequested && dodgeRemaining <= 0f && chargeBoost(amount);
-        if (boosting) engine.getCustomData().put(ACTIVE_BOOST, pilot);
-        else engine.getCustomData().remove(ACTIVE_BOOST);
         if (!boostRequested) boostLocked = false;
         if (!canPilot() || boostRequested) clearTaps();
 
@@ -137,11 +134,7 @@ public final class GundamFlightControls extends BaseEveryFrameCombatPlugin {
                 && !ship.isStationModule() && ship.getParentStation() == null;
     }
 
-    static boolean isBoosting(CombatEngineAPI engine, ShipAPI ship) {
-        return !engine.isCombatOver() && engine.getPlayerShip() == ship && engine.getCustomData().get(ACTIVE_BOOST) == ship;
-    }
-
-    static boolean supports(ShipAPI ship) {
+    private static boolean supports(ShipAPI ship) {
         if (ship.getHullSpec() == null) return false;
         var hull = ship.getHullSpec();
         return XI.equals(hull.getHullId()) || XI.equals(hull.getBaseHullId())

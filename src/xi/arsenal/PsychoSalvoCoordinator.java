@@ -22,12 +22,8 @@ public final class PsychoSalvoCoordinator {
     private final CombatEngineAPI engine;
     private final ShipAPI ship;
     private final PsychoSalvoProfile profile;
-    private final XiPsycommuScan scanner;
     private final List<Mount> mounts = new ArrayList<>();
     private String phase = "idle";
-    private static final float TAP_GAP=.12f, TAP_GRACE=.62f;
-    private int taps;
-    private float lastTap;
     private int sourceOwner, lastFrame = Integer.MIN_VALUE, emitted;
     private long round;
     private float localElapsed;
@@ -38,14 +34,12 @@ public final class PsychoSalvoCoordinator {
         final WeaponAPI weapon;
         final Map<String, Object> observation = new LinkedHashMap<>();
         boolean nativeStarted, complete;
-        int budget;
         Mount(WeaponAPI weapon) { this.weapon = weapon; }
     }
 
     private PsychoSalvoCoordinator(CombatEngineAPI engine, ShipAPI ship) {
         this.engine = engine; this.ship = ship;
         this.profile = PsychoSalvoProfile.forShip(ship);
-        scanner = ship.getVariant().hasHullMod(XiPsycommuScan.HULLMOD) ? new XiPsycommuScan(engine, ship, this) : null;
     }
 
     static PsychoSalvoCoordinator get(CombatEngineAPI engine, ShipAPI ship) {
@@ -79,15 +73,6 @@ public final class PsychoSalvoCoordinator {
         for (int index=0;index<mounts.size();index++) if(mounts.get(index).weapon==weapon)return index;
         throw new IllegalArgumentException("Unregistered physical psycho mount");
     }
-    boolean tapVolley() { return scanner!=null && active() && taps>0; }
-    void requestTap() {
-        if (tapVolley()) { taps=Math.min(6,taps+1); lastTap=localElapsed; }
-    }
-    boolean permittedShot(int alreadyFired) { return !tapVolley() || alreadyFired<taps; }
-    float shotGap(float normal) { return tapVolley()?TAP_GAP:normal; }
-    int volleySize(WeaponAPI weapon) {
-        return scanner == null ? weapon.getMaxAmmo() : find(weapon).budget;
-    }
     private boolean active() { return "charging".equals(phase) || "firing".equals(phase); }
 
     void advance(float amount, WeaponAPI caller) {
@@ -100,22 +85,16 @@ public final class PsychoSalvoCoordinator {
             publishBudget();
             String invalid = invalidReason();
             if (invalid == null) for (Mount mount : mounts) {
-                if (scanner!=null && mount.budget==0) continue;
                 if (mount.weapon.isDisabled() || mount.weapon.isPermanentlyDisabled() || mount.weapon.isForceDisabled()) {
                     invalid = "weapon-disabled:" + mount.weapon.getSlot().getId(); break;
                 }
             }
             if (invalid != null) cancel(invalid);
-            else if (tapVolley() && !scanner.primaryLockAlive()) cancel("scan-contact-lost");
-            else if (tapVolley() && "firing".equals(phase) && mounts.stream().allMatch(m->m.nativeStarted)
-                    && localElapsed-Math.max(lastTap,((Number)observation.get("lastFireLocalElapsed")).floatValue())>TAP_GRACE) {
-                for (Mount m : mounts) ((PsychoWeaponClock)m.weapon.getEffectPlugin()).finishTap(engine);
-            }
             else if (localElapsed > nativeChargeBudget() && mounts.stream().anyMatch(m -> !m.nativeStarted))
                 cancel("native-charge-timeout");
             else if (localElapsed > salvoBudget()) cancel("salvo-deadline");
         }
-        if (scanner == null && !active() && ready()) {
+        if (!active() && ready()) {
             for (Mount mount : mounts) {
                 if (mount.weapon.getChargeLevel() > 0f) { begin(mount.weapon, false); break; }
             }
@@ -136,14 +115,14 @@ public final class PsychoSalvoCoordinator {
     }
 
     void observeCharge(WeaponAPI weapon) {
-        if (scanner == null && !active() && weapon.getChargeLevel() > 0f && ready()) begin(weapon, false);
+        if (!active() && weapon.getChargeLevel() > 0f && ready()) begin(weapon, false);
         if (active()) suppressRifle();
     }
 
     void prepare(WeaponAPI weapon) {
         if (!active()) {
             // Wait for every physical mount's entire magazine, never quietly start a partial volley.
-            if (scanner != null || !ready() || FullSalvoPose.isBlockingRifle(ship)) weapon.setForceNoFireOneFrame(true);
+            if (!ready() || FullSalvoPose.isBlockingRifle(ship)) weapon.setForceNoFireOneFrame(true);
             return;
         }
         Mount mount = find(weapon);
@@ -202,43 +181,20 @@ public final class PsychoSalvoCoordinator {
         mounts.sort(Comparator.comparing(m -> m.weapon.getSlot().getId()));
     }
 
-    boolean beginScannedSalvo(boolean all,int targetLimit) {
-        if (active() || !ready()) return false;
-        taps=all || targetLimit!=Integer.MAX_VALUE ? 0:1;
-        lastTap=0;
-        List<Mount> available=new ArrayList<>();
-        for (Mount m:mounts) {
-            m.budget=0;
-            if (available(m.weapon)) available.add(m);
-        }
-        // A small fighter sortie uses one round per ready tube before drawing a second cell.
-        int cells=available.stream().mapToInt(m->m.weapon.getAmmo()).max().orElse(0);
-        for (int cell=0; cell<cells && targetLimit>0; cell++) {
-            for (Mount m:available) if (targetLimit>0 && m.weapon.getAmmo()>cell) {
-                m.budget++; targetLimit--;
-            }
-        }
-        begin(available.get(0).weapon, false);
-        return true;
-    }
-
-    boolean ready() {
+    private boolean ready() {
         discover();
         // A cancellation's current native input was already captured before our
         // callback. Let its queued no-fire and closing pose settle before any
         // newly observed charge can commit another round.
         if (!active() && FullSalvoPose.isBlockingRifle(ship)) return false;
         if (mounts.isEmpty() || invalidReason() != null) return false;
-        if (scanner!=null) return mounts.stream().anyMatch(m -> available(m.weapon));
         for (Mount mount : mounts) {
-            if (!available(mount.weapon) || mount.weapon.getAmmo()<mount.weapon.getMaxAmmo()) return false;
+            WeaponAPI weapon = mount.weapon;
+            if (weapon.getMaxAmmo() < 1 || weapon.getAmmo() < weapon.getMaxAmmo()
+                    || weapon.getCooldownRemaining() > 0.0001f || weapon.isDisabled()
+                    || weapon.isPermanentlyDisabled() || weapon.isForceDisabled()) return false;
         }
         return true;
-    }
-
-    private boolean available(WeaponAPI weapon) {
-        return weapon.getMaxAmmo()>0 && weapon.getAmmo()>0 && weapon.getCooldownRemaining()<=.0001f
-                && !weapon.isDisabled() && !weapon.isPermanentlyDisabled() && !weapon.isForceDisabled();
     }
 
     private void begin(WeaponAPI trigger, boolean nativeFallback) {
@@ -261,9 +217,8 @@ public final class PsychoSalvoCoordinator {
         Map<String, Map<String, Object>> slots = new LinkedHashMap<>();
         int expected = 0; maximumNativeCharge = 0f;
         for (Mount mount : mounts) {
-            boolean skipped=scanner!=null && mount.budget==0;
-            mount.nativeStarted = skipped; mount.complete = skipped; mount.observation.clear();
-            int capacity = volleySize(mount.weapon); expected += capacity;
+            mount.nativeStarted = false; mount.complete = false; mount.observation.clear();
+            int capacity = mount.weapon.getMaxAmmo(); expected += capacity;
             mount.observation.put("capacity", capacity); mount.observation.put("roundShots", 0);
             mount.observation.put("remaining", capacity); mount.observation.put("nativeStarted", false);
             float charge = mount.weapon.getSpec().getChargeTime();
@@ -318,7 +273,7 @@ public final class PsychoSalvoCoordinator {
     void scheduledShot(WeaponAPI weapon) { if (active()) shot(); }
 
     private float nativeChargeBudget() { return maximumNativeCharge + 0.6f + 2f * maximumStep; }
-    private float salvoBudget() { return nativeChargeBudget() + (tapVolley()?6*(TAP_GAP+TAP_GRACE):profile.maximumWindow) + 0.8f + 4f * maximumStep; }
+    private float salvoBudget() { return nativeChargeBudget() + profile.maximumWindow + 0.8f + 4f * maximumStep; }
     private void publishBudget() {
         observation.put("maximumNativeChargeSeconds", maximumNativeCharge);
         observation.put("nativeChargeBudgetSeconds", nativeChargeBudget());

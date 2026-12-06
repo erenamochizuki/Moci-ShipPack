@@ -183,7 +183,7 @@ public final class XiSoundscape implements AutoCloseable, data.scripts.combat.Mo
     }
 
     private static boolean supportedId(String id) {
-        return "Moci_DSK_105".equals(id) || "Moci_RX_105_framework_arsenal".equals(id)
+        return "Moci_RX_105".equals(id) || "Moci_RX_105_framework_arsenal".equals(id)
                 || penelopeId(id);
     }
 

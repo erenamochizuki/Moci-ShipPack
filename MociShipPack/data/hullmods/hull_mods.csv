@@ -195,12 +195,6 @@ NTD,Moci_NTDSubsystemHullmod,,,,,,,,TRUE,,0,0,0,0,xi.arsenal.UnicornSharedNtdHul
 等离子推进器系统,Moci_hiryu_system_plasma,,,,,,,,TRUE,,0,0,0,0,data.hullmods.ships.hiryu.Moci_Pa_HiryuSystemPlasma,当前战术系统为等离子推进器，拆掉后切换至高能聚焦。,当前等离子推进器系统,,graphics/hullmods/Moci_hiryu_system_plasma.png
 ,,,,,,,,,,,,,,,,,,,
 塞克谬系统,Moci_PsycommuSystem,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_PsycommuSystem,通过增幅脑电波来让舰船的操作更加得心应手，使得驾驶员可以做出原本难以想象的动作。战术系统启动期间将提高武器射速并降低幅能消耗，同时赋予舰船能够穿越舰船和障碍物的能力。,,,graphics/hullmods/Moci_PsycommuSystem.png
-塞克谬控制系统,Moci_PsycommuControl,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_PsycommuControl,专为NewType（新人类）设计的脑波操控与感知增强系统。,机体居中视角、全武器点防御与机动响应增强。,,graphics/hullmods/Moci_PsycommuSystem.png
-光束屏障,Moci_XiBeamBarrier,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_XiBeamBarrier,右键展开。沿机体本体的可见轮廓外扩5像素（实体盾独立防护），透明镀膜随命中泛起折光波纹，可偏折光束、高斯弹与脉冲光弹并抵御炮弹与导弹。命中按原版护盾结算至本机幅能。,全机光束屏障。,,graphics/hullmods/Moci_antibeamcoating.png
-小型化I立场发生器,Moci_XiShieldIField,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_XiBeamBarrier$ShieldGenerator,内置于柯西的实体盾牌。装甲提高50%。盾牌轮廓外15像素可独立偏折光束、高斯弹与脉冲光弹，折射不产生幅能。盾牌损毁时该立场消失。,独立的实体盾光束防护。,,graphics/hullmods/Moci_antibeamcoating.png
-塞克谬控制系统,Moci_PsycommuCameraController,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_PsycommuControl$CameraController,操控精神力浮游导弹。单击向鼠标方向扫描，长按向全周扫描；锁定维持8秒。连续单击可对同舰以0.12秒间隔追加发射。每架战机最多分配一枚，敌方导弹不进入目标列表。导弹在敌舰四周随机选择机动位置，优先从已展开护盾的缺口切入。面对全周护盾时从各个方向进攻。途中掠过舰体时保持引信关闭。抵达目标轮廓外100至200像素处停稳定向后，引信才会开启，导弹冲撞引爆。在装配界面选择“机体第一视角驾驶（开）”或“机体第一视角驾驶（关）”可切换镜头。,浮游导弹控制与机体第一视角驾驶。,,graphics/hullmods/Moci_PsycommuSystem.png
-机体第一视角驾驶（开）,Moci_PsycommuCameraOn,,,,no_build_in,,,TRUE,,,0,0,0,0,data.hullmods.mobilesuit.Moci_PsycommuControl$CameraMode,选择此项启用机体第一视角驾驶，移除此项或选择（关）可恢复标准镜头。,机体第一视角驾驶（开）,,graphics/hullmods/Moci_PsycommuSystem.png
-机体第一视角驾驶（关）,Moci_PsycommuCameraOff,,,,no_build_in,,,TRUE,,,0,0,0,0,data.hullmods.mobilesuit.Moci_PsycommuControl$CameraMode,选择此项使用标准战斗镜头，移除此项或选择（开）可启用机体第一视角驾驶。,机体第一视角驾驶（关）,,graphics/hullmods/Moci_PsycommuSystem.png
 生物传感器,Moci_BioSensor,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_BioSensor,通过生物传感器模拟塞克谬系统，战术系统启动期间提供较弱的武器和机动加成；新人类驾驶员仍可获得时流加成。,,,graphics/hullmods/Moci_BioSensor.png
 原生种兵器,Moci_EinstWeapon,,,,,,,,TRUE,,0,0,0,0,data.hullmods.Moci_EinstWeapon,"机体经历了某种改造，表现出一种类似生物性质的特征，舰船的装甲和结构会随着时间流逝缓缓回复。
 每秒修复 %s 的结构和 %s 的装甲。",提高最低装甲值。,,graphics/hullmods/Moci_EinstWeapon.png
@@ -224,8 +218,7 @@ HWS装备,Moci_RX93v2HWS,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_RX93
 ,,,,,,,,,,,,,,,,,,,
 GN护盾,Moci_GNShield,,,,,,,,TRUE,,0,0,0,0,data.hullmods.gn.Moci_GNShield,将你的护盾替换为覆盖于机体表面的镀层。该防御系统通过英仙座技术重现了某种需要特殊的反应堆才能实现的效果，但也因此和英仙座舰船所使用的护盾技术一样，在受到攻击时会产生幅能压力。,将你的护盾替换为覆盖于机体表面的镀层。,,graphics/hullmods/Moci_GNShield.png
 GN力场防御系统,Moci_GNFieldDefenseSystem,,,,,,,,TRUE,,0,0,0,0,data.hullmods.gn.Moci_GNFieldDefense,,,,graphics/hullmods/Moci_GNFieldDefenseSystem.png
-I立场,Moci_IField,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_IField,阻止来自舰船正面的光束、高斯弹与脉冲光弹，会产生幅能，当过载时失效。,阻止来自舰船正面的光束武器，会产生幅能，当过载时失效。,,
-I立场发生器,Moci_NZ666IField,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_NZ666IField,I‑力场是一种利用米诺夫斯基粒子（Minovsky Particles）与MEGA粒子相互作用，通过第5种基本力（T‑Force）形成球状电磁诱导屏障的技术。I立场发生器通过正负米诺夫斯基粒子结晶态的排列，电磁诱导产生斥力，使MEGA粒子团扩散，形成I‑Field Barrier（光束防护罩），从而使半径内光束武器失效。高斯弹与脉冲光弹命中时形成喷流，单发伤害越高，偏折持续越久。,右键展开，由四翼向本体投射分区光束防护。,,graphics/hullmods/Moci_antibeamcoating.png
+I立场,Moci_IField,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_IField,阻止来自舰船正面的光束武器，会产生幅能，当过载时失效。,阻止来自舰船正面的光束武器，会产生幅能，当过载时失效。,,
 米诺夫斯基飞行器,Moci_MinovskyFlightUnit,,,独行轻骑兵,"special,no_drop",引擎,,,,,5,10,15,20,data.hullmods.mobilesuit.Moci_MinovskyFlightUnit,提高舰船 %s 机动性，如加速度/减速度/转向加速/转向角速。提高 %s 的最大宇宙航速。提高 %s 突袭殖民地的有效强度，该加成不会超过携带陆战队员的总人数。,提高舰船的机动性、最大宇宙航速、地面支援强度。,"将最大宇宙航速的增益 %s ，并提高 ""零幅能加速"" 状态下的航速增益 %s 点且将旋转速度增益 %s}。同时进一步提高 %s 的机动性和 %s 的地面支援强度。",graphics/hullmods/Moci_MinovskyFlightUnit.png
 ,,,,,,,,,,,,,,,,,,,
 99系统,Moci_System99,,,独行轻骑兵,special,特殊,,,TRUE,,0,0,0,0,data.hullmods.Moci_System99,99系统将在机体没有分配军官时接管舰船的控制。,99系统将在机体没有分配军官时接管舰船的控制。,,graphics/portraits/ai_pilot/Moci_system99.png
@@ -250,10 +243,10 @@ Grok 舰载AI系统,Moci_GrokAISystem,,,独行轻骑兵,special,特殊,,TRUE,,,0
 扩展发射架,moci_tactical_expanded_missile_racks,0,,,"moci_tactical,moci_tactical_offense",,,,TRUE,TRUE,0,0,0,0,data.hullmods.tactical.Moci_TacticalExpandedMissileRacks,导弹备弹量提高 %s ，战机的最大结构值降低 %s 。,导弹载量更大，但战机结构更脆弱。,,graphics/hullmods/expanded_missile_racks.png
 先进光学器件,moci_tactical_advanced_optics,0,,,"moci_tactical,moci_tactical_offense",,,,TRUE,TRUE,0,0,0,0,data.hullmods.tactical.Moci_TacticalAdvancedOptics,提高 %s 光束武器射程，降低 %s 光束转动速度。,提高光束武器射程。,,graphics/hullmods/advanced_optics.png
 重型装甲,moci_tactical_heavy_armor,0,,,"moci_tactical,moci_tactical_defense",,,,TRUE,TRUE,0,0,0,0,data.hullmods.tactical.Moci_TacticalHeavyArmor,装甲值增加 %s ；战机的最高速度、加速度、减速度、最大转向速率和转向加速度均降低 %s 。,装甲更厚，但战机速度和机动性下降。,,graphics/hullmods/heavy_armor.png
-米诺夫斯基飞行系统,Moci_fw_xi_high_mobility,5,,精神力试制武装,restricted,机动,0,,true,,0,0,0,0,xi.arsenal.XiAgilityHullmod,将机体的战术系统替换为米诺夫斯基飞行系统，提高最大航速与机动性能，机体与护盾受到的持续光束伤害降低15%。本型基础航速220、加速度260、减速度360、转速80度每秒、转向加速度240；装配点120、框架船坞散热口与电容上限各40。米飞开启后航速增加220至440、转速增加95；加速3.2倍、减速3.6倍、转向加速度3.6倍。原有船插与技能继续生效。,高速横移与快速起停回转。,,graphics/hullmods/auxilliary_thrusters.png
+精神力高速机动,Moci_fw_xi_high_mobility,5,,精神力试制武装,restricted,机动,0,,true,,0,0,0,0,xi.arsenal.XiAgilityHullmod,本型基础航速220、加速度260、减速度360、转速80度每秒、转向加速度240；装配点120、框架船坞散热口与电容上限各40。米飞开启后航速增加220至440、转速增加95；加速3.2倍、减速3.6倍、转向加速度3.6倍。原有船插与技能继续生效。,高速横移与快速起停回转。,,graphics/hullmods/auxilliary_thrusters.png
 重装直线机动,Moci_fw_penelope_high_mobility,5,,精神力试制武装,restricted,机动,0,,true,,0,0,0,0,xi.arsenal.PenelopeAgilityHullmod,本型基础航速220、加速度200、减速度110、转速40度每秒、转向加速度100；米飞开启后航速增加170至390、转速增加15；加速1.5倍、减速1.08倍、转向加速度1.2倍。原生照射与离散光束弹伤害额外降低35%；五发短照射米加炮与64枚导弹三波齐射侧重持续火力；回转与急停弱于柯西。原有船插与技能继续生效。,重装火力试验机：五发米加炮及光束抗性。,,graphics/hullmods/auxilliary_thrusters.png
 全周天驾驶舱,moci_panoramic_cockpit,,,,,,,,TRUE,TRUE,0,0,0,0,data.hullmods.mobilesuit.Moci_PanoramicCockpit,全周天座舱告警：敌对舰载机进入接近距离、或来袭导弹锁定本舰时会给出本地座舱提示音；只有装了本船插的舰船有该音频、没有写死的舰船名单。,全周天驾驶舱座舱告警.,,
-抗光束偏折涂层,Moci_wolf_beam_coating,5,,铁华团,restricted,防御,0,,TRUE,,0,0,0,0,wolf.WolfBeamCoating,光束、高斯弹和脉冲光弹命中装甲时，93.5％ 的能量沿甲面偏折，1.5％ 被吸收并转为软幅能，余下 5％ 由装甲和结构承受。过载期间涂层持续生效。保留日冕防护。,被动偏折光束并将少量热量转化为软幅能。,,graphics/hullmods/Moci_antibeamcoating.png
+抗光束偏折涂层,Moci_wolf_beam_coating,5,,铁华团,restricted,防御,0,,TRUE,,0,0,0,0,wolf.WolfBeamCoating,光束照射装甲时，93.5％ 的能量沿甲面偏折，1.5％ 被吸收并转为软幅能，余下 5％ 由装甲和结构承受。过载期间涂层持续生效。保留日冕防护。,被动偏折光束并将少量热量转化为软幅能。,,graphics/hullmods/Moci_antibeamcoating.png
 狼王双喷口背包,Moci_wolf_backpack,5,,铁华团,restricted,防御,0,,TRUE,,0,0,0,0,wolf.WolfBackpack,背包的双喷口随机动独立调节出力。,双喷口差动推进,,graphics/hullmods/auxilliary_thrusters.png
 狼王武装切换器,Moci_wolf_armament_selector,,,铁华团,,,,,TRUE,TRUE,0,0,0,0,wolf.WolfArmaments$Selector,狼王武装切换器,狼王武装切换器,,
 可变大锤,Moci_wolf_variable_mace,,,铁华团,no_build_in,,,,TRUE,,0,0,0,0,wolf.WolfArmaments,标准锤击威力，可自由切换战斗风格。以爪形出击，1 收锤，2 展锤。移除此插件可换装巨锤武装。,可变大锤,,graphics/hullmods/Moci_MSSwapHullmod_Axe.png

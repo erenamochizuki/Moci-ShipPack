@@ -634,7 +634,7 @@ public final class BeamRifleAutofireAI implements AutofireAIPlugin {
 
     /** 开火条件（不含节奏）：武器可用、目标仍是可打的舰、在射程与射界内。 */
     private boolean canEngage(WeaponAPI held, ShipAPI ship) {
-        if (held.isDisabled() || held.isForceDisabled() || (held.isDecorative() && !leader)) {
+        if (held.isDisabled() || held.isForceDisabled() || held.isDecorative()) {
             return false;
         }
         if (held.getSlot() == null) {

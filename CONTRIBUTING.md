@@ -20,7 +20,6 @@
 - **JDK 17**（`release 17`）。用 JDK 21 编译产物也能运行，但会少一批 `Outer$1` 合成类，和正式发布的 jar 不一致，建议统一用 17。
 - **Maven 3.8+**。
 - **Starsector 0.98a**，并安装这些前置 mod：LazyLib、MagicLib、LunaLib、GraphicsLib、BoxUtil、Nexerelin、**Moci的贴膜盾前置 1.3.3 及以上，推荐 1.4.0**（1.2.0 之前的版本，例如 1.1.0，缺少本 mod 用到的接口，例如 `ShieldProfile.Builder.nativeShieldArc`，GN 盾会出错）。
-- 「第一人称驾驶」是可选镜头 Mod。Moci 可独立编译和启动，光束及光弹偏折由舰包提供。
 
 ## 构建
 
