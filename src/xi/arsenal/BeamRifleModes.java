@@ -1014,7 +1014,7 @@ public final class BeamRifleModes implements AutoCloseable {
            租约必须无条件释放，否则 game 会停在时缓里出不来。 */
         try{lastExecution=executionStatus();}catch(RuntimeException|LinkageError ignored){CaughtLog.once("BeamRifleModes.closeExecution",ignored);}
         /* 先摘字段、再关姿态。姿态的 close() 在骨架被外力替换时会抛
-           「Execution cleanup refused to clear a foreign skeleton」；
+           「Execution cleanup left a foreign skeleton untouched」；
            若把置空写在 close() 之后，抛一次就永久留下一枚非空的 executionPose。 */
         RifleExecutionPose pose=executionPose;
         executionPose=null;executionTarget=null;executionRecovering=false;executionRecovery=0;pulseExecution=false;

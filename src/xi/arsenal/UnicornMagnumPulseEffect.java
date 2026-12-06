@@ -3,7 +3,7 @@ package xi.arsenal;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.graphics.SpriteAPI;
-import com.fs.starfarer.combat.entities.MovingRay;
+import com.fs.starfarer.api.loading.ProjectileSpawnType;
 import java.util.*;
 import org.lwjgl.opengl.*;
 import org.lwjgl.util.vector.Vector2f;
@@ -44,10 +44,10 @@ public final class UnicornMagnumPulseEffect implements EveryFrameWeaponEffectPlu
                 int scanned=0,drawn=0;
                 for(DamagingProjectileAPI p:engine.getProjectiles()){
                     if(scanned++>=4096||drawn>=64)break;
-                    if(p.getWeapon()!=bound||p.getSource()!=bound.getShip()||!PROJECTILE_ID.equals(p.getProjectileSpecId())||!(p instanceof MovingRay ray)||ray.isExpired())continue;
-                    Vector2f from=ray.getFrom(),to=ray.getTo();float length=Vector2f.sub(to,from,null).length();
-                    if(!Float.isFinite(length)||length<=.001f||!viewport.isNearViewport(ray.getLocation(),250))continue;
-                    float alpha=clamp(ray.getBrightness())*clamp(viewport.getAlphaMult());
+                    if(p.getWeapon()!=bound||p.getSource()!=bound.getShip()||!PROJECTILE_ID.equals(p.getProjectileSpecId())||p.getSpawnType()!=ProjectileSpawnType.BALLISTIC_AS_BEAM||p.isExpired())continue;
+                    Vector2f from=p.getTailEnd(),to=p.getLocation();float length=Vector2f.sub(to,from,null).length();
+                    if(!Float.isFinite(length)||length<=.001f||!viewport.isNearViewport(p.getLocation(),250))continue;
+                    float alpha=clamp(p.getBrightness())*clamp(viewport.getAlphaMult());
                     masks.segment(from,to,150f,alpha);drawn++;
                 }
                 if(flashAge<.22f){Vector2f at=bound.getFirePoint(0);if(viewport.isNearViewport(at,160))masks.muzzle(at,bound.getCurrAngle(),clamp((.22f-flashAge)/.14f)*clamp(viewport.getAlphaMult()),1f);}

@@ -46,11 +46,16 @@ public final class RifleFiringPose {
         if(ship.getCustomData().containsKey(RIG_KEY)||state(ship)!=null||legState(ship)!=null)throw new IllegalStateException("Rifle motion already has a live owner");
         RigAttachment binding=new RigAttachment(ship,rig);ship.setCustomData(RIG_KEY,binding);return binding;
     }
+    /** 见 RigAttachment.abandon。传进来的不是本类发出的租约时什么都不做。 */
+    static void abandon(AutoCloseable lease){if(lease instanceof RigAttachment own)own.abandon();}
     private static final class RigAttachment implements AutoCloseable {
         final Thread thread=Thread.currentThread();final ShipAPI ship;final RifleReleaseRig rig;boolean closed;
         RigAttachment(ShipAPI ship,RifleReleaseRig rig){this.ship=ship;this.rig=rig;}
         void requireOwner(){if(Thread.currentThread()!=thread)throw new IllegalStateException("Rifle rig belongs to its native battle thread");}
-        @Override public void close(){requireOwner();if(closed)return;closed=true;if(ship.getCustomData().get(RIG_KEY)==this){clear(ship);ship.removeCustomData(RIG_KEY);}}
+        // 清理中途抛错也要摘掉占用标记：attach 看到残留的标记会拒绝这台机体之后所有的步枪姿态。
+        @Override public void close(){requireOwner();if(closed)return;closed=true;if(ship.getCustomData().get(RIG_KEY)==this){try{clear(ship);}finally{ship.removeCustomData(RIG_KEY);}}}
+        /** 放弃租约但不清骨架：骨架已经被别的动作换掉时用，那个动作自己负责收尾。 */
+        void abandon(){requireOwner();if(closed)return;closed=true;if(ship.getCustomData().get(RIG_KEY)==this)ship.removeCustomData(RIG_KEY);}
     }
     private static RifleReleaseRig rig(ShipAPI ship){
         Object value=ship.getCustomData().get(RIG_KEY);if(!(value instanceof RigAttachment binding)||binding.closed)return null;
@@ -73,7 +78,7 @@ public final class RifleFiringPose {
         if (!Float.isFinite(dt) || dt < 0) throw new IllegalArgumentException("Invalid rifle pose local step");
         Pose pose = state(ship);
         if (!blockedReason(ship).isEmpty() || !ship.isAlive() || ship.isHulk()) { clear(ship); return; }
-        if (wanted == Stage.HOLDING) { if (pose != null) { pose.restore(); ship.removeCustomData(KEY); } holdLegs(ship); return; }
+        if (wanted == Stage.HOLDING) { if (pose != null) { try { pose.restore(); } finally { ship.removeCustomData(KEY); } } holdLegs(ship); return; }
         if (pose == null) { if (wanted == Stage.CLOSING) { releaseLegs(ship); return; } pose = new Pose(ship); ship.setCustomData(KEY, pose); }
         holdLegs(ship);
         pose.transition(wanted);
@@ -155,7 +160,9 @@ public final class RifleFiringPose {
         return Collections.unmodifiableMap(r);
     }
     public static void clear(ShipAPI ship) {
-        Pose pose = state(ship); if (pose != null) { pose.restore(); ship.removeCustomData(KEY); } releaseLegs(ship);
+        Pose pose = state(ship);
+        try { if (pose != null) pose.restore(); }
+        finally { if (pose != null) ship.removeCustomData(KEY); releaseLegs(ship); }
     }
     private static final String LEG_KEY = KEY + ".standingLeg";
     private static final class StandingLeg {
@@ -174,7 +181,7 @@ public final class RifleFiringPose {
     private static StandingLeg legState(ShipAPI ship) { Object value = ship.getCustomData().get(LEG_KEY); return value instanceof StandingLeg leg ? leg : null; }
     private static void holdLegs(ShipAPI ship) { RifleReleaseRig current=rig(ship);if(XiRifleLegPose.supports(ship)||current!=null&&current.preserveNativeLegs())return;StandingLeg leg = legState(ship); if (leg == null) { WeaponAPI weapon = ship.getAllWeapons().stream().filter(w -> w.getSlot() != null && "LEGS".equals(w.getSlot().getId())).findFirst().orElseThrow(() -> new IllegalStateException("Native rifle standing leg bone missing")); if (weapon.getAnimation() == null) throw new IllegalStateException("Native standing leg animation missing"); leg = new StandingLeg(weapon, standingFrame(ship)); ship.setCustomData(LEG_KEY, leg); } leg.apply(); }
     private static void applyLegs(ShipAPI ship) { StandingLeg leg = legState(ship); if (leg != null) leg.apply(); }
-    private static void releaseLegs(ShipAPI ship) { StandingLeg leg = legState(ship); if (leg != null) { leg.restore(); ship.removeCustomData(LEG_KEY); } }
+    private static void releaseLegs(ShipAPI ship) { StandingLeg leg = legState(ship); if (leg != null) { try { leg.restore(); } finally { ship.removeCustomData(LEG_KEY); } } }
     private static Pose state(ShipAPI ship) {
         Object p = ship == null ? null : ship.getCustomData().get(KEY); return p instanceof Pose pose ? pose : null;
     }

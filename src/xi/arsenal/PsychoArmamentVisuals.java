@@ -5,7 +5,7 @@ import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.listeners.ApplyDamageResultAPI;
 import com.fs.starfarer.api.combat.listeners.DamageListener;
 import com.fs.starfarer.api.input.InputEventAPI;
-import com.fs.starfarer.combat.entities.MovingRay;
+import com.fs.starfarer.api.loading.ProjectileSpawnType;
 import data.scripts.weapons.wingman.Moci_WingmanSupport;
 import java.awt.Color;
 import java.util.*;
@@ -138,8 +138,8 @@ public final class PsychoArmamentVisuals implements AutoCloseable, data.scripts.
                 sample(style,p.getWeapon(),"projectile",p.getSpawnLocation(),p.getLocation(),
                         p.getDamage()==null?0:p.getDamage().getDamage(),p.getMoveSpeed(),p.getProjectileSpecId());
             }
-            if(!(p instanceof MovingRay ray)||ray.isExpired())continue;
-            addSegment(style,ray.getFrom(),ray.getTo(),style.width,ray.getBrightness(),p.getElapsed(),false);
+            if(p.getSpawnType()!=ProjectileSpawnType.BALLISTIC_AS_BEAM||p.isExpired())continue;
+            addSegment(style,p.getTailEnd(),p.getLocation(),style.width,p.getBrightness(),p.getElapsed(),false);
         }
         if(size>limit)budgetSkips+=size-limit;rayCursor=size==0?0:(rayCursor+limit)%size;
     }
