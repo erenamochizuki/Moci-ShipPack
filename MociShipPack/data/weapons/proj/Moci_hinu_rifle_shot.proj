@@ -13,11 +13,11 @@
 	#"coreColor":[255,255,255,255],
 	#"glowColor":[255,255,255,75],
 	#"glowRadius":15,
-	#"hitGlowRadius":75,	
+	#"hitGlowRadius":75,
 	#"textureScrollSpeed":64.0,
 	#"pixelsPerTexel":5.0,
 	#"bulletSprite":"graphics/missiles/shell_gauss_cannon.png",
-	
+
 	"hitGlowRadius":75,
 	"length":125.0,
 	"width":15.0,
