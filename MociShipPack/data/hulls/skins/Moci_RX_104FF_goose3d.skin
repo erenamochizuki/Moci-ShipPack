@@ -4,7 +4,7 @@
   "hullName": "佩涅罗佩·三维模型演示",
   "descriptionId": "Moci_RX_104FF",
   "descriptionPrefix": "测试用：隐藏机体贴图，改用三维模型显示。",
-  "systemId": "Moci_fw_xi_minovsky_flight_penelope",
+  "systemId": "Moci_RX104FFFlightArmor",
   "incompatibleWithBaseHull": true,
   "tags": [
     "moci_ms",
