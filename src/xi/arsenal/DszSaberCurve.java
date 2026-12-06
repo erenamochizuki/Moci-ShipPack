@@ -63,7 +63,7 @@ public final class DszSaberCurve {
         try {
             int v = Integer.parseInt(raw.trim());
             return v >= LEGACY && v <= BURST ? v : DEFAULT_MODE;
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException ignored) {CaughtLog.once("DszSaberCurve.mode",ignored);
             return DEFAULT_MODE;
         }
     }

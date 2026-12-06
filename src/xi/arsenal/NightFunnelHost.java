@@ -46,8 +46,8 @@ public final class NightFunnelHost implements Moci_CombatSink {
     @Override public void close() {
         if (closed) return;
         closed = true;
-        try { Moci_CombatBus.unregister(this); } catch (RuntimeException ignored) { }
-        try { coordinator.close(); } catch (RuntimeException | LinkageError ignored) { }
+        try { Moci_CombatBus.unregister(this); } catch (RuntimeException ignored) {CaughtLog.once("NightFunnelHost.close",ignored); }
+        try { coordinator.close(); } catch (RuntimeException | LinkageError ignored) {CaughtLog.once("NightFunnelHost.close",ignored); }
         engine.getCustomData().remove(OWNER_KEY);
     }
 }

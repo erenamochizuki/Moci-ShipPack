@@ -19,7 +19,7 @@ public final class UnicornSharedNtdHullmod extends BaseHullMod {
         com.fs.starfarer.api.combat.CombatEngineAPI engine = com.fs.starfarer.api.Global.getCombatEngine();
         if (engine == null || engine.isPaused() || engine.isCombatOver()) return;
         try { UnicornNtdEnhancement.ensure(engine); }
-        catch (RuntimeException | LinkageError ignored) { }
+        catch (RuntimeException | LinkageError ignored) {CaughtLog.once("UnicornSharedNtdHullmod.advanceInCombat",ignored); }
     }
     @Override public void applyEffectsAfterShipCreation(ShipAPI ship,String id){
         // NTD 电子战的按键：MagicLib 子系统热键，LunaLib「NTD 电子战键（独角兽）」可改。只在战斗里挂，整备界面不用。

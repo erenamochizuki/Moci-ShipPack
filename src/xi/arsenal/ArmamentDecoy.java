@@ -67,7 +67,7 @@ public final class ArmamentDecoy implements AutoCloseable {
             List<AutofireAIPlugin> list=group.getAIPlugins();for(int i=0;i<list.size();i++){
                 AutofireAIPlugin ai=list.get(i);if(ai==null||ai.getWeapon()==null||ai.getWeapon().isDecorative())continue;
                 if(ai instanceof Gate existing){if(!gates.contains(existing)){existing.references++;gates.add(existing);}continue;}
-                Gate gate=new Gate(group,ai);try{list.set(i,gate);gates.add(gate);}catch(UnsupportedOperationException unsupported){unsupportedWeaponLists++;if(protectedTarget(ai.getTargetShip()))ai.forceOff();}
+                Gate gate=new Gate(group,ai);try{list.set(i,gate);gates.add(gate);}catch(UnsupportedOperationException unsupported){CaughtLog.once("ArmamentDecoy.install",unsupported);unsupportedWeaponLists++;if(protectedTarget(ai.getTargetShip()))ai.forceOff();}
             }
         }}
         public void advance(float dt){if(released||engine.isPaused()||!active()||!live(enemy))return;install();if(nativeAI!=null&&enemy.getShipAI()==shipAI){if(nativeAI.getTargetOverride()==null)nativeAI.setTargetOverride(decoy);if(!maneuverRedirected){nativeAI.setTargetOverride(decoy);nativeAI.cancelCurrentManeuver();maneuverRedirected=true;}}if(protectedTarget(enemy.getShipTarget())){enemy.setShipTarget(decoy);redirects++;}}

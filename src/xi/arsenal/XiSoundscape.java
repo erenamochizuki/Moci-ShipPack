@@ -442,7 +442,7 @@ public final class XiSoundscape implements AutoCloseable, data.scripts.combat.Mo
                 try {
                     // Zero only this pack's fixed UI voice, never all UI sounds or global volume.
                     soundPlayer.playUILoop(sound, 1f, 0f); calls++;
-                } catch (RuntimeException | LinkageError error) {
+                } catch (RuntimeException | LinkageError error) {CaughtLog.once("XiSoundscape.stopOwned",error);
                     failed = true; failures++;
                     String detail = error.toString();
                     facts.put("lastError", detail.length() > 512 ? detail.substring(0, 512) : detail);
