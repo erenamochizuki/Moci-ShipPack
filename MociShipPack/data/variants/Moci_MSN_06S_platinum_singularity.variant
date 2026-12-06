@@ -1,0 +1,25 @@
+{
+  "displayName": "奇点折跃 II",
+  "fluxCapacitors": 0,
+  "fluxVents": 0,
+  "goalVariant": false,
+  "hullId": "Moci_MSN_06S_platinum_study",
+  "hullMods": [],
+  "variantId": "Moci_MSN_06S_platinum_singularity",
+  "tags": ["moci_platinum_singularity"],
+  "weaponGroups": [
+    {
+      "autofire": false,
+      "mode": "LINKED",
+      "weapons": {
+        "ARM_R_SOURCE": "MSN_06S_platinum_arm_right_gun_rifle"
+      }
+    }
+  ],
+  "wings": [],
+  "modules": [
+    {
+      "SHIELD_L": "Moci_MSN_06S_platinum_study_shield"
+    }
+  ]
+}

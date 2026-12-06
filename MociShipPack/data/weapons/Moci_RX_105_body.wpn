@@ -9,6 +9,7 @@
   "hardpointSprite": "graphics/ships/Mobile_Suit/RX_105/body/RX_105_body_00.png",
   "numFrames": 4,
   "frameRate": 0,
+  "everyFrameEffect": "xi.arsenal.XiBackpackExhaust",
   "glowColor": [
     255,
     255,

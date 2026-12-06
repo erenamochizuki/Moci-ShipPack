@@ -72,6 +72,7 @@ final class WolfClawStrike {
 
     private int headPart=-1, torsoPart=-1, nozzlePart=-1, tailPart=-1;
     private int frame = -1;
+    private int hammerCameraStart = -1;
     private float time, elapsedTime, bodyFacing;
     private final WolfHead head;
     private final boolean authoredHead;
@@ -219,6 +220,7 @@ final class WolfClawStrike {
             gripTowardButt = shaftGrip == null ? 0f : (float)shaftGrip.getDouble("towardButt");
             gripTowardHead = shaftGrip == null ? 0f : (float)shaftGrip.getDouble("towardHead");
             motionBlur=!travelOnly && (clip.optBoolean("motionBlur",false) || clip.optBoolean("wholeBodyMotionBlur",false));
+            hammerCameraStart = clip.optInt("hammerCameraStart", -1);
             JSONArray window = clip.optJSONArray("exposureFrames");
             exposureStart = window == null ? 0 : window.getInt(0);
             exposureEnd = window == null ? Integer.MAX_VALUE : window.getInt(1);
@@ -699,6 +701,10 @@ final class WolfClawStrike {
             }
             armLocal[p+2]=yaw;
         }
+    }
+
+    boolean framesHammerAttack() {
+        return hammerCameraStart >= 0 && frame >= hammerCameraStart && frame < frames.length-1;
     }
 
     void beginMaceEquip() {

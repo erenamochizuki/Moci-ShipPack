@@ -12,7 +12,7 @@ import java.util.Set;
 public final class SmoothMobilitySubsystem extends Moci_MobilitySubsystem {
     public static final String OUT_MODIFIER="xi.arsenal.mobility.smoothExit";
     private static final Set<String> GUNDAM_FAMILIES=Set.of(
-            "Moci_RX_105","Moci_RX_104FF","Moci_MSN_04_2","Moci_RX_93","Moci_RX_93_v2","Moci_RX_94",
+            "Moci_DSK_105","Moci_RX_104FF","Moci_MSN_04_2","Moci_RX_93","Moci_RX_93_v2","Moci_RX_94",
             "Moci_MSZ_006","Moci_MSZ_010","Moci_RX_0_1","Moci_RX_0_2","Moci_RX_0_3",
             "Moci_RX_105_framework_arsenal","Moci_RX_104FF_framework_arsenal",
             "Moci_RX_78_2","Moci_FA_78_3","Moci_FA_00100S","Moci_MSN_00100","Moci_MSN_02","Moci_MSN_03","Moci_MSN_06S",

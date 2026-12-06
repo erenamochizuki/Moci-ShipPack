@@ -35,6 +35,7 @@ public final class PsychoWeaponClock implements EveryFrameWeaponEffectPluginWith
         if (remaining <= 0) return;
         String invalid = invalidReason(engine, weapon);
         if (invalid != null) { coordinator.cancel(invalid); return; }
+        if (!coordinator.permittedShot(roundShots)) { carry=Math.min(coordinator.shotGap(MAX_CARRY),carry+amount); return; }
         elapsed += amount;
         carry = Math.min(MAX_CARRY, carry + amount);
         emitPending(engine, weapon);
@@ -43,7 +44,7 @@ public final class PsychoWeaponClock implements EveryFrameWeaponEffectPluginWith
     private void emitPending(CombatEngineAPI engine, WeaponAPI weapon) {
         int emittedThisFrame = 0;
         int budget = profile.waveSalvo() ? 8 : FRAME_BUDGET;
-        while (remaining > 0 && carry + 0.000001f >= nextInterval() && emittedThisFrame < budget) {
+        while (remaining > 0 && coordinator.permittedShot(roundShots) && carry + 0.000001f >= nextInterval() && emittedThisFrame < budget) {
             String invalid = invalidReason(engine, weapon);
             if (invalid != null) { coordinator.cancel(invalid); return; }
             float interval = nextInterval();
@@ -57,7 +58,7 @@ public final class PsychoWeaponClock implements EveryFrameWeaponEffectPluginWith
         status.put("backlogSeconds", carry);
         if (remaining > 0 && carry + 0.000001f >= nextInterval())
             PsychoTelemetry.increment(engine, "salvoFrameBudgetHits");
-        if (remaining > 0 && elapsed > profile.maximumWindow + 0.1f && !deadlineReported) {
+        if (!coordinator.tapVolley() && remaining > 0 && elapsed > profile.maximumWindow + 0.1f && !deadlineReported) {
             deadlineReported = true;
             PsychoTelemetry.increment(engine, "salvoLateRounds");
         }
@@ -83,7 +84,7 @@ public final class PsychoWeaponClock implements EveryFrameWeaponEffectPluginWith
         bind(engine, weapon);
         if (remaining > 0) { coordinator.cancel("unexpected-second-native-trigger"); return; }
         if (!coordinator.nativeFirstShot(weapon)) return;
-        capacity = weapon.getMaxAmmo();
+        capacity = coordinator.volleySize(weapon);
         if (capacity < 1 || capacity > 128) throw new IllegalStateException("Invalid psycho magazine capacity " + capacity);
         if (profile.waveSalvo() && (capacity < 3 || capacity > 8))
             throw new IllegalStateException("Three-wave psycho mount requires three to eight missiles: " + capacity);
@@ -127,7 +128,7 @@ public final class PsychoWeaponClock implements EveryFrameWeaponEffectPluginWith
             throw new IllegalStateException("One psycho controller cannot be shared by weapon instances");
     }
 
-    private float nextInterval() { return shotIntervals[roundShots - 1]; }
+    private float nextInterval() { return coordinator.shotGap(shotIntervals[roundShots - 1]); }
 
     /** Legacy overload for old deterministic schedule tests; production calls the capacity overload. */
     static float[] makeShotIntervals(String slot, long round) { return makeShotIntervals(slot, round, SALVO_SIZE); }
@@ -223,6 +224,15 @@ public final class PsychoWeaponClock implements EveryFrameWeaponEffectPluginWith
         coordinator.scheduledShot(weapon);
         PsychoTelemetry.add(engine, "scheduledFluxSpent", cost);
         return true;
+    }
+
+    void finishTap(CombatEngineAPI engine) {
+        if (remaining<=0) return;
+        remaining=0; carry=0;
+        status.put("remaining",0); status.put("state","completed");
+        status.put("lastEngineTime",(double)engine.getTotalElapsedTime(false));
+        coordinator.mountProgress(boundWeapon,roundShots,0,true);
+        PsychoTelemetry.increment(engine,"salvosCompleted");
     }
 
     void cancelLocal(CombatEngineAPI engine, String reason) {

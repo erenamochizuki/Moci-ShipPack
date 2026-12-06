@@ -1,0 +1,7 @@
+{
+  "id": "Moci_WaveMotionJump",
+  "type": "STAT_MOD",
+  "aiType": "BURN_DRIVE",
+  "statsScript": "data.scripts.weapons.units.Moci_PlatinumJump",
+  "useSound": "system_burn_drive_activate"
+}

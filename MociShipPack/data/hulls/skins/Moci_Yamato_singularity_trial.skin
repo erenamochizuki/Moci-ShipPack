@@ -1,0 +1,9 @@
+{
+  "baseHullId": "Moci_Yamato",
+  "skinHullId": "Moci_Yamato_singularity_trial",
+  "hullName": "宇宙战舰大和号 · 奇点试飞",
+  "descriptionId": "Moci_Yamato",
+  "systemId": "Moci_PlatinumJump",
+  "incompatibleWithBaseHull": true,
+  "tags": ["hide_in_codex","no_dealer","no_sell","restricted"]
+}
