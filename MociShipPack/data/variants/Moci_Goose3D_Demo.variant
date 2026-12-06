@@ -1,0 +1,16 @@
+{
+  "displayName": "三维模型演示",
+  "fluxCapacitors": 20,
+  "fluxVents": 20,
+  "goalVariant": false,
+  "hullId": "Moci_Goose3D",
+  "hullMods": [],
+  "variantId": "Moci_Goose3D_Demo",
+  "weaponGroups": [
+    {"autofire": false, "mode": "LINKED", "weapons": {"WS0001": "heavyblaster"}},
+    {"autofire": false, "mode": "LINKED", "weapons": {"WS0004": "swarmer", "WS0005": "swarmer", "WS0006": "harpoon_single", "WS0007": "harpoon_single"}},
+    {"autofire": true, "mode": "LINKED", "weapons": {"WS0002": "pdlaser", "WS0003": "pdlaser"}}
+  ],
+  "wings": [],
+  "modules": []
+}

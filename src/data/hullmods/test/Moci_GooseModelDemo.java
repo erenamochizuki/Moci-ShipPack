@@ -16,14 +16,15 @@ import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.CombatEngineLayers;
 import com.fs.starfarer.api.combat.ShipAPI;
+import com.fs.starfarer.api.combat.ShipEngineControllerAPI;
 
 import data.scripts.util.Moci_TextLoader;
 import data.shipsystems.scripts.Moci_RX104FFFlightArmorStats;
 
 /**
- * 三维模型演示：隐藏舰船原有的贴图，用 BoxUtil 的三维实体画“大白鹅”模型。
- * 模型由 tools/build_goose_model.py 生成，注册表是 data/config/Moci_BoxUtil/Moci_obj_data.csv。
- * 只用来在游戏里看三维模型的表现，不参与任何判定，舰船的碰撞和武器还是原来的。
+ * 三维机体：战斗中不画船体贴图，改用 BoxUtil 的三维实体画“大白鹅”模型。船体贴图只在界面里用。
+ * 模型、贴图和船体贴图都由 tools/build_goose_model.py 生成，模型注册表是 data/config/Moci_BoxUtil/Moci_obj_data.csv。
+ * 模型不参与任何判定，碰撞用的是船体文件里的轮廓。
  *
  * 线程：BoxUtil 在它自己的后台线程里调用 controlAdvance，那里不碰战斗引擎，
  * 只读主线程每帧写好的姿态。舰船还在不在场上，按主线程多久没有报到来判断。
@@ -36,16 +37,20 @@ public class Moci_GooseModelDemo extends BaseHullMod {
     /** BoxUtil 自带的方块模型，按 B 显示在机体右侧，用来对照“模型有问题”还是“BoxUtil 没有画”。 */
     private static final String BOX_ID = "BUtil_box";
 
-    /** 模型单位到像素的倍数。模型机头方向的半轴是 0.8374（生成脚本的输出），佩涅罗佩贴图里机体长约 410 像素。 */
-    private static final float MODEL_SIZE = 205f / 0.8374f;
-    /** 模型中心相对舰船中心沿机头方向的偏移。贴图里机体中心在舰船中心后方约 77 像素。 */
-    private static final float FORWARD_OFFSET = -77f;
+    /** 模型单位到像素的倍数，等于生成脚本打印的“每模型单位像素数”。船体贴图和轮廓是按同一个倍数渲染的。 */
+    private static final float MODEL_SIZE = 122.401f;
     // 按键调整的速度：角度每秒多少度，缩放每秒变化的比例，自动旋转每秒多少度。
     private static final float TURN_RATE = 60f, SCALE_RATE = 0.6f, SPIN_RATE = 45f;
-    // 转向时的自动侧倾：每 1 度每秒的转速对应多少度侧倾，最大侧倾角，跟随快慢（每秒）。
-    private static final float BANK_PER_TURN_RATE = 0.45f, MAX_BANK = 35f, BANK_RESPONSE = 4f;
+    // 侧倾：每 1 度每秒的转速对应多少度，横移时加多少度，最大侧倾角，跟随快慢（每秒）。
+    private static final float BANK_PER_TURN_RATE = 0.45f, STRAFE_BANK = 14f, MAX_BANK = 35f, BANK_RESPONSE = 4f;
+    // 俯仰：加速时低头多少度，刹车或倒退时抬头多少度，跟随快慢（每秒）。
+    private static final float ACCEL_PITCH = 8f, BRAKE_PITCH = 9f, PITCH_RESPONSE = 3f;
+    // 悬停晃动：侧滚和俯仰的幅度（度）与快慢（弧度每秒）。
+    private static final float SWAY_ROLL = 1.2f, SWAY_PITCH = 0.8f, SWAY_ROLL_RATE = 2f, SWAY_PITCH_RATE = 1.4f;
+    // 入场：多少秒内从放大、低头的姿态落回正常；起始时多放大的比例和低头的角度。
+    private static final float ENTRY_TIME = 1.1f, ENTRY_SCALE = 0.45f, ENTRY_PITCH = 22f;
     // 参考方块：边长（像素），在舰船中心右侧多远，每秒转多少度。
-    private static final float BOX_SIZE = 120f, BOX_RIGHT = 260f, BOX_SPIN = 50f;
+    private static final float BOX_SIZE = 70f, BOX_RIGHT = 170f, BOX_SPIN = 50f;
     // 实体的淡入、持续、淡出时间（秒）。持续时间到了会被续上，只要舰船还在。
     private static final float FADE_IN = 0.3f, LIFETIME = 8192f, FADE_OUT = 0.3f;
     /** 主线程这么久（非暂停时间，秒）没有报到，就当舰船已经不在场上，模型淡出。 */
@@ -62,15 +67,14 @@ public class Moci_GooseModelDemo extends BaseHullMod {
     public void advanceInCombat(ShipAPI ship, float amount) {
         CombatEngineAPI engine = Global.getCombatEngine();
         if (engine == null) return;
-        // 原有的二维画面整个隐藏，包括机体部件和引擎。
-        ship.setExtraAlphaMult(0f);
-        ship.setApplyExtraAlphaToEngines(true);
+        // 只关掉船体贴图，引擎火焰和护盾照常画。不动透明度，别的脚本改透明度也不会让贴图露出来。
+        ship.setDoNotRenderSprite(true);
         Pose pose = (Pose) ship.getCustomData().get(KEY);
         if (pose == null) {
             if (!ship.isAlive()) return;
             pose = new Pose(ship);
             ship.setCustomData(KEY, pose);
-            // 飞行装甲漂移不再画它的二维翻滚帧，侧滚由三维模型自己转。
+            // 飞行装甲漂移不画它的二维翻滚帧，侧滚由三维模型自己转。
             ship.setCustomData(Moci_RX104FFFlightArmorStats.EXTERNAL_BODY_KEY, true);
         }
         pose.advance(engine, amount);
@@ -86,7 +90,11 @@ public class Moci_GooseModelDemo extends BaseHullMod {
         volatile CommonEntity box;
         // 以下只在主线程用。
         CommonEntity[] models;
-        float pitch, roll, yaw, bank, spin, scale = 1f, age;
+        // 按键调出来的姿态。
+        float pitch, roll, yaw, spin, scale = 1f;
+        // 自动姿态：侧倾、加减速的俯仰、晃动的相位、入场已经过了多久。
+        float bank, lean, sway, entered;
+        float age;
         boolean spinning, spinKeyDown, boxKeyDown;
         int reports;
 
@@ -98,32 +106,52 @@ public class Moci_GooseModelDemo extends BaseHullMod {
             if (!ship.isAlive()) return;
             silent = 0f;
             if (dt > 0f) {
-                float wanted = Math.max(-MAX_BANK, Math.min(MAX_BANK, -ship.getAngularVelocity() * BANK_PER_TURN_RATE));
-                bank += (wanted - bank) * Math.min(1f, dt * BANK_RESPONSE);
-                if (spinning) spin = (spin + SPIN_RATE * dt) % 360f;
-                boxTurn = (boxTurn + BOX_SPIN * dt) % 360f;
-                // 开场卡顿的那一帧时间步长很大，限制一下，状态日志才会真的在第 1、5 秒写。
-                age += Math.min(dt, 0.1f);
+                move(dt);
                 if (ship == engine.getPlayerShip() && !engine.isUIShowingDialog()) readKeys(engine, dt);
             }
 
-            // 模型空间：+X 机头，+Y 机体左侧，+Z 朝向镜头。
+            // 入场：从高处落下来的样子，开始时放大并低头，按平方曲线收回。
+            float remaining = Math.max(0f, 1f - entered * (1f / ENTRY_TIME));
+            float entry = remaining * remaining;
+            // 模型空间：+X 机头，+Y 机体左侧，+Z 朝向镜头。俯仰为正是低头，侧滚为正是向右滚。
             double facing = Math.toRadians(ship.getFacing());
             float cos = (float) Math.cos(facing), sin = (float) Math.sin(facing);
             Vector2f at = ship.getLocation();
             Object drift = ship.getCustomData().get(Moci_RX104FFFlightArmorStats.ROLL_DEGREES_KEY);
-            x = at.x + cos * FORWARD_OFFSET;
-            y = at.y + sin * FORWARD_OFFSET;
+            x = at.x;
+            y = at.y;
             heading = ship.getFacing() + yaw;
-            rollNow = roll + bank + spin + (drift instanceof Float degrees ? degrees : 0f);
-            pitchNow = pitch;
-            sizeNow = MODEL_SIZE * scale;
+            rollNow = roll + bank + spin + (drift instanceof Float degrees ? degrees : 0f)
+                    + SWAY_ROLL * (float) Math.sin(sway * SWAY_ROLL_RATE);
+            pitchNow = pitch + lean + SWAY_PITCH * (float) Math.sin(sway * SWAY_PITCH_RATE) + ENTRY_PITCH * entry;
+            sizeNow = MODEL_SIZE * scale * (1f + ENTRY_SCALE * entry);
             boxX = at.x + sin * BOX_RIGHT;
             boxY = at.y - cos * BOX_RIGHT;
 
             String lost = lost();
             if (lost != null) build(lost);
             report();
+        }
+
+        /** 自动姿态：转向和横移时侧倾，加速低头、刹车抬头，平时轻微晃动。 */
+        private void move(float dt) {
+            ShipEngineControllerAPI engines = ship.getEngineController();
+            float wantedBank = -ship.getAngularVelocity() * BANK_PER_TURN_RATE;
+            if (engines.isStrafingLeft()) wantedBank -= STRAFE_BANK;
+            if (engines.isStrafingRight()) wantedBank += STRAFE_BANK;
+            wantedBank = Math.max(-MAX_BANK, Math.min(MAX_BANK, wantedBank));
+            bank += (wantedBank - bank) * Math.min(1f, dt * BANK_RESPONSE);
+            float wantedLean = 0f;
+            if (engines.isAccelerating()) wantedLean = ACCEL_PITCH;
+            else if (engines.isAcceleratingBackwards() || engines.isDecelerating()) wantedLean = -BRAKE_PITCH;
+            lean += (wantedLean - lean) * Math.min(1f, dt * PITCH_RESPONSE);
+            sway += dt;
+            if (spinning) spin = (spin + SPIN_RATE * dt) % 360f;
+            boxTurn = (boxTurn + BOX_SPIN * dt) % 360f;
+            // 开场卡顿的那一帧时间步长很大，限制一下，入场动作和状态日志才不会被一步跳过。
+            float step = Math.min(dt, 0.1f);
+            entered += step;
+            age += step;
         }
 
         private void readKeys(CombatEngineAPI engine, float dt) {
