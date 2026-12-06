@@ -361,9 +361,15 @@ public final class Moci_MeleeHitEffects {
     /** active 必须只在真实挥砍时为 true，归位/两刀停顿时也应调用本方法。 */
     public void advance(float amount, CombatEngineAPI engine, BeamAPI beam, boolean active, float swingProgress) {
         if (engine.isPaused() || amount <= 0f) return;
+        CombatEntityAPI target = active && beam.getBrightness() >= 0.6f ? beam.getDamageTarget() : null;
+        boolean hullContact = target instanceof ShipAPI && !hitsShield(target, beam.getTo());
+        advanceContact(amount, engine, beam.getFrom(), beam.getTo(), target, hullContact, beam.getFringeColor(), swingProgress);
+    }
 
-        Vector2f from = beam.getFrom();
-        Vector2f hit = beam.getTo();
+    /** 接收实际剑根与接触点，让按动画扫掠的军刀共用光束的切痕与火花。 */
+    public void advanceContact(float amount, CombatEngineAPI engine, Vector2f from, Vector2f hit,
+                               CombatEntityAPI target, boolean hullContact, Color fringe, float swingProgress) {
+        if (engine.isPaused() || amount <= 0f) return;
         float dx = hit.x - from.x;
         float dy = hit.y - from.y;
         float length = (float) Math.sqrt(dx * dx + dy * dy);
@@ -377,16 +383,14 @@ public final class Moci_MeleeHitEffects {
         previousAngle = angle;
         hasMotion = length > 1f;
 
-        CombatEntityAPI target = beam.getDamageTarget();
         // 只在真实挥砍、光束亮度至少0.6、命中点位于视野外160单位以内时显示接触效果。
-        if (!active || target == null || beam.getBrightness() < 0.6f || length <= 1f
+        if (target == null || length <= 1f
                 || !engine.getViewport().isNearViewport(hit, 160f)) {
             resetContact();
             return;
         }
 
         Vector2f local = toLocal(target, hit);
-        boolean hullContact = target instanceof ShipAPI && !hitsShield(target, hit); // 护盾也有火花；只有舰体接触才留下火线。
         boolean continuous = contactTarget == target && amount <= 0.1f
                 && distanceSquared(local, previousLocal) <= MAX_CONTACT_STEP * MAX_CONTACT_STEP
                 && previousHullContact == hullContact;
@@ -436,7 +440,7 @@ public final class Moci_MeleeHitEffects {
                 float driftSpeed = 50f * (float) Math.sqrt(Math.random());
                 velocity.x += (float) Math.cos(driftAngle) * driftSpeed;
                 velocity.y += (float) Math.sin(driftAngle) * driftSpeed;
-                emitSmoke(engine, point, velocity, beam.getFringeColor());
+                emitSmoke(engine, point, velocity, fringe);
             }
         }
 
@@ -453,6 +457,11 @@ public final class Moci_MeleeHitEffects {
         }
         sampledLocal.set(local);
         hasSample = true;
+    }
+
+    public void endSwing() {
+        resetContact();
+        hasMotion = false;
     }
 
     private void resetContact() {

@@ -26,6 +26,7 @@ public final class BeamRifleTrail {
     public static void render(CombatEngineAPI engine, WeaponAPI weapon, ViewportAPI viewport) {
         if (engine == null || weapon == null || viewport == null || !BeamRiflePalette.isOwnRifle(weapon.getId())) return;
         BeamRiflePalette palette = BeamRiflePalette.forWeapon(weapon.getId());
+        float widthScale = WEAPON_ID.equals(weapon.getId()) ? 22f / 42f : 1f;
         float viewAlpha = clamp(viewport.getAlphaMult());
         if (viewAlpha <= 0f) return;
         float time = engine.getTotalElapsedTime(false);
@@ -57,8 +58,8 @@ public final class BeamRifleTrail {
                     GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
                     GL11.glShadeModel(GL11.GL_SMOOTH);
                 }
-                float inverseLength = 1f / (float) Math.sqrt(lengthSquared);
-                float nx = -dy * inverseLength, ny = dx * inverseLength;
+                float widthPerUnit = widthScale / (float) Math.sqrt(lengthSquared);
+                float nx = -dy * widthPerUnit, ny = dx * widthPerUnit;
                 // Symmetric full-length bloom: neither end receives a bright moving orb.
                 softRibbon(from, dx, dy, nx, ny, OUTER_WIDTH, palette.primary, .08f * alpha);
                 softRibbon(from, dx, dy, nx, ny, 36f, palette.primary, .12f * alpha);

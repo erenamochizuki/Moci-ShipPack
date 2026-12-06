@@ -16,6 +16,22 @@
     {
       "mounts": [
         {
+          "hullId": "Moci_MSN_06S_platinum_study",
+          "moduleHullId": "Moci_MSN_06S_platinum_study_shield",
+          "moduleVariantEvidence": "Moci_MSN_06S_platinum_study_shield",
+          "name": "白金新安州",
+          "normalDegrees": 78.338,
+          "normalEvidence": "Principal axis of the exact source module bounds +90deg; visual/native calibration pending",
+          "variantEvidence": "Moci_MSN_06S_platinum_study"
+        }
+      ],
+      "originalEffect": "data.scripts.weapons.mech.Moci_MechProjDecoWeaponEffect_shield_arm_Hide",
+      "weaponId": "Moci_MSN_06S_platinum_arm_left",
+      "wrapper": true
+    },
+    {
+      "mounts": [
+        {
           "hullId": "Moci_AMS_119",
           "moduleHullId": "Moci_AMS_119_SHIELD_L",
           "moduleVariantEvidence": "Moci_AMS_119_SHIELD_L_Base",
@@ -515,18 +531,7 @@
       "wrapper": true
     },
     {
-      "mounts": [{
-        "hullId": "Moci_RX_105",
-        "guardJointMinimumDegrees": -30,
-        "guardJointMaximumDegrees": 60,
-        "guardJointEvidence": "User-reference-calibrated large-arm BODY-neutral ordinary guard limits: -30 inward to +60 outward,from directed BODY rear-spikes and physical shield thin-front-tip alignment in user images 6537479a and b62421f9 (2026-10-26);small screenshot sampling uncertain by a few degrees,no extra admission margin. Rifle/salvo poses remain separate higher-priority actions;not original anatomical data.",
-        "moduleHullId": "Moci_RX_105_SHIELD_L",
-        "moduleVariantEvidence": "Moci_RX_105_SHIELD_L_base",
-        "name": "柯西高达",
-        "normalDegrees": 76.032,
-        "normalEvidence": "Principal axis of the exact source module bounds +90deg; visual/native calibration pending",
-        "variantEvidence": "Moci_RX_105_base"
-      }],
+      "mounts": [],
       "originalEffect": "data.scripts.weapons.mech.Moci_MechProjDecoWeaponEffect_noHide",
       "sourceFile": "D:\\DS\\远星拆卸\\远星-纯净机甲\\mods\\Moci的随意之作\\data\\weapons\\Moci_RX_105_arm_left.wpn",
       "sourceSha256": "847570a9b00a80642818509af76effd33994c34e5b0da716639a9c8814c56165",

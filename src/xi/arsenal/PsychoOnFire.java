@@ -24,7 +24,10 @@ public final class PsychoOnFire implements OnFireEffectPlugin {
         projectile.setCustomData("xi.arsenal.psycho.fireObserved", Boolean.TRUE);
         missile.setEccmChanceOverride(1f);
         missile.setEmpResistance(999);
-        missile.setArmingTime(0.05f);
+        if (weapon.getShip().getCustomData().get(XiPsycommuScan.KEY) instanceof XiPsycommuScan) {
+            missile.setForceAlwaysArmed(false);
+            missile.setArmingTime(Float.MAX_VALUE);
+        } else missile.setArmingTime(.05f);
         missile.setArmedWhileFizzling(false);
         PsychoTelemetry.emitted(engine, weapon, scheduled);
         engine.addHitParticle(projectile.getLocation(), weapon.getShip().getVelocity(),

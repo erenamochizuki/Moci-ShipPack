@@ -1,0 +1,14 @@
+{
+  "hullmods": {
+    "Moci_alaya_vijnana": true,
+    "Moci_PsycommuCameraOn": true
+  },
+  "stabilizedTurnHulls": {
+    "Moci_RX_105_framework_arsenal": true,
+    "Moci_ASW_G_08": true,
+    "Moci_NZ_666": true
+  },
+  "reservedShiftHulls": {
+    "Moci_ASW_G_08": true
+  }
+}

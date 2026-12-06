@@ -1,0 +1,50 @@
+{
+  "hullName": "刹帝利浮游炮",
+  "hullId": "Moci_NZ_666_funnel",
+  "hullSize": "FIGHTER",
+  "spriteName": "graphics/ships/Mobile_Suit/NZ_666/funnel.png",
+  "style": "HIGH_TECH",
+  "height": 33,
+  "width": 14,
+  "center": [
+    7,
+    16.5
+  ],
+  "collisionRadius": 12,
+  "shieldCenter": [
+    0,
+    0
+  ],
+  "shieldRadius": 12,
+  "viewOffset": 0,
+  "builtInWeapons": {
+    "EMITTER": "Moci_NZ_666_funnel_beam"
+  },
+  "weaponSlots": [
+    {
+      "id": "EMITTER",
+      "size": "SMALL",
+      "type": "BUILT_IN",
+      "mount": "HIDDEN",
+      "arc": 360,
+      "angle": 0,
+      "locations": [
+        0,
+        0
+      ]
+    }
+  ],
+  "engineSlots": [],
+  "bounds": [
+    13,
+    0,
+    -7,
+    7,
+    -13,
+    3,
+    -13,
+    -3,
+    -7,
+    -7
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "id": "Moci_NZ_666_wing_unit",
+  "specClass": "beam",
+  "type": "ENERGY",
+  "size": "SMALL",
+  "turretSprite": "graphics/fx/empty.png",
+  "hardpointSprite": "graphics/fx/empty.png",
+  "turretOffsets": [
+    0,
+    0
+  ],
+  "turretAngleOffsets": [
+    0
+  ],
+  "hardpointOffsets": [
+    0,
+    0
+  ],
+  "hardpointAngleOffsets": [
+    0
+  ],
+  "collisionClass": "NONE",
+  "collisionClassByFighter": "NONE",
+  "fringeColor": [
+    105,
+    241,
+    135,
+    0
+  ],
+  "coreColor": [
+    247,
+    255,
+    228,
+    0
+  ],
+  "glowColor": [
+    80,
+    235,
+    150,
+    0
+  ],
+  "width": 0,
+  "textureType": "SMOOTH",
+  "textureScrollSpeed": 128,
+  "pixelsPerTexel": 3,
+  "pierceSet": [
+    "PROJECTILE_FF",
+    "PROJECTILE_NO_FF",
+    "PROJECTILE_FIGHTER"
+  ],
+  "everyFrameEffect": "data.scripts.weapons.units.Moci_NZ666FunnelControl$WingMount"
+}

@@ -1358,8 +1358,10 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
         }
         legCommand = forward;
         axisCommand(forward, ShipCommand.ACCELERATE, ShipCommand.ACCELERATE_BACKWARDS);
-        if(!mouseAim)axisCommand(turn, ShipCommand.TURN_LEFT, ShipCommand.TURN_RIGHT);
-        else if (maceGuard || (sprinting && !trackTarget && !nativeMouse))
+        boolean cockpitSteering = data.scripts.combat.Moci_DrivingView.precisionSteering(pilot);
+        if (!mouseAim && (turn != 0 || !cockpitSteering))
+            axisCommand(turn, ShipCommand.TURN_LEFT, ShipCommand.TURN_RIGHT);
+        else if (mouseAim && (maceGuard || (sprinting && !trackTarget && !nativeMouse && !cockpitSteering)))
             axisCommand(sprintMouseTurnCommand(), ShipCommand.TURN_LEFT, ShipCommand.TURN_RIGHT);
         axisCommand(strafe, ShipCommand.STRAFE_LEFT, ShipCommand.STRAFE_RIGHT);
         advanceBurst(amount);
@@ -1524,6 +1526,8 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
             travel.travelPose(0f, 0f, breathPhase, 0f, hands, pose);
         }
         WolfClawStrike visible=visiblePose();
+        data.scripts.combat.Moci_DrivingView.updatePose(pilot, strike.active() || stage!=null || parry.active(),
+                visible.framesHammerAttack(), cameraAttackActive());
         boolean articulated=visible.active();
         if(articulated)visible.advanceHead(dt);
         else head.advance(dt,pilot.getFacing(),false,0f);

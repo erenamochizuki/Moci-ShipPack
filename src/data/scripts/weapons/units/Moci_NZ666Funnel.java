@@ -1,0 +1,264 @@
+package data.scripts.weapons.units;
+
+import com.fs.starfarer.api.combat.*;
+import com.fs.starfarer.api.graphics.SpriteAPI;
+import org.lwjgl.util.vector.Vector2f;
+import java.util.Random;
+import wolf.WolfExhaustRibbon;
+import data.shipsystems.scripts.Moci_NZ666Psycommu;
+
+final class Moci_NZ666Funnel {
+    static final String HULL = "Moci_NZ_666_funnel";
+    static final float TRANSIT_SPEED = 1300f;
+    enum Phase { DOCKED, CLEARING, MANEUVER, FIRE_HOLD, RETURN }
+    private static final int BURSTS = 3;
+    private static final float BURST_TIME = .17f;
+    private static final float IDLE_FLAME_LENGTH = 4f, FULL_FLAME_LENGTH = 84f;
+    final Moci_NZ666FunnelBay bay;
+    final int cell;
+    final Vector2f dock = new Vector2f();
+    final Vector2f goal = new Vector2f();
+    final Vector2f firePosition = new Vector2f();
+    final Vector2f nozzle = new Vector2f();
+    final WolfExhaustRibbon exhaust = new WolfExhaustRibbon();
+    float throttle;
+    final Moci_PsycommuTrail trail=new Moci_PsycommuTrail();
+    boolean hasStop;
+    float retry;
+    int crossingBurst;
+    float recharge, age, lifetime;
+    float settleTime, entryFacing;
+    int bursts;
+    boolean finalApproach;
+    Phase phase = Phase.DOCKED;
+    ShipAPI drone;
+    CombatEntityAPI target;
+    WeaponAPI gun;
+    Moci_NZ666FunnelControl.Sortie sortie;
+
+    Moci_NZ666Funnel(Moci_NZ666FunnelBay bay, int cell) { this.bay = bay; this.cell = cell; }
+    boolean ready() { return phase == Phase.DOCKED && recharge <= 0; }
+
+    void launch(Moci_NZ666FunnelControl control, Moci_NZ666FunnelControl.Sortie order, CombatEntityAPI enemy) {
+        ShipAPI owner = control.ship;
+        drone = control.engine.createFXDrone(control.droneVariant);
+        drone.setOwner(owner.getOwner());
+        drone.setAlly(owner.isAlly());
+        drone.setDrone(true);
+        drone.setForceHideFFOverlay(true);
+        drone.setCollisionClass(CollisionClass.NONE);
+        drone.setLayer(CombatEngineLayers.UNDER_SHIPS_LAYER);
+        MutableShipStatsAPI stats = drone.getMutableStats(), source = owner.getMutableStats();
+        stats.getEnergyWeaponDamageMult().applyMods(source.getEnergyWeaponDamageMult());
+        stats.getDamageToFighters().applyMods(source.getDamageToFighters());
+        stats.getDamageToFrigates().applyMods(source.getDamageToFrigates());
+        stats.getDamageToDestroyers().applyMods(source.getDamageToDestroyers());
+        stats.getDamageToCruisers().applyMods(source.getDamageToCruisers());
+        stats.getDamageToCapital().applyMods(source.getDamageToCapital());
+        stats.getEnergyWeaponFluxCostMod().modifyMult(HULL, 0);
+        stats.getCRLossPerSecondPercent().modifyMult(HULL, 0);
+        drone.getLocation().set(dock);
+        control.engine.addEntity(drone);
+        drone.setShipAI(null);
+        gun = drone.getAllWeapons().get(0);
+        gun.setPDAlso(true);
+        sortie = order;
+        assign(enemy);
+        outboard();
+        drone.setFacing(bearing(dock, goal));
+        phase = Phase.CLEARING;
+        lifetime = age = 0;
+        finalApproach = false;
+        trail.reset();
+        exhaust.restart();
+        throttle = 0;
+    }
+
+    private void assign(CombatEntityAPI enemy) {
+        target = enemy;
+        bursts = 0;
+        crossingBurst = enemy instanceof ShipAPI hull && !hull.isFighter() ? sortie.variation.nextInt(BURSTS) : -1;
+        beginManeuver();
+    }
+
+    private void stopToFire(float facing) {
+        phase = Phase.FIRE_HOLD;
+        age = 0;
+        firePosition.set(drone.getLocation());
+        entryFacing = facing;
+        settleTime = .07f + .05f*sortie.variation.nextFloat();
+    }
+
+    private void beginManeuver() {
+        phase = Phase.MANEUVER;
+        hasStop = false;
+        age = retry = 0;
+    }
+
+    private boolean chooseStop(Moci_NZ666FunnelControl control) {
+        Random random = sortie.variation;
+        float range = gun.getRange();
+        float extent = range + Moci_NZ666FunnelStop.targetRadius(target);
+        Vector2f center = target.getLocation();
+        Vector2f position = drone.getLocation();
+        double across = Math.atan2(center.y-position.y,center.x-position.x);
+        // One change of position per attack favours a point beyond the hull. Other stops use the full circle.
+        double spread = Math.atan2(target.getCollisionRadius()*.4f,Math.max(1f,extent));
+        for (int i=0; i<24; i++) {
+            double angle = bursts==crossingBurst && i<12
+                    ? across+(2*random.nextDouble()-1)*spread : random.nextDouble()*Math.PI*2;
+            float distance = extent*(float)Math.sqrt(random.nextFloat());
+            goal.set(center.x+distance*(float)Math.cos(angle),center.y+distance*(float)Math.sin(angle));
+            if (!control.stops.allowed(goal,drone,target,range,control.engine)) continue;
+            // Lead a moving target once at departure. The world-space destination stays fixed throughout the leg.
+            float travel = (float)Math.hypot(goal.x-position.x,goal.y-position.y)/TRANSIT_SPEED;
+            Vector2f velocity = target.getVelocity();
+            goal.translate(velocity.x*travel,velocity.y*travel);
+            return true;
+        }
+        return false;
+    }
+
+    private void nextTargetOrReturn(CombatEntityAPI next) {
+        if (next == null) { phase = Phase.RETURN; return; }
+        assign(next);
+        lifetime = 0;
+    }
+
+    private void outboard() {
+        Vector2f center = bay.cover.getShip().getLocation();
+        float dx = dock.x - center.x, dy = dock.y - center.y;
+        float scale = 95 / Math.max(1, (float)Math.hypot(dx, dy));
+        goal.set(dock.x + dx * scale, dock.y + dy * scale);
+    }
+
+    void remove(CombatEngineAPI engine) {
+        if (drone != null && engine.isEntityInPlay(drone)) engine.removeEntity(drone);
+        drone = null;
+        target = null;
+        gun = null;
+        sortie = null;
+        phase = Phase.DOCKED;
+        trail.reset();
+        exhaust.restart();
+        recharge = 3f;
+    }
+
+    void advance(float dt, Moci_NZ666FunnelControl control) {
+        if (phase == Phase.DOCKED) {
+            if (bay.online()) recharge = Math.max(0, recharge - dt*Moci_NZ666Psycommu.cycleRate(control.ship));
+            return;
+        }
+        if (!bay.live || !drone.isAlive() || !control.engine.isEntityInPlay(drone)) {
+            remove(control.engine);
+            return;
+        }
+        lifetime += dt;
+        age += dt;
+        boolean canAttack = lifetime <= 12f && control.hostile(target);
+        if (phase == Phase.FIRE_HOLD && (!canAttack
+                || !control.stops.allowed(firePosition,drone,target,gun.getRange(),control.engine))) {
+            gun.stopFiring();
+            beginManeuver();
+        }
+        if (phase != Phase.RETURN && !canAttack) {
+            CombatEntityAPI next = lifetime <= 12f ? sortie.replacement(control) : null;
+            if (next == null) phase = Phase.RETURN;
+            else { boolean clearing = phase == Phase.CLEARING; assign(next); if (clearing) phase = Phase.CLEARING; }
+        }
+        Vector2f p = drone.getLocation();
+        float oldX = p.x, oldY = p.y, facing = drone.getFacing();
+        boolean firing = false;
+        switch (phase) {
+            case CLEARING -> {
+                outboard();
+                facing = bearing(p, goal);
+                if (move(p, goal, 1050*dt) || age >= .22f) { beginManeuver(); }
+            }
+            case MANEUVER -> {
+                if (!hasStop && (retry-=dt)<=0) {
+                    hasStop=chooseStop(control);
+                    retry=.10f;
+                }
+                float step = TRANSIT_SPEED*dt;
+                if (hasStop) {
+                    if (p.x!=goal.x || p.y!=goal.y) facing=bearing(p,goal);
+                    if (Math.hypot(goal.x-p.x,goal.y-p.y)>step) {
+                        move(p,goal,step);
+                        break;
+                    }
+                    if (control.stops.allowed(goal,drone,target,gun.getRange(),control.engine)) {
+                        p.set(goal);
+                        stopToFire(facing);
+                        break;
+                    }
+                    beginManeuver();
+                }
+                // A blocked destination is flown through at cruise speed; only a legal stop can end a leg.
+                double heading=Math.toRadians(facing);
+                p.translate(step*(float)Math.cos(heading),step*(float)Math.sin(heading));
+            }
+            case FIRE_HOLD -> {
+                // Pin the emitter in world space. Only its aim tracks a moving target during a pulse.
+                p.set(firePosition);
+                float turn = Math.min(1,age/settleTime);
+                facing = entryFacing+(float)Math.IEEEremainder(bearing(p,target.getLocation())-entryFacing,360)
+                        *turn*turn*(3-2*turn);
+                firing = age >= settleTime && age < settleTime+BURST_TIME;
+                if (age >= settleTime+BURST_TIME+.10f
+                        && !gun.isFiring() && gun.getChargeLevel() <= .001f) {
+                    if (++bursts == BURSTS) nextTargetOrReturn(sortie.overflow(control));
+                    else beginManeuver();
+                }
+            }
+            case RETURN -> {
+                outboard();
+                if (finalApproach) goal.set(dock);
+                facing = bearing(p, goal);
+                if (move(p, goal, (finalApproach ? 850 : TRANSIT_SPEED)*dt)) {
+                    if (finalApproach) { remove(control.engine); return; }
+                    finalApproach = true;
+                }
+            }
+            default -> { }
+        }
+        boolean under = phase == Phase.CLEARING || phase == Phase.RETURN && finalApproach;
+        drone.setLayer(under ? CombatEngineLayers.UNDER_SHIPS_LAYER : CombatEngineLayers.ABOVE_SHIPS_LAYER);
+        drone.getVelocity().set(0, 0);
+        drone.setAngularVelocity(0);
+        drone.setFacing(facing);
+        // FX drones move by scripted displacement; their native velocity stays zero.
+        float speed = (float)Math.hypot(p.x-oldX,p.y-oldY)/dt;
+        float speedFraction = Math.min(1,speed/TRANSIT_SPEED);
+        throttle += (speedFraction-throttle)*(float)-Math.expm1(-dt/(speedFraction>throttle?.035f:.055f));
+        double axis = Math.toRadians(facing);
+        // Center of the rear row on the upright 14 x 33 sprite.
+        nozzle.set(p.x-16*(float)Math.cos(axis),p.y-16*(float)Math.sin(axis));
+        exhaust.sampleWorld(nozzle,facing+180,dt,.32f+.68f*throttle,.14f*throttle);
+        drone.getMutableStats().getEnergyRoFMult().modifyMult(Moci_NZ666Psycommu.ID,
+                Moci_NZ666Psycommu.cycleRate(control.ship));
+        gun.setCurrAngle(facing);
+        if (firing) { drone.setShipTarget(target instanceof ShipAPI hull ? hull : null); gun.setForceFireOneFrame(true); }
+        else gun.setForceNoFireOneFrame(true);
+        // Sample actual world travel at fixed time intervals, including slow simulation frames.
+        trail.sample(dt,oldX,oldY,p,facing,under);
+    }
+
+    void drawExhaust(SpriteAPI texture) {
+        float length = IDLE_FLAME_LENGTH+(FULL_FLAME_LENGTH-IDLE_FLAME_LENGTH)*throttle;
+        exhaust.drawShortWorld(drone,texture,nozzle,drone.getFacing()+180,.46f+.12f*throttle,length);
+    }
+
+    void drawTrail(SpriteAPI sprite, boolean under) {
+        if (drone!=null) trail.draw(sprite,drone.getLocation(),under);
+    }
+    static float bearing(Vector2f from, Vector2f to) {
+        return (float)Math.toDegrees(Math.atan2(to.y-from.y,to.x-from.x));
+    }
+    private static boolean move(Vector2f p, Vector2f to, float limit) {
+        float dx = to.x-p.x, dy = to.y-p.y, length = (float)Math.hypot(dx, dy);
+        if (length <= limit) { p.set(to); return true; }
+        p.translate(dx*limit/length, dy*limit/length);
+        return false;
+    }
+}
