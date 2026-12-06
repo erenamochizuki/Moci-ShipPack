@@ -19,7 +19,10 @@ public class Moci_NZ666FullBodyAnimationController implements EveryFrameWeaponEf
     private final Moci_NZ666ThrustBurst burst = new Moci_NZ666ThrustBurst();
     // Calibrated angular acceleration of one wing's main and auxiliary jets together.
     private static final float WING_TURN_ACCEL = 1120f, SABER_POSE_FPS = 24f;
+    // During a saber attack the legs and torso reach their full lean at this speed along the facing.
+    private static final float SABER_LEAN_SPEED = 220f;
     private float saberSpin, aimSpin, previousYaw;
+    private float bodyPose = NEUTRAL_MOVEMENT_FRAME;
     private final Vector2f assistJet = new Vector2f();
     private static final ShipCommand[] MOTOR_COMMANDS = {ShipCommand.ACCELERATE, ShipCommand.ACCELERATE_BACKWARDS,
             ShipCommand.DECELERATE, ShipCommand.STRAFE_LEFT, ShipCommand.STRAFE_RIGHT, ShipCommand.TURN_LEFT, ShipCommand.TURN_RIGHT};
@@ -87,7 +90,15 @@ public class Moci_NZ666FullBodyAnimationController implements EveryFrameWeaponEf
         float poseFPS = spinning || saberTurn != 0 ? SABER_POSE_FPS : legs.getAnimation().getFrameRate();
         frontPose.step(mode,dt,Math.max(1,poseFPS*response),goalLeft,goalRight);
         rearPose.step(mode,dt,Math.max(1,(spinning ? 14f : poseFPS)*response),goalLeft,goalRight);
-        applyPose(ship,legs);
+        float bodyGoal = (frontPose.left+frontPose.right)/2;
+        if (combo != null && combo.active()) {
+            // The saber owns the wings, so the legs and torso follow the hull's own motion along its facing.
+            double heading = Math.toRadians(ship.getFacing());
+            float along = ship.getVelocity().x*(float)Math.cos(heading)+ship.getVelocity().y*(float)Math.sin(heading);
+            bodyGoal = NEUTRAL_MOVEMENT_FRAME + 4f*Math.max(-1f,Math.min(1f,along*(1f/SABER_LEAN_SPEED)));
+        }
+        bodyPose = moveToward(bodyPose,bodyGoal,Math.max(1f,poseFPS*response)*dt);
+        applyPose(ship,legs,Math.round(bodyPose));
         int attached=0,live=0,aimed=0;
         for(WeaponAPI w:ship.getAllWeapons()){
             String slot=w.getSlot().getId();
@@ -189,8 +200,7 @@ public class Moci_NZ666FullBodyAnimationController implements EveryFrameWeaponEf
         Moci_NZ666PoseDrive pair = slot.endsWith("B_COVER") ? rearPose : frontPose;
         return slot.startsWith("WING_L") ? pair.left : pair.right;
     }
-    private void applyPose(ShipAPI ship,WeaponAPI legs){
-        int center=(frontPose.left+frontPose.right)/2;
+    private void applyPose(ShipAPI ship,WeaponAPI legs,int center){
         frame(legs,center);
         List<ShipAPI> children=ship.getChildModulesCopy();
         for(WeaponAPI w:ship.getAllWeapons()){
