@@ -7,8 +7,8 @@
   "onFireEffect": "xi.arsenal.BeamRifleOnFire",
   "onHitEffect": "xi.arsenal.BeamRifleOnHit",
   "hitGlowRadius": 100,
-  "length": 200,
-  "width": 22,
+  "length": 120,
+  "width": 42,
   "fadeTime": 0.08,
   "fringeColor": [
     72,

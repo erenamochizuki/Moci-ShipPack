@@ -14,7 +14,6 @@ public final class BeamRifleChargeEffect implements EveryFrameWeaponEffectPlugin
     private Map<String,Object> opticalFacts;private NativeRifleEmp nativeEmp;
     private final String damageId="xi.arsenal.rifle.charge."+UUID.randomUUID();private DamageAPI previous;
     private boolean loggedRenderFailure;
-    private BeamRifleAutofireAI internalAI;
     /** 通用开火环：光束亮起的那一帧炸一圈。 */
     private final Moci_RifleFireRing.BeamEdge fireRing=new Moci_RifleFireRing.BeamEdge();
     /** 所有权契约：只有本地驾驶机体的蓄力枪需要预先禁火、等玩家输入驱动原生首亮；
@@ -24,20 +23,6 @@ public final class BeamRifleChargeEffect implements EveryFrameWeaponEffectPlugin
         // AI 由原生武器组扣扳机；控制器只否决未到节拍的射击。两种驾驶模式都安装光学层。
         BeamRifleHost.ensure(weapon.getShip());
         BeamRifleModes.beforeWeapon(weapon);
-        // Internal emitters have no native weapon group to advance their autofire plugin.
-        if (weapon.getShip().getWeaponGroupFor(weapon)==null && !BeamRifleModes.controlOwned(weapon.getShip(), engine)
-                && BeamRifleModes.XI_CHARGE.equals(weapon.getId()) && BeamRifleModes.CHARGE_SLOT.equals(weapon.getSlot().getId())) {
-            if (internalAI == null) internalAI = new BeamRifleAutofireAI(weapon);
-            internalAI.advance(amount);
-            if (internalAI.shouldFire() && !weapon.isForceNoFireOneFrame() && !weapon.getShip().controlsLocked()) {
-                Vector2f target = internalAI.getTarget();
-                if (target != null && weapon.distanceFromArc(target) <= 0f) {
-                    weapon.setCurrAngle((float)Math.toDegrees(Math.atan2(target.y - weapon.getLocation().y,
-                            target.x - weapon.getLocation().x)));
-                    weapon.setForceFireOneFrame(true);
-                }
-            }
-        }
         fireRing.advance(engine,weapon,1.3f,BeamRifleModes.firingScale(weapon));
         if(!rendered){engine.addLayeredRenderingPlugin(new Visual());rendered=true;}}
     @Override public void advanceAfter(float amount,CombatEngineAPI engine,WeaponAPI weapon){if(!closed&&!engine.isPaused()){
