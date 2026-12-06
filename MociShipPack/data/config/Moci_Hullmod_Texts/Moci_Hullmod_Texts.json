@@ -1346,10 +1346,9 @@
   },
   "Moci_IField": {
     "name": "I力场发生器",
-    "description": {
-      "param_protection_arc": "前方180度",
-      "param_damage_reduction": "10%",
-      "param_push_distance": "{distance}像素"
+    "status": {
+      "title": "I 立场",
+      "online": "在线"
     }
   },
   "Moci_MechTurretHullMod": {

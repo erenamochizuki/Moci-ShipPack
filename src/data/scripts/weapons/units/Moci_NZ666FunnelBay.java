@@ -2,6 +2,7 @@ package data.scripts.weapons.units;
 
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.graphics.SpriteAPI;
+import data.hullmods.mobilesuit.Moci_IField;
 import org.lwjgl.util.vector.Vector2f;
 
 /** Six cells beneath the animated binder. Coordinates are pixel centers on the left-front master. */
@@ -71,6 +72,9 @@ public final class Moci_NZ666FunnelBay {
                 }
             }
         }
+        // The wing's own I-field shuts down while its wing unit is knocked out.
+        if (module != null)
+            Moci_IField.setSuppressed(module, weapon == null || weapon.isDisabled() || weapon.isPermanentlyDisabled());
         int frame = cover.getAnimation().getFrame();
         live = module != null && module.getParentStation() == ship && module.isAlive()
                 && module.getHitpoints() > 0 && frame >= 0 && frame < CELLS.length;
