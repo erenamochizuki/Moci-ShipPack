@@ -4,7 +4,7 @@ import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.DamagingProjectileAPI;
 import com.fs.starfarer.api.combat.ViewportAPI;
 import com.fs.starfarer.api.combat.WeaponAPI;
-import com.fs.starfarer.combat.entities.MovingRay;
+import com.fs.starfarer.api.loading.ProjectileSpawnType;
 import java.awt.Color;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.util.vector.Vector2f;
@@ -21,7 +21,7 @@ public final class BeamRifleTrail {
 
     /**
      * Call once from the owning layered renderer, in its normal world-coordinate projection.
-     * Both ends come directly from the native MovingRay; no estimated tail, muzzle or head sprite.
+     * Both ends come directly from the projectile's own tail end and location; no estimated tail, muzzle or head sprite.
      */
     public static void render(CombatEngineAPI engine, WeaponAPI weapon, ViewportAPI viewport) {
         if (engine == null || weapon == null || viewport == null || !BeamRiflePalette.isOwnRifle(weapon.getId())) return;
@@ -35,13 +35,13 @@ public final class BeamRifleTrail {
             for (DamagingProjectileAPI projectile : engine.getProjectiles()) {
                 if (projectile.getWeapon() != weapon || projectile.getSource() != weapon.getShip()
                         || !palette.projectileId.equals(projectile.getProjectileSpecId())
-                        || !(projectile instanceof MovingRay ray) || ray.isExpired()) continue;
-                Vector2f from = ray.getFrom(), to = ray.getTo();
+                        || projectile.getSpawnType() != ProjectileSpawnType.BALLISTIC_AS_BEAM || projectile.isExpired()) continue;
+                Vector2f from = projectile.getTailEnd(), to = projectile.getLocation();
                 if (!finite(from) || !finite(to) || !visible(viewport, from, to)) continue;
                 float dx = to.x - from.x, dy = to.y - from.y;
                 float lengthSquared = dx * dx + dy * dy;
                 if (!Float.isFinite(lengthSquared) || lengthSquared < 16f) continue;
-                float alpha = clamp(ray.getBrightness()) * viewAlpha;
+                float alpha = clamp(projectile.getBrightness()) * viewAlpha;
                 if (alpha <= .001f) continue;
                 if (drawn++ >= MAX_RAYS) break;
                 if (!pushed) {
@@ -68,8 +68,8 @@ public final class BeamRifleTrail {
                 // gather its strands to a single point without altering its front.
                 tailCore(from, dx, dy, nx, ny, 24f, palette.inner, .24f * alpha);
                 tailCore(from, dx, dy, nx, ny, 12f, Color.WHITE, .70f * alpha);
-                Vector2f spawn = ray.getSpawnLocation();
-                float phase = time * 18f + ray.getElapsed() * 7f;
+                Vector2f spawn = projectile.getSpawnLocation();
+                float phase = time * 18f + projectile.getElapsed() * 7f;
                 if (finite(spawn)) phase += spawn.x * .017f + spawn.y * .013f;
                 filament(from, dx, dy, nx, ny, -6f, phase, .40f * alpha, palette.inner);
                 filament(from, dx, dy, nx, ny, 6f, phase + 2.1f, .40f * alpha, palette.inner);

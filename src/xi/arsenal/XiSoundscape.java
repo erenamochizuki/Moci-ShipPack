@@ -5,7 +5,7 @@ import com.fs.starfarer.api.SoundPlayerAPI;
 import com.fs.starfarer.api.SoundAPI;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.input.InputEventAPI;
-import com.fs.starfarer.combat.entities.MovingRay;
+import com.fs.starfarer.api.loading.ProjectileSpawnType;
 import java.util.*;
 import java.util.function.LongSupplier;
 import org.lwjgl.util.vector.Vector2f;
@@ -292,8 +292,8 @@ public final class XiSoundscape implements AutoCloseable, data.scripts.combat.Mo
         }
         float distance(DamagingProjectileAPI attack){
             if(attack==null||!Float.isFinite(cx)||!Float.isFinite(cy)||!Float.isFinite(cos)||!Float.isFinite(sin))return Float.POSITIVE_INFINITY;Vector2f from=attack.getLocation(),to=from;
-            boolean ray=attack instanceof MovingRay;
-            if(attack instanceof MovingRay r&&finite(r.getFrom())&&finite(r.getTo())){from=r.getFrom();to=r.getTo();}
+            boolean ray=attack.getSpawnType()==ProjectileSpawnType.BALLISTIC_AS_BEAM;
+            if(ray&&finite(attack.getTailEnd())&&finite(attack.getLocation())){from=attack.getTailEnd();to=attack.getLocation();}
             if(!finite(from)||!finite(to))return Float.POSITIVE_INFINITY;
             float ax=(from.x-cx)*cos+(from.y-cy)*sin,ay=-(from.x-cx)*sin+(from.y-cy)*cos;
             float bx=(to.x-cx)*cos+(to.y-cy)*sin,by=-(to.x-cx)*sin+(to.y-cy)*cos;
