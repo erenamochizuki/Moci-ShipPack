@@ -18,7 +18,6 @@ public class BeamRifleMount implements EveryFrameWeaponEffectPluginWithAdvanceAf
     private static final float MOCI_SOURCE_RECOIL = 6f, FLASH_SECONDS = 0.19f;
     private WeaponAPI bound;
     private float originalCenterX, originalCenterY, flashAge = FLASH_SECONDS;
-    private CombatEngineAPI engine;
     private boolean rendererInstalled;
 
     @Override public void init(WeaponAPI weapon) {
@@ -38,7 +37,6 @@ public class BeamRifleMount implements EveryFrameWeaponEffectPluginWithAdvanceAf
     @Override public void advance(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
         if (bound == null) init(weapon);
         if (bound != weapon) throw new IllegalStateException("Rifle mount instance mismatch");
-        this.engine = engine;
         if (!rendererInstalled) { engine.addLayeredRenderingPlugin(new AttachedVisuals()); rendererInstalled = true; }
         if (engine.isPaused() || amount <= 0f) return;
         flashAge = Math.min(FLASH_SECONDS, flashAge + amount); // 枪口闪光衰减：AI 的原生开火同样会点亮枪口。
@@ -159,7 +157,6 @@ public class BeamRifleMount implements EveryFrameWeaponEffectPluginWithAdvanceAf
             if (isExpired() || bound.getShip().isPhased()) return;
             GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
             try {
-                BeamRifleTrail.render(engine, bound, viewport);
                 if (flashAge >= FLASH_SECONDS) return;
                 Vector2f muzzle = visibleMuzzleWorld(bound);
                 if (!viewport.isNearViewport(muzzle, 120f)) return;

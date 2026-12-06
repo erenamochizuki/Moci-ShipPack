@@ -7,7 +7,7 @@ public final class HiNuMeleeDirection {
  public record Choice(boolean reachable,Style style,HiNuUnarmedPose.Hand hand,float bearing) { }
  private HiNuMeleeDirection(){}
  public static boolean hasLeftShield(CombatEngineAPI engine,ShipAPI ship){
-  for(ShipAPI m:ship.getChildModulesCopy())if(m!=null&&m.getParentStation()==ship&&m.getStationSlot()!=null&&"SHIELD_L".equals(m.getStationSlot().getId())&&(engine==null?!m.wasRemoved():engine.isEntityInPlay(m)))return true;
+  for(ShipAPI m:ship.getChildModulesCopy())if(m!=null&&m.getParentStation()==ship&&m.getStationSlot()!=null&&"SHIELD_L".equals(m.getStationSlot().getId())&&(engine==null?!m.wasRemoved():LiveBattle.inPlay(engine,m)))return true;
   return false;
  }
  public static Choice choose(float bearing,boolean shield,boolean nextLeft,Style previous){

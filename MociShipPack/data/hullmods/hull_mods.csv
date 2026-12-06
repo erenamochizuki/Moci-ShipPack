@@ -159,6 +159,8 @@ NTD,Moci_NTDSubsystemHullmod,,,,,,,,TRUE,,0,0,0,0,xi.arsenal.UnicornSharedNtdHul
 高能火箭炮,Moci_RX_93_v2_WeaponSwap_bazooka,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,为海牛的 右手 武器安装 高能火箭炮，移除插件将更换武器模式。,高能火箭炮,,graphics/hullmods/Moci_MSSwapHullmod_Bazooka.png
 光束军刀,Moci_RX_93_v2_WeaponSwap_Sabre,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,为海牛的 右手 武器安装 光束军刀，移除插件将更换武器模式。,光束军刀,,graphics/hullmods/Moci_MSSwapHullmod_Sabre.png
 高能MEGA步枪,Moci_RX_93_v2_WeaponSwap_hws_rifle,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,为海牛的 右手 武器安装 高能MEGA步枪，移除插件将更换武器模式。,高能MEGA步枪,,graphics/hullmods/Moci_MSSwapHullmod_Gun.png
+光束步枪,Moci_fw_hinu_hand_WeaponSwap_rifle,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,为海牛右臂展开炮试装型的 右手 武器安装 光束步枪，移除插件将更换为高能火箭炮。,光束步枪,,graphics/hullmods/Moci_MSSwapHullmod_Gun.png
+高能火箭炮,Moci_fw_hinu_hand_WeaponSwap_bazooka,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,为海牛右臂展开炮试装型的 右手 武器安装 高能火箭炮，移除插件将更换为光束步枪。,高能火箭炮,,graphics/hullmods/Moci_MSSwapHullmod_Bazooka.png
 ,,,,,,,,,,,,,,,,,,,
 元祖武器切换器,Moci_RX_78_2_WeaponSwap,,,,,,,,TRUE,TRUE,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod,你不应该看到这个船插,你不应该看到这个船插,,
 光束步枪,Moci_RX_78_2_WeaponSwap_right_rifle,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,为高达的 右手 武器安装 光束步枪，移除插件将更换武器模式。,光束步枪,,graphics/hullmods/Moci_MSSwapHullmod_Gun.png
