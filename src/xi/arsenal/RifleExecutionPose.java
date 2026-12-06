@@ -205,12 +205,16 @@ public final class RifleExecutionPose implements AutoCloseable {
         // A legitimate replacement changes its rig identity too; our handle's
         // close is then a no-op for that foreign rig. A mismatched raw pose swap
         // under our still-live rig cannot be cleared safely through the API.
-        if (ownsRig() && (foreignPose() || foreignStanding()))
-            throw new IllegalStateException("Execution cleanup refused to clear a foreign skeleton");
+        if (ownsRig() && (foreignPose() || foreignStanding())) {
+            // 骨架已经被别的动作换掉：不能替它清理，但自己的租约和占用标记必须放掉，否则这台机体本场再也起不了处决。
+            RifleFiringPose.abandon(lease);
+            if (ship.getCustomData().get(KEY) == this) ship.removeCustomData(KEY);
+            closed = true;
+            throw new IllegalStateException("Execution cleanup left a foreign skeleton untouched");
+        }
         try { lease.close(); }
         catch (Exception failure) { throw new IllegalStateException("Execution pose cleanup failed", failure); }
-        if (ship.getCustomData().get(KEY) == this) ship.removeCustomData(KEY);
-        closed = true;
+        finally { if (ship.getCustomData().get(KEY) == this) ship.removeCustomData(KEY); closed = true; }
     }
 
     private boolean ownsRig() { return ship.getCustomData().get(RIG_KEY) == rigIdentity; }
