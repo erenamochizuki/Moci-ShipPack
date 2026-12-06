@@ -160,7 +160,7 @@ public final class Moci_TimeScaleHud implements Moci_CombatSink {
         }
 
         try {
-            engine.maintainStatusForPlayerShip(STATUS_ID, ICON, title, text, false);
+            if (shownWorldMods + (shownShip ? shownShipMods : 0) > 0 || changed(shownWorld, 1f) || shownShip && changed(shownShipValue, 1f)) engine.maintainStatusForPlayerShip(STATUS_ID, ICON, title, text, false);
         } catch (RuntimeException | LinkageError failure) {
             if (!loggedOnce) {
                 loggedOnce = true;
