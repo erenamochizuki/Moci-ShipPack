@@ -1311,3 +1311,12 @@ WR内置后向火箭弹,Moci_fw_zeta_rear_rocket,,,,1300,,120,,5,0,0,120,0,1,HIG
 狼王追击手炮,moci_wolf_grapple_cannon,,,75,600,,75,,4,30,2,,,,HIGH_EXPLOSIVE,50,,0,1,1,,0,15,3,10,,1250,,,10,,"restricted, no_drop, no_sell, no_drop_salvage",,,,反装甲,,,,,,,,,,0.75
 巴巴托斯头部,ASW_G_08_head,,,250000,550,,200,,1,75,15,100,,,FRAGMENTATION,25,,0,0.1,1,0,0,15,1,15,,800,,,30,"PD,PD_ALSO","no_sell, restricted",,,,点防御 (范围性),,,,,,,,,,
 空手,Moci_fw_hinu_unarmed,,,,150,,0,,1,180,0,,,,ENERGY,0,,0,0,1,0.1,0,0,,,,1,,,,"DO_NOT_AIM, DO_NOT_CONSERVE","restricted, fw_hinu_builtin",,,,左键挥拳；按住W加强推进,,,,,,,命中击退并短暂宕机，散射增大、装填减慢；只受动作自身占用限制。,,TRUE,
+刹帝利_左大臂,Moci_NZ_666_arm_left_upper,,,0,0,1,,,0,360,0,,,,ENERGY,,0,0,0,,,,,,,1000000,,,,,SYSTEM,,,,,,,,,,,,,,,
+刹帝利_左手腕,Moci_NZ_666_arm_left_wrist,,,0,0,1,,,0,360,0,,,,ENERGY,,0,0,0,,,,,,,1000000,,,,,SYSTEM,,,,,,,,,,,,,,,
+刹帝利_右大臂,Moci_NZ_666_arm_right_upper,,,0,0,1,,,0,360,0,,,,ENERGY,,0,0,0,,,,,,,1000000,,,,,SYSTEM,,,,,,,,,,,,,,,
+刹帝利_右手腕,Moci_NZ_666_arm_right_wrist,,,0,0,1,,,0,360,0,,,,ENERGY,,0,0,0,,,,,,,1000000,,,,,SYSTEM,,,,,,,,,,,,,,,
+浮游炮光束,Moci_NZ_666_funnel_beam,,,0,600,320,,,,720,0,,,,ENERGY,,0,0,0.06,,,,,,,100000,,,,,SYSTEM,"no_drop, no_sell, restricted",,,,反舰,,,,,,,,,,
+翼部武装指令,Moci_NZ_666_funnel_control,,,0,1600,1,,,,720,0,6,,,ENERGY,,0,0,0,,,,,,,100000,,,,,DO_NOT_AIM,"no_drop, no_sell, restricted",,,,浮游炮指挥,,,,,每翼六枚。短按定向扫描，每个选中翼放出一枚。长按全周扫描，选中翼连续放出就绪浮游炮。,,返回原翼充能。翼武器离线时，该翼暂停出击、I 立场及推进。,,TRUE,
+翼部武装,Moci_NZ_666_wing_unit,,,0,1600,1,,,,720,0,6,,,ENERGY,,0,0,0,,,,,,,100000,,,,,DO_NOT_AIM,"no_drop, no_sell, restricted",,,,浮游炮指挥,,,,,每翼六枚。短按定向扫描，每个选中翼放出一枚。长按全周扫描，选中翼连续放出就绪浮游炮。,,返回原翼充能。翼武器离线时，该翼暂停出击、I 立场及推进。,,TRUE,
+刹帝利光束军刀,Moci_NZ_666_beam_saber,,,0,167,2500,,,,0,0,,,,ENERGY,,0,,,,,,,,,,,,,,DO_NOT_AIM,"restricted, no_sell, no_drop",,,,,,,,,,,,,,
+胸部米加粒子炮,Moci_NZ_666_chest_mega,,,,3200,16800,,,,0,0,,,,ENERGY,,950,2.25,0.30,1.15,6.5,,,,,18000,,,,,FIRE_WHEN_INEFFICIENT,"restricted, no_sell, no_drop",,,,远程重型光束,,,,,四口齐射。展开四翼 I 立场后，四个炮口快速交替发射四波弧光，每波六束。后发波次补入空隙，各波独立消散。,,,,,

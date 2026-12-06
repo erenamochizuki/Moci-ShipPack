@@ -3,6 +3,7 @@ package data.scripts.weapons.mech;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.WeaponAPI;
+import data.scripts.weapons.units.Moci_RX105FullBodyAnimationController;
 import org.lazywizard.lazylib.MathUtils;
 
 import java.util.HashSet;
@@ -25,6 +26,11 @@ public class Moci_MechHeadDecoWeaponEfect_noHide extends Moci_MechProjDecoWeapon
     @Override
     protected boolean shouldApplyRecoil(WeaponAPI weapon) {
         return false;
+    }
+
+    @Override
+    protected void setSafeFrame(WeaponAPI weapon, int frame) {
+        super.setSafeFrame(weapon, Moci_RX105FullBodyAnimationController.spriteFrame(weapon.getId(), frame));
     }
 
     @Override
