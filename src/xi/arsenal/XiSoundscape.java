@@ -16,8 +16,8 @@ public final class XiSoundscape implements AutoCloseable, data.scripts.combat.Mo
     public static final String FLIGHT_SOUND = "Moci_fw_xi_flight_loop";
     public static final String NEAR_SOUND = "Moci_fw_xi_enemy_near_loop";
     public static final String INCOMING_SOUND = "Moci_fw_xi_incoming_loop";
-    /** Legacy constants kept for source compatibility; enemy contacts no longer use distance. */
-    @Deprecated public static final float ENEMY_ENTER = 1800f, ENEMY_EXIT = 2100f;
+    /** Gap between the two collision circles. A hostile ship becomes a contact inside ENTER and stays one until it is beyond EXIT. */
+    public static final float ENEMY_ENTER = 1800f, ENEMY_EXIT = 2100f;
     /** World distance from the real current collision edge, not center or predicted impact. */
     public static final float INCOMING_ENTER = 300f, INCOMING_EXIT = 420f;
     public static final double INCOMING_PERIOD_SECONDS = 38235d / 44100d;
@@ -94,7 +94,8 @@ public final class XiSoundscape implements AutoCloseable, data.scripts.combat.Mo
         facts.put("audioRouting", "client-local UI: enemy contacts native loop; incoming one owned immediate SoundAPI handle");
         facts.put("recipient", "local-cockpit"); facts.put("localPlayerOnly", true);
         facts.put("listenerBindingStorage", "client-process-only; excluded from synchronized combat state");
-        facts.put("enemyPredicate", "live hostile main ship targets the local cockpit OR is visible in that owner's fog of war; no distance limit");
+        facts.put("enemyPredicate", "live hostile main ship inside enemyEnter (kept until beyond enemyExit) that targets the local cockpit OR is visible in that owner's fog of war");
+        facts.put("enemyEnter", ENEMY_ENTER); facts.put("enemyExit", ENEMY_EXIT);
         facts.put("enemyContactHoldSeconds", CONTACT_HOLD);
         facts.put("incomingEnter", INCOMING_ENTER); facts.put("incomingExit", INCOMING_EXIT); facts.put("scanInterval", SCAN_INTERVAL);
         facts.put("incomingDistanceRule", "current hostile attack to actual local hull collision polygon edge; collision-radius fallback only when exact original bounds unavailable");
@@ -220,6 +221,13 @@ public final class XiSoundscape implements AutoCloseable, data.scripts.combat.Mo
         nearPredicate = !contacts.isEmpty();
     }
 
+    /** Distance between the two collision circles; never negative. */
+    private static float enemyGap(ShipAPI ship, ShipAPI player) {
+        Vector2f a = ship.getLocation(), b = player.getLocation();
+        float gap = (float) Math.hypot(a.x - b.x, a.y - b.y) - ship.getCollisionRadius() - player.getCollisionRadius();
+        return Float.isFinite(gap) ? Math.max(0f, gap) : Float.POSITIVE_INFINITY;
+    }
+
     private void scanShips(ShipAPI player) {
         List<ShipAPI> ships = engine.getShips();
         if (ships == null || ships.isEmpty()) { facts.put("shipListUnavailable", ships == null); return; }
@@ -234,7 +242,9 @@ public final class XiSoundscape implements AutoCloseable, data.scripts.combat.Mo
             if (!validEnemy(ship, player)) continue;
             boolean locking = ship.getShipTarget() == player;
             boolean visible = fog != null && fog.isVisible(ship);
-            if ((locking || visible) && (contacts.containsKey(ship) || contacts.size() < MAX_SHIP_CANDIDATES))
+            boolean tracked = contacts.containsKey(ship);
+            if ((locking || visible) && enemyGap(ship, player) <= (tracked ? ENEMY_EXIT : ENEMY_ENTER)
+                    && (tracked || contacts.size() < MAX_SHIP_CANDIDATES))
                 contacts.put(ship, new Contact(clock, locking, visible));
         }
         shipCursor = (shipCursor + checked) % count;

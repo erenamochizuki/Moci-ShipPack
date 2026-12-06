@@ -515,7 +515,7 @@
     ],
     "Moci_fw_xi_enemy_near_loop":
     [
-        {"file":"sounds/fx/Moci_xi_enemy_near_loop.wav","pitch":1.00,"volume":1.0},
+        {"file":"sounds/fx/Moci_xi_enemy_near_loop_slow.wav","pitch":1.00,"volume":1.0},
     ],
     "Moci_fw_xi_incoming_loop":
     [
