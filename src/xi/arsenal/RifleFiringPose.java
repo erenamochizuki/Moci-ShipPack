@@ -1,5 +1,7 @@
 package xi.arsenal;
 
+import data.scripts.weapons.units.Moci_MsRifleProfile;
+
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.graphics.SpriteAPI;
@@ -231,7 +233,7 @@ public final class RifleFiringPose {
             relativeAngle = "LEGS".equals(slot) && XiRifleLegPose.supports(ship)
                     ? weapon.getSlot().getAngle() : shortest(weapon.getCurrAngle() - ship.getFacing());
             restPivot = rotate(Vector2f.sub(weapon.getLocation(), ship.getLocation(), null), -ship.getFacing());
-            frameSafeOffset = slot.equals("ARM_L")&&HiNuHandCannon.supports(ship) || slot.equals("LEGS") || SHOULDERS.contains(slot) || slot.equals("BACKPACK")&&weapon.isDecorative()&&weapon.isBeam();
+            frameSafeOffset = slot.equals("ARM_L")&&Moci_MsRifleProfile.hiNuRig(ship) || slot.equals("LEGS") || SHOULDERS.contains(slot) || slot.equals("BACKPACK")&&weapon.isDecorative()&&weapon.isBeam();
             if (frameSafeOffset && (!weapon.isDecorative() || !weapon.isBeam())) throw new IllegalStateException("Animated leg/shoulder pose requires its original decorative beam: " + slot);
             originalRenderOffset = frameSafeOffset ? weapon.getRenderOffsetForDecorativeBeamWeaponsOnly() : null;
             baseRenderOffset = originalRenderOffset == null ? new Vector2f() : new Vector2f(originalRenderOffset);

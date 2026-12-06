@@ -10,7 +10,7 @@ import org.lwjgl.util.vector.Vector2f;
 import java.awt.Color;
 
 /**
- * 波动炮充能时炮口的光，沿用旧版（Moci_WaveMotionGunChargeEffect）的做法和参数：
+ * 波动炮充能时炮口的光，沿用旧版（已删除的 Moci_WaveMotionGunChargeEffect，见 git 历史）的做法和参数：
  * 充能 0–0.5 是一团越来越大、越来越亮的橙色光球；0.5 起换成横在炮口的扁平光晕（宽高 10:1），
  * 越来越大，颜色从橙黄渐变到蓝白再到深蓝；0.7 起每 0.25 秒从炮口放出一道电弧，开火后随亮度
  * 降到 0.7 逐渐变细变暗。点火时光晕撤掉，炮口向四周溅出一圈白色粒子。

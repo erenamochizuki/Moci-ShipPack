@@ -28,6 +28,9 @@ import java.util.List;
  * 等离子流、缠绕的螺旋光丝和闪烁的星点，一道道球面波沿光束扫过；光束前端是一团带气泡外壳、
  * 不断放出闪电的光球；终点每次范围爆炸都扩散出一组同心球壳，正好扫到伤害半径。
  * 收炮时光束从炮口一端开始断开、顺着光路流走，炮口缩成一个渐暗的光点。伤害与本类无关。
+ *
+ * 双联装（多根炮管）时：吸入场和泡泡只画一份，在各炮口的中点，泡泡大一圈盖住两个炮口；炮口光点每个炮口各一个；
+ * 两条光束各自画，宽度和前端光球缩到 TWIN_SCALE，出炮口时是两股，往前渐渐合成一道。
  */
 final class Moci_WaveMotionGunRenderer extends BaseCombatLayeredRenderingPlugin {
     private static final EnumSet<CombatEngineLayers> LAYERS = EnumSet.of(CombatEngineLayers.ABOVE_PARTICLES_LOWER);
@@ -41,6 +44,9 @@ final class Moci_WaveMotionGunRenderer extends BaseCombatLayeredRenderingPlugin 
     private static final float HEAD = 120f;            // 前端光球的尺寸
     private static final float IGNITION_HALF = 260f, IGNITION_TIME = 0.6f;
     static final float SHOCK_TIME = 0.95f;             // 一组冲击波扩散到伤害半径并淡去的时间
+    private static final float TWIN_SCALE = 0.72f;     // 多根炮管时每条光束和前端光球的尺寸倍数
+    private static final float TWIN_BUBBLE = 1.3f;     // 多根炮管时泡泡的尺寸倍数（要盖住所有炮口）
+    private static final float CORE_HALF = 160f;       // 只画炮口光点时的方块半边长
     // 着色器不可用时，让原生射线显示出来（.wpn 里的颜色是全透明的）
     private static final Color FALLBACK_CORE = new Color(200, 235, 255, 230);
     private static final Color FALLBACK_FRINGE = new Color(80, 170, 255, 200);
@@ -50,11 +56,14 @@ final class Moci_WaveMotionGunRenderer extends BaseCombatLayeredRenderingPlugin 
     private final ShipAPI ship;
     private final Moci_WaveMotionGunEffect state;
     private final Moci_GravityCannonLights lights;
-    private final Vector2f origin = new Vector2f();
-    private float facing, length;
+    private final Vector2f muzzle = new Vector2f();     // 各炮口的中点
+    private float facing;
+    private int rays;                                   // 当前光束条数（未点火时为 0）
+    private Vector2f[] from = new Vector2f[0];
+    private float[] length = new float[0];
 
     private int program = -1;
-    private int modeLoc, timeLoc, seedLoc, levelLoc, pulseLoc, sizeLoc, endLoc, tailLoc;
+    private int modeLoc, timeLoc, seedLoc, levelLoc, pulseLoc, sizeLoc, endLoc, tailLoc, fieldLoc, coreLoc;
     private float renderRadius = 1500f;
 
     Moci_WaveMotionGunRenderer(CombatEngineAPI engine, WeaponAPI weapon, Moci_WaveMotionGunEffect state) {
@@ -84,26 +93,44 @@ final class Moci_WaveMotionGunRenderer extends BaseCombatLayeredRenderingPlugin 
         boolean visible = !ship.isPhased() && (fog == null || fog.isVisible(ship));
         float muzzleLevel = state.isIgnited() ? state.beamLevel() : state.chargeLevel();
         float beamLevel = state.isIgnited() ? state.beamLevel() : 0f;
-        Vector2f end = beamLevel > 0f ? point(length) : null;
-        lights.update(new Vector2f(origin), muzzleLevel, end, beamLevel, end, beamLevel, visible);
+        Vector2f end = beamLevel > 0f && rays > 0 ? endCenter() : null;
+        lights.update(new Vector2f(muzzle), muzzleLevel, end, beamLevel, end, beamLevel, visible);
     }
 
-    /** 光束起点、朝向和当前长度；没有光束时以炮口为起点。 */
+    /** 炮口中点、朝向，以及每条光束的起点和当前长度。 */
     private void updateBeam() {
         facing = weapon.getCurrAngle();
-        BeamAPI beam = weapon.getBeams() == null || weapon.getBeams().isEmpty() ? null : weapon.getBeams().get(0);
-        if (beam == null || !state.isIgnited()) {
-            origin.set(weapon.getFirePoint(0));
-            length = 0f;
-            return;
+        muzzle.set(Moci_WaveMotionGunEffect.muzzleCenter(weapon));
+        List<BeamAPI> beams = weapon.getBeams();
+        rays = beams == null || !state.isIgnited() ? 0 : beams.size();
+        if (from.length < rays) {
+            from = new Vector2f[rays];
+            length = new float[rays];
+            for (int i = 0; i < rays; i++) from[i] = new Vector2f();
         }
-        origin.set(beam.getFrom());
-        length = (float) Math.hypot(beam.getTo().x - origin.x, beam.getTo().y - origin.y);
+        for (int i = 0; i < rays; i++) {
+            BeamAPI beam = beams.get(i);
+            from[i].set(beam.getFrom());
+            length[i] = (float) Math.hypot(beam.getTo().x - from[i].x, beam.getTo().y - from[i].y);
+        }
     }
 
-    private Vector2f point(float distance) {
+    private int barrels() {
+        List<Vector2f> offsets = weapon.getSlot().isHardpoint()
+                ? weapon.getSpec().getHardpointFireOffsets() : weapon.getSpec().getTurretFireOffsets();
+        return offsets == null ? 1 : Math.max(1, offsets.size());
+    }
+
+    private Vector2f point(Vector2f origin, float distance) {
         double a = Math.toRadians(facing);
         return new Vector2f(origin.x + (float) Math.cos(a) * distance, origin.y + (float) Math.sin(a) * distance);
+    }
+
+    private Vector2f endCenter() {
+        Vector2f out = new Vector2f();
+        for (int i = 0; i < rays; i++) Vector2f.add(out, point(from[i], length[i]), out);
+        out.scale(1f / rays);
+        return out;
     }
 
     private void showNativeRay() {
@@ -115,9 +142,14 @@ final class Moci_WaveMotionGunRenderer extends BaseCombatLayeredRenderingPlugin 
     }
 
     private void updateBounds() {
-        Vector2f end = point(length);
-        float minX = Math.min(origin.x, end.x), maxX = Math.max(origin.x, end.x);
-        float minY = Math.min(origin.y, end.y), maxY = Math.max(origin.y, end.y);
+        float minX = muzzle.x, maxX = muzzle.x, minY = muzzle.y, maxY = muzzle.y;
+        for (int i = 0; i < rays; i++) {
+            Vector2f end = point(from[i], length[i]);
+            minX = Math.min(minX, Math.min(from[i].x, end.x));
+            maxX = Math.max(maxX, Math.max(from[i].x, end.x));
+            minY = Math.min(minY, Math.min(from[i].y, end.y));
+            maxY = Math.max(maxY, Math.max(from[i].y, end.y));
+        }
         for (Moci_WaveMotionGunEffect.Shock s : state.shocks()) {
             minX = Math.min(minX, s.point.x);
             maxX = Math.max(maxX, s.point.x);
@@ -146,6 +178,8 @@ final class Moci_WaveMotionGunRenderer extends BaseCombatLayeredRenderingPlugin 
                 sizeLoc = GL20.glGetUniformLocation(program, "uSize");
                 endLoc = GL20.glGetUniformLocation(program, "uEnd");
                 tailLoc = GL20.glGetUniformLocation(program, "uTail");
+                fieldLoc = GL20.glGetUniformLocation(program, "uField");
+                coreLoc = GL20.glGetUniformLocation(program, "uCore");
             }
         }
         return program > 0;
@@ -181,7 +215,7 @@ final class Moci_WaveMotionGunRenderer extends BaseCombatLayeredRenderingPlugin 
             if (seeShip && shipAlpha > 0f) {
                 if (ignited ? beamLevel > 0f : chargeLevel > 0f) drawCharge(alpha * shipAlpha, ignited, beamLevel, chargeLevel);
                 GL11.glColor4f(1f, 1f, 1f, alpha * shipAlpha);
-                if (beamLevel > 0f && length > 1f) drawBeam(beamLevel);
+                if (beamLevel > 0f) drawBeams(beamLevel);
                 if (ignited && state.sinceIgnition() < IGNITION_TIME) drawIgnition();
             }
             GL11.glColor4f(1f, 1f, 1f, alpha);
@@ -192,41 +226,58 @@ final class Moci_WaveMotionGunRenderer extends BaseCombatLayeredRenderingPlugin 
         }
     }
 
-    /** 炮口的光和泡泡；点火后泡泡撕裂散开，只剩随光束亮度变暗的炮口光点。 */
+    /** 吸入场、泡泡和炮口的光；点火后泡泡撕裂散开，只剩随光束亮度变暗的炮口光点。 */
     private void drawCharge(float alpha, boolean ignited, float beamLevel, float chargeLevel) {
         GL11.glColor4f(1f, 1f, 1f, alpha * (ignited ? (float) Math.pow(beamLevel, 0.7) : 1f));
         GL20.glUniform1i(modeLoc, 0);
         GL20.glUniform1f(levelLoc, ignited ? 1f : chargeLevel);
         // 着色器以 uPulse > 0 判断已点火，点火那一帧也要大于 0
         GL20.glUniform1f(pulseLoc, ignited ? Math.max(0.001f, Math.min(1f, state.sinceIgnition() / POP_TIME)) : 0f);
-        GL20.glUniform1f(sizeLoc, BUBBLE);
+        int barrels = barrels();
+        float bubble = barrels > 1 ? BUBBLE * TWIN_BUBBLE : BUBBLE;
+        GL20.glUniform1f(sizeLoc, bubble);
         // 点火后只剩泡泡碎片和炮口光点，不必再画整个吸入场
-        float half = ignited ? 2f * BUBBLE : CHARGE_FIELD;
-        quad(origin, facing, -half, half, -half, half);
+        float half = ignited ? 2f * bubble : CHARGE_FIELD;
+        GL20.glUniform1f(fieldLoc, 1f);
+        GL20.glUniform1f(coreLoc, barrels > 1 ? 0f : 1f);
+        quad(muzzle, facing, -half, half, -half, half);
+        if (barrels <= 1) return;
+        // 多根炮管：每个炮口各一个光点
+        GL20.glUniform1f(fieldLoc, 0f);
+        GL20.glUniform1f(coreLoc, 1f);
+        for (int i = 0; i < barrels; i++) {
+            quad(weapon.getFirePoint(i), facing, -CORE_HALF, CORE_HALF, -CORE_HALF, CORE_HALF);
+        }
     }
 
-    private void drawBeam(float level) {
-        // 收炮时尾部随亮度下降加速离开炮口，残余能量顺着光路流走
-        float tail = state.isShuttingDown() ? length * (float) Math.pow(1f - level, 1.5) : -1f;
-        GL20.glUniform1i(modeLoc, 1);
-        GL20.glUniform1f(levelLoc, level);
-        GL20.glUniform1f(sizeLoc, BEAM_HALF);
-        GL20.glUniform1f(endLoc, length);
-        GL20.glUniform1f(tailLoc, tail);
-        quad(origin, facing, -10f, length + 40f, -3.3f * BEAM_HALF, 3.3f * BEAM_HALF);
-        if (tail >= length) return;
-        GL20.glUniform1i(modeLoc, 2);
-        float size = HEAD * (float) Math.sqrt(level);
-        GL20.glUniform1f(sizeLoc, size);
-        float half = 2.3f * size;
-        quad(point(length), facing, -half, half, -half, half);
+    private void drawBeams(float level) {
+        float scale = rays > 1 ? TWIN_SCALE : 1f;
+        float halfWidth = BEAM_HALF * scale;
+        for (int i = 0; i < rays; i++) {
+            if (length[i] <= 1f) continue;
+            // 收炮时尾部随亮度下降加速离开炮口，残余能量顺着光路流走
+            float tail = state.isShuttingDown() ? length[i] * (float) Math.pow(1f - level, 1.5) : -1f;
+            GL20.glUniform1i(modeLoc, 1);
+            GL20.glUniform1f(levelLoc, level);
+            GL20.glUniform1f(sizeLoc, halfWidth);
+            GL20.glUniform1f(endLoc, length[i]);
+            GL20.glUniform1f(tailLoc, tail);
+            quad(from[i], facing, -10f, length[i] + 40f, -3.3f * halfWidth, 3.3f * halfWidth);
+            if (tail >= length[i]) continue;
+            GL20.glUniform1i(modeLoc, 2);
+            float size = HEAD * scale * (float) Math.sqrt(level);
+            GL20.glUniform1f(sizeLoc, size);
+            float half = 2.3f * size;
+            quad(point(from[i], length[i]), facing, -half, half, -half, half);
+        }
     }
 
     private void drawIgnition() {
         GL20.glUniform1i(modeLoc, 4);
         GL20.glUniform1f(pulseLoc, state.sinceIgnition() / IGNITION_TIME);
-        GL20.glUniform1f(sizeLoc, IGNITION_HALF);
-        quad(origin, facing, -IGNITION_HALF, IGNITION_HALF, -IGNITION_HALF, IGNITION_HALF);
+        float size = barrels() > 1 ? IGNITION_HALF * TWIN_BUBBLE : IGNITION_HALF;
+        GL20.glUniform1f(sizeLoc, size);
+        quad(muzzle, facing, -size, size, -size, size);
     }
 
     private void drawShocks(FogOfWarAPI fog) {

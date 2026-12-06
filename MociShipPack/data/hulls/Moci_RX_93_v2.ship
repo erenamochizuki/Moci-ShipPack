@@ -22,6 +22,7 @@
     "Moci_GNShield"
   ],
   "builtInWeapons": {
+    "MS_RIFLE_CHARGE": "Moci_fw_hinu_rifle_charge",
     "ARM_L": "Moci_RX_93_v2_arm_left",
     "ARM_L_SOURCE": "RX_93_v2_arm_left_gun_Sabre",
     "ARM_R": "Moci_RX_93_v2_arm_right",
@@ -35,6 +36,15 @@
     "WING_R": "Moci_RX_93_v2_wing_right"
   },
   "weaponSlots": [
+    {
+      "id": "MS_RIFLE_CHARGE",
+      "size": "MEDIUM",
+      "type": "BUILT_IN",
+      "mount": "HIDDEN",
+      "arc": 90,
+      "angle": 0,
+      "locations": [-1, -22]
+    },
     {
       "id": "LEGS",
       "size": "SMALL",

@@ -1,5 +1,7 @@
 package xi.arsenal;
 
+import data.scripts.weapons.animation.Moci_RifleFireRing;
+
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.DamagingProjectileAPI;
 import com.fs.starfarer.api.combat.OnFireEffectPlugin;
@@ -16,6 +18,7 @@ public final class BeamRifleOnFire implements OnFireEffectPlugin {
         if (Boolean.TRUE.equals(projectile.getCustomData().get("xi.arsenal.rifle.fireVisual"))) return;
         projectile.setCustomData("xi.arsenal.rifle.fireVisual", Boolean.TRUE);
         BeamRifleModes.nativePulseFired(weapon,projectile);
+        Moci_RifleFireRing.projectileFired(projectile, weapon, engine);
         Vector2f muzzle = new Vector2f(projectile.getSpawnLocation());
         Vector2f inherited = new Vector2f(weapon.getShip().getVelocity());
         BeamRiflePalette palette = BeamRiflePalette.forWeapon(weapon.getId());

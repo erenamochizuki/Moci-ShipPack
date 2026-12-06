@@ -11,7 +11,7 @@ public final class ZetaRifleBeamFx implements BeamEffectPlugin {
     private final String damageId=ZetaRifleModes.KEY+".nativeChargeDamage."+UUID.randomUUID();private DamageAPI previous;private float carry;
     @Override public void advance(float amount,CombatEngineAPI engine,BeamAPI beam){
         if(beam==null||beam.getWeapon()==null)return;WeaponAPI weapon=beam.getWeapon();DamageAPI actual=beam.getDamage();
-        if(actual!=null){if(previous!=null&&previous!=actual)previous.getModifier().unmodify(damageId);actual.getModifier().modifyMult(damageId,Math.max(1,Math.min(ZetaRifleModes.MAX_DAMAGE,ZetaRifleModes.firingScale(weapon))));previous=actual;}
+        if(actual!=null){if(previous!=null&&previous!=actual)previous.getModifier().unmodify(damageId);actual.getModifier().modifyMult(damageId,Math.max(1,Math.min(ZetaRifleModes.MAX_DAMAGE*BeamRifleModes.EXECUTION_DAMAGE_MULT,ZetaRifleModes.firingScale(weapon))));previous=actual;}
         ShipSystemAPI system=weapon.getShip().getSystem();float bio=system!=null&&ZetaContent.SYSTEM.equals(system.getId())?system.getEffectLevel():0;
         // During biosensor activity ZetaOverdriveStats composes its existing instance width lease.
         // In normal state there is no stats width lease, so this callback owns only this real ray.
