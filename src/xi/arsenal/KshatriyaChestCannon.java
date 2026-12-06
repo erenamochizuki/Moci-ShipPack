@@ -5,16 +5,20 @@ import com.fs.starfarer.api.combat.listeners.WeaponRangeModifier;
 import com.fs.starfarer.api.combat.listeners.DamageDealtModifier;
 import com.fs.starfarer.api.loading.BeamWeaponSpecAPI;
 import com.fs.starfarer.api.util.Misc;
-import data.hullmods.mobilesuit.Moci_NZ666IField;
 import data.shipsystems.scripts.Moci_NZ666Psycommu;
 import org.lazywizard.lazylib.CollisionUtils;
+import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.Display;
 import org.lwjgl.util.vector.Vector2f;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/** One native beam weapon. Four physical apertures follow the displayed BODY frame. */
+/**
+ * One native beam weapon with four physical apertures. On the NZ-666 they follow the displayed BODY frame;
+ * the Xi and Penelope arsenal hulls give them as fixed points on the hull.
+ */
 public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin, WeaponRangeModifier, DamageDealtModifier {
     private static final String KEY="moci.nz666.chestMega";
     private static final float[][] PORT_Y={{99.5f,105.5f},{105.3f,107.2f},{104.8f,107.3f},{108.4f,109.6f}};
@@ -22,6 +26,22 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
     static final int PER_PORT=6, SCATTER_COUNT=4*PER_PORT;
     private static final int WAVES=4, PER_WAVE=SCATTER_COUNT/WAVES;
     private static final float WAVE_INTERVAL=.12f, WAVE_HOLD=.56f, WAVE_FADE=.28f, SCATTER_POWER=.60f;
+    // The listed range is the scatter range. The held long-range volley reaches LONG_RANGE times as far.
+    // HOLD matches the funnel long press.
+    private static final float LONG_RANGE=3f, HOLD=.34f;
+    // Hulls without the NZ-666 body table give their four apertures as fixed ship-local (forward, left)
+    // points, left pair first. Each of their two muzzles carries two apertures.
+    private static final float[][] XI_PORTS={{16.5f,19f},{16.5f,16f},{16.5f,-16f},{16.5f,-19f}};
+    private static final float[][] PENELOPE_PORTS={{22f,54.5f},{22f,51.5f},{22f,-51.5f},{22f,-54.5f}};
+    // Row-major colour matrices. Every row sums to one, so white stays white.
+    // The Xi takes the green of its beam rifle (BeamRiflePalette.GREEN), a little lighter than the NZ-666 green.
+    private static final float[] RIFLE_GREEN={.876f,.124f,0f, 0f,1f,0f, 0f,.174f,.826f};
+    // The Penelope keeps the violet of its former mega particle beam.
+    private static final float[] VIOLET={.35f,.65f,0f, .45f,.39f,.16f, 0f,1f,0f};
+    private float[][] fixedPorts;
+    // Arm brace in degrees: folded inward while charging, thrown open on release.
+    private float foldYaw=52f, openYaw=37f;
+    float[] tint;
     // Forward distances at which to compare the actual curved ribbons across both banks.
     private static final float[] COVERAGE_DEPTHS={.22f,.45f,.65f,.78f};
     private final Random random=new Random();
@@ -41,6 +61,8 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
     private float waveSpeed;
     boolean emitted;
     private float relax;
+    private float held;
+    private boolean tapped;
 
     static final class Ray {
         final Vector2f[] path=new Vector2f[BEND_STEPS+1];
@@ -60,18 +82,28 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
         float weight=Math.max(charge,relax);
         float fold=smooth(charge/.53f), open=emitted?1f:smooth((charge-OPEN_START)/(1f-OPEN_START));
         float shake=(float)(1.15*Math.sin(time*53+(left?0:1.7))+.4*Math.sin(time*83));
-        float yaw=(-52f*fold*(1f-open)+37f*open+shake*weight)*(left?1f:-1f);
+        float yaw=(-foldYaw*fold*(1f-open)+openYaw*open+shake*weight)*(left?1f:-1f);
         return previous+(yaw-previous)*(float)-Math.expm1(-dt/(charge>0f?.05f:.12f));
     }
     static float smooth(float t) { t=Math.max(0f,Math.min(1f,t));return t*t*(3f-2f*t); }
 
     @Override public void advance(float dt,CombatEngineAPI engine,WeaponAPI weapon) {
-        if (engine == null || weapon.getSlot() == null || !"CHEST_MEGA".equals(weapon.getSlot().getId())) return;
+        if (engine == null || weapon.getSlot() == null) return;
         ShipAPI ship=weapon.getShip();
         if(ship == null || !ship.isAlive() || !engine.isEntityInPlay(ship))return;
         if(gun==null){
-            body=ZetaRifleMount.slot(ship,"BODY");
-            if(body==null)return;
+            // Bind only in the slot a supported hull dedicates to this cannon. Any other mount,
+            // including the fake slot of a preview weapon, leaves this instance idle.
+            String slot=weapon.getSlot().getId();
+            if("CHEST_MEGA".equals(slot)){
+                body=ZetaRifleMount.slot(ship,"BODY");
+                if(body==null)return;
+            } else if("WS0002".equals(slot) && isHull(ship,"Moci_RX_105")){
+                fixedPorts=XI_PORTS;tint=RIFLE_GREEN;
+            } else if("WS0005".equals(slot) && isHull(ship,"Moci_RX_104FF")){
+                // These muzzles sit on the forearms, so the arms only level out towards the nose.
+                fixedPorts=PENELOPE_PORTS;tint=VIOLET;foldYaw=0f;openYaw=0f;
+            } else return;
             gun=weapon;
             ZetaRifleMount.detach(gun);
             ship.addListener(this);
@@ -93,12 +125,20 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
         if(cooling || blocked || raw<=.001f && !bright){latched=false;emitted=false;}
         charge=blocked || cooling ? 0f : raw;
         gun.setCurrAngle(ship.getFacing());
-        int frame=body.getAnimation().getFrame();
-        for(int i=0;i<ports.length;i++)
-            ports[i].set(ZetaRifleMount.imageMuzzle(body,body.getSprite(),340,244,PORT_X[i],PORT_Y[frame][i%2]));
+        if(fixedPorts==null){
+            int frame=body.getAnimation().getFrame();
+            for(int i=0;i<ports.length;i++)
+                ports[i].set(ZetaRifleMount.imageMuzzle(body,body.getSprite(),340,244,PORT_X[i],PORT_Y[frame][i%2]));
+        } else {
+            double heading=Math.toRadians(ship.getFacing());
+            float hc=(float)Math.cos(heading),hs=(float)Math.sin(heading);
+            Vector2f at=ship.getLocation();
+            for(int i=0;i<ports.length;i++)
+                ports[i].set(at.x+hc*fixedPorts[i][0]-hs*fixedPorts[i][1],at.y+hs*fixedPorts[i][0]+hc*fixedPorts[i][1]);
+        }
         if(charge<=.001f)patternReady=false;
         if(!latched){
-            boolean next=Moci_NZ666IField.isProjecting(ship);
+            boolean next=wantsScatter(engine,ship,dt);
             if(count==0 || scatter!=next)configure(next);
             if(scatter && charge>0f && !patternReady){
                 rollSpread();
@@ -109,6 +149,7 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
         if(charge>=.999f)emitted=true;
         dischargeTime=emitted?dischargeTime+dt:0f;
         relax=charge>0f ? charge : Math.max(0f,relax-dt/.48f);
+        if(fixedPorts!=null)ChestCannonBrace.advance(ship,this,dt);
         obstacles.clear();
         if(scatter && (charge>0f || gun.isFiring())){
             float diameter=2f*(bendLength+ship.getCollisionRadius());
@@ -126,13 +167,31 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
         gun.updateBeamFromPoints();
     }
 
+    // Scatter is the default and the only mode under AI or autofire, so the listed range is its range.
+    // Manual fire: keeping the trigger down past HOLD turns this shot into the long-range volley.
+    private boolean wantsScatter(CombatEngineAPI engine,ShipAPI ship,float dt){
+        CombatUIAPI ui=engine.getCombatUI();
+        boolean manual=engine.getPlayerShip()==ship && ui!=null && !ui.isAutopilotOn()
+                && ship.getWeaponGroupFor(gun)==ship.getSelectedGroupAPI();
+        if(!manual || charge<=.001f){held=0f;tapped=false;return true;}
+        if(!tapped && held<HOLD){
+            if(Display.isActive() && Mouse.isButtonDown(0))held+=dt;
+            else tapped=true;
+        }
+        return tapped || held<HOLD;
+    }
+    private static boolean isHull(ShipAPI ship,String id){
+        ShipHullSpecAPI spec=ship.getHullSpec();
+        return id.equals(spec.getHullId()) || id.equals(spec.getBaseHullId()) || id.equals(spec.getDParentHullId());
+    }
+
     private void configure(boolean refracted){
         // Read the full effective range before applying our own multiplier, including hull bonuses.
         rangeMult=1f;
         float fullRange=gun.getRange();
         scatter=refracted;
         patternReady=false;
-        rangeMult=scatter?1f/3f:1f;
+        rangeMult=scatter?1f:LONG_RANGE;
         count=scatter?SCATTER_COUNT:4;
         BeamWeaponSpecAPI spec=(BeamWeaponSpecAPI)gun.getSpec();
         BeamWeaponSpecAPI original=(BeamWeaponSpecAPI)gun.getOriginalSpec();

@@ -167,9 +167,9 @@ final class KshatriyaChestLight extends BaseCombatLayeredRenderingPlugin {
             float x=p.x+dx*r,y=p.y+dy*r;
             float fade=(float)Math.sin(Math.PI*u)*inflow*alpha;
             float tail=2f+4f*u;
-            glBegin(GL_TRIANGLES);glColor4f(.09f,.96f,.22f,.64f*fade);
+            glBegin(GL_TRIANGLES);paint(.09f,.96f,.22f,.64f*fade);
             glVertex2f(x-dy,y+dx);glVertex2f(x+dy,y-dx);
-            glColor4f(.04f,.67f,.24f,0);glVertex2f(x+tail*dx,y+tail*dy);glEnd();
+            paint(.04f,.67f,.24f,0);glVertex2f(x+tail*dx,y+tail*dy);glEnd();
             glow(x,y,1.2f+u*1.8f,.16f+.30f*u,1f,.34f+.23f*u,.91f*fade);
         }
         float radius=(2.4f+8.6f*orb)*(1f-.59f*release);
@@ -195,9 +195,9 @@ final class KshatriyaChestLight extends BaseCombatLayeredRenderingPlugin {
         if(release>0f){
             // Drain the round charge into a short luminous throat embedded in the physical aperture.
             glBegin(GL_TRIANGLE_FAN);
-            glColor4f(.47f,1f,.75f,.65f*ball*release);
+            paint(.47f,1f,.75f,.65f*ball*release);
             glVertex2f(p.x+2f*dx,p.y+2f*dy);
-            glColor4f(.03f,.86f,.42f,0f);
+            paint(.03f,.86f,.42f,0f);
             for(int j=0;j<=16;j++){
                 double angle=j*Math.PI/8;
                 float along=3f+8f*(float)Math.cos(angle),across=5.5f*(float)Math.sin(angle);
@@ -255,9 +255,9 @@ final class KshatriyaChestLight extends BaseCombatLayeredRenderingPlugin {
             for(int j=-8;j<=8;j++){
                 float side=j/8f,back=side*side*front*.78f,off=side*front;
                 float x=end.x-dx*back-dy*off,y=end.y-dy*back+dx*off;
-                glColor4f(.52f,1f,.77f,light*(1f-side*side));
+                paint(.52f,1f,.77f,light*(1f-side*side));
                 glVertex2f(x,y);
-                glColor4f(.035f,.91f,.38f,0f);
+                paint(.035f,.91f,.38f,0f);
                 glVertex2f(x-dx*w*2.5f,y-dy*w*2.5f);
             }
             glEnd();
@@ -271,7 +271,7 @@ final class KshatriyaChestLight extends BaseCombatLayeredRenderingPlugin {
                 float offset=w*k*(.24f+(1.40f+drift)*u*u);
                 float x=end.x-dx*tail*(1f-u)-dy*offset,y=end.y-dy*tail*(1f-u)+dx*offset;
                 float width=w*(.10f+.17f*u);
-                glColor4f(.18f,1f,.44f,alpha*.54f*(float)Math.sin(Math.PI*u));
+                paint(.18f,1f,.44f,alpha*.54f*(float)Math.sin(Math.PI*u));
                 glVertex2f(x-dy*width,y+dx*width);glVertex2f(x+dy*width,y-dx*width);
             }
             glEnd();
@@ -298,8 +298,8 @@ final class KshatriyaChestLight extends BaseCombatLayeredRenderingPlugin {
             for(int j=-8;j<=8;j++){
                 float u=j/8f,bulge=u*u*w*2.3f,side=u*w*2.15f;
                 float x=tip.x+nx*side-ny*bulge,y=tip.y+ny*side+nx*bulge;
-                glColor4f(.82f,1f,.79f,alpha*.77f*(1f-u*u));glVertex2f(x,y);
-                glColor4f(.10f,.78f,.48f,0f);glVertex2f(x-ny*w*2.8f,y+nx*w*2.8f);
+                paint(.82f,1f,.79f,alpha*.77f*(1f-u*u));glVertex2f(x,y);
+                paint(.10f,.78f,.48f,0f);glVertex2f(x-ny*w*2.8f,y+nx*w*2.8f);
             }
             glEnd();
             glow(tip.x,tip.y,w*2.1f,.92f-.34f*fraction,1f,.68f+.28f*fraction,alpha*.66f);
@@ -356,11 +356,11 @@ final class KshatriyaChestLight extends BaseCombatLayeredRenderingPlugin {
         if(cannon.scatter){
             float[] warm=SCATTER_NEAR[band],cool=SCATTER_FAR[band];
             float mix=scatterTint[j];
-            glColor4f(warm[0]+(cool[0]-warm[0])*mix,warm[1]+(cool[1]-warm[1])*mix,
+            paint(warm[0]+(cool[0]-warm[0])*mix,warm[1]+(cool[1]-warm[1])*mix,
                     warm[2]+(cool[2]-warm[2])*mix,alpha*opacity[j]*(warm[3]+(cool[3]-warm[3])*mix));
         }else{
             float[] c=COLORS[band];
-            glColor4f(c[0]*(1f-.26f*softness[j])+.13f*(1f-socket),c[1],c[2]+.08f*t,alpha*c[3]*opacity[j]);
+            paint(c[0]*(1f-.26f*softness[j])+.13f*(1f-socket),c[1],c[2]+.08f*t,alpha*c[3]*opacity[j]);
         }
         glVertex2f(line[j].x+normalX[j]*offset,line[j].y+normalY[j]*offset);
     }
@@ -384,16 +384,21 @@ final class KshatriyaChestLight extends BaseCombatLayeredRenderingPlugin {
         }
         glEnd();
     }
-    private static void spark(float x,float y,float size,float r,float g,float b,float alpha){
+    private void paint(float r,float g,float b,float a){
+        float[] m=cannon.tint;
+        if(m==null)glColor4f(r,g,b,a);
+        else glColor4f(m[0]*r+m[1]*g+m[2]*b,m[3]*r+m[4]*g+m[5]*b,m[6]*r+m[7]*g+m[8]*b,a);
+    }
+    private void spark(float x,float y,float size,float r,float g,float b,float alpha){
         float dx=size,dy=0f;
         for(int i=0;i<4;i++){
-            glColor4f(r,g,b,alpha);glVertex2f(x,y);
-            glColor4f(r,g,b,0f);glVertex2f(x+dx,y+dy);glVertex2f(x-dy,y+dx);
+            paint(r,g,b,alpha);glVertex2f(x,y);
+            paint(r,g,b,0f);glVertex2f(x+dx,y+dy);glVertex2f(x-dy,y+dx);
             float oldX=dx;dx=-dy;dy=oldX;
         }
     }
-    private static void glow(float x,float y,float radius,float r,float g,float b,float alpha){
-        glBegin(GL_TRIANGLE_FAN);glColor4f(r,g,b,alpha);glVertex2f(x,y);glColor4f(r,g,b,0);
+    private void glow(float x,float y,float radius,float r,float g,float b,float alpha){
+        glBegin(GL_TRIANGLE_FAN);paint(r,g,b,alpha);glVertex2f(x,y);paint(r,g,b,0);
         for(int j=0;j<=16;j++){
             double angle=j*Math.PI/8;glVertex2f(x+radius*(float)Math.cos(angle),y+radius*(float)Math.sin(angle));
         }
