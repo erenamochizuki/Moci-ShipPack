@@ -40,8 +40,8 @@ public final class RifleBracedPose implements AutoCloseable {
     private final float leftEntryRelative;
     private final Vector2f leftAttachmentShift=new Vector2f();
     private SpriteAPI paintedGun;private final Vector2f paintedOrigin=new Vector2f();private float paintedAngle;
-    private boolean reachable;
-    private RifleBraceNativeKinematics.Solution solution;
+    private boolean reachable,outOfReach;
+    private RifleBraceNativeKinematics.Solution solution,lastReachable;
     private float[] solvedInput;private long solverSamples,applications;
 
     public RifleBracedPose(ShipAPI ship,WeaponAPI gun){
@@ -112,8 +112,10 @@ public final class RifleBracedPose implements AutoCloseable {
         requireOwner();if(closed)return;
         if(!Float.isFinite(dt)||dt<0||!Float.isFinite(rawAim))throw new IllegalArgumentException("Invalid brace sample");
         requested=wanted;aim=rawAim;
-        if(requested!=previousRequested){age=0;startWeight=weight;previousRequested=requested;}
-        age+=dt;float t=smoother(age/(requested?ENTER_SECONDS:EXIT_SECONDS));weight=startWeight+((requested?1:0)-startWeight)*t;
+        // Out of reach eases the hands apart like a normal exit instead of snapping to the one-hand pose.
+        boolean engage=requested&&!outOfReach;
+        if(engage!=previousRequested){age=0;startWeight=weight;previousRequested=engage;}
+        age+=dt;float t=smoother(age/(engage?ENTER_SECONDS:EXIT_SECONDS));weight=startWeight+((engage?1:0)-startWeight)*t;
         applyAll();
     }
     public boolean ready(){return !closed&&requested&&reachable&&weight>.99999f&&rightError<=rightTolerance&&leftError<.75f;}
@@ -136,7 +138,11 @@ public final class RifleBracedPose implements AutoCloseable {
         Vector2f nativeRight=right.baseOrigin(),nativeLeft=left.baseOrigin();
         float[] input={b.x,b.y,nativeRight.x,nativeRight.y,nativeLeft.x,nativeLeft.y,facing,aim,restLeft};
         if(!Arrays.equals(input,solvedInput)){Part head=find("HEAD");solution=RifleBraceNativeKinematics.solve(b,nativeRight,nativeLeft,leftPalm,gunSupport,rightPalm,gunGrip,head==null?b:head.baseOrigin(),facing,aim,restLeft,profile);solvedInput=input;solverSamples++;}
-        boolean previouslyReachable=reachable;reachable=solution.reachable();
+        outOfReach=!solution.reachable();
+        if(!outOfReach)lastReachable=solution;
+        // While the hands are still closed, keep posing from the last reachable solution so they ease apart.
+        RifleBraceNativeKinematics.Solution current=outOfReach&&weight>0?lastReachable:solution;
+        boolean previouslyReachable=reachable;reachable=current!=null&&current.reachable();
         if(!reachable){
             // At the limits of the native firing arc, an anatomically valid
             // two-hand solution may not exist. Restore the native single-hand
@@ -153,14 +159,14 @@ public final class RifleBracedPose implements AutoCloseable {
         }
         if(profile.scaledRig()&&attachments==null)attachments=new LeftArmAttachments(ship,()->left.weapon.getCurrAngle(),()->new Vector2f(leftAttachmentShift),()->instance(ship)==this,true);
         if(!previouslyReachable&&requested){weight=0;startWeight=0;age=0;}
-        bodyYaw=solution.bodyYaw()*weight;
+        bodyYaw=current.bodyYaw()*weight;
         float reach=smoother((weight-.2f)/.8f);
         rightAngle=restRight;
-        leftAngle=restLeft+bodyYaw+BimanualRifleKinematics.shortest(restLeft+solution.bodyYaw(),solution.leftAngle())*reach;
-        if(profile.scaledRig())leftAngle=facing+leftEntryRelative+bodyYaw+BimanualRifleKinematics.shortest(facing+leftEntryRelative+solution.bodyYaw(),solution.leftAngle())*reach;
+        leftAngle=restLeft+bodyYaw+BimanualRifleKinematics.shortest(restLeft+current.bodyYaw(),current.leftAngle())*reach;
+        if(profile.scaledRig())leftAngle=facing+leftEntryRelative+bodyYaw+BimanualRifleKinematics.shortest(facing+leftEntryRelative+current.bodyYaw(),current.leftAngle())*reach;
         float clearance=smoother(weight/.55f);
-        Vector2f moveR=rotate(new Vector2f(solution.rightForward()*clearance,0),facing+bodyYaw);
-        Vector2f moveL=rotate(new Vector2f(solution.leftForward()*clearance,-solution.leftInward()*clearance),facing+bodyYaw);
+        Vector2f moveR=rotate(new Vector2f(current.rightForward()*clearance,0),facing+bodyYaw);
+        Vector2f moveL=rotate(new Vector2f(current.leftForward()*clearance,-current.leftInward()*clearance),facing+bodyYaw);
         Vector2f rightOrigin=Vector2f.add(BimanualRifleKinematics.orbit(nativeRight,b,bodyYaw),moveR,null);
         Vector2f leftOrigin=Vector2f.add(BimanualRifleKinematics.orbit(nativeLeft,b,bodyYaw),moveL,null);
         Vector2f handR=Vector2f.add(rightOrigin,rotate(rightPalm,rightAngle),null),handL=Vector2f.add(leftOrigin,rotate(leftPalm,leftAngle),null);
