@@ -1,0 +1,62 @@
+{
+  "hullName": "Moci_Goose3D",
+  "hullId": "Moci_Goose3D",
+  "hullSize": "CRUISER",
+  "spriteName": "graphics/ships/Mobile_Suit/Goose3D/Moci_goose3d.png",
+  "style": "MOCI_MS_PENELOPE",
+  "height": 218,
+  "width": 182,
+  "center": [
+    91,
+    109
+  ],
+  "collisionRadius": 105,
+  "shieldCenter": [
+    0,
+    0
+  ],
+  "shieldRadius": 112,
+  "viewOffset": 0,
+  "builtInMods": [
+    "Moci_GooseModelDemo"
+  ],
+  "builtInWeapons": {},
+  "weaponSlots": [
+    {"id": "WS0001", "size": "MEDIUM", "type": "ENERGY", "mount": "HIDDEN", "arc": 20, "angle": 0, "locations": [72, 0]},
+    {"id": "WS0002", "size": "SMALL", "type": "ENERGY", "mount": "HIDDEN", "arc": 360, "angle": 0, "locations": [24, 20]},
+    {"id": "WS0003", "size": "SMALL", "type": "ENERGY", "mount": "HIDDEN", "arc": 360, "angle": 0, "locations": [24, -20]},
+    {"id": "WS0004", "size": "SMALL", "type": "MISSILE", "mount": "HIDDEN", "arc": 360, "angle": 0, "locations": [34, 44]},
+    {"id": "WS0005", "size": "SMALL", "type": "MISSILE", "mount": "HIDDEN", "arc": 360, "angle": 0, "locations": [34, -44]},
+    {"id": "WS0006", "size": "SMALL", "type": "MISSILE", "mount": "HIDDEN", "arc": 360, "angle": 0, "locations": [30, 66]},
+    {"id": "WS0007", "size": "SMALL", "type": "MISSILE", "mount": "HIDDEN", "arc": 360, "angle": 0, "locations": [30, -66]}
+  ],
+  "engineSlots": [
+    {"location": [-14, 7], "length": 40, "width": 9, "angle": 180, "contrailSize": 9, "style": "HIGH_TECH"},
+    {"location": [-14, -7], "length": 40, "width": 9, "angle": 180, "contrailSize": 9, "style": "HIGH_TECH"},
+    {"location": [-3, 42], "length": 30, "width": 8, "angle": 180, "contrailSize": 8, "style": "HIGH_TECH"},
+    {"location": [-3, -42], "length": 30, "width": 8, "angle": 180, "contrailSize": 8, "style": "HIGH_TECH"}
+  ],
+  "bounds": [
+    102, 0,
+    60, 12,
+    48, 18,
+    35, 84,
+    27, 84,
+    18, 50,
+    -4, 46,
+    -6, 34,
+    -12, 14,
+    -22, 6,
+    -100, 3,
+    -100, -3,
+    -22, -6,
+    -12, -14,
+    -6, -34,
+    -4, -46,
+    18, -50,
+    27, -84,
+    35, -84,
+    48, -18,
+    60, -12
+  ]
+}
