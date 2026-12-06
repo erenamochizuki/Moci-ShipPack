@@ -23,8 +23,9 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
     static final int PER_PORT=6, SCATTER_COUNT=4*PER_PORT;
     private static final int WAVES=4, PER_WAVE=SCATTER_COUNT/WAVES;
     private static final float WAVE_INTERVAL=.12f, WAVE_HOLD=.56f, WAVE_FADE=.28f, SCATTER_POWER=.60f;
-    // Scatter reaches a third of the long-range volley. HOLD matches the funnel long press.
-    private static final float SCATTER_RANGE=1f/3f, HOLD=.34f, AI_SCATTER_LEEWAY=1.15f;
+    // The listed range is the scatter range. The held long-range volley reaches LONG_RANGE times as far.
+    // HOLD matches the funnel long press.
+    private static final float LONG_RANGE=3f, HOLD=.34f;
     // Forward distances at which to compare the actual curved ribbons across both banks.
     private static final float[] COVERAGE_DEPTHS={.22f,.45f,.65f,.78f};
     private final Random random=new Random();
@@ -131,35 +132,18 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
         gun.updateBeamFromPoints();
     }
 
-    // Manual fire: releasing the trigger within HOLD scatters, keeping it down fires the long-range volley.
-    // Under AI or autofire the mode follows the distance to the target and stays fixed once charging starts.
+    // Scatter is the default and the only mode under AI or autofire, so the listed range is its range.
+    // Manual fire: keeping the trigger down past HOLD turns this shot into the long-range volley.
     private boolean wantsScatter(CombatEngineAPI engine,ShipAPI ship,float dt){
         CombatUIAPI ui=engine.getCombatUI();
         boolean manual=engine.getPlayerShip()==ship && ui!=null && !ui.isAutopilotOn()
                 && ship.getWeaponGroupFor(gun)==ship.getSelectedGroupAPI();
-        if(!manual){
-            held=0f;tapped=false;
-            return charge>.001f?scatter:targetWithinScatter(engine,ship);
-        }
-        if(charge<=.001f){held=0f;tapped=false;return false;}
+        if(!manual || charge<=.001f){held=0f;tapped=false;return true;}
         if(!tapped && held<HOLD){
             if(Display.isActive() && Mouse.isButtonDown(0))held+=dt;
             else tapped=true;
         }
-        return tapped;
-    }
-    private boolean targetWithinScatter(CombatEngineAPI engine,ShipAPI ship){
-        // The current range already includes the scatter multiplier while that mode is configured.
-        float reach=scatter?gun.getRange()*AI_SCATTER_LEEWAY:gun.getRange()*SCATTER_RANGE;
-        Vector2f at=ship.getLocation();
-        ShipAPI target=ship.getShipTarget();
-        if(target!=null && target.isAlive() && !target.isHulk())
-            return Misc.getDistance(at,target.getLocation())-target.getCollisionRadius()<=reach;
-        for(ShipAPI other:engine.getShips()){
-            if(other.getOwner()!=1-ship.getOwner() || !other.isAlive() || other.isHulk() || other.isFighter())continue;
-            if(Misc.getDistance(at,other.getLocation())-other.getCollisionRadius()<=reach)return true;
-        }
-        return false;
+        return tapped || held<HOLD;
     }
 
     private void configure(boolean refracted){
@@ -168,7 +152,7 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
         float fullRange=gun.getRange();
         scatter=refracted;
         patternReady=false;
-        rangeMult=scatter?SCATTER_RANGE:1f;
+        rangeMult=scatter?1f:LONG_RANGE;
         count=scatter?SCATTER_COUNT:4;
         BeamWeaponSpecAPI spec=(BeamWeaponSpecAPI)gun.getSpec();
         BeamWeaponSpecAPI original=(BeamWeaponSpecAPI)gun.getOriginalSpec();
