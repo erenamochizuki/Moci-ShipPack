@@ -179,7 +179,7 @@ public final class PsychoArmamentVisuals implements AutoCloseable, data.scripts.
             if(projectileHits.size()>=MAX_TRACKED&&!projectileHits.containsKey(p)){budgetSkips++;return;}
             Set<CombatEntityAPI> victims=projectileHits.computeIfAbsent(p,k->Collections.newSetFromMap(new IdentityHashMap<>()));
             if(victims.size()>=32||!victims.add(target))return;
-            point=p instanceof MovingRay ray?ray.getTo():p.getLocation();facing=p.getFacing();
+            point=p.getLocation();facing=p.getFacing();
         }else return;
         WeaponAPI weapon=param instanceof BeamAPI b?b.getWeapon():((DamagingProjectileAPI)param).getWeapon();
         flash(style,point,facing,style.blade?38:Math.min(110,55+style.width*.35f),.31f,true,weapon);
