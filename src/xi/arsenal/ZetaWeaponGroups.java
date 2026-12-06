@@ -56,6 +56,8 @@ public final class ZetaWeaponGroups implements AutoCloseable {
     public static ZetaWeaponGroups instance(ShipAPI ship){Object value=ship==null?null:ship.getCustomData().get(KEY+".owner");return value instanceof ZetaWeaponGroups groups&&!groups.closed?groups:null;}
     /** Called only by the outer actor/constructors, never by a firing callback. */
     public static ZetaWeaponGroups ensure(ShipAPI ship){ZetaWeaponGroups own=instance(ship);return own!=null?own:new ZetaWeaponGroups(ship);}
+    /** 原生武器组只能在游戏自己的舰船实现上改；调用方用它判断，不必自己引用内部类。 */
+    public static boolean supported(ShipAPI ship){return ship instanceof Ship;}
     private static Access nativeAccess(ShipAPI ship){
         if(!(ship instanceof Ship nativeShip))throw new IllegalArgumentException("Native Ship required for native Zeta group ownership");
         return new Access(){public List<WeaponGroup> groups(){return nativeShip.getGroups();}
