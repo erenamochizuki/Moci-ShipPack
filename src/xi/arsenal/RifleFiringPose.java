@@ -122,6 +122,7 @@ public final class RifleFiringPose {
     }
     public static String blockedReason(ShipAPI ship) { return blockedReason(ship,Set.of()); }
     public static String blockedReason(ShipAPI ship,Set<String> ownedBladeKeys) {
+        if (ChestCannonBrace.active(ship)) return "米加粒子炮蓄力正在占用双臂";
         if (FullSalvoPose.isBlockingRifle(ship)) return "导弹齐射姿势正在占用双臂";
         if (Boolean.TRUE.equals(ship.getCustomData().get("xi.arsenal.pose.blockRifle"))) return "高优先动作正在占用步枪姿态";
         for (String key : BLADE_KEYS) if (!ownedBladeKeys.contains(key)&&Boolean.TRUE.equals(ship.getCustomData().get(key))) return "原生光剑动作正在占用双臂";

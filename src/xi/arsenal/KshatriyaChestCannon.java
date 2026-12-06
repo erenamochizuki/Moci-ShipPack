@@ -15,7 +15,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/** One native beam weapon. Four physical apertures follow the displayed BODY frame. */
+/**
+ * One native beam weapon with four physical apertures. On the NZ-666 they follow the displayed BODY frame;
+ * the Xi and Penelope arsenal hulls give them as fixed points on the hull.
+ */
 public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin, WeaponRangeModifier, DamageDealtModifier {
     private static final String KEY="moci.nz666.chestMega";
     private static final float[][] PORT_Y={{99.5f,105.5f},{105.3f,107.2f},{104.8f,107.3f},{108.4f,109.6f}};
@@ -26,6 +29,17 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
     // The listed range is the scatter range. The held long-range volley reaches LONG_RANGE times as far.
     // HOLD matches the funnel long press.
     private static final float LONG_RANGE=3f, HOLD=.34f;
+    // Hulls without the NZ-666 body table give their four apertures as fixed ship-local (forward, left)
+    // points, left pair first. Each of their two muzzles carries two apertures.
+    private static final float[][] XI_PORTS={{16.5f,19f},{16.5f,16f},{16.5f,-16f},{16.5f,-19f}};
+    private static final float[][] PENELOPE_PORTS={{22f,54.5f},{22f,51.5f},{22f,-51.5f},{22f,-54.5f}};
+    // Row-major colour matrix for the Xi frame, which keeps the violet of its former mega particle beam.
+    // Every row sums to one, so white stays white.
+    private static final float[] VIOLET={.35f,.65f,0f, .45f,.39f,.16f, 0f,1f,0f};
+    private float[][] fixedPorts;
+    // Arm brace in degrees: folded inward while charging, thrown open on release.
+    private float foldYaw=52f, openYaw=37f;
+    float[] tint;
     // Forward distances at which to compare the actual curved ribbons across both banks.
     private static final float[] COVERAGE_DEPTHS={.22f,.45f,.65f,.78f};
     private final Random random=new Random();
@@ -66,18 +80,28 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
         float weight=Math.max(charge,relax);
         float fold=smooth(charge/.53f), open=emitted?1f:smooth((charge-OPEN_START)/(1f-OPEN_START));
         float shake=(float)(1.15*Math.sin(time*53+(left?0:1.7))+.4*Math.sin(time*83));
-        float yaw=(-52f*fold*(1f-open)+37f*open+shake*weight)*(left?1f:-1f);
+        float yaw=(-foldYaw*fold*(1f-open)+openYaw*open+shake*weight)*(left?1f:-1f);
         return previous+(yaw-previous)*(float)-Math.expm1(-dt/(charge>0f?.05f:.12f));
     }
     static float smooth(float t) { t=Math.max(0f,Math.min(1f,t));return t*t*(3f-2f*t); }
 
     @Override public void advance(float dt,CombatEngineAPI engine,WeaponAPI weapon) {
-        if (engine == null || weapon.getSlot() == null || !"CHEST_MEGA".equals(weapon.getSlot().getId())) return;
+        if (engine == null || weapon.getSlot() == null) return;
         ShipAPI ship=weapon.getShip();
         if(ship == null || !ship.isAlive() || !engine.isEntityInPlay(ship))return;
         if(gun==null){
-            body=ZetaRifleMount.slot(ship,"BODY");
-            if(body==null)return;
+            // Bind only in the slot a supported hull dedicates to this cannon. Any other mount,
+            // including the fake slot of a preview weapon, leaves this instance idle.
+            String slot=weapon.getSlot().getId();
+            if("CHEST_MEGA".equals(slot)){
+                body=ZetaRifleMount.slot(ship,"BODY");
+                if(body==null)return;
+            } else if("WS0002".equals(slot) && isHull(ship,"Moci_RX_105")){
+                fixedPorts=XI_PORTS;tint=VIOLET;
+            } else if("WS0005".equals(slot) && isHull(ship,"Moci_RX_104FF")){
+                // These muzzles sit on the forearms, so the arms only level out towards the nose.
+                fixedPorts=PENELOPE_PORTS;tint=VIOLET;foldYaw=0f;openYaw=0f;
+            } else return;
             gun=weapon;
             ZetaRifleMount.detach(gun);
             ship.addListener(this);
@@ -99,9 +123,17 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
         if(cooling || blocked || raw<=.001f && !bright){latched=false;emitted=false;}
         charge=blocked || cooling ? 0f : raw;
         gun.setCurrAngle(ship.getFacing());
-        int frame=body.getAnimation().getFrame();
-        for(int i=0;i<ports.length;i++)
-            ports[i].set(ZetaRifleMount.imageMuzzle(body,body.getSprite(),340,244,PORT_X[i],PORT_Y[frame][i%2]));
+        if(fixedPorts==null){
+            int frame=body.getAnimation().getFrame();
+            for(int i=0;i<ports.length;i++)
+                ports[i].set(ZetaRifleMount.imageMuzzle(body,body.getSprite(),340,244,PORT_X[i],PORT_Y[frame][i%2]));
+        } else {
+            double heading=Math.toRadians(ship.getFacing());
+            float hc=(float)Math.cos(heading),hs=(float)Math.sin(heading);
+            Vector2f at=ship.getLocation();
+            for(int i=0;i<ports.length;i++)
+                ports[i].set(at.x+hc*fixedPorts[i][0]-hs*fixedPorts[i][1],at.y+hs*fixedPorts[i][0]+hc*fixedPorts[i][1]);
+        }
         if(charge<=.001f)patternReady=false;
         if(!latched){
             boolean next=wantsScatter(engine,ship,dt);
@@ -115,6 +147,7 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
         if(charge>=.999f)emitted=true;
         dischargeTime=emitted?dischargeTime+dt:0f;
         relax=charge>0f ? charge : Math.max(0f,relax-dt/.48f);
+        if(fixedPorts!=null)ChestCannonBrace.advance(ship,this,dt);
         obstacles.clear();
         if(scatter && (charge>0f || gun.isFiring())){
             float diameter=2f*(bendLength+ship.getCollisionRadius());
@@ -144,6 +177,10 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
             else tapped=true;
         }
         return tapped || held<HOLD;
+    }
+    private static boolean isHull(ShipAPI ship,String id){
+        ShipHullSpecAPI spec=ship.getHullSpec();
+        return id.equals(spec.getHullId()) || id.equals(spec.getBaseHullId()) || id.equals(spec.getDParentHullId());
     }
 
     private void configure(boolean refracted){

@@ -58,12 +58,13 @@ public class BeamRifleMount implements EveryFrameWeaponEffectPluginWithAdvanceAf
         if (engine.isPaused()) return;
         // 所有权契约：非本机载机不做 pose/fireOffset 同步，弹道起点交还原生 spec；枪口动画照旧。
         // 但 AI 仍然要跑 afterWeapon：原生首亮确认（confirm）与「抬枪→释放」的相位推进都在那里。
-        if (!BeamRifleModes.controlOwned(weapon.getShip(), engine)) { syncVisual(); BeamRifleModes.afterWeapon(weapon); return; }
+        if (!BeamRifleModes.controlOwned(weapon.getShip(), engine)) { syncVisual(); BeamRifleModes.afterWeapon(weapon); ChestCannonBrace.apply(weapon); return; }
         synchronize(); // Native cooldown and aiming have now advanced; match the displayed recoil pose.
         FullSalvoPose.applyWeaponPose(weapon);
         RifleFiringPose.apply(weapon);
         synchronize();
         BeamRifleModes.afterWeapon(weapon);
+        ChestCannonBrace.apply(weapon);
     }
 
     private void synchronize() {
