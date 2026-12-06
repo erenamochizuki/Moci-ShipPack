@@ -118,7 +118,7 @@ public final class RifleExecutionTimeLease implements AutoCloseable, Moci_Combat
         if (closed) return;
         try {
             valid(); // 失效时 valid() 内部已经 close()；这里只是每帧看一眼
-        } catch (RuntimeException | LinkageError failure) {
+        } catch (RuntimeException | LinkageError failure) {CaughtLog.once("RifleExecutionTimeLease.advance",failure);
             reason = "execution self-check failed: " + failure;
             close();
         }
@@ -163,7 +163,7 @@ public final class RifleExecutionTimeLease implements AutoCloseable, Moci_Combat
         boolean active = false;
         try {
             active = valid();
-        } catch (RuntimeException | LinkageError failure) {
+        } catch (RuntimeException | LinkageError failure) {CaughtLog.once("RifleExecutionTimeLease.status",failure);
             reason = "execution status self-check failed: " + failure;
         }
         Map<String, Object> result = new LinkedHashMap<>();
@@ -195,22 +195,22 @@ public final class RifleExecutionTimeLease implements AutoCloseable, Moci_Combat
         for (ShipAPI ship : touched) {
             try {
                 ship.getMutableStats().getTimeMult().unmodify(modifierId);
-            } catch (RuntimeException | LinkageError ignored) {
+            } catch (RuntimeException | LinkageError ignored) {CaughtLog.once("RifleExecutionTimeLease.releaseAll",ignored);
                 // 舰船已被回收：这条属性表已经不存在了，没有可摘的东西。
             }
         }
         touched.clear();
         try {
             engine.getTimeMult().unmodify(modifierId);
-        } catch (RuntimeException | LinkageError ignored) {
+        } catch (RuntimeException | LinkageError ignored) {CaughtLog.once("RifleExecutionTimeLease.releaseAll",ignored);
         }
         try {
             if (engine.getCustomData().get(KEY) == this) engine.getCustomData().remove(KEY);
-        } catch (RuntimeException | LinkageError ignored) {
+        } catch (RuntimeException | LinkageError ignored) {CaughtLog.once("RifleExecutionTimeLease.releaseAll",ignored);
         }
         try {
             Moci_CombatBus.unregister(this);
-        } catch (RuntimeException | LinkageError ignored) {
+        } catch (RuntimeException | LinkageError ignored) {CaughtLog.once("RifleExecutionTimeLease.releaseAll",ignored);
         }
     }
 

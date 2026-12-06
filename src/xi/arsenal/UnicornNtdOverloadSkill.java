@@ -200,7 +200,7 @@ public final class UnicornNtdOverloadSkill implements AutoCloseable {
     /** 玩家舰船的安全取用：标题界面背景战斗在 init 阶段没有玩家舰船，
      *  引擎懒创建失败会直接抛 NPE，这里降级为 null，让本系统本帧视为「无玩家指挥」。 */
     private ShipAPI player(){
-        try{return engine.getPlayerShip();}catch(RuntimeException ignored){return null;}
+        try{return engine.getPlayerShip();}catch(RuntimeException ignored){CaughtLog.once("UnicornNtdOverloadSkill.player",ignored);return null;}
     }
 
     private boolean eligiblePilot(ShipAPI source){return source!=null&&source==player()&&live(source)
