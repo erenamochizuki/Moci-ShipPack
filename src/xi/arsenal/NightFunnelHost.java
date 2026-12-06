@@ -14,6 +14,7 @@ import java.util.Objects;
  *  现改为由翼浮游炮发射器每帧 {@link #ensure(CombatEngineAPI)} 驱动，不依赖任何船插。 */
 public final class NightFunnelHost implements Moci_CombatSink {
     static final String OWNER_KEY = NightFunnelCoordinator.KEY + ".host";
+    private static final String UNAVAILABLE_KEY = OWNER_KEY + ".unavailable";
     private final CombatEngineAPI engine;
     private final NightFunnelCoordinator coordinator;
     private boolean closed;
@@ -28,13 +29,16 @@ public final class NightFunnelHost implements Moci_CombatSink {
         if (Global.getCombatEngine() != engine) return null;
         Object existing = engine.getCustomData().get(OWNER_KEY);
         if (existing instanceof NightFunnelHost host) return host;
+        if (engine.getCustomData().containsKey(UNAVAILABLE_KEY)) return null;
         try {
             NightFunnelHost host = new NightFunnelHost(engine);
             engine.getCustomData().put(OWNER_KEY, host);
             Moci_CombatBus.register(host);
             return host;
         } catch (RuntimeException | LinkageError failure) {
-            Global.getLogger(NightFunnelHost.class).warn("Night funnel host unavailable: " + failure, failure);
+            // 发射器每帧都会来问一次。装不上就不会自己好，只试一次，否则这条带堆栈的日志会每帧刷一遍。
+            engine.getCustomData().put(UNAVAILABLE_KEY, Boolean.TRUE);
+            Global.getLogger(NightFunnelHost.class).warn("[MOCI-FUNNEL] 夜莺浮游炮宿主安装失败，本场战斗不再重试: " + failure, failure);
             return null;
         }
     }
