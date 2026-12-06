@@ -251,3 +251,7 @@ Grok 舰载AI系统,Moci_GrokAISystem,,,独行轻骑兵,special,特殊,,TRUE,,,0
 狼王武装切换器,Moci_wolf_armament_selector,,,铁华团,,,,,TRUE,TRUE,0,0,0,0,wolf.WolfArmaments$Selector,狼王武装切换器,狼王武装切换器,,
 可变大锤,Moci_wolf_variable_mace,,,铁华团,no_build_in,,,,TRUE,,0,0,0,0,wolf.WolfArmaments,标准锤击威力，可自由切换战斗风格。以爪形出击，1 收锤，2 展锤。移除此插件可换装巨锤武装。,可变大锤,,graphics/hullmods/Moci_MSSwapHullmod_Axe.png
 巨锤武装,Moci_wolf_giant_mace,,,铁华团,no_build_in,,,,TRUE,,0,0,0,0,wolf.WolfArmaments,单手持巨锤出击。锤击对裸结构的基础伤害提高四分之一，对满装甲提高一半，对护盾提高百分之四十五。轻舰受到略强的击退和偏转，目标越重差距越小。长按 1 投锤换爪，右键收锤。S＋右键投掷命中后，可按住 S 再点右键沿索追击。移除此插件可换装可变大锤。,巨锤武装,,graphics/hullmods/Moci_MSSwapHullmod_Axe.png
+塞克谬控制系统,Moci_PsycommuControl,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_PsycommuControl,专为NewType（新人类）设计的脑波操控与感知增强系统。,机体居中视角、全武器点防御与机动响应增强。,,graphics/hullmods/Moci_PsycommuSystem.png
+机体第一视角驾驶（开）,Moci_PsycommuCameraOn,,,,no_build_in,,,TRUE,,,0,0,0,0,data.hullmods.mobilesuit.Moci_PsycommuControl$CameraMode,选择此项启用机体第一视角驾驶，移除此项或选择（关）可恢复标准镜头。,机体第一视角驾驶（开）,,graphics/hullmods/Moci_PsycommuSystem.png
+机体第一视角驾驶（关）,Moci_PsycommuCameraOff,,,,no_build_in,,,TRUE,,,0,0,0,0,data.hullmods.mobilesuit.Moci_PsycommuControl$CameraMode,选择此项使用标准战斗镜头，移除此项或选择（开）可启用机体第一视角驾驶。,机体第一视角驾驶（关）,,graphics/hullmods/Moci_PsycommuSystem.png
+I立场发生器,Moci_NZ666IField,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_NZ666IField,每个翼的 I 立场保护自身和机体对应方向。右键展开后可偏折来袭光束、高斯弹和部分能量弹，成功拦截不产生幅能。常规炮弹和导弹仍可穿过立场。翼部损毁或其投射器停机时，对应方向会出现缺口。展开立场也会让胸部米加粒子炮切换到短程散射。,右键展开，由四翼向本体投射分区光束防护。,,graphics/hullmods/Moci_antibeamcoating.png

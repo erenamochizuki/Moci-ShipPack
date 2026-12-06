@@ -6,7 +6,7 @@
   "hullId": "Moci_NZ_666_wing_left_front",
   "hullMods": [],
   "variantId": "Moci_NZ_666_wing_left_front_base",
-  "weaponGroups": [],
+  "weaponGroups": [{"autofire": false, "mode": "LINKED", "weapons": {"WING_UNIT": "Moci_NZ_666_wing_unit"}}],
   "wings": [],
   "modules": []
 }
