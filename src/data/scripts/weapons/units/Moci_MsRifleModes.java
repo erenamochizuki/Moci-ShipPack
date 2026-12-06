@@ -138,7 +138,8 @@ public final class Moci_MsRifleModes implements AutoCloseable, Moci_CombatSink {
                 || engine.getCombatUI() != null && (engine.getCombatUI().isShowingCommandUI() || engine.getCombatUI().isShowingDeploymentDialog());
         for (InputEventAPI event : events) {
             if (event == null || event.isConsumed() || event.isRepeat()) continue;
-            if (event.isControlUpEvent("SHIP_FIRE") && (fireDown || mappedInput)) { requestFire(false); mappedInput = false; if (!uiOwnsMouse) event.consume(); }
+            // 按下被拒绝时没有蓄力可放：松手不再走释放流程，状态栏留着被拒绝的原因。
+            if (event.isControlUpEvent("SHIP_FIRE") && (fireDown || mappedInput)) { if (fireDown) requestFire(false); mappedInput = false; if (!uiOwnsMouse) event.consume(); }
             else if (!uiOwnsMouse && event.isControlDownEvent("SHIP_FIRE") && pulseSelected()) { mappedInput = true; requestFire(true); event.consume(); }
         }
     }
