@@ -267,14 +267,27 @@ public final class RifleBracedPose implements AutoCloseable {
             if(privatePaint!=null){Vector2f origin=Vector2f.add(gun.getLocation(),gunShift,null);Vector2f.add(origin,rotate(new Vector2f(-RifleScaledMount.recoil(gun),0),aim),origin);privatePaint.setColor(base);privatePaint.setAlphaMult(glow?Math.min(1,RifleScaledMount.recoil(gun)/6):1);privatePaint.setAngle(aim-90);privatePaint.renderAtCenter(origin.x,origin.y);if(barrel){paintedGun=privatePaint;paintedOrigin.set(origin);paintedAngle=aim-90;}return;}
             Color before=sprite.getColor();float angle=sprite.getAngle();try{sprite.setColor(base);sprite.setAngle(weapon.getCurrAngle()-90);Vector2f origin=new Vector2f(weapon.getLocation());if(weapon.isDecorative()&&weapon.isBeam()&&weapon.getRenderOffsetForDecorativeBeamWeaponsOnly()!=null)Vector2f.add(origin,rotate(weapon.getRenderOffsetForDecorativeBeamWeaponsOnly(),ship.getFacing()),origin);sprite.renderAtCenter(origin.x,origin.y);}finally{sprite.setColor(before);sprite.setAngle(angle);}
         }
+        void reveal(){if(hidden)sprite.setColor(base);}
         void restore(){Color c=sprite.getColor();if(hidden&&c.getAlpha()==0&&c.getRed()==base.getRed()&&c.getGreen()==base.getGreen()&&c.getBlue()==base.getBlue())sprite.setColor(base);}
     }
     private final class Foreground extends BaseCombatLayeredRenderingPlugin {
-        @Override public EnumSet<CombatEngineLayers> getActiveLayers(){return EnumSet.of(CombatEngineLayers.ABOVE_SHIPS_AND_MISSILES_LAYER);}
+        // The film shield shares the layer above the missiles and outlines the hull from its native sprites.
+        // Paint one layer lower and show it those sprites so it covers these parts too, then hide them again.
+        // HiNu paints its rifle from a private sprite the shield cannot outline, so it stays on top as before.
+        private boolean underFilm(){return profile!=RifleBraceProfile.HINU;}
+        @Override public EnumSet<CombatEngineLayers> getActiveLayers(){return underFilm()?EnumSet.of(CombatEngineLayers.ABOVE_SHIPS_LAYER,CombatEngineLayers.ABOVE_PARTICLES_LOWER):EnumSet.of(CombatEngineLayers.ABOVE_SHIPS_AND_MISSILES_LAYER);}
         @Override public float getRenderRadius(){return 4000;}
         @Override public boolean isExpired(){return closed||!ship.isAlive()||ship.isHulk()||ship.wasRemoved();}
         @Override public void advance(float amount){if(entity!=null)entity.getLocation().set(ship.getLocation());}
-        @Override public void render(CombatEngineLayers layer,ViewportAPI viewport){if(!isExpired()&&reachable&&weight>0)for(ForegroundLayer part:currentForeground())part.draw();}
+        @Override public void render(CombatEngineLayers layer,ViewportAPI viewport){
+            if(isExpired()||!reachable||weight<=0)return;
+            boolean rehide=layer==CombatEngineLayers.ABOVE_PARTICLES_LOWER;
+            for(ForegroundLayer part:currentForeground()){
+                if(rehide){part.hide();continue;}
+                part.draw();
+                if(underFilm())part.reveal();
+            }
+        }
     }
     private final class Part {
         final WeaponAPI weapon;final String slot;final boolean offsetBased;final Vector2f originalOffset,baseOffset;
