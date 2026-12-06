@@ -27,7 +27,7 @@ public final class ArmamentDecoy implements AutoCloseable {
     }
     private boolean protectedTarget(CombatEntityAPI target){return target instanceof ShipAPI ship&&(protectedTargets.contains(ship)||ship.getParentStation()==source);}
     private static boolean protectedSelection(CombatEntityAPI target){if(!(target instanceof ShipAPI ship))return false;ShipAPI root=ship.getParentStation()==null?ship:ship.getParentStation();Object owner=root.getCustomData().get(SOURCE);return owner instanceof ArmamentDecoy d&&d.active();}
-    private boolean live(ShipAPI s){return s!=null&&s.isAlive()&&!s.isHulk()&&!s.wasRemoved()&&engine.isEntityInPlay(s);}
+    private boolean live(ShipAPI s){return s!=null&&s.isAlive()&&!s.isHulk()&&!s.wasRemoved()&&LiveBattle.inPlay(engine,s);}
     private boolean active(){return !closed&&remaining>0&&live(source)&&live(decoy);}
     private boolean hostile(ShipAPI enemy){return enemy!=source&&enemy!=decoy&&enemy.getOwner()!=source.getOwner()&&(enemy.getOwner()==0||enemy.getOwner()==1)&&live(enemy);}
     public void advance(float dt){if(closed||engine.isPaused())return;remaining=Math.max(0,remaining-dt);if(!active()){close();return;}sourceMarker.put("expiresAt",engine.getTotalElapsedTime(false)+remaining);scan();}
