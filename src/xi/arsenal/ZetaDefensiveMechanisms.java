@@ -4,7 +4,6 @@ import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.listeners.*;
 import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.loading.*;
-import com.fs.starfarer.combat.entities.MovingRay;
 import data.subsystems.Moci_HotkeySubsystem;
 import java.util.*;
 import java.util.function.Supplier;
@@ -88,7 +87,7 @@ public final class ZetaDefensiveMechanisms implements AutoCloseable,DamageTakenM
         }
         if(part==ship){if(bio)stats.getEnergyRoFMult().modifyMult(ROF_MOD,BIO_ENERGY_ROF);else stats.getEnergyRoFMult().unmodify(ROF_MOD);}
     }
-    public static boolean isOpticalDamageSource(Object source){return source instanceof BeamAPI||source instanceof MovingRay||ZetaBeamDeflection.isReflectedDamage(source);}
+    public static boolean isOpticalDamageSource(Object source){return source instanceof BeamAPI||source instanceof DamagingProjectileAPI shot&&shot.getSpawnType()==ProjectileSpawnType.BALLISTIC_AS_BEAM||ZetaBeamDeflection.isReflectedDamage(source);}
     private ShipAPI sourceShip(Object source){return source instanceof ShipAPI nativeSource?nativeSource:source instanceof BeamAPI beam?beam.getSource():source instanceof DamagingProjectileAPI p?p.getSource():null;}
     /** 1 incoming observed native damage ->1 soft flux, capacity-clamped, before own immunity. */
     @Override public String modifyDamageTaken(Object source,CombatEntityAPI target,DamageAPI damage,Vector2f point,boolean shieldHit){

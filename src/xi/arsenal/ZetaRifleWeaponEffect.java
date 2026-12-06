@@ -4,7 +4,7 @@ import data.scripts.weapons.animation.Moci_RifleFireRing;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
-import com.fs.starfarer.combat.entities.MovingRay;
+import com.fs.starfarer.api.loading.ProjectileSpawnType;
 import java.util.*;
 import org.lwjgl.util.vector.Vector2f;
 
@@ -52,9 +52,9 @@ public final class ZetaRifleWeaponEffect implements EveryFrameWeaponEffectPlugin
                 if(ray.getDamageTarget()!=null)flares.add(new PsychoOpticalRenderer.Flare(to.x,to.y,time*56,36+ray.getWidth()*.5f,ray.getBrightness()*.85f,colors.primary,colors.inner,true));
             }
             int scanned=0,drawn=0;for(DamagingProjectileAPI projectile:engine.getProjectiles()){
-                if(scanned++>=4096||drawn>=64)break;if(projectile.getSource()!=ship||projectile.getWeapon()==null||!ZetaRifleModes.BURST.equals(projectile.getWeapon().getId())||!(projectile instanceof MovingRay ray)||ray.isExpired())continue;
-                Vector2f from=ray.getFrom(),to=ray.getTo();float width=projectile.getProjectileSpec()==null?30:projectile.getProjectileSpec().getWidth();
-                segments.add(new PsychoOpticalRenderer.Segment(from.x,from.y,to.x,to.y,width*1.1f,Math.max(0,Math.min(1,ray.getBrightness()))*.8f,time*8,colors.primary,colors.inner,false));drawn++;
+                if(scanned++>=4096||drawn>=64)break;if(projectile.getSource()!=ship||projectile.getWeapon()==null||!ZetaRifleModes.BURST.equals(projectile.getWeapon().getId())||projectile.getSpawnType()!=ProjectileSpawnType.BALLISTIC_AS_BEAM||projectile.isExpired())continue;
+                Vector2f from=projectile.getTailEnd(),to=projectile.getLocation();float width=projectile.getProjectileSpec()==null?30:projectile.getProjectileSpec().getWidth();
+                segments.add(new PsychoOpticalRenderer.Segment(from.x,from.y,to.x,to.y,width*1.1f,Math.max(0,Math.min(1,projectile.getBrightness()))*.8f,time*8,colors.primary,colors.inner,false));drawn++;
             }
             int ribbons=PsychoOpticalRenderer.render(segments,viewport),lights=PsychoOpticalRenderer.renderFlares(flares,viewport);
             WeaponAPI driver=ZetaRifleModes.activeDriver(ship);float angle=driver==null?ship.getFacing():driver.getCurrAngle();

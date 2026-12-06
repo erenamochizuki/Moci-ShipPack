@@ -8,7 +8,6 @@ import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.loading.BeamWeaponSpecAPI;
 import com.fs.starfarer.api.loading.ProjectileSpawnType;
 import com.fs.starfarer.api.loading.WeaponSpecAPI;
-import com.fs.starfarer.combat.entities.MovingRay;
 import java.util.*;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
@@ -191,10 +190,10 @@ public final class ZetaOverdriveStats implements AutoCloseable,DamageTakenModifi
                     GL11.glVertex2f(ship.getLocation().x+x*(float)Math.cos(angle)-y*(float)Math.sin(angle),ship.getLocation().y+x*(float)Math.sin(angle)+y*(float)Math.cos(angle));}GL11.glEnd();}
             int scanned=0,drawn=0;for(DamagingProjectileAPI projectile:engine.getProjectiles()){
                 if(scanned++>=MAX_PROJECTILES||drawn>=MAX_RAYS)break;
-                if(projectile.getSource()!=ship||!isOpticalWeapon(projectile.getWeapon())||!(projectile instanceof MovingRay ray)||ray.isExpired())continue;
-                Vector2f from=ray.getFrom(),to=ray.getTo();float dx=to.x-from.x,dy=to.y-from.y,len=(float)Math.hypot(dx,dy);if(!Float.isFinite(len)||len<=0)continue;
+                if(projectile.getSource()!=ship||!isOpticalWeapon(projectile.getWeapon())||projectile.getSpawnType()!=ProjectileSpawnType.BALLISTIC_AS_BEAM||projectile.isExpired())continue;
+                Vector2f from=projectile.getTailEnd(),to=projectile.getLocation();float dx=to.x-from.x,dy=to.y-from.y,len=(float)Math.hypot(dx,dy);if(!Float.isFinite(len)||len<=0)continue;
                 float width=projectile.getProjectileSpec()==null?15:projectile.getProjectileSpec().getWidth();
-                ribbon(from,to,-dy/len,dx/len,width*blend(VISUAL_WIDTH,effect),alpha*clamp(ray.getBrightness())*.18f);drawn++;
+                ribbon(from,to,-dy/len,dx/len,width*blend(VISUAL_WIDTH,effect),alpha*clamp(projectile.getBrightness())*.18f);drawn++;
             }
         }finally{GL20.glUseProgram(program);GL13.glActiveTexture(texture);GL11.glPopAttrib();}
     }
