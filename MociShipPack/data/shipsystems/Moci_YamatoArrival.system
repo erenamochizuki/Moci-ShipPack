@@ -1,0 +1,8 @@
+{
+  "id": "Moci_YamatoArrival",
+  "type": "ENGINE_MOD",
+  "aiType": "NONE",
+  "statsScript": "data.shipsystems.scripts.travel.Moci_YamatoArrival",
+  "engineActivateHiddenNozzles": false,
+  "flameoutOnImpactChance": 0
+}

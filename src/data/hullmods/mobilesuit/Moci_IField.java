@@ -1,5 +1,7 @@
 package data.hullmods.mobilesuit;
 
+import data.scripts.combat.optics.Moci_OpticalProjectiles;
+import data.scripts.combat.optics.Moci_BeamDeflection;
 import java.awt.Color;
 
 import org.lazywizard.lazylib.MathUtils;
@@ -11,6 +13,7 @@ import com.fs.starfarer.api.combat.BeamAPI;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.CombatEntityAPI;
 import com.fs.starfarer.api.combat.DamageAPI;
+import com.fs.starfarer.api.combat.DamagingProjectileAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.listeners.AdvanceableListener;
 import com.fs.starfarer.api.combat.listeners.DamageTakenModifier;
@@ -54,6 +57,7 @@ public class Moci_IField extends BaseHullMod {
         private final float fluxThreshold;
         private boolean isSystemBreakdown = false;
         private float repairProgress = 0f;
+        private final Moci_OpticalProjectiles.Tracker bolts = new Moci_OpticalProjectiles.Tracker(this::boltContact);
         
         public IFieldScript(ShipAPI ship) {
             this.ship = ship;
@@ -80,8 +84,25 @@ public class Moci_IField extends BaseHullMod {
             // 只有在系统正常时才处理光束防护
             if (isSystemActive()) {
                 processBeamProtection(amount);
+                bolts.advance(Global.getCombatEngine());
                 renderIFieldEffect();
-            }
+            } else bolts.clear();
+        }
+
+        private Moci_OpticalProjectiles.Contact boltContact(DamagingProjectileAPI p, Vector2f from, Vector2f end) {
+            if (p.getOwner()==ship.getOwner() || !isSystemActive()) return null;
+            Vector2f c=ship.getLocation();
+            float dx=end.x-from.x, dy=end.y-from.y, x=from.x-c.x, y=from.y-c.y;
+            float length=dx*dx+dy*dy, radius=ship.getCollisionRadius();
+            if (length<.0001f || Math.abs(x)>radius+Math.abs(dx) || Math.abs(y)>radius+Math.abs(dy)) return null;
+            float dot=x*dx+y*dy, gap=x*x+y*y-radius*radius, discriminant=dot*dot-length*gap;
+            if (dot>=0 || discriminant<0) return null;
+            float t=Math.max(0,(-dot-(float)Math.sqrt(discriminant))/length);
+            if (t>1) return null;
+            Vector2f point=new Vector2f(from.x+t*dx,from.y+t*dy);
+            if (Misc.getAngleDiff(ship.getFacing(), Misc.getAngleInDegrees(c,point))>PROTECTION_ARC*.5f) return null;
+            ship.getFluxTracker().increaseFlux(p.getDamageAmount()*FLUX_PER_DAMAGE,false);
+            return new Moci_OpticalProjectiles.Contact(ship,point,Float.NaN);
         }
         
         // 处理系统状态：过载检测和自动修复
@@ -223,25 +244,7 @@ public class Moci_IField extends BaseHullMod {
             float fluxCost = FLUX_PER_DAMAGE * damage * timeFactor;
             ship.getFluxTracker().increaseFlux(fluxCost, false);
             
-            // 计算推开方向（从舰船指向碰撞点）
-            float pushAngle = Misc.getAngleInDegrees(ship.getLocation(), collisionPoint);
-            Vector2f pushDirection = Misc.getUnitVectorAtDegreeAngle(pushAngle);
-            
-            // 记录推开前的光束长度
-            float originalLength = MathUtils.getDistance(beam.getFrom(), beam.getTo());
-            
-            // 方法1：直接移动光束终点
-            beam.getTo().x += pushDirection.x * BEAM_PUSH_DISTANCE;
-            beam.getTo().y += pushDirection.y * BEAM_PUSH_DISTANCE;
-            
-            // 方法2：缩短光束长度作为备用
-            float newLength = Math.max(10f, originalLength - BEAM_PUSH_DISTANCE);
-            if (newLength < originalLength) {
-                float ratio = newLength / originalLength;
-                Vector2f beamDir = Vector2f.sub(beam.getTo(), beam.getFrom(), null);
-                beamDir.scale(ratio);
-                beam.getTo().set(beam.getFrom().x + beamDir.x, beam.getFrom().y + beamDir.y);
-            }
+            Moci_BeamDeflection.pushEndpoint(beam, ship.getLocation(), collisionPoint, BEAM_PUSH_DISTANCE);
         }
         
         // 显示I力场视觉效果
@@ -258,6 +261,11 @@ public class Moci_IField extends BaseHullMod {
                                        Vector2f point, boolean shieldHit) {
             // 只有在系统正常且是光束伤害时才提供额外防护
             if (!isSystemActive()) return null;
+            if (param instanceof DamagingProjectileAPI p && point!=null && Moci_OpticalProjectiles.qualifies(p)
+                    && bolts.intercept(Global.getCombatEngine(),p,point)) {
+                damage.getModifier().modifyMult("moci_ifield",0f);
+                return "moci_ifield";
+            }
             if (!(param instanceof BeamAPI)) return null;
             
             // 轻微减少光束伤害

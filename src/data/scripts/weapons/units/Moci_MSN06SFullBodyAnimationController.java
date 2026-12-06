@@ -9,7 +9,7 @@ import com.fs.starfarer.api.combat.WeaponAPI;
  * MSN-06S movement controller.
  *
  * Frame contract:
- * - Legs default to frame 4.
+ * - Legs default to frame 4, or frame 3 on the platinum variant.
  * - Body, head, shoulders and wings default to frame 1.
  * - Forward commands advance legs toward high frames; reverse commands advance
  *   toward low frames.
@@ -44,7 +44,8 @@ public class Moci_MSN06SFullBodyAnimationController implements EveryFrameWeaponE
         if (!initialized) {
             int maxFrame = Math.max(0, weapon.getAnimation().getNumFrames() - 1);
             movementMaxFrame = Math.min(MOVEMENT_MAX_FRAME_TARGET, maxFrame);
-            legDefaultFrame = Math.min(LEG_DEFAULT_FRAME, movementMaxFrame);
+            int neutralFrame = "Moci_MSN_06S_platinum_legs".equals(weapon.getId()) ? 3 : LEG_DEFAULT_FRAME;
+            legDefaultFrame = Math.min(neutralFrame, movementMaxFrame);
             currentFrame = legDefaultFrame;
             initialized = true;
         }
@@ -56,9 +57,14 @@ public class Moci_MSN06SFullBodyAnimationController implements EveryFrameWeaponE
             return;
         }
 
-        boolean isAccelerating = ship.getEngineController().isAccelerating();
-        boolean isDecelerating = ship.getEngineController().isDecelerating();
-        boolean isBackwards = ship.getEngineController().isAcceleratingBackwards();
+        boolean dash = Moci_PlatinumJump.drivesForward(ship);
+        if (dash && BACK_SEQUENCE.equals(currentSequence)) {
+            currentSequence = null;
+            timer = 0f;
+        }
+        boolean isAccelerating = dash || ship.getEngineController().isAccelerating();
+        boolean isDecelerating = !dash && ship.getEngineController().isDecelerating();
+        boolean isBackwards = !dash && ship.getEngineController().isAcceleratingBackwards();
 
         if (currentSequence == null) {
             if (isAccelerating) {

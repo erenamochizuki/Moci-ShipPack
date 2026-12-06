@@ -1,0 +1,30 @@
+{
+  "systemId": "Moci_PlatinumJump",
+  "baseHullId": "Moci_MSN_06S",
+  "skinHullId": "Moci_MSN_06S_platinum_study",
+  "hullName": "白金新安州",
+  "descriptionId": "Moci_MSN_06S",
+  "incompatibleWithBaseHull": true,
+  "spriteName": "graphics/ships/Mobile_Suit/MSN_06S_platinum/body/MSN_06S_body_00.png",
+  "tags": [
+    "hide_in_codex",
+    "no_dealer",
+    "no_sell",
+    "restricted"
+  ],
+  "removeEngineSlots": [3, 2, 1, 0],
+  "builtInWeapons": {
+    "ARM_L": "Moci_MSN_06S_platinum_arm_left",
+    "ARM_R": "Moci_MSN_06S_platinum_arm_right",
+    "ARM_R_SOURCE": "MSN_06S_platinum_arm_right_gun_rifle",
+    "BACKPACK": "Moci_MSN_06S_platinum_backpack",
+    "BODY": "Moci_MSN_06S_platinum_body",
+    "HEAD": "Moci_MSN_06S_platinum_head",
+    "LEGS": "Moci_MSN_06S_platinum_legs",
+    "SHIELD_L_COVER": "Moci_MSN_06S_platinum_SHIELD_COVER",
+    "SHOULDER_L": "Moci_MSN_06S_platinum_shoulder_left",
+    "SHOULDER_R": "Moci_MSN_06S_platinum_shoulder_right",
+    "WING_L": "Moci_MSN_06S_platinum_wing_left",
+    "WING_R": "Moci_MSN_06S_platinum_wing_right"
+  }
+}

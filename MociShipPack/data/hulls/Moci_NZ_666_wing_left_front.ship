@@ -12,9 +12,13 @@
   "shieldRadius": 126,
   "viewOffset": 0,
   "builtInMods": [
-    "Moci_module_collision_controller"
+    "Moci_module_collision_controller",
+    "Moci_NZ666IField"
   ],
-  "weaponSlots": [],
+  "builtInWeapons": {"WING_UNIT": "Moci_NZ_666_wing_unit"},
+  "weaponSlots": [
+    {"id": "WING_UNIT", "size": "SMALL", "type": "BUILT_IN", "mount": "HARDPOINT", "arc": 360, "angle": 0, "locations": [4, 5]}
+  ],
   "engineSlots": [],
   "bounds": [
     28.5, -13.5,
