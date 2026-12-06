@@ -1,5 +1,6 @@
 package xi.arsenal;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.listeners.*;
 import java.awt.Color;
@@ -30,7 +31,8 @@ public final class ZetaOverdriveLifecycle implements DamageListener,AutoCloseabl
     public void advance(float localSeconds){if(closed)return;if(!Float.isFinite(localSeconds)||localSeconds<0)throw new IllegalArgumentException("Invalid overdrive step");
         if(engine.isPaused())return;ShipSystemAPI system=ship.getSystem();
         if(!ship.isAlive()||ship.isHulk()||ship.wasRemoved()){close();return;}
-        if(system==null||!ZetaContent.SYSTEM.equals(system.getId()))throw new IllegalStateException("Zeta biosensor system missing");
+        // 战术系统被换掉（别的模组、改过的船体数据）时这套过载逻辑没有东西可以驱动：关闭，之后 advance 直接返回。
+        if(system==null||!ZetaContent.SYSTEM.equals(system.getId())){reason="战术系统不是生物传感器过载，功能停用";Global.getLogger(ZetaOverdriveLifecycle.class).warn("[MOCI-ZETA] 生物传感器过载停用：机体的战术系统不是 "+ZetaContent.SYSTEM+"。ship="+ship.getId()+" hull="+ship.getHullSpec().getHullId()+" 实际系统="+(system==null?"无":system.getId()));close();return;}
         if(backlashRemaining>0){backlashRemaining=Math.max(0,backlashRemaining-localSeconds);suppressBacklash();if(backlashRemaining<=0){clearBacklash();reason="瘫痪结束，等待系统冷却";}publish();return;}
         if(!running&&system.isStateActive()){running=true;remaining=DURATION;backlashTotal=BACKLASH;activations++;lastHits.clear();credited.clear();reason="超载武装已就绪";}
         if(running){settleKills();remaining=Math.max(0,remaining-localSeconds);
