@@ -19,6 +19,7 @@
   "builtInWeapons": {
     "ARM_R": "Moci_fw_hinu_hand_arm",
     "ARM_R_MAIN": "Moci_fw_hinu_hand_cannon",
+    "ARM_R_SOURCE": "RX_93_v2_arm_right_gun_rifle",
     "SHOULDER_R_SOURCE": "Moci_fw_hinu_unarmed"
   },
   "weaponSlotChanges": {
