@@ -106,7 +106,7 @@ public final class BeamRifleHost implements Moci_CombatSink {
         if (modes != null) {
             try {
                 modes.close();
-            } catch (RuntimeException | LinkageError ignored) {
+            } catch (RuntimeException | LinkageError ignored) {CaughtLog.once("BeamRifleHost.close",ignored);
                 // 武器已被回收时关闭可能失败，忽略即可。
             }
             modes = null;
