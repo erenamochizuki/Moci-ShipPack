@@ -88,7 +88,7 @@ public final class XiWeaponControlOwnership {
                         + "no controller on ship " + ship.getHullSpec().getHullId()
                         + " -> native fire released for " + key + " (visible slot, not controller-exclusive)");
             }
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException ignored) {CaughtLog.once("XiWeaponControlOwnership.reportReleased",ignored);
             // 排查日志绝不允许影响开火判定。
         }
     }

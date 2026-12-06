@@ -39,18 +39,18 @@ public final class BeamRifleChargeEffect implements EveryFrameWeaponEffectPlugin
     /** 枪口世界坐标：AI 舰没有可见枪身姿态，取不到就退回武器挂点、再退回舰体中心。 */
     private static Vector2f safeMuzzle(WeaponAPI source,WeaponAPI weapon){
         try{Vector2f muzzle=BeamRifleMount.visibleMuzzleWorld(source);if(muzzle!=null)return muzzle;}
-        catch(RuntimeException|LinkageError ignored){}
+        catch(RuntimeException|LinkageError ignored){CaughtLog.once("BeamRifleChargeEffect.safeMuzzle",ignored);}
         try{Vector2f at=weapon==null?null:weapon.getLocation();if(at!=null)return new Vector2f(at);}
-        catch(RuntimeException ignored){}
+        catch(RuntimeException ignored){CaughtLog.once("BeamRifleChargeEffect.safeMuzzle",ignored);}
         WeaponAPI fallback=source!=null?source:weapon;
         try{if(fallback!=null&&fallback.getShip()!=null&&fallback.getShip().getLocation()!=null)return new Vector2f(fallback.getShip().getLocation());}
-        catch(RuntimeException ignored){}
+        catch(RuntimeException ignored){CaughtLog.once("BeamRifleChargeEffect.safeMuzzle",ignored);}
         return new Vector2f();
     }
     /** 可见枪身长度的一半：AI 舰取不到贴图时按 0 处理，只是枪口光环少一点后坐偏移。 */
     private static float safeBack(WeaponAPI source){
         try{return BeamRifleMount.visibleGunSprite(source).getHeight()*.25f;}
-        catch(RuntimeException|LinkageError ignored){return 0f;}
+        catch(RuntimeException|LinkageError ignored){CaughtLog.once("BeamRifleChargeEffect.safeBack",ignored);return 0f;}
     }
     private static BeamRiflePalette palette(WeaponAPI weapon){return BeamRiflePalette.forWeapon(BeamRifleModes.PENELOPE_CHARGE.equals(weapon.getId())?BeamRiflePalette.PENELOPE_WEAPON:BeamRiflePalette.XI_WEAPON);}
     private final class Visual extends BaseCombatLayeredRenderingPlugin {
@@ -92,7 +92,7 @@ public final class BeamRifleChargeEffect implements EveryFrameWeaponEffectPlugin
             Vector2f gunPart=new Vector2f(muzzle.x-(float)Math.cos(axis)*back,muzzle.y-(float)Math.sin(axis)*back);
             Vector2f armPart=null;
             try{for(WeaponAPI part:bound.getShip().getAllWeapons())if(part.getSlot()!=null&&"ARM_R".equals(part.getSlot().getId())){armPart=new Vector2f(part.getLocation());Vector2f offset=RifleFiringPose.gunTranslation(own.source());if(offset!=null)Vector2f.add(armPart,offset,armPart);break;}}
-            catch(RuntimeException|LinkageError ignored){armPart=null;}
+            catch(RuntimeException|LinkageError ignored){CaughtLog.once("BeamRifleChargeEffect.renderBody",ignored);armPart=null;}
             int accents=RifleChargeOptics.render(muzzle,own.source().getCurrAngle(),visualTime,held,gathering,fired,overlimit,gunPart,armPart,lockoutAge,bound.getBeams(),palette,viewport);
             RifleChargeOptics.ChargeEnvelope volume=RifleChargeOptics.envelope(held);
             Map<String,Object> facts=new LinkedHashMap<>();facts.put("phase",phase);facts.put("nativeFirstLightAge",fired);facts.put("gathering",gathering);facts.put("firstLightPulse",onset);facts.put("drawnRibbons",ribbons);facts.put("drawnFlares",lights);facts.put("drawnAccents",accents);facts.put("overlimitPower",overlimit);facts.put("chargeCoreRadius",volume.coreRadius());facts.put("chargeHaloRadius",volume.haloRadius());facts.put("chargeRingRadius",volume.ringRadius());facts.put("chargeBlueMix",volume.blueMix());facts.put("weaponEmpPulse",RifleChargeOptics.empPulse(lockoutAge));facts.put("rightArmElectric",RifleChargeOptics.armElectric(lockoutAge));facts.put("weaponEmpAt",List.of(gunPart.x,gunPart.y));facts.put("rightArmEmpAt",armPart==null?List.of():List.of(armPart.x,armPart.y));facts.put("beamElectric",overlimit>0&&!bound.getBeams().isEmpty());facts.put("scope","Actual native-beam/muzzle/right-arm optical groups; no damage/audio/EMP entity emission");opticalFacts=Map.copyOf(facts);

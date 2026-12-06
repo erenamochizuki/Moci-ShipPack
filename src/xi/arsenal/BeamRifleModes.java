@@ -510,7 +510,7 @@ public final class BeamRifleModes implements AutoCloseable {
             boolean free=!ship.getCustomData().containsKey(RifleFiringPose.KEY)&&!ship.getCustomData().containsKey(RifleFiringPose.KEY+".releaseRig");
             if(free){
                 try{bracePose=new RifleBracedPose(ship,pulse);aiBraceFailure=null;}
-                catch(RuntimeException|LinkageError blocked){aiBraceFailure=String.valueOf(blocked.getMessage());}
+                catch(RuntimeException|LinkageError blocked){CaughtLog.once("BeamRifleModes.advanceAiBrace",blocked);aiBraceFailure=String.valueOf(blocked.getMessage());}
             }
         }
         if(bracePose!=null){
@@ -521,7 +521,7 @@ public final class BeamRifleModes implements AutoCloseable {
     }
     private void closeAiBrace(String why){
         if(bracePose==null)return;
-        try{bracePose.close();}catch(RuntimeException|LinkageError ignored){}
+        try{bracePose.close();}catch(RuntimeException|LinkageError ignored){CaughtLog.once("BeamRifleModes.closeAiBrace",ignored);}
         bracePose=null;
         aiBraceNote=why;
     }
@@ -620,12 +620,12 @@ public final class BeamRifleModes implements AutoCloseable {
     }
     /** 异常兜底：退回安全相位并停掉原生光束，绝不让异常逃到战斗总线（总线会 detach 整个 sink）。 */
     private void fail(String why){
-        try{cancel(why);}catch(RuntimeException|LinkageError ignored){}
-        try{phase=Phase.COOLDOWN;cooldown=Math.max(cooldown,COOLDOWN);beam.stopFiring();beam.setForceNoFireOneFrame(true);pulse.setForceNoFireOneFrame(true);closeExecutionTime();}catch(RuntimeException|LinkageError ignored){}
+        try{cancel(why);}catch(RuntimeException|LinkageError ignored){CaughtLog.once("BeamRifleModes.fail",ignored);}
+        try{phase=Phase.COOLDOWN;cooldown=Math.max(cooldown,COOLDOWN);beam.stopFiring();beam.setForceNoFireOneFrame(true);pulse.setForceNoFireOneFrame(true);closeExecutionTime();}catch(RuntimeException|LinkageError ignored){CaughtLog.once("BeamRifleModes.fail",ignored);}
         /* 控制器级异常必须连处决姿态一起收掉。姿态租约一旦泄漏，任何「舰船死亡/换乘/解锁」
            判据都救不回来：braceWanted() 恒 false、releaseCharge() 恒 beginExecution() 失败，
            表现就是「卡在处决里、蓄力不发射」。closeExecution() 幂等且逐项独立兜底。 */
-        try{if(executionPose!=null)closeExecution();}catch(RuntimeException|LinkageError ignored){}
+        try{if(executionPose!=null)closeExecution();}catch(RuntimeException|LinkageError ignored){CaughtLog.once("BeamRifleModes.fail",ignored);}
         Global.getLogger(BeamRifleModes.class).warn("Beam rifle controller recovered: "+why);
     }
     private void selection(){
@@ -913,8 +913,8 @@ public final class BeamRifleModes implements AutoCloseable {
         }catch(RuntimeException|LinkageError blocked){
             /* 两项各自兜底释放：租约一旦泄漏，本场之后每次处决都会报 "Execution time already has a battle owner"。
                相位保持 PRESENTING 不动：两个调用方都按普通托握照射继续，不能把这一发吞掉。 */
-            try{if(pose!=null)pose.close();}catch(RuntimeException|LinkageError ignored){}
-            try{if(temporal!=null)temporal.close();}catch(RuntimeException|LinkageError ignored){}
+            try{if(pose!=null)pose.close();}catch(RuntimeException|LinkageError ignored){CaughtLog.once("BeamRifleModes.beginExecution",ignored);}
+            try{if(temporal!=null)temporal.close();}catch(RuntimeException|LinkageError ignored){CaughtLog.once("BeamRifleModes.beginExecution",ignored);}
             if(!(blocked instanceof IllegalStateException))Global.getLogger(BeamRifleModes.class).warn("Execution start failed, falling back to normal beam: "+blocked);
             if(executionTime==temporal){executionTime=null;executionFactor=1;}
             String detail=blocked.getMessage()!=null?blocked.getMessage():blocked.getClass().getSimpleName();
@@ -960,7 +960,7 @@ public final class BeamRifleModes implements AutoCloseable {
             boolean done=executionRecovery>=RECOVERY_DEADLINE;
             if(!done){
                 try{executionPose.advance(dt,RifleExecutionPose.Stage.RECOVER);done=executionPose.recovered();}
-                catch(RuntimeException|LinkageError failure){done=true;}
+                catch(RuntimeException|LinkageError failure){CaughtLog.once("BeamRifleModes.advanceExecution",failure);done=true;}
             }
             if(done)closeExecution();
             return;
@@ -985,7 +985,7 @@ public final class BeamRifleModes implements AutoCloseable {
                 return;
             }
             String block=executionPose.blockedReason();if(!block.isEmpty())cancel(block);
-        }catch(RuntimeException|LinkageError failure){
+        }catch(RuntimeException|LinkageError failure){CaughtLog.once("BeamRifleModes.advanceExecution",failure);
             /* 姿态所有权被外力改写（骨架被别的动作抢占、租约被替换）时 advance() 会抛。
                以前它穿透到 fail()，而 fail() 不关姿态 ⇒ 每帧重抛、永久卡死。
                这里就地转入有界收势，下一帧由 RECOVERY_DEADLINE 保证收干净。 */
@@ -1012,7 +1012,7 @@ public final class BeamRifleModes implements AutoCloseable {
         if(executionPose==null){closeExecutionTime();return;}
         /* 取快照本身可能抛（executionTime/executionPose 的状态查询），绝不能让它挡住收尾：
            租约必须无条件释放，否则 game 会停在时缓里出不来。 */
-        try{lastExecution=executionStatus();}catch(RuntimeException|LinkageError ignored){}
+        try{lastExecution=executionStatus();}catch(RuntimeException|LinkageError ignored){CaughtLog.once("BeamRifleModes.closeExecution",ignored);}
         /* 先摘字段、再关姿态。姿态的 close() 在骨架被外力替换时会抛
            「Execution cleanup refused to clear a foreign skeleton」；
            若把置空写在 close() 之后，抛一次就永久留下一枚非空的 executionPose。 */
@@ -1159,9 +1159,9 @@ public final class BeamRifleModes implements AutoCloseable {
         /* 先立 closed 再收尾：任何一步抛异常，也绝不允许把「已关闭」这件事丢掉，
            否则下一次 ensure() 会把半个死状态机当活的重用。 */
         closed=true;
-        try{cancel("步枪模式已结束");}catch(RuntimeException|LinkageError ignored){}
-        try{closeExecution();}catch(RuntimeException|LinkageError ignored){}
-        if(bracePose!=null){try{bracePose.close();}catch(RuntimeException|LinkageError ignored){}bracePose=null;}
+        try{cancel("步枪模式已结束");}catch(RuntimeException|LinkageError ignored){CaughtLog.once("BeamRifleModes.close",ignored);}
+        try{closeExecution();}catch(RuntimeException|LinkageError ignored){CaughtLog.once("BeamRifleModes.close",ignored);}
+        if(bracePose!=null){try{bracePose.close();}catch(RuntimeException|LinkageError ignored){CaughtLog.once("BeamRifleModes.close",ignored);}bracePose=null;}
         if(singleRecoil!=null)singleRecoil.close();
         phase=Phase.CLOSED;
         pulse.setForceNoFireOneFrame(true);

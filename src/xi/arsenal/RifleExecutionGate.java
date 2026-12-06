@@ -110,7 +110,7 @@ public final class RifleExecutionGate {
         if(ship==null||ship.getMutableStats()==null||ship.getHullSpec()==null)return -1f;
         try{float rating=ship.getMutableStats().getArmorBonus().computeEffective(ship.getHullSpec().getArmorRating());
             return Float.isFinite(rating)?rating:-1f;}
-        catch(RuntimeException failure){return -1f;}
+        catch(RuntimeException failure){CaughtLog.once("RifleExecutionGate.armorRating",failure);return -1f;}
     }
     /** A film shield absorbs hull hits independently of the native control arc. */
     private static boolean filmShieldActive(ShipAPI target){

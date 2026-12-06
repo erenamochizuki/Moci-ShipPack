@@ -122,7 +122,7 @@ public final class RifleExecutionPose implements AutoCloseable {
             RifleFiringPose.advance(ship, RifleFiringPose.Stage.CLOSING, dt);
             if (!ownPosePresent()) { markInterrupted(); return; }
             requireNoForeignPose();
-        } catch (RuntimeException | LinkageError lost) {
+        } catch (RuntimeException | LinkageError lost) {CaughtLog.once("RifleExecutionPose.advanceRecovery",lost);
             markInterrupted();
         }
     }
