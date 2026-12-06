@@ -51,12 +51,6 @@ public final class PsychoMissileAI implements MissileAIPlugin, GuidedMissileAI {
     private final float targetCheckInterval;
     private final Vector2f lastLocation;
     private ShipAPI target;
-    private final XiPsycommuScan scanner;
-    private XiMissileApproach approach;
-    private static final CollisionClass XI_COLLISION=CollisionClass.MISSILE_NO_FF;
-    private float hullCheck;
-    private static final java.awt.Color XI_FLAME = new java.awt.Color(92,166,255);
-    private static final java.awt.Color XI_TRAIL = new java.awt.Color(44,112,255,170);
     private ShipAPI missedTarget;
     private float closestApproach = Float.POSITIVE_INFINITY;
     private boolean terminalPassArmed;
@@ -79,15 +73,6 @@ public final class PsychoMissileAI implements MissileAIPlugin, GuidedMissileAI {
         ShipAPI nativeSource = missile.getSource();
         this.launchingShip = nativeSource == null ? launchingShip : nativeSource;
         this.profile = PsychoSalvoProfile.forShip(this.launchingShip);
-        Object scan=this.launchingShip==null ? null : this.launchingShip.getCustomData().get(XiPsycommuScan.KEY);
-        this.scanner=scan instanceof XiPsycommuScan active ? active : null;
-        if (scanner!=null) {
-            scanner.track(missile);
-            missile.setMaxFlightTime(Math.max(8f,missile.getMaxFlightTime()));
-            missile.setForceAlwaysArmed(false);
-            missile.setArmingTime(Float.MAX_VALUE);
-            missile.setCollisionClass(CollisionClass.NONE);
-        }
         this.sequence = PsychoTelemetry.increment(engine, "aiCreated");
         String slot = missile.getWeapon() == null || missile.getWeapon().getSlot() == null
                 ? "script" : missile.getWeapon().getSlot().getId();
@@ -138,7 +123,6 @@ public final class PsychoMissileAI implements MissileAIPlugin, GuidedMissileAI {
         avoidanceCheck -= amount;
         sampleCheck -= amount;
         targetSampleAge += amount;
-        if (scanner!=null) { advanceScanned(amount); return; }
         if (target != null && !valid(target)) {
             target = null;
             resetApproach();
@@ -230,97 +214,6 @@ public final class PsychoMissileAI implements MissileAIPlugin, GuidedMissileAI {
 
         steer(desiredAngle, desiredSpeed, amount);
         observe(stage, distance, amount);
-    }
-
-    private void advanceScanned(float dt) {
-        var engines=missile.getEngineController();
-        engines.fadeToOtherColor(this,XI_FLAME,XI_TRAIL,1f,1f);
-        engines.extendFlame(this,.35f,.1f,0);
-        if (target==null || !scanner.locked(target) || !valid(target)) {
-            ShipAPI candidate=scanner.assign();
-            target=valid(candidate) ? candidate : null;
-            if (target==null) { missile.flameOut(); return; }
-            float clearance=112+76*unit(sequence*0x9E3779B97F4A7C15L);
-            missile.setForceAlwaysArmed(false);
-            missile.setArmingTime(Float.MAX_VALUE);
-            missile.setCollisionClass(CollisionClass.NONE);
-            approach=new XiMissileApproach(missile,target,lane,clearance,scanner.nextApproachFraction(target));
-            hullCheck=0;
-            missile.setCustomData("xi.arsenal.assignedLockTarget",target.getId());
-            missile.setCustomData("xi.arsenal.standoff",clearance);
-        }
-        float speed=Math.max(1,missile.getMaxSpeed());
-        Vector2f here=missile.getLocation();
-        if (!approach.diving) {
-            if ((hullCheck-=dt)<=0) { hullCheck=.04f; updateTransitCollision(dt); }
-            approach.updateShield(target);
-            if (approach.onFlyByLeg(here)) {
-                float heading=angle(approach.flyBy.x-here.x,approach.flyBy.y-here.y);
-                if (avoidanceCheck<=0) { avoidanceCheck=.04f; avoidanceRadians=avoidance(heading); }
-                steer(heading+avoidanceRadians,speed,dt);
-                observe("maneuver",Vector2f.sub(here,approach.point(target),null).length(),dt);
-                return;
-            }
-        }
-        Vector2f point=approach.point(target);
-        float dx=point.x-here.x,dy=point.y-here.y;
-        float gap=(float)Math.hypot(dx,dy);
-        float pointVX=target.getVelocity().x, pointVY=target.getVelocity().y;
-        float course=angle(dx,dy);
-        if (!approach.aiming && gap<24f) approach.aiming=true;
-        if (!approach.aiming) {
-            if (avoidanceCheck<=0) { avoidanceCheck=.04f; avoidanceRadians=avoidance(course); }
-            course+=avoidanceRadians*clamp((gap-48)/180,0,1);
-            float closing=Math.min(speed,Math.min(7*gap,(float)Math.sqrt(15000*gap)));
-            float vx=(float)Math.cos(course)*closing+pointVX, vy=(float)Math.sin(course)*closing+pointVY;
-            steer(angle(vx,vy),Math.min(speed,(float)Math.hypot(vx,vy)),dt);
-            observe("staging",gap,dt);
-            return;
-        }
-        float tx=target.getLocation().x-here.x, ty=target.getLocation().y-here.y;
-        float lead=interceptTime(tx,ty,target.getVelocity().x,target.getVelocity().y,speed);
-        course=angle(tx+lead*target.getVelocity().x,ty+lead*target.getVelocity().y);
-        if (!approach.diving) {
-            // Hold the moving aim point and turn the nose before committing the armed missile.
-            float error=shortest((float)Math.toRadians(missile.getFacing()),course);
-            missile.setAngularVelocity(clamp((float)Math.toDegrees(error)*14,-1200,1200));
-            Vector2f v=missile.getVelocity();
-            // Native braking would cancel the small correction a few pixels short of the aim point.
-            float blend=(float)-Math.expm1(-20*dt);
-            v.x+=(pointVX+dx*8-v.x)*blend;
-            v.y+=(pointVY+dy*8-v.y)*blend;
-            approach.aimTime+=dt;
-            observe("aiming",gap,dt);
-            if (approach.aimTime<.14f || (Math.abs(error)>.14f && approach.aimTime<.45f)) return;
-            approach.diving=true;
-            missile.setCollisionClass(XI_COLLISION);
-            missile.setArmingTime(0);
-            missile.setForceAlwaysArmed(true);
-        }
-        steer(course,speed,dt);
-        observe("impact-run",(float)Math.hypot(tx,ty),dt);
-    }
-
-    // Ship contact and incoming PD share one native collision class. Keep normal PD in open space
-    // and suppress contacts near a hull during the unarmed fly-by, including the next movement step.
-    private void updateTransitCollision(float dt) {
-        Vector2f here=missile.getLocation();
-        float lead=Math.max(.08f,dt*2);
-        float travel=missile.getMaxSpeed()*lead+missile.getCollisionRadius();
-        var nearby=engine.getAllObjectGrid().getCheckIterator(here,2*(travel+600),2*(travel+600));
-        while (nearby.hasNext()) {
-            Object next=nearby.next();
-            if (!(next instanceof ShipAPI || next instanceof com.fs.starfarer.api.combat.CombatAsteroidAPI)) continue;
-            CombatEntityAPI solid=(CombatEntityAPI)next;
-            if (solid.getCollisionClass()==CollisionClass.NONE || solid.getOwner()==missile.getOwner()) continue;
-            float radius=solid.getCollisionRadius();
-            if (solid instanceof ShipAPI ship && ship.getShield()!=null && ship.getShield().isOn())
-                radius=Math.max(radius,ship.getShield().getRadius()+Vector2f.sub(ship.getShield().getLocation(),ship.getLocation(),null).length());
-            float gap=radius+travel+solid.getVelocity().length()*lead;
-            float dx=here.x-solid.getLocation().x,dy=here.y-solid.getLocation().y;
-            if (dx*dx+dy*dy<=gap*gap) { missile.setCollisionClass(CollisionClass.NONE); return; }
-        }
-        missile.setCollisionClass(XI_COLLISION);
     }
 
     private boolean valid(ShipAPI ship) {
@@ -452,9 +345,7 @@ public final class PsychoMissileAI implements MissileAIPlugin, GuidedMissileAI {
             missile.setAngularVelocity((float) Math.toDegrees(error) / 0.07f);
         if (profile == PsychoSalvoProfile.PENELOPE)
             missile.setAngularVelocity(clamp(missile.getAngularVelocity(), -profile.turnRate, profile.turnRate));
-        // Scanned missiles already drive their velocity below. Native forward thrust would
-        // push them past the staging point at low speed and sideways during a sharp turn.
-        if (scanner == null) missile.giveCommand(ShipCommand.ACCELERATE);
+        missile.giveCommand(ShipCommand.ACCELERATE);
 
         // Continuous physical correction: |delta velocity| <= acceleration * simulated frame amount.
         // There is deliberately no getLocation().set, setFacing(target), or teleport-to-contact.
@@ -467,7 +358,7 @@ public final class PsychoMissileAI implements MissileAIPlugin, GuidedMissileAI {
         float dx = (float) Math.cos(desiredAngle) * speed - velocity.x;
         float dy = (float) Math.sin(desiredAngle) * speed - velocity.y;
         float delta = (float) Math.hypot(dx, dy);
-        float factor = delta > 0f ? Math.min(1f, (scanner==null ? profile.steerAcceleration : profile.steerAcceleration*2f) * amount / delta) : 0f;
+        float factor = delta > 0f ? Math.min(1f, profile.steerAcceleration * amount / delta) : 0f;
         velocity.x += dx * factor;
         velocity.y += dy * factor;
         float actualSpeed = velocity.length();
@@ -541,7 +432,6 @@ public final class PsychoMissileAI implements MissileAIPlugin, GuidedMissileAI {
     @Override public CombatEntityAPI getTarget() { return target; }
 
     @Override public void setTarget(CombatEntityAPI candidate) {
-        if (scanner!=null) return;
         // Ignore flare spoofing and friendly targets, while allowing original engine target assignment.
         if (profile == PsychoSalvoProfile.PENELOPE && missedTarget != null) return;
         if (candidate instanceof ShipAPI ship && valid(ship)) {

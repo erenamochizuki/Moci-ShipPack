@@ -66,8 +66,6 @@ public final class BeamRifleModes implements AutoCloseable {
     private boolean fireDown,confirmed,closed,wasLocal,mappedInput,pulseTapQueued;
     private float hold,duration,scale=1,fired,cooldown,wait,presenting;
     private double localElapsed,firstLightLocal=-1;
-    private final Deque<Float> queuedXiHolds = new ArrayDeque<>();
-    private double nextXiPress = -1;
     private String reason="就绪",authorityOwner="";
     /** 抬枪阶段最后卡在哪道闸门上；只用于 HUD 与日志，不参与任何判定。 */
     private String gateNote="";
@@ -321,19 +319,6 @@ public final class BeamRifleModes implements AutoCloseable {
     public Request requestFire(boolean down){
         check();
         selection();
-        if (nextXiPress >= 0 || down && (!queuedXiHolds.isEmpty() || canChainXiShot()
-                && (phase == Phase.PRESENTING || phase == Phase.RELEASING || phase == Phase.FIRING || phase == Phase.COOLDOWN))) {
-            String blocked = block();
-            if (!blocked.isEmpty()) { clearXiFollowup(); return no(blocked); }
-            if (down && nextXiPress < 0) {
-                if (queuedXiHolds.size() >= ammo.reserve()) return no("步枪弹仓已排满");
-                nextXiPress = localElapsed;
-            } else if (!down) {
-                queuedXiHolds.addLast((float)(localElapsed - nextXiPress));
-                nextXiPress = -1;
-            }
-            return new Request(true, "已接续下一发步枪输入");
-        }
         if (aiMode) return no("AI使用原生武器语义");
         if (down) {
             if (!fireDown) {
@@ -342,10 +327,6 @@ public final class BeamRifleModes implements AutoCloseable {
             }
             return beginCharge();
         }
-        return releaseTrigger();
-    }
-
-    private Request releaseTrigger() {
         if (fireDown && phase == Phase.HOLDING && isShortTap(hold)) {
             String why = block();
             if (!why.isEmpty()) {
@@ -360,34 +341,6 @@ public final class BeamRifleModes implements AutoCloseable {
         }
         return releaseCharge();
     }
-    private boolean canChainXiShot() {
-        return !aiMode && sampleXi() && (confirmed || phase == Phase.PRESENTING || phase == Phase.RELEASING)
-                && !overlimit && !lockoutPending
-                && lockoutRemaining <= 0 && !pulseExecution && executionPose == null && pendingExecutionTarget == null;
-    }
-
-    private void clearXiFollowup() {
-        queuedXiHolds.clear();
-        nextXiPress = -1;
-    }
-
-    private void advanceXiFollowup() {
-        if (nextXiPress < 0 && queuedXiHolds.isEmpty()) return;
-        if (!block().isEmpty() || overlimit || executionPose != null || pendingExecutionTarget != null) {
-            clearXiFollowup();
-            return;
-        }
-        if (phase != Phase.IDLE || pulseTapQueued || pulse.isInBurst() || !dark()) return;
-        Float completed = queuedXiHolds.pollFirst();
-        float held = completed != null ? completed : (float)(localElapsed - nextXiPress);
-        if (completed == null) nextXiPress = -1;
-        mode = Mode.CHARGE;
-        if (!beginCharge().accepted()) { clearXiFollowup(); return; }
-        hold = held;
-        applyCharge(estimate(hold));
-        if (completed != null) releaseTrigger();
-    }
-
     private Request beginCharge(){
         if(lockoutPending||lockoutRemaining>0)return no(String.format(Locale.ROOT,"破限后右臂武装宕机 %.1f秒",lockoutPending?OVERLIMIT_LOCKOUT_SECONDS:lockoutRemaining));
         if(fireDown)return new Request(true,"保持蓄力");
@@ -433,7 +386,6 @@ public final class BeamRifleModes implements AutoCloseable {
                 }
             }else reason="蓄力释放 · 普通照射";
         }else reason="端枪对准后照射";
-        if (executionPose != null || pendingExecutionTarget != null) clearXiFollowup();
         if(sampleXi()&&!aiMode&&executionPose==null&&pendingExecutionTarget==null)startXiChargePose();
         prime();
         align();
@@ -499,7 +451,6 @@ public final class BeamRifleModes implements AutoCloseable {
             trackLocalOwnership();
             enforceActionBlock();
             advancePhase(localStep);
-            advanceXiFollowup();
             if(phase==Phase.IDLE&&!fireDown&&!pulseExecution)mode=Mode.PULSE;
             if(sampleXi())stancePolicy.update(ship.getVelocity().length());
             ShipAPI facingTarget=pendingExecutionTarget!=null?pendingExecutionTarget:executionTarget;
@@ -717,7 +668,7 @@ public final class BeamRifleModes implements AutoCloseable {
     }
 
     private void cancel(String why, boolean convertingTap){
-        if (!convertingTap) { clearClicks(); clearXiFollowup(); }
+        if (!convertingTap) clearClicks();
         if(phase==Phase.HOLDING||phase==Phase.PRESENTING||phase==Phase.RELEASING||phase==Phase.FIRING){
             cancellations++;
             if(!confirmed){if(ammo!=null)ammo.cancelReservation();activeRangeMult=1;overlimit=false;overlimitPower=0;}
