@@ -218,6 +218,8 @@ public final class UnicornNtdEnhancement implements AutoCloseable, data.scripts.
         MagicSubsystem.State state=actor.ntd==null?null:actor.ntd.getCurrentState();
         UnicornToggleNtdSubsystem toggle=actor.ntd instanceof UnicornToggleNtdSubsystem own?own:null;
         float fatigue=actor.backlash.remaining();String mode;
+        // 状态栏只在 NT-D 开着或反噬中显示这几行；待机时的按键说明在子系统栏里。
+        boolean ntdOn=state==MagicSubsystem.State.IN||state==MagicSubsystem.State.ACTIVE||state==MagicSubsystem.State.OUT,busy=ntdOn||fatigue>0;
         if(toggle==null)mode="自有常驻NTD尚未安装";
         else if(fatigue>0)mode="反噬：过载 / 武器停摆 · "+String.format(Locale.ROOT,"%.1f秒",fatigue);
         else if(player.getFluxTracker().isOverloaded())mode="过载优先：NTD强制解除";
@@ -225,22 +227,22 @@ public final class UnicornNtdEnhancement implements AutoCloseable, data.scripts.
         else if(state==MagicSubsystem.State.ACTIVE)mode=toggle.resonanceLocked()?"已开启 · 共振锁定，不能手动关闭":"已开启 · 再按子系统键关闭";
         else if(state==MagicSubsystem.State.OUT)mode="正在解除 · 结算本次反噬";
         else mode="按子系统键开启 · 无固定时限";
-        engine.maintainStatusForPlayerShip(KEY+".mode","graphics/icons/hullsys/temporal_shell.png","NT-D状态",mode,fatigue>0);
+        if(toggle==null||busy)engine.maintainStatusForPlayerShip(KEY+".mode","graphics/icons/hullsys/temporal_shell.png","NT-D状态",mode,fatigue>0);
         float uptime=toggle==null?0:toggle.onLocalSeconds();
-        engine.maintainStatusForPlayerShip(KEY+".upkeep","graphics/icons/hullsys/temporal_shell.png","NT-D维持",
+        if(ntdOn)engine.maintainStatusForPlayerShip(KEY+".upkeep","graphics/icons/hullsys/temporal_shell.png","NT-D维持",
                 String.format(Locale.ROOT,"本次开启 %.1f秒 · 20软幅能/秒",uptime),false);
         UnicornNtdBacklash.Estimate cost=UnicornNtdBacklash.estimate(player,uptime);
         Map<String,Object> last=actor.backlash.status();
         String penalty=fatigue>0?String.format(Locale.ROOT,"本次结构成本 %.0f · 过载/武器停摆 %.1f秒",((Number)last.get("lastHullCost")).floatValue(),((Number)last.get("lastLockLocalSeconds")).floatValue())
                 :String.format(Locale.ROOT,"关闭预计：结构 -%.0f · 过载/武器停摆 %.1f秒",cost.hullCost(),cost.lockSeconds());
-        engine.maintainStatusForPlayerShip(KEY+".cost","graphics/icons/hullsys/temporal_shell.png","NT-D累积代价",penalty,fatigue>0);
+        if(busy)engine.maintainStatusForPlayerShip(KEY+".cost","graphics/icons/hullsys/temporal_shell.png","NT-D累积代价",penalty,fatigue>0);
         String resonance=resonanceLiveMainCount>=2?"自动展开并锁定开关":"单机：允许手动关闭";
         if(player.getFluxTracker().isOverloaded())resonance="过载阻断重启，恢复后再判定";
         else if(fatigue>0)resonance="反噬未结束，共振重启等待";
-        engine.maintainStatusForPlayerShip(KEY+".resonance","graphics/icons/hullsys/temporal_shell.png","精神感应共振 · "+resonanceLiveMainCount+"台",resonance,resonanceLiveMainCount>=2);
+        if(resonanceLiveMainCount>=2)engine.maintainStatusForPlayerShip(KEY+".resonance","graphics/icons/hullsys/temporal_shell.png","精神感应共振 · "+resonanceLiveMainCount+"台",resonance,resonanceLiveMainCount>=2);
         boolean interferenceOn=fatigue<=0&&actor.ntd!=null&&actor.ntd.isAwakened()
                 &&(state==MagicSubsystem.State.IN||state==MagicSubsystem.State.ACTIVE)&&actor.ntd.getCurrentEffectLevel()>=.8f&&!player.getFluxTracker().isOverloaded();
-        engine.maintainStatusForPlayerShip(KEY+".interference","graphics/icons/hullsys/temporal_shell.png",
+        if(interferenceOn)engine.maintainStatusForPlayerShip(KEY+".interference","graphics/icons/hullsys/temporal_shell.png",
                 "NTD：干扰 · "+(interferenceOn?"生效":"未生效"),interferenceOn?"极限机动 / 马格南火控 / 电子压制":"NT-D展开到位后自动生效",false);
     }
     private void publish() {

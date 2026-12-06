@@ -398,10 +398,10 @@ public final class UnicornNtdOverloadSkill implements AutoCloseable {
         String text=view.charging()?String.format(Locale.ROOT,"自动蓄力 %.1f/1秒 · 松键继续 · 本机禁火 · %d目标",Math.min(1,view.chargeElapsed()),charge.targets.size())
                 :String.format(Locale.ROOT,"NTD%s · CD%.1fs · 锁定%d/%d · 幅能空间%.0f/750 · 自动蓄力1秒",
                     view.ntdActive()?"开":"未满足",view.cooldownRemaining(),view.validTargetCount(),view.lockedTargetCount(),Math.max(0,view.fluxSpace()));
-        engine.maintainStatusForPlayerShip(KEY,ICON,"NTD：电子战 ["+view.keyName()+"] 点按一次 · "+phase,text,!view.ready()&&!view.charging());
+        if(view.charging()||view.ntdActive()||view.cooldownRemaining()>0)engine.maintainStatusForPlayerShip(KEY,ICON,"NTD：电子战 ["+view.keyName()+"] 点按一次 · "+phase,text,!view.ready()&&!view.charging());
         if(feedbackRemaining>0&&feedbackSource==player)engine.maintainStatusForPlayerShip(KEY+".feedback",ICON,
                 feedbackError?"电子战未受理":feedbackCharging?"电子战蓄力中":"电子战已受理",feedback,feedbackError);
-        else if(!view.ready()&&!view.charging())engine.maintainStatusForPlayerShip(KEY+".condition",ICON,"电子战条件 · 无需长按",view.reason(),true);
+        else if(!view.ready()&&!view.charging()&&view.ntdActive())engine.maintainStatusForPlayerShip(KEY+".condition",ICON,"电子战条件 · 无需长按",view.reason(),true);
     }
     /** Pure pose reassertion only; the caller may invoke this at the late rendering stage. */
     public void renderWorldPose(){if(!closed&&!engine.isPaused()&&charge!=null)applyPose();}

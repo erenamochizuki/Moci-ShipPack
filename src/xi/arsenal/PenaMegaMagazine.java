@@ -144,7 +144,7 @@ public final class PenaMegaMagazine implements EveryFrameWeaponEffectPluginWithA
                         ? String.format(Locale.ROOT, "整组冷却 %.1f 秒", cooldownRemaining)
                         : "finishing-magazine".equals(state) ? "第五次照射完成后整组冷却"
                         : "每次照射后间隔 1.2 秒 · 每门 5 次后整组冷却 10 秒";
-                engine.maintainStatusForPlayerShip(KEY, null, "米加粒子炮弹匣", detail, !"ready".equals(state));
+                if (!"ready".equals(state)) engine.maintainStatusForPlayerShip(KEY, null, "米加粒子炮弹匣", detail, true);
             }
         }
 
