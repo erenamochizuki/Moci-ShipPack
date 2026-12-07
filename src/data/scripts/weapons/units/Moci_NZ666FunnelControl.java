@@ -4,10 +4,12 @@ import com.fs.starfarer.api.Global;
 import data.shipsystems.scripts.Moci_NZ666Psycommu;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.input.InputEventAPI;
+import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.loading.WeaponGroupSpec;
 import com.fs.starfarer.api.loading.WeaponGroupType;
 import org.lwjgl.util.vector.Vector2f;
 import org.lwjgl.opengl.Display;
+import org.lazywizard.lazylib.MathUtils;
 import java.util.*;
 
 /** One controller per mother ship. Input requests launch a scan; only wave contacts authorize a sortie. */
@@ -16,6 +18,8 @@ public final class Moci_NZ666FunnelControl extends Moci_PsycommuScan {
     final Moci_NZ666FunnelStop stops = new Moci_NZ666FunnelStop();
     final List<Moci_NZ666FunnelBay> firingBays = new ArrayList<>(4);
     final ShipVariantAPI droneVariant;
+    final boolean nightingale;
+    final SpriteAPI droneSprite;
     final List<Moci_NZ666FunnelBay> bays = new ArrayList<>(4);
     final List<ShipAPI> contacts = new ArrayList<>();
     final Set<CombatEntityAPI> screen = new LinkedHashSet<>();
@@ -39,23 +43,33 @@ public final class Moci_NZ666FunnelControl extends Moci_PsycommuScan {
 
         @Override public void advance(float dt, CombatEngineAPI engine, WeaponAPI weapon) {
             if (engine == null || weapon == null || weapon.getShip() == null || weapon.getSlot() == null) return;
-            if (!COMMAND_SLOTS.contains(weapon.getSlot().getId())) return;
+            String slot = weapon.getSlot().getId();
+            boolean night = isNightLauncher(weapon);
+            if (!night && !COMMAND_SLOTS.contains(slot)) return;
             weapon.setForceNoFireOneFrame(true);
             // A command slot has no independent damage state. The child weapon owns the hardware.
-            if (weapon.isDisabled()) weapon.repair();
+            if (!night && weapon.isDisabled()) weapon.repair();
             ShipAPI owner = weapon.getShip();
             if (!owner.isAlive() || owner.getCustomData().containsKey(KEY) || !engine.isEntityInPlay(owner)) return;
-            Moci_NZ666FunnelControl control = new Moci_NZ666FunnelControl(engine, owner);
+            Moci_NZ666FunnelControl control = new Moci_NZ666FunnelControl(engine, owner, night);
             owner.setCustomData(KEY, control);
             engine.addPlugin(control);
             engine.addLayeredRenderingPlugin(control.visuals);
         }
     }
 
-    private Moci_NZ666FunnelControl(CombatEngineAPI engine, ShipAPI owner) {
+    private static boolean isNightLauncher(WeaponAPI mount) {
+        String slot = mount.getSlot().getId();
+        return ("WING_L".equals(slot) && "Moci_MSN_04_2_wing_left".equals(mount.getId()))
+                || ("WING_R".equals(slot) && "Moci_MSN_04_2_wing_right".equals(mount.getId()));
+    }
+
+    private Moci_NZ666FunnelControl(CombatEngineAPI engine, ShipAPI owner, boolean nightingale) {
         super(engine,owner);
+        this.nightingale = nightingale;
         Map<String, WeaponAPI> mounts = new HashMap<>();
         for (WeaponAPI weapon : ship.getAllWeapons()) {
+            if (nightingale && isNightLauncher(weapon)) bays.add(new Moci_NZ666FunnelBay.Nightingale(weapon));
             if (weapon.getId().equals("Moci_NZ_666_funnel_control"))
                 mounts.put(weapon.getSlot().getId(), weapon);
         }
@@ -65,11 +79,15 @@ public final class Moci_NZ666FunnelControl extends Moci_PsycommuScan {
             WeaponAPI wing = mounts.get(id.substring(0, id.length() - "_COVER".length()) + "_WEAPON");
             if (wing != null) bays.add(new Moci_NZ666FunnelBay(weapon, wing));
         }
-        droneVariant = Global.getSettings().createEmptyVariant("Moci_NZ_666_funnel_sortie",
-                Global.getSettings().getHullSpec(Moci_NZ666Funnel.HULL));
+        String hullId = nightingale ? "Moci_MSN_04_2_bit" : Moci_NZ666Funnel.HULL;
+        ShipHullSpecAPI hull = Global.getSettings().getHullSpec(hullId);
+        droneSprite = Global.getSettings().getSprite(hull.getSpriteName());
+        droneVariant = Global.getSettings().createEmptyVariant(hullId + "_sortie", hull);
+        String emitter = nightingale ? "WS0001" : "EMITTER";
+        if (nightingale) droneVariant.addWeapon(emitter, "Moci_MSN_04_2_bit_beam");
         WeaponGroupSpec group = new WeaponGroupSpec(WeaponGroupType.LINKED);
         group.setAutofireOnByDefault(false);
-        group.addSlot("EMITTER");
+        group.addSlot(emitter);
         droneVariant.addWeaponGroup(group);
         // Put unassigned built-ins from older fits together in one combat group.
         List<WeaponGroupAPI> groups = ship.getWeaponGroupsCopy();
@@ -130,7 +148,8 @@ public final class Moci_NZ666FunnelControl extends Moci_PsycommuScan {
                 if (!longSent) scan(false, ship.getMouseTarget(), false);
             } else continue;
             WeaponGroupAPI group = ship.getSelectedGroupAPI();
-            if (group == null || group.getWeaponsCopy().stream().allMatch(w -> "Moci_NZ_666_funnel_control".equals(w.getId()))) event.consume();
+            if (group == null || group.getWeaponsCopy().stream().allMatch(w ->
+                    "Moci_NZ_666_funnel_control".equals(w.getId()) || isNightLauncher(w))) event.consume();
         }
     }
 
@@ -153,7 +172,8 @@ public final class Moci_NZ666FunnelControl extends Moci_PsycommuScan {
 
     private void advanceWave(float dt) {
         float old = radius;
-        radius = Math.min(RANGE, radius + WAVE_SPEED*dt);
+        float range = scanRange();
+        radius = Math.min(range, radius + WAVE_SPEED*dt);
         boolean enhanced = Moci_NZ666Psycommu.level(ship) > 0f;
         ShipAPI nearest = null;
         float nearestGap = Float.POSITIVE_INFINITY;
@@ -174,13 +194,13 @@ public final class Moci_NZ666FunnelControl extends Moci_PsycommuScan {
             for (ShipAPI fighter : engine.getShips()) if (fighter.isFighter()) markScreen(fighter,old,limit,dt);
         }
         if (nearest != null) { contacts.add(nearest); locks.put(nearest, 1.4f); }
-        if (nearest == null && radius < RANGE) return;
+        if (nearest == null && radius < range) return;
         endWave();
         contacts.removeIf(s -> !hostile(s));
         screen.removeIf(s -> !hostile(s));
         if (contacts.isEmpty() && screen.isEmpty()) return;
         order = new Sortie(contacts,screen);
-        batches = radial ? 6 : 1;
+        batches = radial ? firingBays.get(0).cells.length : 1;
         batchTimer = 0;
     }
 
@@ -256,7 +276,7 @@ public final class Moci_NZ666FunnelControl extends Moci_PsycommuScan {
             return;
         }
         if (engine.isPaused() || dt <= 0) return;
-        for (var bay : bays) bay.update(ship);
+        for (var bay : bays) bay.update(ship, dt);
         locks.replaceAll((s,life) -> life-dt);
         locks.entrySet().removeIf(e -> e.getValue() <= 0 || !hostile(e.getKey()));
         if (pressed) {
@@ -285,8 +305,9 @@ public final class Moci_NZ666FunnelControl extends Moci_PsycommuScan {
             aiTimer = .5f;
             if (bays.stream().noneMatch(b -> b.readyCount() > 0 && acceptsOrder(b, true))) return;
             for (ShipAPI enemy : engine.getShips()) {
+                float reach = scanRange() + enemy.getCollisionRadius();
                 if (hostile(enemy) && engine.isAwareOf(ship.getOwner(), enemy)
-                        && Vector2f.sub(enemy.getLocation(), ship.getLocation(), null).length()-enemy.getCollisionRadius() <= RANGE) {
+                        && MathUtils.getDistanceSquared(ship.getLocation(), enemy.getLocation()) <= reach*reach) {
                     scan(true, null, true);
                     return;
                 }
@@ -299,4 +320,6 @@ public final class Moci_NZ666FunnelControl extends Moci_PsycommuScan {
                 }
         }
     }
+
+    private float scanRange() { return nightingale ? bays.get(0).command.getRange() : RANGE; }
 }
