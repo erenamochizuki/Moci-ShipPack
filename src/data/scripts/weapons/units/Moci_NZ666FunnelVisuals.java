@@ -14,7 +14,6 @@ final class Moci_NZ666FunnelVisuals extends BaseCombatLayeredRenderingPlugin {
             CombatEngineLayers.BELOW_SHIPS_LAYER, CombatEngineLayers.BELOW_INDICATORS_LAYER,
             CombatEngineLayers.ABOVE_SHIPS_LAYER);
     private final Moci_PsycommuScan control;
-    private final SpriteAPI ghost = Global.getSettings().getSprite("graphics/ships/Mobile_Suit/NZ_666/funnel.png");
     private final SpriteAPI flame = Global.getSettings().getSprite("graphics/fx/engineflame32.png");
     private static final float DISSOLVE = .34f;
     private static final int MAX_STEPS = 256;
@@ -59,6 +58,7 @@ final class Moci_NZ666FunnelVisuals extends BaseCombatLayeredRenderingPlugin {
                     return;
                 }
                 boolean under = layer == CombatEngineLayers.BELOW_SHIPS_LAYER;
+                SpriteAPI ghost = funnels.droneSprite;
                 ghost.setNormalBlend();
                 ghost.setColor(new Color(175,220,249));
                 for (var bay : funnels.bays) for (var craft : bay.cells)
