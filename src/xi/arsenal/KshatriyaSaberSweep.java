@@ -1,5 +1,6 @@
 package xi.arsenal;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.util.Misc;
 import com.fs.starfarer.api.loading.WeaponSlotAPI;
@@ -145,6 +146,9 @@ class KshatriyaSaberSweep {
         float damage = Moci_MeleeDamage.calculateFullDamage(blade,1f);
         float emp = target instanceof ShipAPI ? damage : 0f;
         engine.applyDamage(blade,target,point,damage,blade.getDamageType(),emp,false,false,blade.getShip(),true);
+        if (!engine.isInFastTimeAdvance()) {
+            Global.getSoundPlayer().playSound("moci_wpn_beam_sabre_hit", 1f, .5f, point, target.getVelocity());
+        }
     }
 
     private static Vector2f inTargetFrame(Vector2f point,CombatEntityAPI target,float age) {

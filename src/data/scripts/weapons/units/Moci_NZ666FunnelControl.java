@@ -141,6 +141,9 @@ public final class Moci_NZ666FunnelControl extends Moci_PsycommuScan {
         if (firingBays.isEmpty()) return;
         contacts.clear(); screen.clear();
         beginWave(all,aim);
+        if (!engine.isInFastTimeAdvance()) {
+            Global.getSoundPlayer().playSound("moci_wpn_nz666_funnel_command", 1f, 1f, origin, ship.getVelocity());
+        }
     }
     int readyCount() {
         int count = 0;
