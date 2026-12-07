@@ -1,5 +1,6 @@
 package data.scripts.weapons.units;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 import org.lwjgl.util.vector.Vector2f;
@@ -67,6 +68,9 @@ final class Moci_NZ666Funnel {
         outboard();
         drone.setFacing(bearing(dock, goal));
         phase = Phase.CLEARING;
+        if (!control.engine.isInFastTimeAdvance()) {
+            Global.getSoundPlayer().playSound("moci_wpn_nz666_funnel_launch", 1f, 1f, dock, owner.getVelocity());
+        }
         lifetime = age = 0;
         finalApproach = false;
         trail.reset();

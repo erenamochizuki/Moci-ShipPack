@@ -1,5 +1,6 @@
 package xi.arsenal;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.loading.WeaponSlotAPI;
 import com.fs.starfarer.api.input.InputEventAPI;
@@ -435,7 +436,21 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
 
     @Override public void advance(float amount, List<InputEventAPI> events) {
         advanceCombo(amount);
+        if (active() && amount > 0f && !engine.isPaused() && !engine.isInFastTimeAdvance()) {
+            playBladeLoop(leftSaber, extension(true, false));
+            playBladeLoop(rightSaber, extension(false, false));
+            float level = wingExtension();
+            if (level > 0f) {
+                for (KshatriyaWingSaber wing : wings) if (wing.powered()) playBladeLoop(wing.cover, level);
+            }
+        }
         updateCamera();
+    }
+
+    private void playBladeLoop(WeaponAPI mount, float level) {
+        if (level > 0f) {
+            Global.getSoundPlayer().playLoop("moci_wpn_beam_sabre", mount, 1f, level, mount.getLocation(), ship.getVelocity());
+        }
     }
 
     private void advanceCombo(float amount) {

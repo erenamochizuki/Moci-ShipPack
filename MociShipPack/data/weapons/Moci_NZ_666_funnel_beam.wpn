@@ -48,5 +48,6 @@
     "PROJECTILE_NO_FF",
     "PROJECTILE_FIGHTER"
   ],
-  "fireSoundOne": "burst_pd_fire"
+  "fireSoundOne": "moci_wpn_nz666_funnel_beam",
+  "playFullFireSoundOne": true
 }
