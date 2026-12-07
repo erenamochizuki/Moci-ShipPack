@@ -15,6 +15,7 @@ public class Moci_NZ666FullBodyAnimationController implements EveryFrameWeaponEf
     private static final float WINGLESS_SPEED=80f, WINGLESS_TURN_RATE=8f;
     private final Moci_NZ666PoseDrive frontPose=new Moci_NZ666PoseDrive();
     private final Moci_NZ666PoseDrive rearPose=new Moci_NZ666PoseDrive();
+    private final Moci_NZ666HullPose hullPose = Moci_NZ666HullPose.forBody();
     private Moci_NZ666Plumes plumes;
     private final Moci_NZ666ThrustBurst burst = new Moci_NZ666ThrustBurst();
     // Calibrated angular acceleration of one wing's main and auxiliary jets together.
@@ -24,9 +25,13 @@ public class Moci_NZ666FullBodyAnimationController implements EveryFrameWeaponEf
     // Steering toward the cursor can drop and reissue its turn command from frame to frame.
     // The last turn is held this long so the wings, plumes and ignition flash see one continuous burn.
     private static final float TURN_HOLD = .12f;
+    private static final float FRONT_TURN_DELAY = .15f, REAR_TURN_DELAY = .25f;
+    private static final float BANK_START_SPEED = 22f, BANK_STOP_SPEED = 14f; // degrees per second
     private float saberSpin, aimSpin, previousYaw;
     private float bodyPose = NEUTRAL_MOVEMENT_FRAME;
     private int heldTurn;
+    private boolean heldStrafe;
+    private int bankDirection;
     private float turnHold;
     private final Vector2f assistJet = new Vector2f();
     private static final ShipCommand[] MOTOR_COMMANDS = {ShipCommand.ACCELERATE, ShipCommand.ACCELERATE_BACKWARDS,
@@ -60,11 +65,13 @@ public class Moci_NZ666FullBodyAnimationController implements EveryFrameWeaponEf
         boolean enabled=!ship.controlsLocked() && !ship.isPhased() && !controls.isFlamedOut()
                 && !controls.isDisabled() && !ship.getFluxTracker().isOverloadedOrVenting();
         int longitudinal=0, strafe=0, turn=0;
+        boolean turnCommand=false;
         if(enabled){
             longitudinal=(controls.isAccelerating()?1:0)-(controls.isAcceleratingBackwards()?1:0);
             strafe=(controls.isStrafingLeft()?1:0)-(controls.isStrafingRight()?1:0);
             turn=strafe!=0 ? strafe : (controls.isTurningLeft()?1:0)-(controls.isTurningRight()?1:0);
-            if(turn!=0){heldTurn=turn;turnHold=TURN_HOLD;}
+            turnCommand = turn != 0 && strafe == 0;
+            if(turn!=0){heldTurn=turn;heldStrafe=strafe!=0;turnHold=TURN_HOLD;}
             else if(turnHold>0f){turnHold-=dt;turn=heldTurn;}
         } else turnHold=0f;
         KshatriyaSaberCombo combo = KshatriyaSaberCombo.current(ship);
@@ -95,8 +102,20 @@ public class Moci_NZ666FullBodyAnimationController implements EveryFrameWeaponEf
         int goalRight = saberOwnsWings ? NEUTRAL_MOVEMENT_FRAME - bank : mode.right;
         float response=stats.getDynamic().getMod(Moci_PsycommuControl.RESPONSE).computeEffective(1f);
         float poseFPS = spinning || saberTurn != 0 ? SABER_POSE_FPS : legs.getAnimation().getFrameRate();
-        frontPose.step(mode,dt,Math.max(1,poseFPS*response),goalLeft,goalRight);
-        rearPose.step(mode,dt,Math.max(1,(spinning ? 14f : poseFPS)*response),goalLeft,goalRight);
+        boolean steering = enabled && !saberOwnsWings && longitudinal == 0
+                && (turn != 0 ? !heldStrafe : frontPose.steering || rearPose.steering);
+        if (steering) {
+            float threshold = turn == bankDirection ? BANK_STOP_SPEED : BANK_START_SPEED;
+            bankDirection = turn * ship.getAngularVelocity() >= threshold ? turn : 0;
+            Mode bankMode = Mode.fromAxes(0, bankDirection);
+            boolean movingWings = bankDirection != 0 && turnCommand;
+            frontPose.steer(bankMode, movingWings, dt, response, FRONT_TURN_DELAY);
+            rearPose.steer(bankMode, movingWings, dt, response, REAR_TURN_DELAY);
+        } else {
+            bankDirection = 0;
+            frontPose.step(mode,dt,Math.max(1,poseFPS*response),goalLeft,goalRight);
+            rearPose.step(mode,dt,Math.max(1,(spinning ? 14f : poseFPS)*response),goalLeft,goalRight);
+        }
         // Legs and torso run on their own drive, independent of the wings:
         // forward thrust leans them in, braking or reversing leans them back.
         float bodyGoal = NEUTRAL_MOVEMENT_FRAME;
@@ -181,7 +200,8 @@ public class Moci_NZ666FullBodyAnimationController implements EveryFrameWeaponEf
             plumes=new Moci_NZ666Plumes(ship);
             engine.addLayeredRenderingPlugin(plumes).getLocation().set(ship.getLocation());
         }
-        plumes.sample(dt,mode,turn,enabled,throttle,ignition,saberOwnsWings,goalLeft,goalRight,assistJet,aimBurn,pulse ? burst.exhaustAngle() : Float.NaN);
+        float steeringJet = steering && turnCommand ? .25f : 0f;
+        plumes.sample(dt,mode,turn,enabled,throttle,ignition,saberOwnsWings,goalLeft,goalRight,assistJet,aimBurn,pulse ? burst.exhaustAngle() : Float.NaN,steeringJet);
     }
 
     public static boolean isWingless(MutableShipStatsAPI stats) {
@@ -220,7 +240,10 @@ public class Moci_NZ666FullBodyAnimationController implements EveryFrameWeaponEf
         for(WeaponAPI w:ship.getAllWeapons()){
             String slot=w.getSlot().getId();
             switch(slot){
-                case "BODY" -> frame(w,center==4?1:Math.min(3,center/2));
+                case "BODY" -> {
+                    int bodyFrame = center == NEUTRAL_MOVEMENT_FRAME ? 1 : Math.min(3, center / 2);
+                    frame(w, hullPose.apply(ship, bodyFrame));
+                }
                 case "CROTCH" -> frame(w,Math.min(2,center/3));
                 case "WING_LF_COVER","WING_LB_COVER","WING_RF_COVER","WING_RB_COVER" -> {
                     if(w.getEffectPlugin() instanceof Moci_NZ666WingCoverEffect cover)

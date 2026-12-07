@@ -1,6 +1,7 @@
 package xi.arsenal;
 
 import com.fs.starfarer.api.combat.*;
+import com.fs.starfarer.api.loading.WeaponSlotAPI;
 import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.util.Misc;
 import java.util.List;
@@ -131,8 +132,8 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
         rightArm = ZetaRifleMount.slot(ship, "ARM_R");
         leftSaber = ZetaRifleMount.slot(ship, "SABER_L");
         rightSaber = ZetaRifleMount.slot(ship, "SABER_R");
-        leftStroke = new KshatriyaSaberSweep(leftSaber, ZetaRifleMount.slot(ship,"ARM_L_SOURCE"), true);
-        rightStroke = new KshatriyaSaberSweep(rightSaber, ZetaRifleMount.slot(ship,"ARM_R_SOURCE"), false);
+        leftStroke = new KshatriyaSaberSweep(leftSaber, ship.getHullSpec().getWeaponSlotAPI("ARM_L_SOURCE"), true);
+        rightStroke = new KshatriyaSaberSweep(rightSaber, ship.getHullSpec().getWeaponSlotAPI("ARM_R_SOURCE"), false);
     }
 
     public boolean active() { return firingGroup != null; }
@@ -247,11 +248,14 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
     }
 
     public float armYaw(boolean left, WeaponAPI source) {
-        return armYaw(left, source, time);
+        return armYaw(left, source.getSlot(), time);
     }
-    float armYaw(boolean left, WeaponAPI source, float time) {
+    public float armYaw(boolean left, WeaponSlotAPI joint) {
+        return armYaw(left, joint, time);
+    }
+    float armYaw(boolean left, WeaponSlotAPI joint, float time) {
         float start = left ? leftStart : rightStart;
-        float center = source.getSlot().getAngle(), half = source.getArc() * .5f;
+        float center = joint.getAngle(), half = joint.getArc() * .5f;
         float inward = center + (left ? -half : half);
         float outward = center + (left ? half : -half);
         if (cut == SPIN) return blend(0f, inward, time / TUCK, 1.3f);

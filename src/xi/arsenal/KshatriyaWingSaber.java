@@ -25,7 +25,7 @@ final class KshatriyaWingSaber extends KshatriyaSaberSweep {
     private float tick;
 
     KshatriyaWingSaber(WeaponAPI saber, WeaponAPI cover, boolean left, boolean front) {
-        super(saber, cover, left);
+        super(saber, cover.getSlot(), left);
         this.cover = cover;
         this.left = left;
         poses = front ? FRONT : REAR;

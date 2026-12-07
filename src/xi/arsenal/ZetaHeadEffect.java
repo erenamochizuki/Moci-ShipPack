@@ -17,6 +17,7 @@ public final class ZetaHeadEffect extends Moci_MechProjDecoWeaponEffect_noHide i
     @Override protected boolean shouldApplyRecoil(WeaponAPI weapon){return false;}
     @Override public void advance(float amount,CombatEngineAPI engine,WeaponAPI weapon){
         if(engine==null||engine.isPaused())return;
+        float previous = weapon.getCurrAngle();
         super.advance(amount,engine,weapon);
         ShipAPI ship=weapon.getShip();
         if(!sourceBound){
@@ -34,10 +35,15 @@ public final class ZetaHeadEffect extends Moci_MechProjDecoWeaponEffect_noHide i
             WeaponAPI current=selected.getActiveWeapon();
             if(current!=null&&current.getSlot()!=null&&AIMING.contains(current.getSlot().getId()))headAngle=current.getCurrAngle();
         }
-        float diff=MathUtils.getShortestRotation(weapon.getCurrAngle(),headAngle);
+        float from = weapon.getCurrAngle();
+        if (ship.getCustomData().get(ZetaRifleModes.ARM_ACTION_KEY) instanceof ZetaSaberMotion saber) {
+            headAngle = saber.bladeAngle();
+            from = previous; // The inherited arm callback just aligned this part to HEAD_SOURCE.
+        }
+        float diff=MathUtils.getShortestRotation(from,headAngle);
         float turn=weapon.getTurnRate()*amount;
         if(Math.abs(diff)>turn)diff=Math.signum(diff)*turn;
-        weapon.setCurrAngle(weapon.getCurrAngle()+diff);
+        weapon.setCurrAngle(from+diff);
     }
     @Override public void advanceAfter(float amount,CombatEngineAPI engine,WeaponAPI weapon){
         if(engine!=null&&!engine.isPaused()){RifleFiringPose.apply(weapon);ZetaTetherPose.apply(weapon);ZetaBeamDeflection.applyPose(weapon);}

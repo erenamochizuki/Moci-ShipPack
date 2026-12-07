@@ -22,7 +22,7 @@ public final class HiNuGripAnchors {
 
     private static final String ART = "graphics/ships/Mobile_Suit/Moci_RX_93_v2/arms/";
     public static final Profile RIFLE = new Profile("RX_93_v2_arm_right_gun_rifle",
-            ART + "RX_93_v2_arm_right_gun_rifle.png", true, 52, 260, 38, 83, 39, 79);
+            ART + "RX_93_v2_arm_right_gun_rifle.png", false, 52, 260, 38, 83, 39, 79);
     public static final Profile BAZOOKA = new Profile("RX_93_v2_arm_right_gun_bazooka",
             ART + "RX_93_v2_arm_right_gun_bazooka.png", false, 52, 260, 38, 83, 40, 79);
     /** Art-only palm reference, not a new location or a replacement native carry transform. */
@@ -40,7 +40,7 @@ public final class HiNuGripAnchors {
         throw new IllegalArgumentException("No measured Hi-Nu grip for " + weaponId);
     }
 
-    /** Rifle PNG is turretGunSprite; bazooka PNG is turretSprite in the native .wpn. */
+    /** Both hand weapons use their native main sprite. */
     public static SpriteAPI nativePart(WeaponAPI held) {
         Profile p = profile(held);
         return Objects.requireNonNull(p.barrelLayer() ? held.getBarrelSpriteAPI() : held.getSprite(),

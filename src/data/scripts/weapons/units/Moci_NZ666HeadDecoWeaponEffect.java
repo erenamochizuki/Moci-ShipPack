@@ -1,110 +1,98 @@
 package data.scripts.weapons.units;
 
-import data.scripts.weapons.mech.Moci_MechHeadDecoWeaponEfect;
-
-import org.lazywizard.lazylib.MathUtils;
-import org.lazywizard.lazylib.VectorUtils;
-
 import com.fs.starfarer.api.combat.CombatEngineAPI;
+import com.fs.starfarer.api.combat.EveryFrameWeaponEffectPlugin;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipwideAIFlags;
 import com.fs.starfarer.api.combat.WeaponAPI;
+import com.fs.starfarer.api.combat.WeaponEffectPluginWithInit;
+import org.lazywizard.lazylib.MathUtils;
+import org.lwjgl.util.vector.Vector2f;
 
-/**
- * NZ-666 head controller with a ten-frame headlight.
- *
- * Frame contract:
- * - Frame 0: far left.
- * - Frame 4: default / straight ahead.
- * - Frame 9: far right.
- */
-public class Moci_NZ666HeadDecoWeaponEffect extends Moci_MechHeadDecoWeaponEfect {
-    private static final String HEAD_LIGHT_SLOT_ID = "HEAD_LIGHT";
+/** The head follows aim; its mono-eye follows the locked enemy. */
+public class Moci_NZ666HeadDecoWeaponEffect implements EveryFrameWeaponEffectPlugin, WeaponEffectPluginWithInit {
     private static final float FOLLOW_RATIO = 0.4f;
     private static final float ROTATION_SPEED = 8f;
-    private static final float FRAME_STEP = 15f;
-    private static final int DEFAULT_FRAME = 4;
+    private static final float FRAMES_PER_DEGREE = 1f / 15f;
+    private static final int CENTER_FRAME = 4;
+    private static final int OFF_FRAME = 9;
+    private WeaponAPI eye;
+    private boolean searchedForEye;
 
-    private boolean initialized = false;
-    private WeaponAPI headLightWeapon;
+    private static boolean isEye(WeaponAPI part) {
+        return part != null && part.getSlot() != null && "HEAD_LIGHT".equals(part.getSlot().getId())
+                && "Moci_NZ_666_head_light".equals(part.getId()) && part.getAnimation() != null;
+    }
 
     @Override
-    public void advance(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
-        if (engine == null || engine.isPaused() || weapon == null) {
-            return;
-        }
-
-        ShipAPI ship = weapon.getShip();
-        if (ship == null || !ship.isAlive() || ship.isHulk()) {
-            return;
-        }
-
-        if (!initialized) {
-            initialized = true;
-            initializeHeadLight(ship);
-        }
-
-        ShipAPI target = getTarget(ship);
-        if (target != null) {
-            float targetAngle = VectorUtils.getAngle(weapon.getLocation(), target.getLocation());
-            float shipFacing = ship.getFacing();
-            float targetRelativeToShip = MathUtils.getShortestRotation(shipFacing, targetAngle);
-            float desiredAngle = shipFacing + targetRelativeToShip * FOLLOW_RATIO;
-
-            turnToward(weapon, desiredAngle, amount);
-            syncHeadLight(weapon, getHeadLightFrame(targetRelativeToShip));
-        } else {
-            turnToward(weapon, ship.getFacing(), amount);
-            syncHeadLight(weapon, DEFAULT_FRAME);
+    public void init(WeaponAPI weapon) {
+        if (isEye(weapon)) {
+            weapon.getAnimation().pause();
+            weapon.getAnimation().setFrame(OFF_FRAME);
         }
     }
 
-    private void initializeHeadLight(ShipAPI ship) {
-        for (WeaponAPI weapon : ship.getAllWeapons()) {
-            if (weapon != null && weapon.getSlot() != null
-                    && HEAD_LIGHT_SLOT_ID.equals(weapon.getSlot().getId())) {
-                headLightWeapon = weapon;
-                return;
+    @Override
+    public void advance(float amount, CombatEngineAPI engine, WeaponAPI head) {
+        if (engine == null || head == null || head.getSlot() == null
+                || !"HEAD".equals(head.getSlot().getId()) || head.getShip() == null) return;
+        ShipAPI ship = head.getShip();
+        if (!searchedForEye) {
+            searchedForEye = true;
+            for (WeaponAPI part : ship.getAllWeapons()) {
+                if (isEye(part)) {
+                    eye = part;
+                    break;
+                }
             }
         }
+
+        if (!ship.isAlive() || ship.isHulk()) {
+            syncEye(head, OFF_FRAME);
+            return;
+        }
+        float facing = ship.getFacing();
+        if (!engine.isPaused()) {
+            float bearing = bearingTo(head, aimPoint(engine, ship), facing);
+            float desired = facing + FOLLOW_RATIO * MathUtils.getShortestRotation(facing, bearing);
+            float rotation = MathUtils.getShortestRotation(head.getCurrAngle(), desired);
+            float step = Math.min(Math.abs(rotation), ROTATION_SPEED * amount);
+            head.setCurrAngle(head.getCurrAngle() + Math.copySign(step, rotation));
+        }
+
+        ShipAPI locked = ship.getShipTarget();
+        if (locked == null || locked.getOwner() == ship.getOwner() || locked.getOwner() == 100
+                || !locked.isAlive() || locked.isHulk() || locked.wasRemoved() || !engine.isEntityInPlay(locked)) {
+            syncEye(head, OFF_FRAME);
+            return;
+        }
+        float bearing = bearingTo(head, locked.getLocation(), facing);
+        float eyeAngle = MathUtils.getShortestRotation(head.getCurrAngle(), bearing);
+        int frame = Math.round(CENTER_FRAME - eyeAngle * FRAMES_PER_DEGREE);
+        syncEye(head, Math.max(0, Math.min(OFF_FRAME - 1, frame)));
     }
 
-    private ShipAPI getTarget(ShipAPI ship) {
+    private static float bearingTo(WeaponAPI head, Vector2f point, float fallback) {
+        if (point == null) return fallback;
+        float dx = point.x - head.getLocation().x;
+        float dy = point.y - head.getLocation().y;
+        return dx * dx + dy * dy > 1f ? (float) Math.toDegrees(Math.atan2(dy, dx)) : fallback;
+    }
+
+    private Vector2f aimPoint(CombatEngineAPI engine, ShipAPI ship) {
+        if (engine.getPlayerShip() == ship && engine.getCombatUI() != null && !engine.getCombatUI().isAutopilotOn()
+                && !ship.controlsLocked() && ship.getMouseTarget() != null) return ship.getMouseTarget();
+        if (ship.getShipAI() != null && ship.getAIFlags() != null) {
+            Object systemTarget = ship.getAIFlags().getCustom(ShipwideAIFlags.AIFlags.TARGET_FOR_SHIP_SYSTEM);
+            if (systemTarget instanceof ShipAPI target && target.isAlive()) return target.getLocation();
+        }
         ShipAPI target = ship.getShipTarget();
-        if (ship.getShipAI() != null && ship.getAIFlags().hasFlag(ShipwideAIFlags.AIFlags.TARGET_FOR_SHIP_SYSTEM)) {
-            Object custom = ship.getAIFlags().getCustom(ShipwideAIFlags.AIFlags.TARGET_FOR_SHIP_SYSTEM);
-            if (custom instanceof ShipAPI) {
-                target = (ShipAPI) custom;
-            }
-        }
-        return target;
+        return target != null && target.isAlive() ? target.getLocation() : null;
     }
 
-    private void turnToward(WeaponAPI weapon, float desiredAngle, float amount) {
-        float currentAngle = weapon.getCurrAngle();
-        float rotation = MathUtils.getShortestRotation(currentAngle, desiredAngle);
-        float maxRotation = ROTATION_SPEED * amount;
-        if (Math.abs(rotation) > maxRotation) {
-            rotation = Math.signum(rotation) * maxRotation;
-        }
-        weapon.setCurrAngle(currentAngle + rotation);
-    }
-
-    private int getHeadLightFrame(float targetRelativeToShip) {
-        int frame = Math.round(DEFAULT_FRAME + targetRelativeToShip / FRAME_STEP);
-        return Math.max(0, Math.min(9, frame));
-    }
-
-    private void syncHeadLight(WeaponAPI headWeapon, int frame) {
-        if (headLightWeapon == null) {
-            return;
-        }
-
-        headLightWeapon.setCurrAngle(headWeapon.getCurrAngle());
-        if (headLightWeapon.getAnimation() != null) {
-            headLightWeapon.getAnimation().pause();
-            int maxFrame = Math.max(0, headLightWeapon.getAnimation().getNumFrames() - 1);
-            headLightWeapon.getAnimation().setFrame(Math.max(0, Math.min(frame, maxFrame)));
-        }
+    private void syncEye(WeaponAPI head, int frame) {
+        if (eye == null) return;
+        eye.setCurrAngle(head.getCurrAngle());
+        eye.getAnimation().setFrame(frame);
     }
 }

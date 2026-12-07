@@ -3,7 +3,7 @@
   "specClass": "projectile",
   "projectileSpecId": "RX_93_v2_arm_right_gun_rifle_shot",
   "type": "ENERGY",
-  "size": "LARGE",
+  "size": "MEDIUM",
   "turretSprite": "",
   "hardpointSprite": "",
   "glowColor": [

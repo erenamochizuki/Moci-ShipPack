@@ -53,6 +53,7 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
     final Vector2f[] ports={new Vector2f(),new Vector2f(),new Vector2f(),new Vector2f()};
     private final List<CombatEntityAPI> obstacles=new ArrayList<>();
     WeaponAPI gun;
+    KshatriyaChestEndpoint endpoints;
     private WeaponAPI body;
     private boolean latched, cooling;
     boolean scatter;
@@ -105,6 +106,7 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
                 fixedPorts=PENELOPE_PORTS;tint=VIOLET;foldYaw=0f;openYaw=0f;
             } else return;
             gun=weapon;
+            if ("Moci_NZ_666_chest_mega".equals(gun.getId())) endpoints = new KshatriyaChestEndpoint(this);
             ZetaRifleMount.detach(gun);
             ship.addListener(this);
             for(int i=0;i<rays.length;i++)rays[i]=new Ray();
@@ -112,6 +114,7 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
             engine.addLayeredRenderingPlugin(new KshatriyaChestLight(this)).getLocation().set(ship.getLocation());
         }
         if(engine.isPaused() || dt<=0)return;
+        if (endpoints != null && !engine.isInFastTimeAdvance()) endpoints.advance(engine);
         time+=dt;
         KshatriyaSaberCombo combo=KshatriyaSaberCombo.current(ship);
         boolean blocked=ship.isPhased() || ship.controlsLocked() || ship.getFluxTracker().isOverloadedOrVenting()
@@ -203,7 +206,7 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
         // Keep native probes alive through the last wave's fade, including its final damage ticks.
         spec.setBurstDuration(scatter?(WAVES-1)*WAVE_INTERVAL+WAVE_HOLD+WAVE_FADE:original.getBurstDuration());
         spec.setGlowColor(scatter?new java.awt.Color(0,0,0,0):original.getGlowColor());
-        spec.setHitGlowRadius(scatter?0f:original.getHitGlowRadius());
+        spec.setHitGlowRadius(scatter || endpoints!=null ? 0f : original.getHitGlowRadius());
         resize(spec.getTurretFireOffsets(),spec.getTurretAngleOffsets());
         resize(spec.getHardpointFireOffsets(),spec.getHardpointAngleOffsets());
         if(!spec.getHiddenFireOffsets().isEmpty())resize(spec.getHiddenFireOffsets(),spec.getHiddenAngleOffsets());
@@ -388,10 +391,14 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
     @Override public String modifyDamageDealt(Object source,CombatEntityAPI target,DamageAPI damage,Vector2f point,boolean shieldHit){
         if(!(source instanceof BeamAPI beam) || beam.getWeapon()!=gun)return null;
         damage.getModifier().unmodify(KEY);
-        if(!scatter)return null;
+        if(!scatter){
+            if (endpoints != null) endpoints.rememberContact(beam,target,point);
+            return null;
+        }
         Ray ray=rays[nearestRay(beam,null)];
         float distance=curvedDistance(ray)+Misc.getDistance(beam.getFrom(),point);
         float light=waveReach(ray)+.01f>=distance?waveLight(ray):0f;
+        if (endpoints != null && light>.08f) endpoints.rememberContact(beam,target,point);
         damage.getModifier().modifyMult(KEY,light);
         return KEY;
     }

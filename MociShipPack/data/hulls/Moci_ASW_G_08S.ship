@@ -20,7 +20,7 @@
   "builtInWeapons": {
     "ARM_L_SOURCE": "ASW_G_08S_arm_left_gun",
     "ARM_R_SOURCE": "ASW_G_08S_arm_right_super",
-    "HEAD_SOURCE": "Moci_heavry_vulcan",
+    "HEAD_SOURCE": "Moci_heavry_vulcan_builtin",
     "WS0001": "ASW_G_08S_bit_launcher"
   },
   "weaponSlots": [

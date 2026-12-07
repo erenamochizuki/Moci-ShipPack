@@ -5,7 +5,6 @@ Omega特征,Moci_omega_engine,,,,,,,,TRUE,,100,100,100,100,data.hullmods.Moci_Om
 余辉先进点防AI,Moci_IntegratedPointDefenseAI,,,,,,,,TRUE,,100,100,100,100,data.hullmods.Moci_IntegratedPointDefenseAI,强化了点防武器的AI系统和射程，可以让原本的非点防武器拥有点防能力。,强化了点防武器的AI系统和射程，可以让原本的非点防武器拥有点防能力。,,graphics/hullmods/flux_shunt.png
 测试用船插,Moci_test,,,,,,,,TRUE,TRUE,0,0,0,0,data.hullmods.test.Moci_test,测试,,,
 靶子用船插,Moci_station,,,,,,,,TRUE,TRUE,0,0,0,0,data.hullmods.test.Moci_station,测试,,,
-三维模型演示,Moci_GooseModelDemo,,,,,,,,TRUE,TRUE,0,0,0,0,data.hullmods.test.Moci_GooseModelDemo,隐藏舰船贴图并改用三维模型显示的演示。,,,
 ,,,,,,,,,,,,,,,,,,,
 货船改装航母甲板,Moci_cargo_carrier_deck,,,,,,,,TRUE,,0,0,0,0,data.hullmods.carrier.Moci_CargoCarrierDeck,<Tooltip created in script>,货舰改装的航母甲板只能以较低效率运转。,,graphics/hullmods/Moci_CargoCarrierDeck.png
 开放式维修龙门架,Moci_open_maintenance_gantry,,,,,,,,TRUE,,0,0,0,0,data.hullmods.carrier.Moci_OpenMaintenanceGantry,这艘船的后勤港口同时可以作为飞行甲板来使用，海量的后勤港口加强了舰队的整备能力，但也导致了搭载舰载机时会提高后勤压力。,强化了舰队后勤能力并且装载舰载机装配会受到惩罚。,,graphics/hullmods/Moci_open_maintenance_gantry.png

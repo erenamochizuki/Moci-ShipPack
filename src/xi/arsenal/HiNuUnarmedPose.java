@@ -4,7 +4,6 @@ import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.loading.WeaponSlotAPI;
 import com.fs.starfarer.settings.OoOO;
-import java.awt.Color;
 import java.util.*;
 import org.lwjgl.util.vector.Vector2f;
 
@@ -20,7 +19,7 @@ public final class HiNuUnarmedPose implements AutoCloseable {
  private final ShipAPI ship;private final Map<WeaponAPI,Part> parts=new IdentityHashMap<>();
  private final Part body,right,left;private final Vector2f palm,leftPalm,leftShift=new Vector2f();
  private final List<Shield> shields=new ArrayList<>();private final Map<WeaponAPI,Wing> wings=new IdentityHashMap<>();
- private final Map<Object,Paint> paints=new IdentityHashMap<>();private final LeftArmAttachments attachments;
+ private final LeftArmAttachments attachments;
  private final boolean oldBitmap;private final float aim;private boolean closed;private float yaw,rightAngle,leftAngle,age;
  public HiNuUnarmedPose(ShipAPI ship,WeaponAPI arm,WeaponAPI oldGun,float aim){
   this(ship,arm,oldGun,aim,Hand.RIGHT,false,false);
@@ -36,7 +35,7 @@ public final class HiNuUnarmedPose implements AutoCloseable {
   attachments=new LeftArmAttachments(ship,()->leftAngle,()->new Vector2f(leftShift),()->instance(ship)==this,true);
   for(ShipAPI m:ship.getChildModulesCopy())if(HiNuShieldCombat.isShield(ship,m))shields.add(new Shield(m));
   for(WeaponAPI w:ship.getAllWeapons())if(w.getSlot()!=null&&Set.of("WING_L","WING_R").contains(w.getSlot().getId()))wings.put(w,new Wing(w));
-  Global.getCombatEngine().addLayeredRenderingPlugin(new Foreground());apply(0);
+  apply(0);
  }
  public static HiNuUnarmedPose instance(ShipAPI ship){Object p=ship==null?null:ship.getCustomData().get(KEY);return p instanceof HiNuUnarmedPose pose&&!pose.closed?pose:null;}
  private Part find(String id){return parts.values().stream().filter(p->id.equals(p.slot)).findFirst().orElse(null);}
@@ -78,7 +77,7 @@ public final class HiNuUnarmedPose implements AutoCloseable {
    if(p.slot.equals("HEAD")&&swinging()&&!external){float headWeight=swingFrame(age,facing).weight(),look=Math.max(-50,Math.min(50,BimanualRifleKinematics.shortest(facing+yaw,swingAim)));angle=facing+yaw+look*headWeight+p.relative*(1-headWeight);}
    p.write(origin,angle);
   }
-  leftShift.set(Vector2f.sub(l,left.weapon.getLocation(),null));attachments.applyAll();for(Shield shield:shields)shield.apply(l,leftAngle);for(Wing wing:wings.values())wing.apply();hide();
+  leftShift.set(Vector2f.sub(l,left.weapon.getLocation(),null));attachments.applyAll();for(Shield shield:shields)shield.apply(l,leftAngle);for(Wing wing:wings.values())wing.apply();
  }
  private HiNuMeleeDirection.Frame swingFrame(float sampleAge,float facing){return HiNuMeleeDirection.swing(style,sampleAge,windup,strikeSeconds(),followSeconds(),recovery,BimanualRifleKinematics.shortest(facing,swingAim),BimanualRifleKinematics.angle(hand==Hand.RIGHT?palm:leftPalm),hand==Hand.RIGHT?right.relative:left.relative);}
  public Vector2f swingPoint(float sampleAge,Vector2f shipPoint,float facing){HiNuMeleeDirection.Frame f=swingFrame(sampleAge,facing);Part active=hand==Hand.RIGHT?right:left;Vector2f bodyLocal=rot(Vector2f.sub(body.base(),ship.getLocation(),null),-ship.getFacing()),armLocal=rot(Vector2f.sub(active.base(),ship.getLocation(),null),-ship.getFacing());Vector2f socket=BimanualRifleKinematics.orbit(armLocal,bodyLocal,f.yaw());Vector2f result=Vector2f.add(shipPoint,rot(socket,facing),null);return Vector2f.add(result,rot(hand==Hand.RIGHT?palm:leftPalm,facing+f.yaw()+f.joint()),result);}
@@ -92,7 +91,7 @@ public final class HiNuUnarmedPose implements AutoCloseable {
  public Vector2f wingOrigin(WeaponAPI wing){return BimanualRifleKinematics.orbit(wing.getSlot().computePosition(ship),body.base(),yaw);}
  public void applyWing(WeaponAPI w){Wing wing=wings.get(w);if(wing!=null)wing.apply();}
  public Map<String,Object> status(){Vector2f p=handWorld(),l=leftWorld();Map<String,Object> s=new LinkedHashMap<>();s.put("active",!closed);s.put("age",age);s.put("bodyYaw",yaw);s.put("rightAngle",rightAngle);s.put("leftAngle",leftAngle);s.put("fistX",p.x);s.put("fistY",p.y);s.put("leftFistX",l.x);s.put("leftFistY",l.y);s.put("hand",hand.name());s.put("style",style.name());s.put("grapple",grapple);s.put("armLength",(hand==Hand.RIGHT?palm:leftPalm).length());s.put("leftArmLength",leftPalm.length());s.put("windup",windup);s.put("total",total());s.put("limbPolicy","Original rigid forearms; shoulder caps fixed to torso; no independent arm/shoulder translation");return s;}
- @Override public void close(){if(closed)return;attachments.close();for(Part p:parts.values())p.close();for(Shield shield:shields)shield.close();for(Wing wing:wings.values())wing.close();for(Paint p:paints.values())p.close();if(ship.isDoNotRenderSprite())ship.setDoNotRenderSprite(oldBitmap);if(ship.getCustomData().get(KEY)==this)ship.removeCustomData(KEY);closed=true;}
+ @Override public void close(){if(closed)return;attachments.close();for(Part p:parts.values())p.close();for(Shield shield:shields)shield.close();for(Wing wing:wings.values())wing.close();if(ship.isDoNotRenderSprite())ship.setDoNotRenderSprite(oldBitmap);if(ship.getCustomData().get(KEY)==this)ship.removeCustomData(KEY);closed=true;}
  private final class Part {
   final WeaponAPI weapon;final String slot;final float relative;final Vector2f original,baseOffset;Vector2f written;
   Part(WeaponAPI w){weapon=w;slot=w.getSlot().getId();relative=slot.equals("BODY")?w.getSlot().getAngle():BimanualRifleKinematics.shortest(ship.getFacing(),w.getCurrAngle());if(!w.isDecorative()||!w.isBeam())throw new IllegalStateException("HiNu punch needs original decorative-beam bones");original=w.getRenderOffsetForDecorativeBeamWeaponsOnly();baseOffset=original==null?new Vector2f():new Vector2f(original);}
@@ -117,20 +116,5 @@ public final class HiNuUnarmedPose implements AutoCloseable {
   Centre(SpriteAPI s){this.s=s;x=s.getCenterX();y=s.getCenterY();}
   void write(Vector2f delta,float angle){Vector2f local=rot(delta,-angle);wx=(x<0?s.getWidth()/2:x)+local.y;wy=(y<0?s.getHeight()/2:y)-local.x;s.setCenter(wx,wy);}
   void close(){if(Math.abs(s.getCenterX()-wx)<.01f&&Math.abs(s.getCenterY()-wy)<.01f)s.setCenter(x,y);}
- }
- private List<Paint> currentPaints(){List<Paint> list=new ArrayList<>();for(String id:new String[]{"ARM_L","ARM_R","SHOULDER_L","SHOULDER_R","HEAD"}){Part p=find(id);if(p==null)continue;Set<Object> seen=Collections.newSetFromMap(new IdentityHashMap<>());for(SpriteAPI s:new SpriteAPI[]{p.weapon.getUnderSpriteAPI(),p.weapon.getSprite(),p.weapon.getBarrelSpriteAPI(),p.weapon.getGlowSpriteAPI()})if(s!=null){Object key=s instanceof OoOO n?n.getSprite():s;if(seen.add(key))list.add(paints.computeIfAbsent(key,k->new Paint(p.weapon,s instanceof OoOO n?new OoOO(n.getSprite()):s)));}}return list;}
- private void hide(){for(Paint p:currentPaints())p.hide();}
- private final class Paint {
-  final WeaponAPI weapon;final SpriteAPI sprite;Color base;boolean hidden;
-  Paint(WeaponAPI w,SpriteAPI s){weapon=w;sprite=s;base=s.getColor();}
-  void hide(){Color c=sprite.getColor();if(!hidden||c.getAlpha()!=0)base=c;sprite.setColor(new Color(base.getRed(),base.getGreen(),base.getBlue(),0));hidden=true;}
-  void draw(){Color c=sprite.getColor();float a=sprite.getAngle();try{sprite.setColor(base);sprite.setAngle(weapon.getCurrAngle()-90);Vector2f o=HiNuGripAnchors.renderOrigin(weapon);sprite.renderAtCenter(o.x,o.y);}finally{sprite.setColor(c);sprite.setAngle(a);}}
-  void close(){if(hidden&&sprite.getColor().getAlpha()==0)sprite.setColor(base);}
- }
- private final class Foreground extends BaseCombatLayeredRenderingPlugin {
-  public EnumSet<CombatEngineLayers> getActiveLayers(){return EnumSet.of(CombatEngineLayers.ABOVE_SHIPS_AND_MISSILES_LAYER);}
-  public float getRenderRadius(){return 4000;}public boolean isExpired(){return closed||!ship.isAlive();}
-  public void advance(float amount){if(entity!=null)entity.getLocation().set(ship.getLocation());}
-  public void render(CombatEngineLayers layer,ViewportAPI view){if(!isExpired())for(Paint p:currentPaints())p.draw();}
  }
 }

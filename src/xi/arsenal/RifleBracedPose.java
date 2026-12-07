@@ -1,11 +1,9 @@
 package xi.arsenal;
 
-import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.loading.WeaponSlotAPI;
 import com.fs.starfarer.settings.OoOO;
-import java.awt.Color;
 import java.util.*;
 import org.lwjgl.util.vector.Vector2f;
 
@@ -23,8 +21,6 @@ public final class RifleBracedPose implements AutoCloseable {
     private final Map<WeaponAPI,Part> parts=new IdentityHashMap<>();
     private final List<ShieldLink> shields=new ArrayList<>();
     private final Map<WeaponAPI,WingLink> wings=new IdentityHashMap<>();
-    private final Map<Object,ForegroundLayer> foregroundLayers=new IdentityHashMap<>();
-    private final boolean foreground;
     private final Part body,right,left,leftCover;
     private final Vector2f rightPalm,leftPalm,gunGrip,gunSupport;
     private final Vector2f gunShift=new Vector2f();
@@ -39,7 +35,6 @@ public final class RifleBracedPose implements AutoCloseable {
     private LeftArmAttachments attachments;
     private final float leftEntryRelative;
     private final Vector2f leftAttachmentShift=new Vector2f();
-    private SpriteAPI paintedGun;private final Vector2f paintedOrigin=new Vector2f();private float paintedAngle;
     private boolean reachable,outOfReach;
     private RifleBraceNativeKinematics.Solution solution,lastReachable;
     private float[] solvedInput;private long solverSamples,applications;
@@ -72,10 +67,6 @@ public final class RifleBracedPose implements AutoCloseable {
         aim=gun.getCurrAngle();rightAngle=right.weapon.getCurrAngle();leftAngle=left.weapon.getCurrAngle();
         originalBitmapHidden=ship.isDoNotRenderSprite();ship.setCustomData(KEY,this);
         for(ShipAPI module:ship.getChildModulesCopy())if(module.getParentStation()==ship&&module.getStationSlot()!=null&&"SHIELD_L".equals(module.getStationSlot().getId())&&module.isAlive()&&(profile!=RifleBraceProfile.HINU||HiNuShieldCombat.isShield(ship,module)))shields.add(new ShieldLink(module));
-        // Keep arms in their native render order. The separately layered
-        // shield must sit above the legs but below the held rifle.
-        foreground=true;
-        if(foreground)Global.getCombatEngine().addLayeredRenderingPlugin(new Foreground());
     }
     private Part find(String id){for(Part p:parts.values())if(id.equals(p.slot))return p;return null;}
     public static RifleBracedPose instance(ShipAPI ship){Object o=ship==null?null:ship.getCustomData().get(KEY);return o instanceof RifleBracedPose p&&!p.closed?p:null;}
@@ -124,8 +115,11 @@ public final class RifleBracedPose implements AutoCloseable {
     public float leftError(){return leftError;}
     public float rightTolerance(){return rightTolerance;}
     public float gripResidual(){return rightResidual;}
-    /** Actual private HiNu barrel drawn above native shields; native render resets its own barrel centre. */
-    public Vector2f renderedGunPoint(float x,float y){requireOwner();if(paintedGun==null)throw new IllegalStateException("No native frame drawn yet");return HiNuGripAnchors.pixelToWorld(paintedGun,profile.width(),profile.height(),x,y,paintedOrigin,paintedAngle);}
+    public Vector2f renderedGunPoint(float x, float y) {
+        requireOwner();
+        return HiNuGripAnchors.pixelToWorld(RifleScaledMount.sprite(gun), profile.width(),
+                profile.height(), x, y, gun.getLocation(), gun.getCurrAngle() - 90f);
+    }
     /** An unreachable extreme angle safely uses the native one-hand shot. */
     public boolean canRelease(){return ready()||!closed&&requested&&!reachable&&weight==0;}
     public boolean finished(){return closed||!requested&&weight<.00001f;}
@@ -152,7 +146,6 @@ public final class RifleBracedPose implements AutoCloseable {
             if(attachments!=null){attachments.close();attachments=null;}
             leftAttachmentShift.set(0,0);
             writeWings(0);
-            for(ForegroundLayer layer:foregroundLayers.values())layer.restore();
             if(bitmapOwned&&ship.isDoNotRenderSprite())ship.setDoNotRenderSprite(originalBitmapHidden);
             bitmapOwned=false;gunShift.set(0,0);rightError=leftError=100000;
             weight=0;startWeight=0;age=0;if(profile.scaledRig())RifleScaledMount.reconcile(gun);return;
@@ -211,7 +204,6 @@ public final class RifleBracedPose implements AutoCloseable {
         Vector2f.add(displayedGrip,rotate(gunGrip,aim),displayedGrip);Vector2f.add(displayedGrip,recoil,displayedGrip);
         Vector2f.add(displayedSupport,rotate(gunSupport,aim),displayedSupport);Vector2f.add(displayedSupport,recoil,displayedSupport);
         rightError=Vector2f.sub(displayedGrip,handR,null).length();leftError=Vector2f.sub(displayedSupport,handL,null).length();
-        if(foreground)hideForeground();
     }
     private void writeXiLeg(Part leg,Vector2f bodyOrigin){
         float yaw=XiRifleLegPose.yaw(ship,bodyYaw);
@@ -221,7 +213,7 @@ public final class RifleBracedPose implements AutoCloseable {
     public Map<String,Object> status(){
         Map<String,Object> r=new LinkedHashMap<>();r.put("active",!closed);r.put("profile",profile.id());r.put("requested",requested);r.put("weight",weight);r.put("ready",ready());r.put("reachable",reachable);
         r.put("bodyYaw",bodyYaw);r.put("gunAngle",aim);r.put("rightArmAngle",rightAngle);r.put("leftArmAngle",leftAngle);r.put("rightGripError",rightError);r.put("leftSupportError",leftError);r.put("rightGripResidual",rightResidual);r.put("rightGripTolerance",rightTolerance);r.put("gunShiftX",gunShift.x);r.put("gunShiftY",gunShift.y);
-        r.put("rightArmLength",rightPalm.length());r.put("leftArmLength",leftPalm.length());r.put("foregroundArms",false);r.put("foregroundGun",foreground);r.put("solverSamples",solverSamples);r.put("lateApplications",applications);r.put("rightForward",solution==null?0:solution.rightForward());r.put("leftForward",solution==null?0:solution.leftForward());r.put("limbPolicy","NATIVE_SLOT_PIVOTS; shoulder and arm use the same rigid group movement");r.put("clock","CALLER_LOCAL_TIME_ONCE");return Collections.unmodifiableMap(r);
+        r.put("rightArmLength",rightPalm.length());r.put("leftArmLength",leftPalm.length());r.put("foregroundArms",false);r.put("foregroundGun",false);r.put("solverSamples",solverSamples);r.put("lateApplications",applications);r.put("rightForward",solution==null?0:solution.rightForward());r.put("leftForward",solution==null?0:solution.leftForward());r.put("limbPolicy","NATIVE_SLOT_PIVOTS; shoulder and arm use the same rigid group movement");r.put("clock","CALLER_LOCAL_TIME_ONCE");return Collections.unmodifiableMap(r);
     }
     @Override public void close(){
         requireOwner();if(closed)return;
@@ -229,7 +221,6 @@ public final class RifleBracedPose implements AutoCloseable {
         for(Part p:parts.values())p.restore();
         for(ShieldLink shield:shields)shield.restore();
         writeWings(0);
-        for(ForegroundLayer layer:foregroundLayers.values())layer.restore();
         if(bitmapOwned&&ship.isDoNotRenderSprite())ship.setDoNotRenderSprite(originalBitmapHidden);
         if(ship.getCustomData().get(KEY)==this)ship.removeCustomData(KEY);gunShift.set(0,0);closed=true;
         if(profile.scaledRig())RifleScaledMount.reconcile(gun);
@@ -238,57 +229,6 @@ public final class RifleBracedPose implements AutoCloseable {
     private static Vector2f rotate(Vector2f v,float a){return BimanualRifleKinematics.rotate(v,a);}
     private static Vector2f mix(Vector2f a,Vector2f b,float t){return new Vector2f(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t);}
     private static float smoother(float value){float t=Math.max(0,Math.min(1,value));return t*t*t*(t*(t*6-15)+10);}
-    private List<ForegroundLayer> currentForeground(){
-        List<ForegroundLayer> result=new ArrayList<>();
-        // Draw only the exact native rifle layers above the physical shield.
-        // Both arms remain on the engine's original weapon layers.
-        List<WeaponAPI> drawn=new ArrayList<>();
-        if(profile.scaledRig()){Part cap=find("SHOULDER_L");if(cap!=null)drawn.add(cap.weapon);if(profile==RifleBraceProfile.HINU){cap=find("SHOULDER_R");if(cap!=null)drawn.add(cap.weapon);}}
-        drawn.add(gun);Part head=find("HEAD");if(profile.scaledRig()&&head!=null)drawn.add(head.weapon);
-        for(WeaponAPI w:drawn){
-            Set<Object> seen=Collections.newSetFromMap(new IdentityHashMap<>());
-            for(SpriteAPI s:new SpriteAPI[]{w.getUnderSpriteAPI(),w.getSprite(),w.getBarrelSpriteAPI(),w.getGlowSpriteAPI()})if(s!=null){
-                Object identity=s instanceof OoOO n?n.getSprite():s;if(!seen.add(identity))continue;
-                ForegroundLayer layer=foregroundLayers.get(identity);
-                if(layer==null){if(foregroundLayers.size()>256)throw new IllegalStateException("Too many brace image frames");layer=new ForegroundLayer(w,s instanceof OoOO n?new OoOO(n.getSprite()):s);foregroundLayers.put(identity,layer);}
-                result.add(layer);
-            }
-        }
-        return result;
-    }
-    private void hideForeground(){for(ForegroundLayer layer:currentForeground())layer.hide();}
-    private final class ForegroundLayer {
-        final WeaponAPI weapon;final SpriteAPI sprite,privatePaint;final boolean barrel,glow;Color base;boolean hidden;
-        ForegroundLayer(WeaponAPI w,SpriteAPI s){weapon=w;sprite=s;base=s.getColor();SpriteAPI b=profile==RifleBraceProfile.HINU&&w==gun?HiNuGripAnchors.nativePart(gun):null,g=w.getGlowSpriteAPI();barrel=profile==RifleBraceProfile.HINU&&w==gun&&b!=null&&b.getTextureId()==s.getTextureId();glow=profile==RifleBraceProfile.HINU&&w==gun&&g!=null&&g.getTextureId()==s.getTextureId();
-            if(barrel||glow){privatePaint=Global.getSettings().getSprite(glow?HiNuGripAnchors.profile(gun).spritePath().replace(".png","_glow.png"):HiNuGripAnchors.profile(gun).spritePath());privatePaint.setSize(s.getWidth(),s.getHeight());privatePaint.setCenter(s.getWidth()/2,s.getHeight()/2);}else privatePaint=null;
-        }
-        void hide(){Color c=sprite.getColor();if(!hidden||c.getAlpha()!=0)base=c;sprite.setColor(new Color(base.getRed(),base.getGreen(),base.getBlue(),0));hidden=true;}
-        void draw(){
-            if(privatePaint!=null){Vector2f origin=Vector2f.add(gun.getLocation(),gunShift,null);Vector2f.add(origin,rotate(new Vector2f(-RifleScaledMount.recoil(gun),0),aim),origin);privatePaint.setColor(base);privatePaint.setAlphaMult(glow?Math.min(1,RifleScaledMount.recoil(gun)/6):1);privatePaint.setAngle(aim-90);privatePaint.renderAtCenter(origin.x,origin.y);if(barrel){paintedGun=privatePaint;paintedOrigin.set(origin);paintedAngle=aim-90;}return;}
-            Color before=sprite.getColor();float angle=sprite.getAngle();try{sprite.setColor(base);sprite.setAngle(weapon.getCurrAngle()-90);Vector2f origin=new Vector2f(weapon.getLocation());if(weapon.isDecorative()&&weapon.isBeam()&&weapon.getRenderOffsetForDecorativeBeamWeaponsOnly()!=null)Vector2f.add(origin,rotate(weapon.getRenderOffsetForDecorativeBeamWeaponsOnly(),ship.getFacing()),origin);sprite.renderAtCenter(origin.x,origin.y);}finally{sprite.setColor(before);sprite.setAngle(angle);}
-        }
-        void reveal(){if(hidden)sprite.setColor(base);}
-        void restore(){Color c=sprite.getColor();if(hidden&&c.getAlpha()==0&&c.getRed()==base.getRed()&&c.getGreen()==base.getGreen()&&c.getBlue()==base.getBlue())sprite.setColor(base);}
-    }
-    private final class Foreground extends BaseCombatLayeredRenderingPlugin {
-        // The film shield shares the layer above the missiles and outlines the hull from its native sprites.
-        // Paint one layer lower and show it those sprites so it covers these parts too, then hide them again.
-        // HiNu paints its rifle from a private sprite the shield cannot outline, so it stays on top as before.
-        private boolean underFilm(){return profile!=RifleBraceProfile.HINU;}
-        @Override public EnumSet<CombatEngineLayers> getActiveLayers(){return underFilm()?EnumSet.of(CombatEngineLayers.ABOVE_SHIPS_LAYER,CombatEngineLayers.ABOVE_PARTICLES_LOWER):EnumSet.of(CombatEngineLayers.ABOVE_SHIPS_AND_MISSILES_LAYER);}
-        @Override public float getRenderRadius(){return 4000;}
-        @Override public boolean isExpired(){return closed||!ship.isAlive()||ship.isHulk()||ship.wasRemoved();}
-        @Override public void advance(float amount){if(entity!=null)entity.getLocation().set(ship.getLocation());}
-        @Override public void render(CombatEngineLayers layer,ViewportAPI viewport){
-            if(isExpired()||!reachable||weight<=0)return;
-            boolean rehide=layer==CombatEngineLayers.ABOVE_PARTICLES_LOWER;
-            for(ForegroundLayer part:currentForeground()){
-                if(rehide){part.hide();continue;}
-                part.draw();
-                if(underFilm())part.reveal();
-            }
-        }
-    }
     private final class Part {
         final WeaponAPI weapon;final String slot;final boolean offsetBased;final Vector2f originalOffset,baseOffset;
         final List<Layer> layers=new ArrayList<>();float baseRelative,writtenAngle;boolean angleWritten;Vector2f writtenOffset;

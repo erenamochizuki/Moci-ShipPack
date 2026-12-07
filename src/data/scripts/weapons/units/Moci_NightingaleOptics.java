@@ -54,6 +54,14 @@ public final class Moci_NightingaleOptics extends BaseCombatLayeredRenderingPlug
     /** 胸炮蓄力结束后的熄灭时长：一闪一闪、越闪越快地暗下去（用户 2026-12-05：原来消失得太突然）。 */
     private static final float CHEST_FADE = .7f, CHEST_FADE_INV = 1f / CHEST_FADE;
 
+    public static float chestFadeBrightness(float elapsed) {
+        if (elapsed >= CHEST_FADE) return 0f;
+        float u = Math.max(0f, elapsed) * CHEST_FADE_INV;
+        float blink = .5f + .5f * (float) Math.cos(Math.PI * 2 * (1.6f * u + 1.8f * u * u));
+        float rest = 1f - u;
+        return rest * (float) Math.sqrt(rest) * (.2f + .8f * blink * blink);
+    }
+
     private final CombatEngineAPI engine;
     private final List<Fx> effects = new ArrayList<>();
     private final List<Comet> comets = new ArrayList<>();
@@ -268,11 +276,7 @@ public final class Moci_NightingaleOptics extends BaseCombatLayeredRenderingPlug
         // 胸炮：光球 + 六芒旋转光芒 + 收缩的聚能环
         if (c.fadeStart >= 0f) {
             // 熄灭：整体按 (1-u)^1.5 暗下去，同时明暗交替，闪烁频率随时间加快（约每秒 2 闪加快到 7 闪）。
-            float u = Math.min(1f, (time - c.fadeStart) * CHEST_FADE_INV);
-            float blink = .5f + .5f * (float) Math.cos(Math.PI * 2 * (1.6f * u + 1.8f * u * u));
-            blink *= blink;
-            float rest = 1f - u;
-            view *= rest * (float) Math.sqrt(rest) * (.2f + .8f * blink);
+            view *= chestFadeBrightness(time - c.fadeStart);
             if (view <= .001f) return;
         }
         glow(c.x, c.y, 24f + 96f * ease, LIME, .6f * ease * view * flicker);

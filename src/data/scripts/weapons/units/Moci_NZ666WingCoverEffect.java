@@ -12,7 +12,7 @@ public class Moci_NZ666WingCoverEffect implements EveryFrameWeaponEffectPlugin {
     private boolean controllerActive;
     private String moduleSlotId;
     private ShipAPI module;
-    private Moci_NZ666WingPose pose;
+    private Moci_NZ666HullPose pose;
 
     @Override
     public void advance(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
