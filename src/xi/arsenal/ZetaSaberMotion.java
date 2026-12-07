@@ -41,7 +41,7 @@ public final class ZetaSaberMotion implements AutoCloseable, Moci_BladeMotion {
     }
     private final Thread thread=Thread.currentThread();private final CombatEngineAPI engine;private final ShipAPI ship;private final WeaponAPI blade,follow;
     private ZetaTetherPose pose;private Stage stage=Stage.IDLE;private boolean closed,lightSeen,waitingDark,oldFlagPresent;private Object oldFlag;
-    private float cycleLocal,phaseLocal,recoveryLocal,progress,aimRelative,headAim,sideBody,lastBody,lastBlade,startBlade,recoveryProgress,recoverBody,recoverBlade,recoverHead;
+    private float cycleLocal,phaseLocal,recoveryLocal,progress,aimRelative,sideBody,lastBody,lastBlade,startBlade,recoveryProgress,recoverBody,recoverBlade;
     private long weaponSteps,nativeBursts,originalWeaponCalls,originalBeamCalls,mutedCallbacks,cancellations;
     private FollowupLease followup;
     private ZetaSaberBladeRenderer renderer;
@@ -85,7 +85,7 @@ public final class ZetaSaberMotion implements AutoCloseable, Moci_BladeMotion {
         if(followup!=null&&!followup.terminal()&&!lightSeen){Vector2f hook=followup.worldPoint();FollowupCheck reachable=followupGeometry(followup.target,hook,false);if(!reachable.accepted()){cancel(reachable.reason());suppress();publish();return;}
             // Tether continues moving both hulls during native preparation. Aim at the same
             // target-local hook's live world position, never the old launch point or mouse.
-            aimRelative=clampAngle(shortest(angleFromShip(hook)-ship.getFacing()),halfArc());headAim=ship.getFacing()+aimRelative;sideBody=-Math.min(BODY_SIDE,Math.max(0,MAX_SHOULDER_RELATIVE-Math.max(0,aimRelative)));}
+            aimRelative=clampAngle(shortest(angleFromShip(hook)-ship.getFacing()),halfArc());sideBody=-Math.min(BODY_SIDE,Math.max(0,MAX_SHOULDER_RELATIVE-Math.max(0,aimRelative)));}
         boolean charged=blade.isFiring()&&blade.getChargeLevel()>.0001f;
         if(waitingDark){if(dark()&&blade.getChargeLevel()<=.0001f)waitingDark=false;else{suppress();publish();return;}}
         if(pose==null){if(!charged){if(followup!=null&&!followup.terminal()){followup.waitingLocal+=dt;if(followup.waitingLocal>1.5f){cancel("原生军刀充能未在期限内开始");suppress();}else if(!blade.isForceNoFireOneFrame())blade.setForceFireOneFrame(true);}publish();return;}if(!begin()){if(followup!=null&&!followup.terminal())cancel(reason);suppress();publish();return;}}
@@ -103,7 +103,7 @@ public final class ZetaSaberMotion implements AutoCloseable, Moci_BladeMotion {
             setStage(frame.stage);lastBody=frame.bodyDegrees;lastBlade=frame.bladeRelative;
             // preparation already interpolates from the real starting blade angle. A second
             // arm-weight blend would combine BODY rotation twice and can cross the slot limit.
-            pose.advance(dt,lastBody,24,0,ship.getFacing(),ship.getFacing()+lastBlade,headAim);
+            pose.advanceSaber(dt,lastBody,lastBlade);
             reason=frame.stage==Stage.DRAW?"向左侧身收刀，军刀向右回收":"转向右侧身，提刀前刺";
             if(cycleLocal>3&&!charged&&dark())cancel("原生军刀未能完成准备，已归还动作");
         }else if(stage!=Stage.RECOVERY){
@@ -114,14 +114,14 @@ public final class ZetaSaberMotion implements AutoCloseable, Moci_BladeMotion {
             boolean nativeEnded=!blade.isFiring()&&blade.getChargeLevel()<=.0001f&&dark();
             progress=nativeEnded?1:Math.max(progress,clamp(1-(Float.isFinite(remaining)?Math.max(0,remaining):0)/duration));Frame frame=sequence(progress,sideBody,aimRelative,halfArc());setStage(frame.stage);lastBody=frame.bodyDegrees;lastBlade=frame.bladeRelative;
             reason=switch(frame.stage){case STAB->"前刺";case RIGHT_CUT->"身体回正，向右切";case LEFT_SLASH->"向左大范围划砍";default->reason;};
-            pose.advance(dt,lastBody,24,0,ship.getFacing(),ship.getFacing()+lastBlade,headAim);
+            pose.advanceSaber(dt,lastBody,lastBlade);
             // Keep the final native pose while the original .66 chargedown is still visibly damaging.
-            if(nativeEnded){setStage(Stage.RECOVERY);recoveryLocal=recoveryProgress=0;recoverBody=lastBody;recoverBlade=lastBlade;recoverHead=headAim;reason="原生军刀周期已结束，身体与左臂同步收势";}
+            if(nativeEnded){setStage(Stage.RECOVERY);recoveryLocal=recoveryProgress=0;recoverBody=lastBody;recoverBlade=lastBlade;reason="原生军刀周期已结束，身体与左臂同步收势";}
         }else{
             recoveryLocal+=dt;float q=smooth(clamp(recoveryLocal/RECOVERY_SECONDS));recoveryProgress=q;lastBody=mix(recoverBody,0,q);lastBlade=mix(recoverBlade,startBlade,q);
             // One authored q controls BODY and the actual left-arm angle. Keeping arm weight1
             // avoids a second blend against the already rotating torso and the old snap to0.
-            pose.advance(dt,lastBody,24,0,ship.getFacing(),ship.getFacing()+lastBlade,recoverHead+shortest(ship.getFacing()-recoverHead)*q);
+            pose.advanceSaber(dt,lastBody,lastBlade);
             if(q>=1){releasePose();stage=Stage.IDLE;phaseLocal=0;reason="原生三段动作结束，等待原生冷却";if(followup!=null&&!followup.terminal()){followup.state=nativeBursts-followup.initialBursts==1?NativeFollowupState.SUCCEEDED:NativeFollowupState.CANCELLED;followup.detail=followup.state==NativeFollowupState.SUCCEEDED?"真实原生三刀和收势已完成":"原生军刀周期数量异常";}}
         }
         reassert();publish();
@@ -130,7 +130,7 @@ public final class ZetaSaberMotion implements AutoCloseable, Moci_BladeMotion {
         if(ship.getCustomData().containsKey(LeftArmAttachments.KEY)){reason="前一动作收势未结束，等待左臂附件归还";return false;}
         Object arms=ship.getCustomData().get(ZetaRifleModes.ARM_ACTION_KEY);if(arms!=null&&!(arms==this&&followup!=null&&!followup.terminal()))return false;
         Object flag=ship.getCustomData().get(SWING);if(Boolean.TRUE.equals(flag)){reason="另一个原生刀动作占用左臂";return false;}
-        float aim=aimAngle();aimRelative=clampAngle(shortest(aim-ship.getFacing()),halfArc());headAim=ship.getFacing()+aimRelative;
+        float aim=aimAngle();aimRelative=clampAngle(shortest(aim-ship.getFacing()),halfArc());
         sideBody=-Math.min(BODY_SIDE,Math.max(0,MAX_SHOULDER_RELATIVE-Math.max(0,aimRelative)));
         WeaponAPI arm=ZetaRifleMount.slot(ship,"ARM_L");startBlade=clampAngle(shortest((arm==null?blade:arm).getCurrAngle()-ship.getFacing()),halfArc());
         oldFlagPresent=ship.getCustomData().containsKey(SWING);oldFlag=flag;ship.setCustomData(ZetaRifleModes.ARM_ACTION_KEY,this);
@@ -154,6 +154,7 @@ public final class ZetaSaberMotion implements AutoCloseable, Moci_BladeMotion {
         ZetaRifleModes rifle=ZetaRifleModes.instance(ship);if(pose==null&&rifle!=null&&!Set.of("IDLE","COOLDOWN").contains(String.valueOf(rifle.status().get("phase"))))return "步枪动作尚未归还";
         return "";
     }
+    float bladeAngle(){return blade.getCurrAngle();}
     private float aimAngle(){Vector2f to=followup!=null&&!followup.terminal()?followup.worldPoint():null;if(to==null&&engine.getPlayerShip()==ship&&ship.getMouseTarget()!=null&&Vector2f.sub(ship.getMouseTarget(),ship.getLocation(),null).lengthSquared()>1)to=ship.getMouseTarget();ShipAPI target=ship.getShipTarget();if(to==null&&target!=null&&target.isAlive()&&!target.isHulk())to=target.getLocation();if(to==null)return ship.getFacing();return angleFromShip(to);}
     private float angleFromShip(Vector2f point){return(float)Math.toDegrees(Math.atan2(point.y-ship.getLocation().y,point.x-ship.getLocation().x));}
     private float halfArc(){return Math.max(1,Math.min(47.5f,blade.getSlot().getArc()*.5f));}
@@ -211,7 +212,7 @@ public final class ZetaSaberMotion implements AutoCloseable, Moci_BladeMotion {
     private void reassert(){if(pose==null||ship.getCustomData().get(ZetaRifleModes.ARM_ACTION_KEY)!=this)return;ZetaTetherPose.apply(blade);if(follow!=null){follow.setForceNoFireOneFrame(true);follow.stopFiring();ZetaTetherPose.apply(follow);}WeaponAPI arm=ZetaRifleMount.slot(ship,"ARM_L");if(arm!=null)ZetaTetherPose.apply(arm);WeaponAPI cover=ZetaRifleMount.slot(ship,"SHIELD_L_COVER");if(cover!=null)ZetaTetherPose.apply(cover);}
     public void cancel(String why){requireThread();if(closed)return;boolean request=followup!=null&&!followup.terminal();if(pose!=null||request){cancellations++;releasePose();waitingDark=true;}if(request){followup.state=NativeFollowupState.CANCELLED;followup.detail=why;}stage=Stage.IDLE;phaseLocal=0;reason=why;publish();}
     private void releasePose(){try{if(pose!=null)pose.close();}finally{pose=null;if(ship.getCustomData().get(FLAG_OWNER)==this){if(Boolean.TRUE.equals(ship.getCustomData().get(SWING))){if(oldFlagPresent)ship.setCustomData(SWING,oldFlag);else ship.removeCustomData(SWING);}ship.removeCustomData(FLAG_OWNER);}if(ship.getCustomData().get(ZetaRifleModes.ARM_ACTION_KEY)==this)ship.removeCustomData(ZetaRifleModes.ARM_ACTION_KEY);}}
-    public Map<String,Object> status(){Map<String,Object> r=new LinkedHashMap<>();r.put("closed",closed);r.put("stage",stage.name());r.put("active",pose!=null);r.put("clockOwner","native ARM_L_SOURCE weapon callback only; Actor never advances");r.put("weaponSteps",weaponSteps);r.put("cycleLocal",cycleLocal);r.put("phaseLocal",phaseLocal);r.put("burstProgress",progress);r.put("nativeBursts",nativeBursts);r.put("nativeFollowup",followup==null?Map.of():followup.status());r.put("originalWeaponCallbacks",originalWeaponCalls);r.put("originalBeamCallbacks",originalBeamCalls);r.put("mutedCallbacks",mutedCallbacks);r.put("cancellations",cancellations);r.put("bodyDegrees",lastBody);r.put("recoveryProgress",recoveryProgress);r.put("recoveryStartBody",recoverBody);r.put("recoveryStartBlade",recoverBlade);r.put("restBlade",startBlade);r.put("finalLeftBody",FINAL_LEFT_BODY);r.put("finalSweepEnd",FINAL_SWEEP_END);r.put("bladeRelative",lastBlade);r.put("sourceAngle",blade.getCurrAngle());r.put("headAim",headAim);r.put("firepoint",point(blade.getFirePoint(0)));r.put("nativeCharge",blade.getChargeLevel());r.put("nativeChargeup",blade.getSpec().getBeamChargeupTime());r.put("drawFraction",DRAW_FRACTION);r.put("nativeBurstRemaining",blade.getBurstFireTimeRemaining());r.put("nativeBurstDuration",blade.getSpec().getBurstDuration());r.put("nativeArc",blade.getSlot().getArc());r.put("reason",reason);r.put("pose",pose==null?Map.of():pose.status());r.put("damageBudgetFraction",cumulativeDamageFraction(stage));r.put("damageBudgetPolicy","Original per-target cumulative ceiling: STAB25%, RIGHT_CUT60%, LEFT_SLASH100%; no extra damage");r.put("damageScope","One authored native1.1-second beam burst; original Moci per-target settlement pays only each stage ceiling minus damage already paid; original total DPS/EMP/range unchanged");return Collections.unmodifiableMap(r);}
+    public Map<String,Object> status(){Map<String,Object> r=new LinkedHashMap<>();r.put("closed",closed);r.put("stage",stage.name());r.put("active",pose!=null);r.put("clockOwner","native ARM_L_SOURCE weapon callback only; Actor never advances");r.put("weaponSteps",weaponSteps);r.put("cycleLocal",cycleLocal);r.put("phaseLocal",phaseLocal);r.put("burstProgress",progress);r.put("nativeBursts",nativeBursts);r.put("nativeFollowup",followup==null?Map.of():followup.status());r.put("originalWeaponCallbacks",originalWeaponCalls);r.put("originalBeamCallbacks",originalBeamCalls);r.put("mutedCallbacks",mutedCallbacks);r.put("cancellations",cancellations);r.put("bodyDegrees",lastBody);r.put("recoveryProgress",recoveryProgress);r.put("recoveryStartBody",recoverBody);r.put("recoveryStartBlade",recoverBlade);r.put("restBlade",startBlade);r.put("finalLeftBody",FINAL_LEFT_BODY);r.put("finalSweepEnd",FINAL_SWEEP_END);r.put("bladeRelative",lastBlade);r.put("sourceAngle",blade.getCurrAngle());r.put("headAim",blade.getCurrAngle());r.put("firepoint",point(blade.getFirePoint(0)));r.put("nativeCharge",blade.getChargeLevel());r.put("nativeChargeup",blade.getSpec().getBeamChargeupTime());r.put("drawFraction",DRAW_FRACTION);r.put("nativeBurstRemaining",blade.getBurstFireTimeRemaining());r.put("nativeBurstDuration",blade.getSpec().getBurstDuration());r.put("nativeArc",blade.getSlot().getArc());r.put("reason",reason);r.put("pose",pose==null?Map.of():pose.status());r.put("damageBudgetFraction",cumulativeDamageFraction(stage));r.put("damageBudgetPolicy","Original per-target cumulative ceiling: STAB25%, RIGHT_CUT60%, LEFT_SLASH100%; no extra damage");r.put("damageScope","One authored native1.1-second beam burst; original Moci per-target settlement pays only each stage ceiling minus damage already paid; original total DPS/EMP/range unchanged");return Collections.unmodifiableMap(r);}
     private void publish(){if(followup!=null&&!followup.terminal()){followup.state=pose==null?NativeFollowupState.WAITING_NATIVE:stage==Stage.RECOVERY?NativeFollowupState.RECOVERING:lightSeen?NativeFollowupState.STRIKING:NativeFollowupState.PREPARING;followup.detail=reason;}ship.setCustomData(KEY,status());}
     private void requireThread(){if(Thread.currentThread()!=thread)throw new IllegalStateException("Saber motion requires native battle thread");}
     @Override public void close(){requireThread();if(closed)return;if(renderer!=null){renderer.release();renderer=null;}Moci_BladeMotionRegistry.unregister(blade,this);if(followup!=null&&!followup.terminal()){followup.state=NativeFollowupState.CANCELLED;followup.detail="军刀控制器已关闭";}releasePose();closed=true;stage=Stage.CLOSED;if(ship.getCustomData().get(KEY+".owner")==this)ship.removeCustomData(KEY+".owner");publish();}

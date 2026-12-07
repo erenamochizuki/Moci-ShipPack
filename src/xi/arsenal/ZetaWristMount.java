@@ -5,7 +5,7 @@ import com.fs.starfarer.api.graphics.SpriteAPI;
 import java.util.*;
 import org.lwjgl.util.vector.Vector2f;
 
-/** Two new wrist apertures; follows the original visible arm without advancing or steering it. */
+/** Two native wrist launchers share their aim with the visible arms and fire from the animated apertures. */
 public final class ZetaWristMount implements EveryFrameWeaponEffectPluginWithAdvanceAfter, WeaponEffectPluginWithInit {
     public static final String WEAPON_ID = "Moci_fw_zeta_wrist_grenade";
     public static final String LEFT_SLOT = "ZETA_WRIST_L", RIGHT_SLOT = "ZETA_WRIST_R";
@@ -64,7 +64,7 @@ public final class ZetaWristMount implements EveryFrameWeaponEffectPluginWithAdv
 
     private void synchronize() {
         ShipAPI ship = bound.getShip();
-        arm = findArm(ship, left ? "ARM_L" : "ARM_R");
+        if (arm == null) arm = findArm(ship, left ? "ARM_L" : "ARM_R");
         ready = false;
         if (arm == null || arm.getSprite() == null) { reason = "visible arm not attached"; return; }
         Object state = ship.getCustomData().get("MOCI_MSZ_006_TRANSFORM_STATE");
@@ -74,6 +74,7 @@ public final class ZetaWristMount implements EveryFrameWeaponEffectPluginWithAdv
         }
         SpriteAPI sprite = arm.getSprite();
         if (sprite.getWidth() <= 0f || sprite.getHeight() <= 0f) { reason = "visible arm sprite unavailable"; return; }
+        if (aimsArm(bound)) arm.setCurrAngle(bound.getCurrAngle());
         for (int barrel = 0; barrel < 2; barrel++) {
             Vector2f point = visibleMuzzleWorld(arm, left, barrel);
             Vector2f local = worldToWeapon(bound, point);
@@ -83,6 +84,27 @@ public final class ZetaWristMount implements EveryFrameWeaponEffectPluginWithAdv
         }
         ready = ship.isAlive() && !ship.isHulk() && !ship.isPhased();
         reason = ready ? "MS wrist ready; native aiming" : "source unavailable";
+    }
+
+    public static boolean aimsArm(WeaponAPI wrist) {
+        if (wrist == null || wrist.isDisabled() || wrist.isForceDisabled()) return false;
+        ShipAPI ship = wrist.getShip();
+        if (!ZetaRifleModes.msForm(ship) || ship.getCustomData().containsKey(ZetaRifleModes.ARM_ACTION_KEY)
+                || ship.getCustomData().containsKey(RifleFiringPose.KEY) || RifleBracedPose.instance(ship) != null)
+            return false;
+        WeaponGroupAPI selected = ship.getSelectedGroupAPI();
+        List<WeaponAPI> members = selected == null ? List.of() : selected.getWeaponsCopy();
+        if (members.contains(wrist)) return true;
+        // Autonomous shots can use a free arm. A different manual weapon in that hand keeps priority.
+        if (!wrist.isFiring() && !wrist.isInBurst()) return false;
+        boolean left = LEFT_SLOT.equals(wrist.getSlot().getId());
+        for (WeaponAPI weapon : members) {
+            if (weapon.getSlot() == null) continue;
+            String slot = weapon.getSlot().getId();
+            if (left ? "ARM_L_SOURCE".equals(slot) || "ARM_L_FOLLOW".equals(slot) : "ARM_R_SOURCE".equals(slot))
+                return false;
+        }
+        return true;
     }
 
     private static WeaponAPI findArm(ShipAPI ship, String armSlot) {
@@ -104,10 +126,8 @@ public final class ZetaWristMount implements EveryFrameWeaponEffectPluginWithAdv
     public static Vector2f visibleMuzzleWorld(WeaponAPI arm, boolean left, int barrel) {
         if (barrel < 0 || barrel > 1) throw new IllegalArgumentException("Wrist barrel must be 0 or 1");
         float[] pixel = (left ? LEFT_PIXELS : RIGHT_PIXELS)[barrel];
-        SpriteAPI sprite = arm.getSprite();
-        float right = pixel[0] * sprite.getWidth() / IMAGE_WIDTH - sprite.getCenterX();
-        float up = (IMAGE_HEIGHT - pixel[1]) * sprite.getHeight() / IMAGE_HEIGHT - sprite.getCenterY();
-        return rotatedAt(arm.getLocation(), up, -right, arm.getCurrAngle());
+        return HiNuGripAnchors.pixelToWorld(arm.getSprite(), IMAGE_WIDTH, IMAGE_HEIGHT, pixel[0], pixel[1],
+                HiNuGripAnchors.renderOrigin(arm), arm.getCurrAngle() - 90f);
     }
     private static Vector2f worldToWeapon(WeaponAPI weapon, Vector2f world) {
         Vector2f pivot = weapon.getLocation();

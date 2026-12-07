@@ -48,7 +48,10 @@ public final class ZetaWeaponGroups implements AutoCloseable {
         originals=List.copyOf(access.groups());originalSelection=ship.getSelectedGroupAPI();
         for(WeaponGroup group:originals)snapshots.put(group,Snapshot.capture(group));
         for(WeaponAPI weapon:ship.getAllWeapons()){
-            if(isUnlisted(weapon)) unlisted.add(weapon);
+            if(isUnlisted(weapon)) {
+                // Decorative slots are normally unassigned. Older variants can still name them in a group.
+                if (ship.getWeaponGroupFor(weapon) != null) unlisted.add(weapon);
+            }
             else {String kind=kind(weapon);if(kind!=null)kinds.put(weapon,kind);}
         }
         normalize();ship.setCustomData(KEY+".owner",this);advance(false,false);

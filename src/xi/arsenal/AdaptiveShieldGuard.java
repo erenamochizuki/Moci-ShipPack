@@ -97,12 +97,14 @@ public final class AdaptiveShieldGuard {
         State created=new State(ship,arm,guardDeclaration(engine, ship, arm));ship.setCustomData(STATE,created);return created;
     }
     private static Declaration guardDeclaration(CombatEngineAPI engine, ShipAPI ship, WeaponAPI arm) {
-        // The ordinary Xi now mounts the arsenal salvo arm but retains its own shield calibration.
-        String id = arm.getId();
-        if ("Moci_fw_xi_salvo_arm_left".equals(id) && "Moci_RX_105".equals(ship.getHullSpec().getHullId())) {
-            id = "Moci_RX_105_arm_left";
+        Configuration declarations = config(engine);
+        Declaration declared = declarations.byWeapon.get(arm.getId());
+        // Both the base Xi and its DS skin mount the salvo arm on the original shield joint.
+        if ("Moci_fw_xi_salvo_arm_left".equals(arm.getId()) && matchesHull(ship, "Moci_RX_105")
+                && (declared == null || declared.mount(ship) == null)) {
+            return declarations.byWeapon.get("Moci_RX_105_arm_left");
         }
-        return config(engine).byWeapon.get(id);
+        return declared;
     }
     private static ShipAPI physicalShield(ShipAPI ship,Mount mount) {
         if(mount==null)return null;
@@ -128,9 +130,15 @@ public final class AdaptiveShieldGuard {
         if(transform!=null&&!"NORMAL".equals(String.valueOf(transform)))return "Native transformation is in progress";
         Object skill=engine.getCustomData().get(UnicornNtdOverloadSkill.KEY+".owner");
         if(skill instanceof UnicornNtdOverloadSkill electronic&&electronic.availability(ship).charging())return "NTD electronic-warfare arm pose has priority";
-        int count=0;for(WeaponAPI weapon:ship.getAllWeapons())if(++count<=MAX_WEAPONS&&weapon.getSlot()!=null
-                &&Set.of("ARM_L_SOURCE","ARM_L_FOLLOW").contains(weapon.getSlot().getId())&&!weapon.isDecorative()
-                &&(weapon.isFiring()||weapon.getChargeLevel()>.001f))return "The left arm's native weapon action has priority";
+        int count=0;for(WeaponAPI weapon:ship.getAllWeapons()){
+            if(++count>MAX_WEAPONS)break;
+            if(weapon.getSlot()==null)continue;
+            String slot=weapon.getSlot().getId();
+            if(ZetaWristMount.LEFT_SLOT.equals(slot) && ZetaWristMount.WEAPON_ID.equals(weapon.getId())
+                    && ZetaWristMount.aimsArm(weapon))return "The left wrist launcher is aiming";
+            if(Set.of("ARM_L_SOURCE","ARM_L_FOLLOW").contains(slot)&&!weapon.isDecorative()
+                    &&(weapon.isFiring()||weapon.getChargeLevel()>.001f))return "The left arm's native weapon action has priority";
+        }
         return null;
     }
 

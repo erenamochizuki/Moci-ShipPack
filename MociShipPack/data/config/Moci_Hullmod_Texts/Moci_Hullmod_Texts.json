@@ -1344,12 +1344,6 @@
       "param_high_scatter_amp": "高散射增幅器"
     }
   },
-  "Moci_GooseModelDemo": {
-    "name": "三维模型演示",
-    "status": {
-      "title": "三维模型"
-    }
-  },
   "Moci_IField": {
     "name": "I力场发生器",
     "status": {

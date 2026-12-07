@@ -51,7 +51,7 @@ final class Moci_NZ666FunnelStop {
             float w=sprite.getWidth(), h=sprite.getHeight();
             float cx=sprite.getCenterX()<0 ? w*.5f : sprite.getCenterX();
             float cy=sprite.getCenterY()<0 ? h*.5f : sprite.getCenterY();
-            Object active=ship.getCustomData().get(Moci_NZ666WingPose.ACTIVE_SPRITE);
+            Object active=ship.getCustomData().get(Moci_NZ666HullPose.ACTIVE_SPRITE);
             String path=active instanceof String frame ? frame : ship.getHullSpec().getSpriteName();
             if (path!=null) {
                 // A rotated, off-centre sprite fits inside this radius. Before loading its PNG,

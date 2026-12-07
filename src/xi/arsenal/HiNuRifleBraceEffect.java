@@ -68,6 +68,8 @@ public final class HiNuRifleBraceEffect implements EveryFrameWeaponEffectPluginW
         sprite.setCenter(sprite.getWidth() / 2 + local.y, sprite.getHeight() / 2 - forward);
         writtenX = sprite.getCenterX();
         writtenY = sprite.getCenterY();
+        SpriteAPI glow = gun.getGlowSpriteAPI();
+        if (!bazooka && glow != null) glow.setCenter(writtenX, writtenY);
         reconciliations++;
         if (bazooka) {
             // Preserve the separate turret and hardpoint apertures, including at rest.

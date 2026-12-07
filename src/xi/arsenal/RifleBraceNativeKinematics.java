@@ -13,7 +13,12 @@ public final class RifleBraceNativeKinematics {
     }
     public static Solution solve(Vector2f body,Vector2f right,Vector2f left,Vector2f palm,
             Vector2f support,Vector2f rightPalm,Vector2f gunGrip,Vector2f head,float facing,float aim,float restLeft,RifleBraceProfile profile){
-        if(!profile.scaledRig())return solve(body,right,left,palm,support,facing,aim,restLeft);
+        if (!profile.scaledRig()) {
+            // With the Xi's widely spaced shoulders, a 100-degree torso turn lets the left
+            // hand follow the gun even at the full right stop. Limit the torso, not the rifle.
+            float minimumYaw = profile == RifleBraceProfile.XI ? -80f : -100f;
+            return solve(body, right, left, palm, support, facing, aim, restLeft, minimumYaw);
+        }
         if(profile==RifleBraceProfile.HINU)return HiNuBraceKinematics.solve(body,right,left,palm,support,head,facing,aim,restLeft);
         // Right arm remains straight and defines the rifle line. Only the
         // complete left shoulder/forearm group accommodates the support.
@@ -50,6 +55,11 @@ public final class RifleBraceNativeKinematics {
 
     public static Solution solve(Vector2f body,Vector2f rightOrigin,Vector2f leftOrigin,
             Vector2f leftPalm,Vector2f gunSupport,float facing,float aim,float restLeft) {
+        return solve(body, rightOrigin, leftOrigin, leftPalm, gunSupport, facing, aim, restLeft, -100f);
+    }
+
+    private static Solution solve(Vector2f body, Vector2f rightOrigin, Vector2f leftOrigin,
+            Vector2f leftPalm, Vector2f gunSupport, float facing, float aim, float restLeft, float minimumYaw) {
         float radius=leftPalm.length();
         if(!Float.isFinite(radius)||radius<1)return empty(rightOrigin,leftOrigin);
         float rel=BimanualRifleKinematics.shortest(facing,aim);
@@ -58,7 +68,7 @@ public final class RifleBraceNativeKinematics {
         Solution best=null;double scoreBest=Double.POSITIVE_INFINITY;
         for(int step=0;step<=180;step++){
             float yaw=step==0?preferred:preferred+((step&1)==1?1:-1)*((step+1)/2);
-            if(yaw< -100||yaw>35)continue;
+            if(yaw<minimumYaw||yaw>35)continue;
             float rightTurn=BimanualRifleKinematics.shortest(facing+yaw,aim);
             if(rightTurn<0||rightTurn>60)continue;
             // "Forward" is the posed torso's axis, not the unturned hull axis.

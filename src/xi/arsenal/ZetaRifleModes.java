@@ -46,6 +46,7 @@ public final class ZetaRifleModes implements AutoCloseable {
     private Mode mode=Mode.BURST,pending;private Phase phase=Phase.IDLE;private Form form=Form.MS,shotForm;private WeaponAPI shotBeam;
     private boolean closed,fireDown,wasLocal,mappedInput,confirmed,rapidHeld,rapidShot,overdriveWas,tapPending;private int groupSyncFrames;
     private boolean whipRelease;
+    private boolean waitingForCooldown;
     /** 处决与柯西共用同一套判定（RifleExecutionGate）：蓄力松手时锁定目标满足处决条件才触发，甩枪只给处决用。
      *  时缓按 DS柯西的渐变：0.25 秒内 1 到 3 倍，收势 0.2 秒回落；处决这一发伤害 ×2。 */
     public static final float EXECUTION_FACING_GRACE=3f;
@@ -79,7 +80,28 @@ public final class ZetaRifleModes implements AutoCloseable {
         check();if(combo!=null&&!comboCall)return no("钢索连携正在独占步枪");updateForm(false);
         if(combo==null&&overdrive()&&mode==Mode.BURST){if(!down){rapidHeld=false;return new Request(true,"停止超载连射");}String block=blocked();if(!block.isEmpty())return no(block);rapidHeld=true;tryRapid();publish();return new Request(true,"超载照射连发");}
         if(combo==null&&down&&!fireDown){if(selectedMode()==null)return no("未选择步枪组");if(tapPending)return no("等待本次点射结束");mode=Mode.SNIPER;}
-        if(down){if(fireDown)return new Request(true,"保持蓄力");if(mode!=Mode.SNIPER)return no("请选择光束步枪组");ammo.observe();String block=startBlock();if(!block.isEmpty())return no(block);rapidShot=false;fireDown=true;hold=0;confirmed=false;firstLight=-1;phase=Phase.HOLDING;apply(estimate(0));reason="按住蓄力，松手释放；变形保留蓄力";prime();publish();return new Request(true,reason);}
+        if (down) {
+            if (fireDown) return new Request(true, "保持蓄力");
+            if (mode != Mode.SNIPER) return no("请选择光束步枪组");
+            ammo.observe();
+            String block = chargeBlock();
+            if (!block.isEmpty()) return no(block);
+            if (rifleReady()) return beginHeldCharge();
+            if (mappedInput && combo == null && !overdrive() && (phase == Phase.COOLDOWN || phase == Phase.IDLE)) {
+                waitingForCooldown = true;
+                reason = "保持按住，冷却结束后开始蓄力";
+                publish();
+                return new Request(true, reason);
+            }
+            return no("步枪冷却或上次射击未结束");
+        }
+        if (waitingForCooldown) {
+            waitingForCooldown = false;
+            reason = "已松手，取消等待蓄力";
+            refusal = reason;
+            publish();
+            return new Request(true, reason);
+        }
         if(!fireDown||phase!=Phase.HOLDING)return no("没有待释放的蓄力");fireDown=false;
         if(hold+1e-5f<MIN_HOLD){if(combo!=null){cancel("蓄力不足0.2秒");publish();return new Request(false,reason);}String block=blocked();if(!block.isEmpty()){cancel(block);return no(block);}cancel("短按点射");mode=Mode.BURST;if(nativeCooldown()>0||phase!=Phase.IDLE||cooldown>0)return no("等待本次点射冷却");ammo.observe();if(ammo.reserve()<1)return no("步枪弹仓为空");tapPending=true;burst().setForceNoFireOneFrame(false);prime();publish();return new Request(true,"原生点射");}
         String block=blocked();if(!block.isEmpty()){cancel(block);publish();return new Request(false,reason);}
@@ -89,7 +111,7 @@ public final class ZetaRifleModes implements AutoCloseable {
         closeBrace();
         check();Objects.requireNonNull(rig);Object arms=ship.getCustomData().get(ARM_ACTION_KEY);
         if(combo!=null||arms!=rig.token()||!rig.valid()||readForm(ship)!=Form.MS||!live()||engine.isPaused()||ship.controlsLocked()||ship.getFluxTracker().isOverloadedOrVenting())return new ComboRequest(false,"机体或双臂正在执行其他动作",null);
-        if(phase!=Phase.IDLE||cooldown>0||nativeCooldown()>0||!dark(msBeam)||!dark(wrBeam)||cycleActive(msBurst)||cycleActive(wrBurst))return new ComboRequest(false,"等待步枪本次开火与冷却结束",null);
+        if(waitingForCooldown||!rifleReady())return new ComboRequest(false,"等待步枪本次开火与冷却结束",null);
         ammo.observe();if(ammo.reserve()<1)return new ComboRequest(false,"步枪弹仓为空",null);
         if(authority==null&&engine.getPlayerShip()!=ship||authority!=null&&!authority.getAsBoolean())return new ComboRequest(false,"当前驾驶控制未授权",null);
         pose.clear();combo=new ComboLease(rig);pending=null;groupSyncFrames=0;prime();publish();return new ComboRequest(true,"取得连携步枪租约，保留当前手动武器组",combo);
@@ -108,7 +130,7 @@ public final class ZetaRifleModes implements AutoCloseable {
     public void processInput(List<InputEventAPI> events){check();if(events==null||engine.getPlayerShip()!=ship||authority!=null||combo!=null)return;
         for(InputEventAPI event:events){if(event==null||event.isConsumed()||event.isRepeat())continue;
             // A refused press left nothing to release: stay quiet so the reason it was refused for stays on screen.
-            if(event.isControlUpEvent("SHIP_FIRE")&&(fireDown||rapidHeld||mappedInput)){if(fireDown||rapidHeld)requestFire(false);mappedInput=false;event.consume();}
+            if(event.isControlUpEvent("SHIP_FIRE")&&(fireDown||rapidHeld||mappedInput)){if(fireDown||rapidHeld||waitingForCooldown)requestFire(false);mappedInput=false;event.consume();}
             else if(event.isControlDownEvent("SHIP_FIRE")&&selectedMode()!=null){mappedInput=true;requestFire(true);event.consume();}}
     }
     public void advance(float localStep,boolean completeWr){
@@ -126,6 +148,11 @@ public final class ZetaRifleModes implements AutoCloseable {
         else if(phase==Phase.RELEASING){wait+=localStep;if(wait>.5f)cancel("原生照射首亮未确认，已撤销预留");}
         else if(phase==Phase.FIRING){fired+=localStep;if(fired>=duration)finish("照射完成");}
         else if(phase==Phase.COOLDOWN){cooldown=Math.max(0,cooldown-localStep*cooldownRate());if(cooldown<=0&&dark(msBeam)&&dark(wrBeam)){phase=Phase.IDLE;rapidShot=false;confirmed=false;reason="就绪";range=1;}}
+        if (waitingForCooldown) {
+            String block = chargeBlock();
+            if (!block.isEmpty()) cancel(block);
+            else if (rifleReady()) beginHeldCharge();
+        }
         if(rapidHeld&&(selectedMode()!=Mode.BURST||!overloaded||!blocked().isEmpty()))rapidHeld=false;
         if(combo==null&&overloaded&&selectedMode()!=Mode.BURST)rapidHeld=false;
         if(rapidHeld)tryRapid();
@@ -136,7 +163,7 @@ public final class ZetaRifleModes implements AutoCloseable {
         }else pose.clear();
         if(combo==null&&phase==Phase.IDLE&&!fireDown&&!rapidHeld)mode=Mode.BURST;
         // A refusal is only true while its cause lasts: once a press would be accepted, stop showing it.
-        if(refusal!=null){if(!refusal.equals(reason))refusal=null;else if(combo==null&&!fireDown&&!rapidHeld&&!tapPending&&startBlock().isEmpty()){reason="就绪";refusal=null;}}
+        if(refusal!=null){if(!refusal.equals(reason))refusal=null;else if(combo==null&&!fireDown&&!rapidHeld&&!tapPending&&rifleReady()&&chargeBlock().isEmpty()){reason="就绪";refusal=null;}}
         advanceExecution(localStep);updateBrace(localStep);align();prime();publish();hud();
     }
     private void updateBrace(float dt){
@@ -169,7 +196,7 @@ public final class ZetaRifleModes implements AutoCloseable {
     private void tryRapid(){if(combo!=null||!overdrive()||mode!=Mode.BURST||form==Form.TRANSITION||phase!=Phase.IDLE||!blocked().isEmpty()||!dark(msBeam)||!dark(wrBeam)||cycleActive(msBurst)||cycleActive(wrBurst))return;
         ammo.observe();if(ammo.reserve()<1)return;rapidShot=true;confirmed=false;hold=0;duration=.22f;scale=1;range=1f;width=BASE_WIDTH;fired=wait=0;arm();}
     private void finish(String why){phase=Phase.COOLDOWN;whipRelease=false;executionTarget=null;cooldown=rapidShot?0:Math.max(cooldown,COOLDOWN);fireDown=false;reason=why;}
-    private void cancel(String why){rapidHeld=false;whipRelease=false;executionTarget=null;tapPending=false;for(WeaponAPI w:weapons)w.setForceFireOneFrame(false);if(activeCharge()){cancellations++;if(confirmed)finish(why);else{ammo.cancel();phase=Phase.IDLE;range=1;}}fireDown=false;mappedInput=false;hold=presenting=wait=0;pose.clear();reason=why;prime();}
+    private void cancel(String why){waitingForCooldown=false;rapidHeld=false;whipRelease=false;executionTarget=null;tapPending=false;for(WeaponAPI w:weapons)w.setForceFireOneFrame(false);if(activeCharge()){cancellations++;if(confirmed)finish(why);else{ammo.cancel();phase=Phase.IDLE;range=1;}}fireDown=false;mappedInput=false;hold=presenting=wait=0;pose.clear();reason=why;prime();}
     private void apply(Charge charge){duration=charge.duration();scale=charge.damageScale();range=charge.rangeMultiplier();width=charge.width();}
     private boolean activeCharge(){return phase==Phase.HOLDING||phase==Phase.WAITING_FORM||phase==Phase.PRESENTING||phase==Phase.RELEASING||phase==Phase.FIRING;}
     private String blocked(){if(closed||!live()||Global.getCombatEngine()!=engine)return "机体或战场失效";if(engine.isPaused()||ship.controlsLocked())return "机体控制已暂停";
@@ -186,10 +213,30 @@ public final class ZetaRifleModes implements AutoCloseable {
         if(form==Form.MS&&ZetaBeamDeflection.isBlockingRifle(ship))return "双臂正在执行光束弹开";
         if(form==Form.MS&&combo==null){String poseBlock=RifleFiringPose.blockedReason(ship);if(!poseBlock.isEmpty())return poseBlock;}return "";
     }
-    /** Why a press cannot start a charge right now; empty when it can. */
-    private String startBlock(){String block=blocked();if(!block.isEmpty())return block;
-        if(phase!=Phase.IDLE||cooldown>0||nativeCooldown()>0||!dark(msBeam)||!dark(wrBeam)||cycleActive(msBurst)||cycleActive(wrBurst))return "步枪冷却或上次射击未结束";
-        return ammo.reserve()<1?"步枪弹仓为空":"";}
+    private String chargeBlock() {
+        String block = blocked();
+        if (!block.isEmpty()) return block;
+        return ammo.reserve() < 1 ? "步枪弹仓为空" : "";
+    }
+    private boolean rifleReady() {
+        return phase == Phase.IDLE && cooldown <= 0 && nativeCooldown() <= 0 && dark(msBeam) && dark(wrBeam)
+                && !cycleActive(msBurst) && !cycleActive(wrBurst);
+    }
+    private Request beginHeldCharge() {
+        waitingForCooldown = false;
+        mode = Mode.SNIPER;
+        rapidShot = false;
+        fireDown = true;
+        hold = 0;
+        confirmed = false;
+        firstLight = -1;
+        phase = Phase.HOLDING;
+        apply(estimate(0));
+        reason = "按住蓄力，松手释放；变形保留蓄力";
+        prime();
+        publish();
+        return new Request(true, reason);
+    }
     private void refreshSelection(){Mode wanted=selectedMode();if(wanted==null||wanted==mode){pending=null;return;}if(cycleActive(burst())||!dark(msBeam)||!dark(wrBeam)){pending=wanted;transitionWaitFrames++;}else{mode=wanted;pending=null;}}
     private Mode selectedMode(){WeaponGroupAPI selected=ship.getSelectedGroupAPI();if(selected==null)return null;for(WeaponAPI weapon:selected.getWeaponsCopy())if(weapon==burst())return mode;return null;}
     private boolean selectMode(){if(combo!=null)return false;WeaponAPI wanted=burst();List<WeaponGroupAPI> groups=ship.getWeaponGroupsCopy();for(int i=0;i<groups.size();i++)if(groups.get(i).getWeaponsCopy().stream().anyMatch(w->w==wanted)){if(ship.getSelectedGroupAPI()!=groups.get(i)){ship.giveCommand(ShipCommand.SELECT_GROUP,null,i);groupSelections++;}return true;}return false;}

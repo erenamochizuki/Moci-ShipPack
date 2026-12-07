@@ -2,6 +2,7 @@ package xi.arsenal;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
+import data.scripts.weapons.units.Moci_NightingaleOptics;
 import org.lwjgl.util.vector.Vector2f;
 
 import static org.lwjgl.opengl.GL11.*;
@@ -42,7 +43,9 @@ final class KshatriyaChestLight extends BaseCombatLayeredRenderingPlugin {
     private final java.util.Random random=new java.util.Random();
     private final Mote[] motes=new Mote[256];
     private int moteCount;
-
+    private final boolean nz666;
+    private float lastCharge, muzzleCharge, muzzleDischarge, fadeTime, muzzleAlpha;
+    private boolean muzzleScatter;
     private static final class Mote {
         float x,y,vx,vy,age,life,radius,brightness,tint;
     }
@@ -50,6 +53,7 @@ final class KshatriyaChestLight extends BaseCombatLayeredRenderingPlugin {
     KshatriyaChestLight(KshatriyaChestCannon cannon){
         super(CombatEngineLayers.ABOVE_SHIPS_LAYER);
         this.cannon=cannon;ship=cannon.gun.getShip();
+        nz666 = "Moci_NZ_666_chest_mega".equals(cannon.gun.getId());
         for(int i=0;i<line.length;i++)line[i]=new Vector2f();
         for(int i=0;i<motes.length;i++)motes[i]=new Mote();
     }
@@ -58,6 +62,7 @@ final class KshatriyaChestLight extends BaseCombatLayeredRenderingPlugin {
     @Override public void advance(float dt){
         entity.getLocation().set(ship.getLocation());
         if(dt<=0f || Global.getCombatEngine().isPaused())return;
+        if (nz666) updateMuzzle(dt);
         for(int i=moteCount-1;i>=0;i--){
             Mote p=motes[i];
             p.age+=dt;
@@ -84,10 +89,26 @@ final class KshatriyaChestLight extends BaseCombatLayeredRenderingPlugin {
         }
     }
 
+    private void updateMuzzle(float dt) {
+        float level = cannon.charge;
+        if (level >= .005f && (level > lastCharge || (fadeTime == 0f && level == lastCharge))) {
+            muzzleCharge = level;
+            muzzleDischarge = cannon.dischargeTime;
+            muzzleScatter = cannon.scatter;
+            muzzleAlpha = 1f;
+            fadeTime = 0f;
+        } else if (muzzleAlpha > 0f) {
+            fadeTime += dt;
+            muzzleAlpha = Moci_NightingaleOptics.chestFadeBrightness(fadeTime);
+        }
+        lastCharge = level;
+    }
+
     private float bodyRadius(KshatriyaChestCannon.Ray ray){return cannon.scatter?1.32f*ray.radius+.30f:5.6f;}
 
     private void emit(BeamAPI beam,KshatriyaChestCannon.Ray ray,int count){
-        Vector2f p=beam.getFrom(),end=KshatriyaChestCannon.visibleEnd(beam);
+        if(nz666)cannon.endpoints.resolve(beam,ray);
+        Vector2f p=beam.getFrom(),end=nz666?cannon.endpoints.tip:KshatriyaChestCannon.visibleEnd(beam);
         float vx=end.x-p.x,vy=end.y-p.y,straight=(float)Math.hypot(vx,vy);
         float curve=cannon.scatter?cannon.curvedDistance(ray):0f;
         float length=cannon.scatter?Math.min(cannon.waveReach(ray),curve+straight):straight;
@@ -127,7 +148,7 @@ final class KshatriyaChestLight extends BaseCombatLayeredRenderingPlugin {
     @Override public void render(CombatEngineLayers layer,ViewportAPI view){
         if(ship.isPhased() || ship.isDoNotRender() || !Global.getCombatEngine().isAwareOf(0,ship))return;
         var beams=cannon.gun.getBeams();
-        if(cannon.charge<.005f && beams.isEmpty() && moteCount==0)return;
+        if(cannon.charge<.005f && muzzleAlpha<=0f && beams.isEmpty() && moteCount==0)return;
         glPushAttrib(GL_ENABLE_BIT|GL_COLOR_BUFFER_BIT|GL_CURRENT_BIT|GL_TEXTURE_BIT|GL_LIGHTING_BIT);
         try{
             glDisable(GL_TEXTURE_2D);glDisable(GL_CULL_FACE);glDisable(GL_ALPHA_TEST);glDisable(GL_LIGHTING);
@@ -152,12 +173,14 @@ final class KshatriyaChestLight extends BaseCombatLayeredRenderingPlugin {
         }finally{glPopAttrib();}
     }
     private void drawCharge(Vector2f p,int port,float alpha){
-        float c=cannon.charge;
-        if(c<.005f)return;
+        float c=nz666 ? muzzleCharge : cannon.charge;
+        if(nz666)alpha*=muzzleAlpha;
+        if(c<.005f || alpha<=.001f)return;
+        boolean scatter = nz666 ? muzzleScatter : cannon.scatter;
         float gain=KshatriyaChestCannon.smooth(c/.52f);
         float orb=KshatriyaChestCannon.smooth((c-KshatriyaChestCannon.ORB_START)/
                 (KshatriyaChestCannon.ORB_READY-KshatriyaChestCannon.ORB_START));
-        float release=KshatriyaChestCannon.smooth(cannon.dischargeTime/.23f);
+        float release=KshatriyaChestCannon.smooth((nz666 ? muzzleDischarge : cannon.dischargeTime)/.23f);
         float inflow=gain*(1f-.54f*orb);
         for(int n=0;n<22;n++){
             float u=(cannon.time*(.72f+.09f*(n%5))+n*.618034f+port*.137f)%1f;
@@ -174,7 +197,7 @@ final class KshatriyaChestLight extends BaseCombatLayeredRenderingPlugin {
         }
         float radius=(2.4f+8.6f*orb)*(1f-.59f*release);
         float ball=alpha*gain*(1f-.29f*release);
-        if(cannon.scatter && cannon.emitted){
+        if(scatter && cannon.emitted && fadeTime==0f){
             float pulse=0f;
             for(int i=port*KshatriyaChestCannon.PER_PORT;i<(port+1)*KshatriyaChestCannon.PER_PORT;i++){
                 float age=cannon.dischargeTime-cannon.rays[i].delay;
@@ -186,7 +209,7 @@ final class KshatriyaChestLight extends BaseCombatLayeredRenderingPlugin {
         }
         glow(p.x,p.y,radius*2.05f,.015f,.74f,.38f,.32f*ball);
         glow(p.x,p.y,radius*1.18f,.10f,.98f,.24f,.67f*ball);
-        glow(p.x,p.y,radius*.74f,cannon.scatter?.86f:.63f,1f,cannon.scatter?.39f:.53f,.79f*ball);
+        glow(p.x,p.y,radius*.74f,scatter?.86f:.63f,1f,scatter?.39f:.53f,.79f*ball);
         double facing=Math.toRadians(ship.getFacing());
         float dx=(float)Math.cos(facing),dy=(float)Math.sin(facing);
         float highlight=(1f-release)*radius*.16f;
@@ -210,10 +233,11 @@ final class KshatriyaChestLight extends BaseCombatLayeredRenderingPlugin {
         int exit=ray.exit;
         for(int j=0;j<exit;j++)line[j].set(ray.path[j]);
         line[exit].set(beam.getFrom());
-        Vector2f p=line[exit],end=KshatriyaChestCannon.visibleEnd(beam);
+        if(nz666)cannon.endpoints.resolve(beam,ray);
+        Vector2f p=line[exit],end=nz666?cannon.endpoints.tip:KshatriyaChestCannon.visibleEnd(beam);
         float dx=end.x-p.x,dy=end.y-p.y,len=(float)Math.hypot(dx,dy);
-        boolean hit=beam.getDamageTarget()!=null;
-        if(cannon.scatter){
+        boolean hit=nz666?cannon.endpoints.hit:beam.getDamageTarget()!=null;
+        if(cannon.scatter && !nz666){
             float allowed=Math.max(0f,cannon.waveReach(ray)-cannon.curvedDistance(ray));
             if(len>allowed && len>0f){
                 dx*=allowed/len;dy*=allowed/len;len=allowed;
@@ -240,7 +264,7 @@ final class KshatriyaChestLight extends BaseCombatLayeredRenderingPlugin {
         float freeEnd=hit?0f:KshatriyaChestCannon.smooth((rangeFraction-.88f)/.12f);
         drawRibbon(ray,last,rangeFraction,freeEnd,alpha);
         float w=bodyRadius(ray);
-        if(cannon.scatter && hit){
+        if(cannon.scatter && hit && !nz666){
             glow(end.x,end.y,w*4.2f,.08f,.74f,.42f,.40f*alpha);
             glow(end.x,end.y,w*2.1f,.60f,1f,.74f,.78f*alpha);
             glow(end.x,end.y,w*.82f,1f,1f,.90f,.94f*alpha);
@@ -262,6 +286,7 @@ final class KshatriyaChestLight extends BaseCombatLayeredRenderingPlugin {
             }
             glEnd();
         }
+        if(nz666)return;
         for(int k=-2;k<=2;k++){
             if(k==0)continue;
             float drift=.09f*(float)Math.sin(cannon.time*7f+id*.8f+k);

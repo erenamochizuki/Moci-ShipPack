@@ -16,7 +16,7 @@ public final class ZetaTetherPose implements AutoCloseable {
     private final ShipAPI ship;private final Object token;private final Thread owner=Thread.currentThread();
     private final Map<WeaponAPI,Part> parts=new IdentityHashMap<>();private final Map<String,Part> slots=new HashMap<>();private final List<ShieldLink> shields=new ArrayList<>();
     private final LeftArmAttachments leftAttachments;
-    private final boolean oldBitmap;private float body,leftForward,rightForward,aim,leftAim,headAim,recoil=-1;private boolean closed;private int nativeLegFrame;private boolean wroteLeg;
+    private final boolean oldBitmap;private float body,leftForward,rightForward,aim,leftAim,recoil=-1;private boolean aimHead,closed;private int nativeLegFrame;private boolean wroteLeg;
     public ZetaTetherPose(ShipAPI ship,Object token){
         this.ship=Objects.requireNonNull(ship);this.token=Objects.requireNonNull(token);
         if(ship.getCustomData().get(ZetaRifleModes.ARM_ACTION_KEY)!=token||ship.getCustomData().containsKey(KEY)||!ZetaRifleModes.msForm(ship))throw new IllegalStateException("Tether pose needs exclusive normal-form arms");
@@ -25,16 +25,19 @@ public final class ZetaTetherPose implements AutoCloseable {
         oldBitmap=ship.isDoNotRenderSprite();
         for(ShipAPI module:ship.getChildModulesCopy())if(module.getStationSlot()!=null&&"SHIELD_L".equals(module.getStationSlot().getId()))shields.add(new ShieldLink(module));
         leftAttachments=new LeftArmAttachments(ship,()->armAngle(true),()->armShift(true),this::valid);
-        ship.setDoNotRenderSprite(true);ship.setCustomData(KEY,this);aim=leftAim=headAim=ship.getFacing();
+        ship.setDoNotRenderSprite(true);ship.setCustomData(KEY,this);aim=leftAim=ship.getFacing();
     }
     public void advance(float dt,float bodyDegrees,float left,float right,float aimAngle){
-        advance(dt,bodyDegrees,left,right,aimAngle,aimAngle,aimAngle);
+        advance(dt,bodyDegrees,left,right,aimAngle,aimAngle,true);
     }
-    /** Shared shoulder geometry with independent right gun, left tool/blade and head targets.
-     * left/right remain legacy-scaled aiming weights, never world translations. */
-    public void advance(float dt,float bodyDegrees,float left,float right,float aimAngle,float leftArmAimAngle,float headAimAngle){
-        requireOwner();if(closed)return;if(!Float.isFinite(dt)||dt<0||!Float.isFinite(bodyDegrees)||!Float.isFinite(left)||!Float.isFinite(right)||!Float.isFinite(aimAngle)||!Float.isFinite(leftArmAimAngle)||!Float.isFinite(headAimAngle))throw new IllegalArgumentException("Invalid tether pose frame");
-        body=Math.max(-BODY_DEGREES,Math.min(BODY_DEGREES,bodyDegrees));leftForward=Math.max(0,Math.min(FORWARD,left));rightForward=Math.max(0,Math.min(FORWARD,right));aim=aimAngle;leftAim=leftArmAimAngle;headAim=headAimAngle;if(recoil>=0)recoil+=dt;applyAll();
+    /** The saber owns its arm and the head pivot follows the torso. ZetaHeadEffect owns neck rotation. */
+    void advanceSaber(float dt, float bodyDegrees, float bladeRelative) {
+        float facing = ship.getFacing();
+        advance(dt, bodyDegrees, FORWARD, 0, facing, facing + bladeRelative, false);
+    }
+    private void advance(float dt,float bodyDegrees,float left,float right,float aimAngle,float leftArmAimAngle,boolean aimHead){
+        requireOwner();if(closed)return;if(!Float.isFinite(dt)||dt<0||!Float.isFinite(bodyDegrees)||!Float.isFinite(left)||!Float.isFinite(right)||!Float.isFinite(aimAngle)||!Float.isFinite(leftArmAimAngle))throw new IllegalArgumentException("Invalid tether pose frame");
+        body=Math.max(-BODY_DEGREES,Math.min(BODY_DEGREES,bodyDegrees));leftForward=Math.max(0,Math.min(FORWARD,left));rightForward=Math.max(0,Math.min(FORWARD,right));aim=aimAngle;leftAim=leftArmAimAngle;this.aimHead=aimHead;if(recoil>=0)recoil+=dt;applyAll();
     }
     public void firstLight(){requireOwner();recoil=0;applyAll();}
     public static boolean blocksGuard(ShipAPI ship){Object value=ship.getCustomData().get(KEY);return value instanceof ZetaTetherPose pose&&pose.valid();}
@@ -55,12 +58,15 @@ public final class ZetaTetherPose implements AutoCloseable {
     private void apply(Part part){String slot=part.slot;Vector2f shift=orbit(part);float angle=ship.getFacing()+part.restAngle+body;
         if(slot.equals("ARM_L")||slot.equals("SHIELD_L_COVER")){shift=armShift(true);angle=armAngle(true);}
         else if(slot.equals("ARM_R")){shift=armShift(false);angle=armAngle(false);}
-        else if(slot.equals("HEAD"))angle=headAim;
+        else if(slot.equals("HEAD")){
+            if(!aimHead){part.translate(shift);return;}
+            angle=aim;
+        }
         if(slot.equals("LEGS")&&part.weapon.getAnimation()!=null){int frame=part.weapon.getAnimation().getFrame();if(!wroteLeg||frame!=4)nativeLegFrame=frame;if(part.weapon.getAnimation().getNumFrames()<=4)throw new IllegalStateException("Zeta standing leg frame4 missing");part.weapon.getAnimation().setFrame(4);wroteLeg=true;}
         part.angle(angle);part.translate(shift);
     }
     private void applyShield(){if(!valid())return;Vector2f parentShift=rotate(armShift(true),-ship.getFacing());for(ShieldLink link:shields)link.apply(parentShift);}
-    public Map<String,Object> status(){return Map.ofEntries(Map.entry("active",valid()),Map.entry("bodyDegrees",body),Map.entry("leftForward",0f),Map.entry("rightForward",0f),Map.entry("leftAimBlend",Math.min(FORWARD,leftForward+rightForward)/FORWARD),Map.entry("rightAimBlend",rightForward/FORWARD),Map.entry("aim",aim),Map.entry("leftArmAim",leftAim),Map.entry("headAim",headAim),Map.entry("standingLegFrame",4),Map.entry("parts",parts.size()),Map.entry("shieldLinks",shields.size()));}
+    public Map<String,Object> status(){return Map.ofEntries(Map.entry("active",valid()),Map.entry("bodyDegrees",body),Map.entry("leftForward",0f),Map.entry("rightForward",0f),Map.entry("leftAimBlend",Math.min(FORWARD,leftForward+rightForward)/FORWARD),Map.entry("rightAimBlend",rightForward/FORWARD),Map.entry("aim",aim),Map.entry("leftArmAim",leftAim),Map.entry("headAim",slots.get("HEAD").weapon.getCurrAngle()),Map.entry("standingLegFrame",4),Map.entry("parts",parts.size()),Map.entry("shieldLinks",shields.size()));}
     @Override public void close(){requireOwner();if(closed)return;closed=true;List<AutoCloseable> actions=new ArrayList<>();actions.add(leftAttachments);for(Part part:parts.values())actions.add(part::restore);for(ShieldLink link:shields)actions.add(link::restore);Throwable failure=null;for(AutoCloseable action:actions)try{action.close();}catch(Throwable error){if(error instanceof VirtualMachineError fatal)throw fatal;if(failure==null)failure=error;else failure.addSuppressed(error);}Part leg=slots.get("LEGS");if(wroteLeg&&leg!=null&&leg.weapon.getAnimation()!=null&&leg.weapon.getAnimation().getFrame()==4)leg.weapon.getAnimation().setFrame(nativeLegFrame);
         if(ship.getCustomData().get(KEY)==this){if(ship.isDoNotRenderSprite())ship.setDoNotRenderSprite(oldBitmap);ship.removeCustomData(KEY);}if(failure!=null)throw new IllegalStateException("Tether pose cleanup failed",failure);}
     private void requireOwner(){if(Thread.currentThread()!=owner)throw new IllegalStateException("Tether pose requires combat owner thread");}

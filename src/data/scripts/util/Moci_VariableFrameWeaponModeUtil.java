@@ -380,7 +380,7 @@ public class Moci_VariableFrameWeaponModeUtil {
         }
     }
 
-    private static void hideWeaponVisuals(WeaponAPI weapon) {
+    public static void hideWeaponVisuals(WeaponAPI weapon) {
         hideLayer(weapon.getSprite());
         hideLayer(weapon.getBarrelSpriteAPI());
         hideLayer(weapon.getUnderSpriteAPI());
@@ -398,14 +398,14 @@ public class Moci_VariableFrameWeaponModeUtil {
     }
 
     private static void hideMissileRenderData(WeaponAPI weapon) {
-        if (weapon.getMissileRenderData() == null) {
-            return;
-        }
+        List<MissileRenderDataAPI> missiles = weapon.getMissileRenderData();
+        if (missiles == null) return;
 
-        for (MissileRenderDataAPI render : weapon.getMissileRenderData()) {
-            if (render != null && render.getSprite() != null) {
-                render.getSprite().setWidth(0f);
-                render.getSprite().setHeight(0f);
+        for (MissileRenderDataAPI render : missiles) {
+            SpriteAPI sprite = render == null ? null : render.getSprite();
+            if (sprite != null) {
+                sprite.setWidth(0f);
+                sprite.setHeight(0f);
             }
         }
     }
