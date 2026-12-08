@@ -7,6 +7,7 @@ import org.lwjgl.util.vector.Vector2f;
 import java.util.Random;
 import wolf.WolfExhaustRibbon;
 import data.shipsystems.scripts.Moci_NZ666Psycommu;
+import xi.arsenal.PsychoframeHiNuSupport;
 
 final class Moci_NZ666Funnel {
     static final String HULL = "Moci_NZ_666_funnel";
@@ -108,7 +109,7 @@ final class Moci_NZ666Funnel {
         age = retry = 0;
     }
 
-    private boolean chooseStop(Moci_NZ666FunnelControl control) {
+    private boolean chooseStop(Moci_NZ666FunnelControl control, float transitSpeed) {
         Random random = sortie.variation;
         float range = gun.getRange();
         float extent = range + Moci_NZ666FunnelStop.targetRadius(target);
@@ -124,7 +125,7 @@ final class Moci_NZ666Funnel {
             goal.set(center.x+distance*(float)Math.cos(angle),center.y+distance*(float)Math.sin(angle));
             if (!control.stops.allowed(goal,drone,target,range,control.engine)) continue;
             // Lead a moving target once at departure. The world-space destination stays fixed throughout the leg.
-            float travel = (float)Math.hypot(goal.x-position.x,goal.y-position.y)/TRANSIT_SPEED;
+            float travel = (float)Math.hypot(goal.x-position.x,goal.y-position.y)/transitSpeed;
             Vector2f velocity = target.getVelocity();
             goal.translate(velocity.x*travel,velocity.y*travel);
             if (hasLastShot && org.lazywizard.lazylib.MathUtils.getDistanceSquared(goal, lastShotPosition) < 170f*170f) continue;
@@ -185,19 +186,22 @@ final class Moci_NZ666Funnel {
         }
         Vector2f p = drone.getLocation();
         float oldX = p.x, oldY = p.y, facing = drone.getFacing();
+        // These drones move by script, so the mother's psychoframe bonus must scale their world displacement.
+        float speedMult = control.nightingale ? PsychoframeHiNuSupport.movementMult(control.ship) : 1f;
+        float travelStep = dt * speedMult;
         boolean firing = false;
         switch (phase) {
             case CLEARING -> {
                 outboard();
                 facing = bearing(p, goal);
-                if (move(p, goal, 1050*dt) || age >= .22f) { beginManeuver(); }
+                if (move(p, goal, 1050*travelStep) || age >= .22f) { beginManeuver(); }
             }
             case MANEUVER -> {
                 if (!hasStop && (retry-=dt)<=0) {
-                    hasStop=chooseStop(control);
+                    hasStop=chooseStop(control, TRANSIT_SPEED * speedMult);
                     retry=.10f;
                 }
-                float step = TRANSIT_SPEED*dt;
+                float step = TRANSIT_SPEED*travelStep;
                 if (hasStop) {
                     if (p.x!=goal.x || p.y!=goal.y) facing=bearing(p,goal);
                     if (Math.hypot(goal.x-p.x,goal.y-p.y)>step) {
@@ -248,7 +252,7 @@ final class Moci_NZ666Funnel {
                 outboard();
                 if (finalApproach) goal.set(dock);
                 facing = bearing(p, goal);
-                if (move(p, goal, (finalApproach ? 850 : TRANSIT_SPEED)*dt)) {
+                if (move(p, goal, (finalApproach ? 850 : TRANSIT_SPEED)*travelStep)) {
                     if (finalApproach) { remove(control.engine); return; }
                     finalApproach = true;
                 }
