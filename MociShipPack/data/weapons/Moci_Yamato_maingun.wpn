@@ -9,7 +9,6 @@
   "hardpointSprite": "graphics/weapons/Moci_Yamato/Moci_Yamato_Maingun.png",
   "hardpointGunSprite": "graphics/weapons/Moci_Yamato/Moci_Yamato_Maingun_barrel.png",
   "everyFrameEffect":"data.scripts.weapons.units.Moci_YamatoMainGunAmmoSwitch",
-  "onHitEffect":"data.scripts.weapons.onhit.Moci_YamatoPulseOnHitEffect",
   "glowColor": [
     48,
     175,
