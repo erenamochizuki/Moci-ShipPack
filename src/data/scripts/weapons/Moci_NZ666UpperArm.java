@@ -108,19 +108,32 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
     }
 
     /** Socket, cuff pin and emitter in the same upright mount coordinates as the painted parts. */
-    public static Vector2f saberEmitter(boolean left,float yaw,float turn,float inwardLimit) {
+    public static Vector2f saberEmitter(boolean left, float yaw, float turn, float inwardLimit) {
+        return saberEmitter(left, yaw, turn, inwardLimit, 0f);
+    }
+
+    public static Vector2f saberEmitter(boolean left, float yaw, float turn, float inwardLimit, float straight) {
         float sign = left ? 1f : -1f;
-        float inward = -sign*yaw;
+        float inward = -sign * yaw;
         Vector2f pin;
-        if (inward > 0f) {
-            float reach = shoulderReach(inward,inwardLimit);
-            pin = liftedSocket(left,reach);
-            Vector2f.add(pin,liftedLink(left,shoulderLift(yaw,reach)),pin);
-            Vector2f.add(pin,rotate(-7f*sign,36.5f,yaw),pin);
+        if (straight > 0f) {
+            float baseReach = inward > 0f ? shoulderReach(inward, inwardLimit) : 0f;
+            float baseLift = inward > 0f ? shoulderLift(yaw, baseReach) : 0f;
+            float straightLift = yaw + (left ? -STRAIGHT_LIFT : STRAIGHT_LIFT);
+            float reach = baseReach + (1f - baseReach) * straight;
+            float lift = baseLift + (straightLift - baseLift) * straight;
+            pin = liftedSocket(left, reach);
+            Vector2f.add(pin, liftedLink(left, lift), pin);
+            Vector2f.add(pin, rotate(-7f * sign, 36.5f, yaw), pin);
+        } else if (inward > 0f) {
+            float reach = shoulderReach(inward, inwardLimit);
+            pin = liftedSocket(left, reach);
+            Vector2f.add(pin, liftedLink(left, shoulderLift(yaw, reach)), pin);
+            Vector2f.add(pin, rotate(-7f * sign, 36.5f, yaw), pin);
         } else {
-            pin = rotate(-21.5f*sign,41.5f,yaw);
+            pin = rotate(-21.5f * sign, 41.5f, yaw);
         }
-        return Vector2f.add(pin,rotate(10f*sign,5.5f,yaw+turn),pin);
+        return Vector2f.add(pin, rotate(10f * sign, 5.5f, yaw + turn), pin);
     }
     private static Vector2f rotate(float x, float y, float angle) {
         double a = Math.toRadians(angle);
@@ -190,6 +203,9 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
         float reachStep = amount * GUN_REACH_RATE;
         gunReach += Math.max(-reachStep, Math.min(reachStep, (gunSelected ? 1f : 0f) - gunReach));
         float straight = gunReach*gunReach*(3f-2f*gunReach);
+        if (attacking) {
+            straight = Math.max(straight, combo.armStraight(left));
+        }
         Vector2f recoil=rotate(37-lower.getCenterX(),53-lower.getCenterY(),armAngle);
         float inward=left ? -armAngle : armAngle;
         if (straight>0f) {
@@ -209,7 +225,7 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
             placeOutwardUpperArm(arm, basis, armAngle, lower, recoil);
         }
         WeaponGroupAPI group = saber == null ? null : ship.getWeaponGroupFor(saber);
-        boolean inspecting = ship == engine.getPlayerShip() && group != null && group == ship.getSelectedGroupAPI();
+        boolean inspecting = group != null && group == ship.getSelectedGroupAPI();
         poseWrist(arm, -inward, attacking || inspecting, combo, amount);
         if (source != null) placeMuzzle();
     }

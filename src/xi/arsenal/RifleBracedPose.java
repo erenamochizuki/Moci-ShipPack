@@ -128,7 +128,10 @@ public final class RifleBracedPose implements AutoCloseable {
         applications++;
         if(profile.scaledRig())aim=gun.getCurrAngle();
         float facing=ship.getFacing();Vector2f b=body.baseOrigin();
-        float restRight=aim,restLeft=profile.scaledRig()?facing:facing+left.baseRelative;
+        // Xi can enter from an angled shield guard. The entry angle is a blend endpoint;
+        // the arm joint limits stay relative to the neutral torso throughout the brace.
+        boolean fixedLeftRest = profile == RifleBraceProfile.XI || profile.scaledRig();
+        float restRight=aim,restLeft=fixedLeftRest?facing:facing+left.baseRelative;
         Vector2f nativeRight=right.baseOrigin(),nativeLeft=left.baseOrigin();
         float[] input={b.x,b.y,nativeRight.x,nativeRight.y,nativeLeft.x,nativeLeft.y,facing,aim,restLeft};
         if(!Arrays.equals(input,solvedInput)){Part head=find("HEAD");solution=RifleBraceNativeKinematics.solve(b,nativeRight,nativeLeft,leftPalm,gunSupport,rightPalm,gunGrip,head==null?b:head.baseOrigin(),facing,aim,restLeft,profile);solvedInput=input;solverSamples++;}
@@ -155,8 +158,8 @@ public final class RifleBracedPose implements AutoCloseable {
         bodyYaw=current.bodyYaw()*weight;
         float reach=smoother((weight-.2f)/.8f);
         rightAngle=restRight;
-        leftAngle=restLeft+bodyYaw+BimanualRifleKinematics.shortest(restLeft+current.bodyYaw(),current.leftAngle())*reach;
-        if(profile.scaledRig())leftAngle=facing+leftEntryRelative+bodyYaw+BimanualRifleKinematics.shortest(facing+leftEntryRelative+current.bodyYaw(),current.leftAngle())*reach;
+        float entryLeft = fixedLeftRest ? facing + leftEntryRelative : restLeft;
+        leftAngle=entryLeft+bodyYaw+BimanualRifleKinematics.shortest(entryLeft+current.bodyYaw(),current.leftAngle())*reach;
         float clearance=smoother(weight/.55f);
         Vector2f moveR=rotate(new Vector2f(current.rightForward()*clearance,0),facing+bodyYaw);
         Vector2f moveL=rotate(new Vector2f(current.leftForward()*clearance,-current.leftInward()*clearance),facing+bodyYaw);
@@ -231,19 +234,29 @@ public final class RifleBracedPose implements AutoCloseable {
     private static float smoother(float value){float t=Math.max(0,Math.min(1,value));return t*t*t*(t*(t*6-15)+10);}
     private final class Part {
         final WeaponAPI weapon;final String slot;final boolean offsetBased;final Vector2f originalOffset,baseOffset;
-        final List<Layer> layers=new ArrayList<>();float baseRelative,writtenAngle;boolean angleWritten;Vector2f writtenOffset;
+        final List<Layer> layers=new ArrayList<>();float baseRelative,writtenRelative;boolean angleWritten;Vector2f writtenOffset;
         Part(WeaponAPI weapon){this.weapon=weapon;slot=weapon.getSlot().getId();baseRelative="LEGS".equals(slot)?weapon.getSlot().getAngle():BimanualRifleKinematics.shortest(ship.getFacing(),weapon.getCurrAngle());
             offsetBased=weapon.isDecorative()&&weapon.isBeam();originalOffset=offsetBased?weapon.getRenderOffsetForDecorativeBeamWeaponsOnly():null;baseOffset=originalOffset==null?new Vector2f():new Vector2f(originalOffset);
             if(!offsetBased){Set<Object> seen=Collections.newSetFromMap(new IdentityHashMap<>());for(SpriteAPI s:new SpriteAPI[]{weapon.getSprite(),weapon.getBarrelSpriteAPI(),weapon.getUnderSpriteAPI(),weapon.getGlowSpriteAPI()})if(s!=null){Object identity=s instanceof OoOO n?n.getSprite():s;if(seen.add(identity))layers.add(new Layer(s instanceof OoOO n?new OoOO(n.getSprite()):s));}}
         }
         Vector2f baseOrigin(){return Vector2f.add(weapon.getLocation(),rotate(baseOffset,ship.getFacing()),null);}
-        void observeNative(){if(!"LEGS".equals(slot)&&angleWritten&&Math.abs(BimanualRifleKinematics.shortest(writtenAngle,weapon.getCurrAngle()))>.001f&&this!=right)baseRelative=BimanualRifleKinematics.shortest(ship.getFacing(),weapon.getCurrAngle());}
-        void write(float angle,Vector2f origin){weapon.setCurrAngle(angle);writtenAngle=weapon.getCurrAngle();angleWritten=true;
+        float relativeAngle() {
+            return BimanualRifleKinematics.shortest(ship.getFacing(), weapon.getCurrAngle());
+        }
+        void observeNative() {
+            if (!angleWritten || this == right || "LEGS".equals(slot)) return;
+            // Native turret tracking also runs on Xi's decorative arm and cover.
+            // Reading their posed angles back here feeds torso yaw into the next solve.
+            if (profile == RifleBraceProfile.XI && (this == left || this == leftCover)) return;
+            float relative = relativeAngle();
+            if (Math.abs(BimanualRifleKinematics.shortest(writtenRelative, relative)) > .001f) baseRelative = relative;
+        }
+        void write(float angle,Vector2f origin){weapon.setCurrAngle(angle);writtenRelative=relativeAngle();angleWritten=true;
             Vector2f shift=Vector2f.sub(origin,weapon.getLocation(),null);
             if(offsetBased){writtenOffset=rotate(shift,-ship.getFacing());weapon.setRenderOffsetForDecorativeBeamWeaponsOnly(writtenOffset);}
             else for(Layer layer:layers)layer.write(shift,angle);
         }
-        void restore(){if(angleWritten&&Math.abs(BimanualRifleKinematics.shortest(writtenAngle,weapon.getCurrAngle()))<.01f)weapon.setCurrAngle(this==right?gun.getCurrAngle():ship.getFacing()+baseRelative);
+        void restore(){if(angleWritten&&Math.abs(BimanualRifleKinematics.shortest(writtenRelative,relativeAngle()))<.01f)weapon.setCurrAngle(this==right?gun.getCurrAngle():ship.getFacing()+baseRelative);
             if(offsetBased&&weapon.getRenderOffsetForDecorativeBeamWeaponsOnly()==writtenOffset)weapon.setRenderOffsetForDecorativeBeamWeaponsOnly(originalOffset);
             for(Layer layer:layers)layer.restore();}
     }
@@ -270,12 +283,42 @@ public final class RifleBracedPose implements AutoCloseable {
     private final class ShieldLink {
         final ShipAPI module;final WeaponSlotAPI slot;final Vector2f original;final float originalAngle;Vector2f written;float writtenAngle;
         ShieldLink(ShipAPI module){this.module=module;module.ensureClonedStationSlotSpec();slot=module.getStationSlot();RifleFiringPose.detachLocation(slot);original=new Vector2f(slot.getLocation());originalAngle=slot.getAngle();}
-        void apply(Vector2f shift){if(!module.isAlive()||module.wasRemoved()||module.getParentStation()!=ship||module.getStationSlot()!=slot){restore();return;}written=Vector2f.add(original,shift,null);slot.getLocation().set(written);if(profile.scaledRig()){
-            Vector2f socket=Vector2f.add(left.weapon.getLocation(),leftAttachmentShift,null);
-            if(profile==RifleBraceProfile.HINU){writtenAngle=BimanualRifleKinematics.shortest(ship.getFacing(),leftAngle);slot.setAngle(writtenAngle);module.getLocation().set(Vector2f.sub(socket,rotate(module.getModuleOffset(),leftAngle),null));}
-            else module.getLocation().set(socket);
-            module.setFacing(leftAngle);
-        }}
-        void restore(){if(written!=null&&Vector2f.sub(slot.getLocation(),written,null).lengthSquared()<.0001f){slot.getLocation().set(original);if(profile==RifleBraceProfile.HINU&&Math.abs(BimanualRifleKinematics.shortest(slot.getAngle(),writtenAngle))<.001f)slot.setAngle(originalAngle);}written=null;}
+        boolean attached() {
+            return module.isAlive() && !module.wasRemoved() && module.getParentStation() == ship && module.getStationSlot() == slot;
+        }
+        void apply(Vector2f shift) {
+            if (!attached()) { restore(); return; }
+            written = Vector2f.add(original, shift, null);
+            slot.getLocation().set(written);
+            if (profile == RifleBraceProfile.XI) {
+                syncXiShield();
+            } else if (profile.scaledRig()) {
+                Vector2f socket = Vector2f.add(left.weapon.getLocation(), leftAttachmentShift, null);
+                if (profile == RifleBraceProfile.HINU) {
+                    writtenAngle = BimanualRifleKinematics.shortest(ship.getFacing(), leftAngle);
+                    slot.setAngle(writtenAngle);
+                    Vector2f.sub(socket, rotate(module.getModuleOffset(), leftAngle), module.getLocation());
+                } else {
+                    module.getLocation().set(socket);
+                }
+                module.setFacing(leftAngle);
+            }
+        }
+        // Both the native station update and this frame's visible shield use the final arm pose.
+        void syncXiShield() {
+            float angle = left.weapon.getCurrAngle();
+            slot.setAngle(BimanualRifleKinematics.shortest(ship.getFacing(), angle));
+            Vector2f.sub(slot.computePosition(ship), rotate(module.getModuleOffset(), angle), module.getLocation());
+            module.setFacing(angle);
+        }
+        void restore() {
+            if (written != null && Vector2f.sub(slot.getLocation(), written, null).lengthSquared() < .0001f) {
+                slot.getLocation().set(original);
+                if (profile == RifleBraceProfile.XI && attached()) syncXiShield();
+                if (profile == RifleBraceProfile.HINU && Math.abs(BimanualRifleKinematics.shortest(slot.getAngle(), writtenAngle)) < .001f)
+                    slot.setAngle(originalAngle);
+            }
+            written = null;
+        }
     }
 }

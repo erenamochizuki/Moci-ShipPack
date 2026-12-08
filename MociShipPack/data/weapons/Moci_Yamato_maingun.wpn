@@ -9,9 +9,10 @@
   "hardpointSprite": "graphics/weapons/Moci_Yamato/Moci_Yamato_Maingun.png",
   "hardpointGunSprite": "graphics/weapons/Moci_Yamato/Moci_Yamato_Maingun_barrel.png",
   "everyFrameEffect":"data.scripts.weapons.units.Moci_YamatoMainGunAmmoSwitch",
+  "onHitEffect":"data.scripts.weapons.onhit.Moci_YamatoPulseOnHitEffect",
   "glowColor": [
-    150,
-    100,
+    48,
+    175,
     255,
     255
   ],
@@ -49,13 +50,13 @@
   "animationType": "NONE",
   "autocharge": true,
   "muzzleFlashSpec": {
-    "length": 100,
-    "spread": 25,
-    "particleSizeMin": 20,
-    "particleSizeRange": 20,
-    "particleDuration": 0.5,
-    "particleCount": 30,
-	"particleColor":[255,185,215,215]},
+    "length": 60,
+    "spread": 18,
+    "particleSizeMin": 8,
+    "particleSizeRange": 10,
+    "particleDuration": 0.18,
+    "particleCount": 12,
+    "particleColor":[78,226,255,220]},
   #"fireSoundTwo": "moci_wpn_yamato_maingun_01"
   #"fireSoundTwo": "moci_wpn_heavy_energy_05"
 }
