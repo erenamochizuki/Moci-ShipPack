@@ -45,7 +45,7 @@ class KshatriyaSaberSweep {
         float yaw = combo.armYaw(left,joint,t);
         float turn = Moci_NZ666UpperArm.wristTurn(left,combo.wristProgress(left,t));
         float limit = joint.getArc()*.5f + (left ? -1f : 1f)*joint.getAngle();
-        Vector2f emitter = Moci_NZ666UpperArm.saberEmitter(left,yaw,turn,limit);
+        Vector2f emitter = Moci_NZ666UpperArm.saberEmitter(left,yaw,turn,limit,combo.armStraight(left,t));
         Vector2f mount = joint.getLocation();
         double a = Math.toRadians(facing);
         float c = (float)Math.cos(a), s = (float)Math.sin(a);

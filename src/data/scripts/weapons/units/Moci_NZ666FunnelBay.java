@@ -63,9 +63,6 @@ public class Moci_NZ666FunnelBay {
     }
 
     static final class Nightingale extends Moci_NZ666FunnelBay {
-        private int docked = 5;
-        private float launchAnimation;
-
         Nightingale(WeaponAPI launcher) {
             super(launcher, launcher, 5, launcher.getSlot().getId());
             weapon = launcher;
@@ -82,13 +79,9 @@ public class Moci_NZ666FunnelBay {
                 cells[i].dock.set(weapon.getFirePoint(i));
                 if (cells[i].drone == null) occupied++;
             }
-            if (occupied < docked) launchAnimation = .5f;
-            docked = occupied;
             var animation = weapon.getAnimation();
             animation.pause();
-            int frame = launchAnimation > 0f ? 6 + Math.min(3, (int)((.5f-launchAnimation)*8f)) : (occupied+1)%6;
-            animation.setFrame(frame);
-            launchAnimation = Math.max(0f, launchAnimation-dt);
+            animation.setFrame((occupied + 1) % 6);
         }
     }
 

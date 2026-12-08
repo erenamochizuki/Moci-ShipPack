@@ -17,7 +17,6 @@ public class Moci_NZ666FullBodyAnimationController implements EveryFrameWeaponEf
     private final Moci_NZ666PoseDrive rearPose=new Moci_NZ666PoseDrive();
     private final Moci_NZ666HullPose hullPose = Moci_NZ666HullPose.forBody();
     private Moci_NZ666Plumes plumes;
-    private final Moci_NZ666ThrustBurst burst = new Moci_NZ666ThrustBurst();
     // Calibrated angular acceleration of one wing's main and auxiliary jets together.
     private static final float WING_TURN_ACCEL = 1120f, SABER_POSE_FPS = 24f;
     // During a saber attack the legs and torso reach their full lean at this speed along the facing.
@@ -55,7 +54,6 @@ public class Moci_NZ666FullBodyAnimationController implements EveryFrameWeaponEf
         stats.getMaxTurnRate().unmodify(WINGLESS);
         stats.getZeroFluxSpeedBoost().unmodify(WINGLESS);
         if(!ship.isAlive() || ship.isHulk() || !engine.isEntityInPlay(ship)){
-            burst.advance(ship,dt,0,0,false,0f);
             return;
         }
         ShipEngineControllerAPI controls=ship.getEngineController();
@@ -144,27 +142,19 @@ public class Moci_NZ666FullBodyAnimationController implements EveryFrameWeaponEf
             if(frame==(slot.startsWith("WING_L")?goalLeft:goalRight))aimed++;
         }
         boolean wingless = attached == 0;
-        float power = wingless ? .45f : live * .25f;
-        String motors = "moci.nz666.wingMotors";
-        stats.getAcceleration().modifyMult(motors,power);
-        stats.getDeceleration().modifyMult(motors,power);
-        stats.getTurnAcceleration().modifyMult(motors,wingless ? .20f : power);
         if (live == 0 && (!wingless || !enabled)) {
             for (ShipCommand command : MOTOR_COMMANDS) ship.blockCommandForOneFrame(command);
         }
         boolean powered=frontPose.powered && live>0 && live==aimed;
-        burst.advance(ship, dt, longitudinal, strafe, controls.isDecelerating(),
-                enabled && !saberOwnsWings ? live * .25f : 0f);
         if (wingless) {
             // Native steering and braking keep any existing momentum through the loss of the last wing.
             stats.getZeroFluxSpeedBoost().modifyMult(WINGLESS,0f);
             limitWinglessStat(stats.getMaxSpeed(),WINGLESS_SPEED);
             limitWinglessStat(stats.getMaxTurnRate(),WINGLESS_TURN_RATE);
         }
-        boolean pulse = burst.active() || burst.ignited;
-        boolean ignition = burst.ignited || (!saberOwnsWings && powered && mode != lastBurn);
+        boolean ignition = !saberOwnsWings && powered && mode != lastBurn;
         lastBurn = mode;
-        float throttle = powered || pulse || (enabled && live > 0 && longitudinal != 0) ? 1f : 0f;
+        float throttle = powered || (enabled && live > 0 && longitudinal != 0) ? 1f : 0f;
         // Small differential corrections use the gimballed wing nozzles, without reversing the wing pose.
         float targetAim = combo == null || finisher ? 0f : combo.requestedAimRate() * live*.25f;
         float maxCorrection = 180f * aimed * dt;
@@ -201,7 +191,7 @@ public class Moci_NZ666FullBodyAnimationController implements EveryFrameWeaponEf
             engine.addLayeredRenderingPlugin(plumes).getLocation().set(ship.getLocation());
         }
         float steeringJet = steering && turnCommand ? .25f : 0f;
-        plumes.sample(dt,mode,turn,enabled,throttle,ignition,saberOwnsWings,goalLeft,goalRight,assistJet,aimBurn,pulse ? burst.exhaustAngle() : Float.NaN,steeringJet);
+        plumes.sample(dt,mode,turn,enabled,throttle,ignition,saberOwnsWings,goalLeft,goalRight,assistJet,aimBurn,Float.NaN,steeringJet);
     }
 
     public static boolean isWingless(MutableShipStatsAPI stats) {

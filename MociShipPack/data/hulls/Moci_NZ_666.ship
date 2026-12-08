@@ -13,8 +13,9 @@
   "shieldRadius": 176,
   "viewOffset": 0,
   "builtInMods": [
+    "Moci_MobilitySubsystemHullmod",
     "Moci_antibeamcoating",
-    "Moci_PsycommuControl",
+    "Moci_PsycommuSystem",
     "Moci_MobileSuits",
     "Moci_GNShield"
   ],

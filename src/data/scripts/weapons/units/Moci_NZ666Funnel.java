@@ -160,7 +160,10 @@ final class Moci_NZ666Funnel {
 
     void advance(float dt, Moci_NZ666FunnelControl control) {
         if (phase == Phase.DOCKED) {
-            if (bay.online()) recharge = Math.max(0, recharge - dt*Moci_NZ666Psycommu.cycleRate(control.ship));
+            if (bay.online()) {
+                float rate = Moci_NZ666Psycommu.cycleRate(control.ship) * (control.nightingale ? 2f : 1f);
+                recharge = Math.max(0, recharge - dt * rate);
+            }
             return;
         }
         if (!bay.live || !drone.isAlive() || !control.engine.isEntityInPlay(drone)) {

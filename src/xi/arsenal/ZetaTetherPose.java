@@ -16,7 +16,7 @@ public final class ZetaTetherPose implements AutoCloseable {
     private final ShipAPI ship;private final Object token;private final Thread owner=Thread.currentThread();
     private final Map<WeaponAPI,Part> parts=new IdentityHashMap<>();private final Map<String,Part> slots=new HashMap<>();private final List<ShieldLink> shields=new ArrayList<>();
     private final LeftArmAttachments leftAttachments;
-    private final boolean oldBitmap;private float body,leftForward,rightForward,aim,leftAim,recoil=-1;private boolean aimHead,closed;private int nativeLegFrame;private boolean wroteLeg;
+    private final boolean oldBitmap;private float body,leftForward,rightForward,leftAxialShift,aim,leftAim,recoil=-1;private boolean aimHead,closed;private int nativeLegFrame;private boolean wroteLeg;
     public ZetaTetherPose(ShipAPI ship,Object token){
         this.ship=Objects.requireNonNull(ship);this.token=Objects.requireNonNull(token);
         if(ship.getCustomData().get(ZetaRifleModes.ARM_ACTION_KEY)!=token||ship.getCustomData().containsKey(KEY)||!ZetaRifleModes.msForm(ship))throw new IllegalStateException("Tether pose needs exclusive normal-form arms");
@@ -32,6 +32,10 @@ public final class ZetaTetherPose implements AutoCloseable {
     }
     /** The saber owns its arm and the head pivot follows the torso. ZetaHeadEffect owns neck rotation. */
     void advanceSaber(float dt, float bodyDegrees, float bladeRelative) {
+        advanceSaber(dt, bodyDegrees, bladeRelative, 0f);
+    }
+    void advanceSaber(float dt, float bodyDegrees, float bladeRelative, float axialShift) {
+        this.leftAxialShift = Float.isFinite(axialShift) ? Math.max(-16f, Math.min(20f, axialShift)) : 0f;
         float facing = ship.getFacing();
         advance(dt, bodyDegrees, FORWARD, 0, facing, facing + bladeRelative, false);
     }
@@ -44,7 +48,7 @@ public final class ZetaTetherPose implements AutoCloseable {
     public static void apply(WeaponAPI weapon){if(weapon==null||weapon.getShip()==null)return;Object value=weapon.getShip().getCustomData().get(KEY);if(value instanceof ZetaTetherPose pose){if(!pose.valid()){pose.close();return;}Part part=pose.parts.get(weapon);if(part!=null){pose.apply(part);if("ARM_L".equals(part.slot))pose.leftAttachments.applyAll();}else LeftArmAttachments.apply(weapon);pose.applyShield();}}
     private boolean valid(){return !closed&&ship.isAlive()&&!ship.isHulk()&&!ship.wasRemoved()&&ZetaRifleModes.msForm(ship)&&ship.getCustomData().get(ZetaRifleModes.ARM_ACTION_KEY)==token;}
     private Vector2f orbit(Part part){Vector2f pivot=part.pivot;if(part.slot.equals("BACKPACK")&&part.frameSafe)pivot=Vector2f.add(pivot,part.baseOffset,null);return RifleFiringPose.bodyPivotOrbit(pivot,slots.get("BODY").pivot,body,ship.getFacing());}
-    private Vector2f armShift(boolean left){return orbit(slots.get(left?"ARM_L":"ARM_R"));}
+    private Vector2f armShift(boolean left){Vector2f base=orbit(slots.get(left?"ARM_L":"ARM_R"));if(left&&Math.abs(leftAxialShift)>.001f){Vector2f axial=rotate(new Vector2f(leftAxialShift,0f),armAngle(true));return Vector2f.add(base,axial,null);}return base;}
     public Vector2f rightTranslation(){return armShift(false);}
     public float rightAimAngle(){return armAngle(false);}
     /** Read-only shared upper-body adapter; a sword action does not need a paid rifle lease. */

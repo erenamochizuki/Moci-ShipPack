@@ -20,14 +20,17 @@ public final class ZetaOverdriveCoating {
         if(ship==null||depth>3||seen.size()>=MAX_SHIPS||out.size()>=MAX_PARTS||!seen.add(ship)||ship.isDoNotRender())return;
         float alpha=clamp(ship.getCombinedAlphaMult());if(alpha<=0)return;
         Vector2f offset=ship.getRenderOffset();float dx=offset==null?0:offset.x,dy=offset==null?0:offset.y;
-        if(!ship.isDoNotRenderSprite())add(out,ship.getSpriteAPI(),ship.getLocation().x+dx,ship.getLocation().y+dy,ship.getFacing()-90,alpha);
+        boolean wrPartsHidden=Boolean.TRUE.equals(ship.getCustomData().get("MOCI_MSZ_006_PARTS_HIDDEN"));
+        if(!ship.isDoNotRenderSprite()&&!wrPartsHidden)add(out,ship.getSpriteAPI(),ship.getLocation().x+dx,ship.getLocation().y+dy,ship.getFacing()-90,alpha);
         List<WeaponAPI> weapons=ship.getAllWeapons();
         if(!ship.isDoNotRenderWeapons())for(int i=0;i<Math.min(512,weapons.size())&&out.size()<MAX_PARTS;i++){
             WeaponAPI weapon=weapons.get(i);
-            if(weapon==null||weapon.getLocation()==null)continue;float x=weapon.getLocation().x+dx,y=weapon.getLocation().y+dy,angle=weapon.getCurrAngle()-90;
+            if(weapon==null||weapon.getLocation()==null)continue;
+            if(wrPartsHidden&&(weapon.getSlot()==null||!"BACKPACK".equals(weapon.getSlot().getId())))continue;
+            float x=weapon.getLocation().x+dx,y=weapon.getLocation().y+dy,angle=weapon.getCurrAngle()-90;
             add(out,weapon.getUnderSpriteAPI(),x,y,angle,alpha);add(out,weapon.getSprite(),x,y,angle,alpha);add(out,weapon.getBarrelSpriteAPI(),x,y,angle,alpha);
         }
-        for(ShipAPI child:ship.getChildModulesCopy())collect(child,out,seen,depth+1);
+        if(!wrPartsHidden)for(ShipAPI child:ship.getChildModulesCopy())collect(child,out,seen,depth+1);
     }
     private static void add(List<Surface> out,SpriteAPI s,float x,float y,float angle,float alpha){
         if(out.size()>=MAX_PARTS||s==null||s.getTextureId()<=0||s.getWidth()<=0||s.getHeight()<=0)return;
