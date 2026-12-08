@@ -50,7 +50,5 @@ public class Moci_YamatoHEExplosionEffect implements ProximityExplosionEffect {
             engine.addSmoothParticle(center, velocity, MathUtils.getRandomNumberInRange(2f, 5f),
                     0.9f, MathUtils.getRandomNumberInRange(0.45f, 0.88f), EMBER);
         }
-
-        Global.getSoundPlayer().playSound("hit_heavy_energy", 1f, 1f, center, stationary);
     }
 }
