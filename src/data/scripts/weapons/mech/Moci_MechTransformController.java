@@ -10,6 +10,9 @@ package data.scripts.weapons.mech;
  */
 
 import data.scripts.util.Moci_TextLoader;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 
 import com.fs.starfarer.api.combat.CombatEngineAPI;
@@ -86,6 +89,9 @@ public final class Moci_MechTransformController implements EveryFrameWeaponEffec
     private boolean initialized = false;
 
     private boolean partsHidden = false;
+    private boolean coveredSpritesHidden;
+    private boolean hullSpriteWasHidden;
+    private final List<ShipAPI> stowedModules = new ArrayList<>();
 
     private float cooldownTimer = 0f;
     private float animationTimer = 0f;
@@ -228,12 +234,13 @@ public final class Moci_MechTransformController implements EveryFrameWeaponEffec
                 returnAllWeaponsToDefaultAngle(ship);
                 setFrame(backpack,Math.round(transformProgress*getBackpackMidFrame(backpack)));
                 if(transformProgress>.0001f)hideParts(ship);else showParts(ship);
+                showCoveredSprites(ship);
                 ship.setCustomData(CUSTOM_TRANSFORM_PREPARE,Boolean.TRUE);
                 if(transformProgress>=1){state=State.TRANSFORMED;animationTimer=0;setFrame(backpack,getBackpackMidFrame(backpack));ship.setCustomData(CUSTOM_TRANSFORMED,Boolean.TRUE);ship.removeCustomData(CUSTOM_TRANSFORM_PREPARE);}
                 else if(transformProgress<=0){state=State.NORMAL;animationTimer=0;restoreNormalVisuals(ship,backpack);ship.removeCustomData(CUSTOM_TRANSFORM_PREPARE);}
             }
-            case TRANSFORMED -> {transformProgress=1;hideParts(ship);setFrame(backpack,getBackpackMidFrame(backpack));ship.setCustomData(CUSTOM_TRANSFORMED,Boolean.TRUE);}
-            case REVERT_COMPLETE,NORMAL -> {state=State.NORMAL;transformProgress=0;showParts(ship);setFrame(backpack,NORMAL_FRAME);ship.removeCustomData(CUSTOM_TRANSFORMED);ship.removeCustomData(CUSTOM_TRANSFORM_PREPARE);}
+            case TRANSFORMED -> {transformProgress=1;hideParts(ship);hideCoveredSprites(ship);setFrame(backpack,getBackpackMidFrame(backpack));ship.setCustomData(CUSTOM_TRANSFORMED,Boolean.TRUE);}
+            case REVERT_COMPLETE,NORMAL -> {state=State.NORMAL;transformProgress=0;showParts(ship);showCoveredSprites(ship);setFrame(backpack,NORMAL_FRAME);ship.removeCustomData(CUSTOM_TRANSFORMED);ship.removeCustomData(CUSTOM_TRANSFORM_PREPARE);}
         }
     }
 
@@ -280,7 +287,44 @@ public final class Moci_MechTransformController implements EveryFrameWeaponEffec
         }
     }
 
+    /** 完整冲浪者形态下，舰体本体贴图和收在后面的实体盾都被背包贴图盖住。
+     * 按贴图逐件描的叠加层（超载涂层）会把它们画到背包上面，所以这时不画这两张。 */
+    private void hideCoveredSprites(ShipAPI ship) {
+        if (!coveredSpritesHidden) {
+            coveredSpritesHidden = true;
+            hullSpriteWasHidden = ship.isDoNotRenderSprite();
+        }
+        ship.setDoNotRenderSprite(true);
+        for (ShipAPI module : ship.getChildModulesCopy()) {
+            if (module.isAlive() && !module.isHulk() && !stowedModules.contains(module)) {
+                module.setDoNotRenderSprite(true);
+                stowedModules.add(module);
+            }
+        }
+        // 收纳期间被打掉的盾要重新显示成残骸。
+        for (Iterator<ShipAPI> it = stowedModules.iterator(); it.hasNext();) {
+            ShipAPI module = it.next();
+            if (!module.isAlive() || module.isHulk()) {
+                module.setDoNotRenderSprite(false);
+                it.remove();
+            }
+        }
+    }
+
+    private void showCoveredSprites(ShipAPI ship) {
+        if (!coveredSpritesHidden) {
+            return;
+        }
+        coveredSpritesHidden = false;
+        ship.setDoNotRenderSprite(hullSpriteWasHidden);
+        for (ShipAPI module : stowedModules) {
+            module.setDoNotRenderSprite(false);
+        }
+        stowedModules.clear();
+    }
+
     private void restoreNormalVisuals(ShipAPI ship, WeaponAPI backpack) {
+        showCoveredSprites(ship);
         showParts(ship);
         setFrame(backpack, NORMAL_FRAME);
         ship.removeCustomData(CUSTOM_TRANSFORMED);

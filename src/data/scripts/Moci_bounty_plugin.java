@@ -302,6 +302,12 @@ public class Moci_bounty_plugin extends BaseModPlugin {
             case "Moci_fw_xi_rifle_charge":
             case "Moci_fw_penelope_rifle_charge":
                 return pickBeamRifleAutofire(weapon);
+            case "Moci_NZ_666_beam_saber":
+                return new PluginPick<AutofireAIPlugin>(new xi.arsenal.KshatriyaSaberAutofireAI(weapon),
+                        CampaignPlugin.PickPriority.MOD_SPECIFIC);
+            case "MSZ_006_arm_left_gun_Sabre":
+                return new PluginPick<AutofireAIPlugin>(new xi.arsenal.ZetaSaberAutofireAI(weapon),
+                        CampaignPlugin.PickPriority.MOD_SPECIFIC);
             // case "Moci_Weapon2":
             // return new PluginPick<AutofireAIPlugin>(new Moci_Weapon2AI(weapon),
             // PickPriority.HIGHEST);
@@ -346,9 +352,6 @@ public class Moci_bounty_plugin extends BaseModPlugin {
         // Dynamic fighter specs must exist before the game starts deserializing saved variants.
         Moci_FighterLoadoutService.initializeApplication();
         initShaderLib();
-        // BoxUtil 的模型表要在它预初始化之后才能加载。
-        org.boxutil.BoxUtilModPlugin.initPre();
-        org.boxutil.manager.ModelManager.loadModelDataCSV("data/config/Moci_BoxUtil/Moci_obj_data.csv");
         Moci_MechTurretAI.loadSettings();
 
         // 初始化MagicLib子系统管理器（可选依赖，失败不影响主功能）

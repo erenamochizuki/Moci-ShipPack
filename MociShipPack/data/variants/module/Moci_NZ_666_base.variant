@@ -9,7 +9,8 @@
   "weaponGroups": [
     {"autofire": false, "mode": "LINKED", "weapons": {"WING_LF_WEAPON": "Moci_NZ_666_funnel_control", "WING_RF_WEAPON": "Moci_NZ_666_funnel_control", "WING_LB_WEAPON": "Moci_NZ_666_funnel_control", "WING_RB_WEAPON": "Moci_NZ_666_funnel_control"}},
     {"autofire": false, "mode": "LINKED", "weapons": {"SABER_L": "Moci_NZ_666_beam_saber", "SABER_R": "Moci_NZ_666_beam_saber"}},
-    {"autofire": false, "mode": "LINKED", "weapons": {"CHEST_MEGA": "Moci_NZ_666_chest_mega"}}
+    {"autofire": false, "mode": "LINKED", "weapons": {"CHEST_MEGA": "Moci_NZ_666_chest_mega"}},
+    {"autofire": false, "mode": "LINKED", "weapons": {"ARM_L_SOURCE": "NZ_666_arm_left_gun", "ARM_R_SOURCE": "NZ_666_arm_right_gun"}}
   ],
   "wings": [],
   "modules": [

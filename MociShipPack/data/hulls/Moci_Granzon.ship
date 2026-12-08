@@ -18,7 +18,7 @@
     "Moci_GNShield"
   ],
   "builtInWeapons": {
-    "HEAD_SOURCE": "Moci_heavry_vulcan",
+    "HEAD_SOURCE": "Moci_heavry_vulcan_builtin",
     "MAIN_GUN": "Moci_Granzon_arms_double",
     "RING": "Moci_Granzon_ring"
   },

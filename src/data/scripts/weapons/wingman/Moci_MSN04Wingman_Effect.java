@@ -48,9 +48,20 @@ public final class Moci_MSN04Wingman_Effect implements EveryFrameWeaponEffectPlu
     private static final Set<String> IDS=Set.of("Moci_MSN_04_2_wing_left","Moci_MSN_04_2_wing_right");
     private static final class Origin {
         final CombatEngineAPI engine;final ShipAPI drone,mother,launchShip;final WeaponAPI launcher;final int owner;
+        final int barrel;
         boolean returned;
-        Origin(CombatEngineAPI engine,ShipAPI drone,ShipAPI mother,WeaponAPI launcher){
+        Origin(CombatEngineAPI engine,ShipAPI drone,ShipAPI mother,WeaponAPI launcher,Vector2f launchPoint){
             this.engine=engine;this.drone=drone;this.mother=mother;this.launcher=launcher;launchShip=launcher.getShip();owner=drone.getOwner();
+            int nearest = 0;
+            float best = Float.POSITIVE_INFINITY;
+            int ports = (launcher.getSlot().isHardpoint() ? launcher.getSpec().getHardpointFireOffsets()
+                    : launcher.getSpec().getTurretFireOffsets()).size();
+            for (int i = 0; i < ports; i++) {
+                Vector2f p = launcher.getFirePoint(i);
+                float x = p.x - launchPoint.x, y = p.y - launchPoint.y, d = x*x + y*y;
+                if (d < best) { best = d; nearest = i; }
+            }
+            barrel = nearest;
         }
     }
     private static final class Counters {
@@ -234,7 +245,7 @@ public final class Moci_MSN04Wingman_Effect implements EveryFrameWeaponEffectPlu
                 ShipAPI mother=Moci_WingmanSupport.resolveRootMothership(weapon.getShip());
                 if(IDS.contains(weapon.getId())&&drone.getOwner()==mother.getOwner()
                         &&Moci_WingmanSupport.getTrackedMothership(drone)==mother&&!drone.getCustomData().containsKey(KEY)){
-                    drone.setCustomData(KEY,new Origin(engine,drone,mother,weapon));
+                    drone.setCustomData(KEY,new Origin(engine,drone,mother,weapon,projectile.getLocation()));
                     Counters count=counters(engine);count.created++;count.publish();
                 }
             }
@@ -342,6 +353,12 @@ public final class Moci_MSN04Wingman_Effect implements EveryFrameWeaponEffectPlu
             return null;
         }
     }
+    public static Vector2f returnPoint(ShipAPI drone, ShipAPI mother) {
+        Object value = drone.getCustomData().get(KEY);
+        return value instanceof Origin origin && origin.mother == mother
+                ? origin.launcher.getFirePoint(origin.barrel) : mother.getLocation();
+    }
+
     /** Refund only an actual completed native landing, to the exact still-installed launch weapon, once. */
     public static boolean completeReturn(CombatEngineAPI engine,ShipAPI drone,ShipAPI mother){
         if(engine==null||drone==null||mother==null)return false;

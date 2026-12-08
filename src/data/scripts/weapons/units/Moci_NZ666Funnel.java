@@ -1,5 +1,6 @@
 package data.scripts.weapons.units;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 import org.lwjgl.util.vector.Vector2f;
@@ -29,6 +30,9 @@ final class Moci_NZ666Funnel {
     float recharge, age, lifetime;
     float settleTime, entryFacing;
     int bursts;
+    private final Vector2f lastShotPosition = new Vector2f();
+    private boolean hasLastShot, pulseStarted;
+    private float pulseStartAge;
     boolean finalApproach;
     Phase phase = Phase.DOCKED;
     ShipAPI drone;
@@ -45,6 +49,9 @@ final class Moci_NZ666Funnel {
         drone.setOwner(owner.getOwner());
         drone.setAlly(owner.isAlly());
         drone.setDrone(true);
+        if (control.nightingale) {
+            drone.setCustomData(data.scripts.weapons.wingman.Moci_WingmanSupport.ROOT_MOTHERSHIP_KEY, owner);
+        }
         drone.setForceHideFFOverlay(true);
         drone.setCollisionClass(CollisionClass.NONE);
         drone.setLayer(CombatEngineLayers.UNDER_SHIPS_LAYER);
@@ -67,8 +74,13 @@ final class Moci_NZ666Funnel {
         outboard();
         drone.setFacing(bearing(dock, goal));
         phase = Phase.CLEARING;
+        if (!control.engine.isInFastTimeAdvance()) {
+            String sound = control.nightingale ? "moci_wpn_bit_launch" : "moci_wpn_nz666_funnel_launch";
+            Global.getSoundPlayer().playSound(sound, 1f, 1f, dock, owner.getVelocity());
+        }
         lifetime = age = 0;
         finalApproach = false;
+        hasLastShot = false;
         trail.reset();
         exhaust.restart();
         throttle = 0;
@@ -83,6 +95,7 @@ final class Moci_NZ666Funnel {
 
     private void stopToFire(float facing) {
         phase = Phase.FIRE_HOLD;
+        pulseStarted = false;
         age = 0;
         firePosition.set(drone.getLocation());
         entryFacing = facing;
@@ -114,6 +127,7 @@ final class Moci_NZ666Funnel {
             float travel = (float)Math.hypot(goal.x-position.x,goal.y-position.y)/TRANSIT_SPEED;
             Vector2f velocity = target.getVelocity();
             goal.translate(velocity.x*travel,velocity.y*travel);
+            if (hasLastShot && org.lazywizard.lazylib.MathUtils.getDistanceSquared(goal, lastShotPosition) < 170f*170f) continue;
             return true;
         }
         return false;
@@ -146,7 +160,10 @@ final class Moci_NZ666Funnel {
 
     void advance(float dt, Moci_NZ666FunnelControl control) {
         if (phase == Phase.DOCKED) {
-            if (bay.online()) recharge = Math.max(0, recharge - dt*Moci_NZ666Psycommu.cycleRate(control.ship));
+            if (bay.online()) {
+                float rate = Moci_NZ666Psycommu.cycleRate(control.ship) * (control.nightingale ? 2f : 1f);
+                recharge = Math.max(0, recharge - dt * rate);
+            }
             return;
         }
         if (!bay.live || !drone.isAlive() || !control.engine.isEntityInPlay(drone)) {
@@ -204,8 +221,24 @@ final class Moci_NZ666Funnel {
                 float turn = Math.min(1,age/settleTime);
                 facing = entryFacing+(float)Math.IEEEremainder(bearing(p,target.getLocation())-entryFacing,360)
                         *turn*turn*(3-2*turn);
-                firing = age >= settleTime && age < settleTime+BURST_TIME;
-                if (age >= settleTime+BURST_TIME+.10f
+                boolean complete;
+                if (control.nightingale) {
+                    if (!pulseStarted) {
+                        for (BeamAPI beam : gun.getBeams()) if (beam.getBrightness() > .001f) {
+                            pulseStarted = true;
+                            hasLastShot = true;
+                            pulseStartAge = age;
+                            lastShotPosition.set(firePosition);
+                            break;
+                        }
+                    }
+                    firing = age >= settleTime && (!pulseStarted || !gun.isBurstBeam() && age < pulseStartAge+BURST_TIME);
+                    complete = pulseStarted && !firing;
+                } else {
+                    firing = age >= settleTime && age < settleTime+BURST_TIME;
+                    complete = age >= settleTime+BURST_TIME+.10f;
+                }
+                if (complete
                         && !gun.isFiring() && gun.getChargeLevel() <= .001f) {
                     if (++bursts == BURSTS) nextTargetOrReturn(sortie.overflow(control));
                     else beginManeuver();

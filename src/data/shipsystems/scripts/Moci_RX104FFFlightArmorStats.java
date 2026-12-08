@@ -45,10 +45,6 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
     private static final String MOD_ID = "moci_rx104ff_flight_armor";
     private static final String COLLISION_MODIFIER_ID = "moci_rx104ff_flight_armor_collision";
     private static final int COLLISION_PRIORITY = 400;
-    /** 舰船自定义数据里有这个键时，机体由别的脚本自己画（三维模型演示）：漂移和粒子照常，不画翻滚帧和残影。 */
-    public static final String EXTERNAL_BODY_KEY = "moci_rx104ff_flight_armor_external_body";
-    /** 漂移期间写在舰船自定义数据里的侧滚角（Float，度，向右滚为正，一次漂移滚满一圈），结束时移除。 */
-    public static final String ROLL_DEGREES_KEY = "moci_rx104ff_flight_armor_roll";
 
     // ---------------- 贴图 ----------------
     private static final String SPRITE_CATEGORY = "moci_rx104ff_flight_armor";
@@ -383,8 +379,6 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
         }
 
         private void hideRealShip() {
-            // 机体由别的脚本自己画时，这里没有要藏的东西，也不去动透明度。
-            if (ship.getCustomData().containsKey(EXTERNAL_BODY_KEY)) return;
             ship.setExtraAlphaMult2(0f);
             for (String slotId : PART_SLOTS) {
                 setSlotFrame(slotId, "LEGS".equals(slotId) ? LEG_BLANK_FRAME : BLANK_FRAME);
@@ -396,7 +390,6 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
         }
 
         private void restoreRealShip() {
-            if (ship.getCustomData().containsKey(EXTERNAL_BODY_KEY)) return;
             ship.setExtraAlphaMult2(1f);
             for (String slotId : PART_SLOTS) {
                 setSlotFrame(slotId, "LEGS".equals(slotId) ? LEG_DEFAULT_FRAME : 0);
@@ -445,7 +438,6 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
             float arc = (float) Math.sin(Math.PI * u);
             bank = (driftLeft ? 1f : -1f) * MAX_BANK * arc;
             scale = 1f + MAX_SCALE_BOOST * arc;
-            ship.setCustomData(ROLL_DEGREES_KEY, (driftLeft ? -360f : 360f) * progress);
 
             if (entity != null) {
                 entity.getLocation().set(ship.getLocation());
@@ -481,7 +473,6 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
 
             ship.removeCustomData(Moci_RX104FFLegAnimationController.FLIGHT_ARMOR_ACTIVE_KEY);
             ship.removeCustomData(Moci_MobileSuitsIDcard.ENGINE_RENDER_SUPPRESSED_KEY);
-            ship.removeCustomData(ROLL_DEGREES_KEY);
             Moci_CollisionStateManager.getInstance().removeCollisionModifier(ship, COLLISION_MODIFIER_ID);
             ship.getMutableStats().getMaxSpeed().unmodify(MOD_ID);
             ship.getMutableStats().getDeceleration().unmodify(MOD_ID);
@@ -612,9 +603,6 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
 
         @Override
         public void render(CombatEngineLayers layer, ViewportAPI viewport) {
-            if (ship.getCustomData().containsKey(EXTERNAL_BODY_KEY)) {
-                return;
-            }
             float alphaMult = viewport.getAlphaMult();
             if (layer == CombatEngineLayers.BELOW_SHIPS_LAYER) {
                 renderAfterimages(alphaMult);

@@ -77,7 +77,6 @@ public final class KshatriyaSaber implements EveryFrameWeaponEffectPlugin {
                 wing.drawCap(mount,alpha);
                 if (!wing.powered()) return;
             }
-            if (ship!=Global.getCombatEngine().getPlayerShip()) return;
             boolean selected = group != null && group == ship.getSelectedGroupAPI();
             float extension = wing == null ? combo.extension(left, selected) : combo.wingExtension();
             // A dark hand blade keeps only a short glow at the hilt while its group is selected.

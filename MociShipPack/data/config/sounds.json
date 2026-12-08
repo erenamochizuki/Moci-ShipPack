@@ -50,6 +50,34 @@
         {"file":"sounds/moci/effects/weapon/moci_wpn_eutectic_pulse_beam.ogg","pitch":1.00,"volume":0.6},
         {"file":"sounds/moci/effects/weapon/moci_wpn_eutectic_pulse_beam.ogg","pitch":0.95,"volume":0.65},
     ],
+    "moci_wpn_nz666_funnel_beam": [
+        {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_funnel_beam.ogg","pitch":1.0,"volume":0.3333},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_funnel_beam.ogg","pitch":1.0,"volume":0.4167},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_funnel_beam.ogg","pitch":1.0,"volume":0.50}
+    ],
+    "moci_wpn_nz666_funnel_launch": [
+        {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_funnel_launch.ogg","pitch":1.0,"volume":0.25},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_funnel_launch_alt.ogg","pitch":1.0,"volume":0.25}
+    ],
+    "moci_wpn_nz666_funnel_command": [
+        {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_funnel_command.ogg","pitch":1.0,"volume":0.10}
+    ],
+    "moci_wpn_nz666_chest_activate": [
+        {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_chest_activate.ogg","pitch":1.0,"volume":0.70}
+    ],
+    "moci_wpn_nz666_chest_charge": [
+        {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_chest_charge.ogg","pitch":1.0,"volume":0.75}
+    ],
+    "moci_wpn_nz666_chest_pulse": [
+        {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_chest_pulse.ogg","pitch":1.0,"volume":0.58}
+    ],
+    "moci_wpn_nz666_chest_fire": [
+        {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_chest_pulse.ogg","pitch":1.0,"volume":0.50},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_chest_fire.ogg","pitch":1.0,"volume":0.50},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_chest_pulse.ogg","pitch":0.890899,"volume":0.50},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_chest_pulse.ogg","pitch":1.0,"volume":0.50},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_chest_fire.ogg","pitch":1.0,"volume":0.50}
+    ],
     "moci_wpn_body_beam_charge":
     [
         {"file":"sounds/moci/effects/weapon/moci_wpn_body_beam_charge.ogg","pitch":1.00,"volume":0.9},
@@ -167,19 +195,21 @@
     ],
     "moci_wpn_yamato_maingun_01":
     [
-        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_01.ogg","pitch":1.12,"volume":1.12},
-        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_01.ogg","pitch":1.1,"volume":1.1},
-        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_01.ogg","pitch":1.05,"volume":1.05},
-        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_01.ogg","pitch":1.02,"volume":1.02},
-        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_01.ogg","pitch":1.00,"volume":1},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_01.ogg","pitch":1.06,"volume":0.48},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_01.ogg","pitch":1.03,"volume":0.51},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_01.ogg","pitch":1.00,"volume":0.50},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_01.ogg","pitch":0.98,"volume":0.53},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_01.ogg","pitch":0.96,"volume":0.46},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_01.ogg","pitch":0.94,"volume":0.49},
     ],
     "moci_wpn_yamato_maingun_02":
     [
-        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_02.ogg","pitch":1.05,"volume":1.05},
-        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_02.ogg","pitch":1.02,"volume":1.02},
-        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_02.ogg","pitch":1.00,"volume":1},
-        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_02.ogg","pitch":0.98,"volume":0.98},
-        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_02.ogg","pitch":0.95,"volume":0.95},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_02.ogg","pitch":1.04,"volume":0.48},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_02.ogg","pitch":1.02,"volume":0.52},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_02.ogg","pitch":1.00,"volume":0.50},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_02.ogg","pitch":0.97,"volume":0.53},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_02.ogg","pitch":0.95,"volume":0.47},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_yamato_maingun_02.ogg","pitch":0.92,"volume":0.51},
     ],
     "moci_wpn_gugugaga":
     [
@@ -287,6 +317,9 @@
   # 系统 system —— 被 .system / 舰船系统脚本调用
   # 文件目录：sounds/moci/effects/system/    ID 前缀：moci_sys_
   # ================================================================
+    "moci_sys_nz666_psycommu": [
+        {"file":"sounds/moci/effects/system/moci_sys_nz666_psycommu.ogg","pitch":1.0,"volume":0.50}
+    ],
     "moci_sys_displacer_active_01":
     [
         {"file":"sounds/moci/effects/system/moci_sys_displacer_active_01.ogg","pitch":1.00,"volume":1.00},

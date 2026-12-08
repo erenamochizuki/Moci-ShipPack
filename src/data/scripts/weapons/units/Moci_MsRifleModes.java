@@ -78,7 +78,7 @@ public final class Moci_MsRifleModes implements AutoCloseable, Moci_CombatSink {
         beam = Moci_MsRifleProfile.find(ship, Moci_MsRifleProfile.BEAM_SLOT, profile.beamId);
         if (pulse == null || beam == null) throw new IllegalStateException("MS rifle drivers missing on " + ship.getHullSpec().getHullId());
         if (pulse.isBeam() || !beam.isBeam() || beam.isBurstBeam()) throw new IllegalStateException("MS rifle needs a native pulse plus a continuous beam");
-        detachBeamGroups();
+        if (ship.getWeaponGroupFor(beam) != null) detachBeamGroups();
         Moci_MsRifleProfile.detachFireOffsets(beam);
         ammo = new Moci_MsRifleMagazine(pulse, List.of(pulse, beam));
         if (profile.whip || profile.braced) {
@@ -94,12 +94,7 @@ public final class Moci_MsRifleModes implements AutoCloseable, Moci_CombatSink {
         publish();
     }
 
-    /**
-     * 隐藏光束不进任何武器组：只能由本控制器放行，玩家和 AI 都选不到它（和柯西、Z 一样，武器组里只看得到步枪本身）。
-     * 游戏会把内置的隐藏光束自动编成单独一组；只把光束拿出来会留下一个空组，选中空组时原版
-     * WeaponGroup.getActiveWeapon 直接 IndexOutOfBounds 崩溃（2026-12-05 实测）。所以连空组一起删掉，再把选中组对回原来那组。
-     * 公开 API 不能删武器组，沿用 xi.arsenal.RifleUnifiedGroup 的写法：0.98a 原生 Ship.getGroups()。
-     */
+    /** Older variants can still list the internal beam. Remove its empty group before restoring selection. */
     private void detachBeamGroups() {
         WeaponGroupAPI selected = ship.getSelectedGroupAPI();
         List<WeaponGroupAPI> emptied = new ArrayList<>();
@@ -138,7 +133,8 @@ public final class Moci_MsRifleModes implements AutoCloseable, Moci_CombatSink {
                 || engine.getCombatUI() != null && (engine.getCombatUI().isShowingCommandUI() || engine.getCombatUI().isShowingDeploymentDialog());
         for (InputEventAPI event : events) {
             if (event == null || event.isConsumed() || event.isRepeat()) continue;
-            if (event.isControlUpEvent("SHIP_FIRE") && (fireDown || mappedInput)) { requestFire(false); mappedInput = false; if (!uiOwnsMouse) event.consume(); }
+            // 按下被拒绝时没有蓄力可放：松手不再走释放流程，状态栏留着被拒绝的原因。
+            if (event.isControlUpEvent("SHIP_FIRE") && (fireDown || mappedInput)) { if (fireDown) requestFire(false); mappedInput = false; if (!uiOwnsMouse) event.consume(); }
             else if (!uiOwnsMouse && event.isControlDownEvent("SHIP_FIRE") && pulseSelected()) { mappedInput = true; requestFire(true); event.consume(); }
         }
     }

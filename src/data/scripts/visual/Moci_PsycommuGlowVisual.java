@@ -182,7 +182,7 @@ public class Moci_PsycommuGlowVisual extends BaseCombatLayeredRenderingPlugin {
 
 	@Override
 	public void render(CombatEngineLayers layer, ViewportAPI viewport) {
-		if (layer != HALO_LAYER || ship == null || ship.getSpriteAPI() == null) {
+		if (layer != HALO_LAYER || ship == null || ship.getSpriteAPI() == null || ship.isDoNotRender()) {
 			return;
 		}
 		if (program == null || vaoId <= 0 || vboId <= 0 || haloPattern == null || haloFog == null) {
@@ -242,23 +242,27 @@ public class Moci_PsycommuGlowVisual extends BaseCombatLayeredRenderingPlugin {
 	}
 
 	private void renderSilhouetteMask() {
-		renderSilhouetteSprite(ship.getSpriteAPI(), ship.getLocation());
+		if (!ship.isDoNotRenderSprite()) {
+			renderSilhouetteSprite(ship.getSpriteAPI(), ship.getLocation());
+		}
 
 		List<ShipAPI> modules = ship.getChildModulesCopy();
-		if (modules != null) {
+		if (modules != null && !Boolean.TRUE.equals(ship.getCustomData().get("MOCI_MSZ_006_PARTS_HIDDEN"))) {
 			for (ShipAPI module : modules) {
-				if (module == null) {
+				if (module == null || module.isDoNotRender() || module.isDoNotRenderSprite()) {
 					continue;
 				}
 				renderSilhouetteSprite(module.getSpriteAPI(), module.getLocation());
 			}
 		}
 
-		for (WeaponAPI weapon : ship.getAllWeapons()) {
-			if (!shouldRenderWeapon(weapon)) {
-				continue;
+		if (!ship.isDoNotRenderWeapons()) {
+			for (WeaponAPI weapon : ship.getAllWeapons()) {
+				if (!shouldRenderWeapon(weapon)) {
+					continue;
+				}
+				renderWeaponSilhouetteSprites(weapon);
 			}
-			renderWeaponSilhouetteSprites(weapon);
 		}
 	}
 
@@ -278,6 +282,9 @@ public class Moci_PsycommuGlowVisual extends BaseCombatLayeredRenderingPlugin {
 	}
 
 	private void renderShipHalo(float sizeLevel, float intensity, float alpha) {
+		if (ship.isDoNotRenderSprite()) {
+			return;
+		}
 		SpriteAPI sprite = ship.getSpriteAPI();
 		if (!isRenderableSprite(sprite)) {
 			return;
@@ -294,13 +301,17 @@ public class Moci_PsycommuGlowVisual extends BaseCombatLayeredRenderingPlugin {
 	}
 
 	private void renderModuleHalos(float sizeLevel, float intensity, float alpha) {
+		if (Boolean.TRUE.equals(ship.getCustomData().get("MOCI_MSZ_006_PARTS_HIDDEN"))) {
+			return;
+		}
 		List<ShipAPI> modules = ship.getChildModulesCopy();
 		if (modules == null) {
 			return;
 		}
 
 		for (ShipAPI module : modules) {
-			if (module == null || !isRenderableSprite(module.getSpriteAPI()) || module.getLocation() == null) {
+			if (module == null || module.isDoNotRender() || module.isDoNotRenderSprite()
+					|| !isRenderableSprite(module.getSpriteAPI()) || module.getLocation() == null) {
 				continue;
 			}
 
@@ -454,7 +465,7 @@ public class Moci_PsycommuGlowVisual extends BaseCombatLayeredRenderingPlugin {
 	}
 
 	private boolean shouldRenderWeapon(WeaponAPI weapon) {
-		if (weapon == null || weapon.getSlot() == null) {
+		if (weapon == null || weapon.getSlot() == null || ship.isDoNotRenderWeapons()) {
 			return false;
 		}
 		if (weapon.isDisabled()) {
@@ -466,6 +477,12 @@ public class Moci_PsycommuGlowVisual extends BaseCombatLayeredRenderingPlugin {
 		if (!weapon.getSlot().isBuiltIn() && !weapon.getSlot().isDecorative()) {
 			return false;
 		}
+		if (Boolean.TRUE.equals(ship.getCustomData().get("MOCI_MSZ_006_PARTS_HIDDEN"))) {
+			String slotId = weapon.getSlot().getId();
+			if (!"BACKPACK".equals(slotId)) {
+				return false;
+			}
+		}
 		return isRenderableSprite(weapon.getSprite()) || isRenderableSprite(weapon.getBarrelSpriteAPI());
 	}
 
@@ -474,6 +491,13 @@ public class Moci_PsycommuGlowVisual extends BaseCombatLayeredRenderingPlugin {
 			return false;
 		}
 		if (sprite.getWidth() <= 1f || sprite.getHeight() <= 1f) {
+			return false;
+		}
+		if (sprite.getAlphaMult() <= 0f) {
+			return false;
+		}
+		Color tint = sprite.getColor();
+		if (tint != null && tint.getAlpha() <= 0) {
 			return false;
 		}
 		return sprite.getTextureId() > 0;

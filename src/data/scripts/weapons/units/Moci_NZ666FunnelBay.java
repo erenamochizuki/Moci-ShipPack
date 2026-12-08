@@ -6,7 +6,7 @@ import data.hullmods.mobilesuit.Moci_IField;
 import org.lwjgl.util.vector.Vector2f;
 
 /** Six cells beneath the animated binder. Coordinates are pixel centers on the left-front master. */
-public final class Moci_NZ666FunnelBay {
+public class Moci_NZ666FunnelBay {
     private static final int[][] CELLS = {
         {86,74,77,80,95,83,84,89,97,93,86,100},
         {82,77,74,82,91,84,81,91,94,95,84,102},
@@ -40,7 +40,7 @@ public final class Moci_NZ666FunnelBay {
         for (Moci_NZ666Funnel cell : cells) if (cell.ready()) ready++;
         return ready;
     }
-    final Moci_NZ666Funnel[] cells = new Moci_NZ666Funnel[6];
+    final Moci_NZ666Funnel[] cells;
     final String slot;
     final boolean back, right;
     ShipAPI module;
@@ -48,17 +48,44 @@ public final class Moci_NZ666FunnelBay {
     int next;
 
     Moci_NZ666FunnelBay(WeaponAPI cover, WeaponAPI command) {
-        this.command = command;
+        this(cover, command, 6, cover.getSlot().getId().replaceFirst("_COVER$", ""));
         cover.getShip().setCustomData(cover.getSlot().getId(), this);
+    }
+
+    private Moci_NZ666FunnelBay(WeaponAPI cover, WeaponAPI command, int capacity, String slot) {
+        this.command = command;
         this.cover = cover;
-        String id = cover.getSlot().getId();
-        slot = id.substring(0, id.length() - "_COVER".length());
+        this.slot = slot;
         right = slot.startsWith("WING_R");
         back = slot.endsWith("B");
+        cells = new Moci_NZ666Funnel[capacity];
         for (int i = 0; i < cells.length; i++) cells[i] = new Moci_NZ666Funnel(this, i);
     }
 
-    void update(ShipAPI ship) {
+    static final class Nightingale extends Moci_NZ666FunnelBay {
+        Nightingale(WeaponAPI launcher) {
+            super(launcher, launcher, 5, launcher.getSlot().getId());
+            weapon = launcher;
+        }
+
+        @Override boolean online() {
+            return live && !weapon.isDisabled() && !weapon.isPermanentlyDisabled();
+        }
+
+        @Override void update(ShipAPI ship, float dt) {
+            live = ship.isAlive() && !ship.isHulk();
+            int occupied = 0;
+            for (int i = 0; i < cells.length; i++) {
+                cells[i].dock.set(weapon.getFirePoint(i));
+                if (cells[i].drone == null) occupied++;
+            }
+            var animation = weapon.getAnimation();
+            animation.pause();
+            animation.setFrame((occupied + 1) % 6);
+        }
+    }
+
+    void update(ShipAPI ship, float dt) {
         if (module == null || !module.isAlive() || module.getParentStation() != ship) {
             module = null;
             weapon = null;

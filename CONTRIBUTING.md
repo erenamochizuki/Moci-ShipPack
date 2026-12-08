@@ -57,6 +57,7 @@ mvn package
 
 ## 项目规则
 
+- **内置武器的 `hints` 必须包含 `SYSTEM`。** 新增或修改舰体、皮肤、内置槽装配方案或脚本注册的内置武器时，核对本 mod 的 `data/weapons/weapon_data.csv`，保留原有瞄准、点防御和开火提示。可自由拆装的预装武器使用普通武器 ID；同一火炮兼有内置和可拆装用途时，内置版单独注册 ID，可复用贴图和弹体。
 - **禁止用 `devMode` 当开关。** 不要用 `Global.getSettings().isDevMode()`（或 `ENABLE_DEBUG_LOGS || devMode`）控制功能、关键逻辑或排查日志。需要常驻排查日志时，用项目内的明确开关或专用日志前缀（例如 `[MOCI-ENGINE]`）。
 - **反射能不用尽量不用。** 先找公开 API 的做法。游戏会拦截 mod 使用 `java.lang.reflect`（编译能过，进游戏才报 `SecurityException: File access and reflection are not allowed to scripts`）。非用不可时走 `java.lang.invoke.MethodHandles`（`Moci_Util` 里有现成写法），并做好查找失败时的降级，不能让战斗崩溃。
 - **混淆的类、字段、方法能不用尽量不用**（`com.fs.starfarer.*` 实现类里 `Ó00000`、`o00000`、`W` 这类名字）。游戏版本更新会让混淆名变化，届时功能失效或报错。非用不可时集中写在一处，注明依赖的游戏版本（当前 0.98a），查找失败要降级并写带前缀的日志。

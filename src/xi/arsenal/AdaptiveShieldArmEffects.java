@@ -1,7 +1,6 @@
 package xi.arsenal;
 
 import data.scripts.weapons.units.Moci_HiNuShieldCannon;
-import data.scripts.weapons.units.Moci_MsRifleProfile;
 
 import data.scripts.weapons.mech.Moci_MechProjDecoWeaponEffect_noHide;
 import data.scripts.weapons.mech.Moci_MechProjDecoWeaponEffect_shield_arm;
@@ -12,7 +11,6 @@ import data.scripts.weapons.mech.Moci_MechProjDecoWeaponEffect_shield_arm_keepde
 import data.scripts.weapons.units.Moci_MSZ006ShieldArmEffect;
 
 import com.fs.starfarer.api.combat.CombatEngineAPI;
-import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.EveryFrameWeaponEffectPlugin;
 import com.fs.starfarer.api.combat.EveryFrameWeaponEffectPluginWithAdvanceAfter;
 import com.fs.starfarer.api.combat.WeaponAPI;
@@ -33,11 +31,19 @@ public final class AdaptiveShieldArmEffects implements EveryFrameWeaponEffectPlu
     }
     @Override public void advanceAfter(float amount,CombatEngineAPI engine,WeaponAPI weapon) {
         if(original instanceof EveryFrameWeaponEffectPluginWithAdvanceAfter after)after.advanceAfter(amount,engine,weapon);
-        if(engine!=null&&!engine.isPaused()){AdaptiveShieldGuard.applyAfter(weapon);if(leftHandOpen(weapon.getShip())&&"Moci_RX_93_v2_arm_left".equals(weapon.getId())&&weapon.getAnimation()!=null)weapon.getAnimation().setFrame(0);
-            RifleFiringPose.apply(weapon);ZetaTetherPose.apply(weapon);ZetaBeamDeflection.applyPose(weapon);RifleBracedPose.apply(weapon);Moci_HiNuShieldCannon.applyArm(weapon);}
+        if (engine == null || engine.isPaused()) return;
+        AdaptiveShieldGuard.applyAfter(weapon);
+        // The native arm frame includes the attached shield face. A thrown or returning shield draws separately.
+        if ("Moci_RX_93_v2_arm_left".equals(weaponId) && HiNuShieldCombat.shieldOffArm(weapon.getShip())
+                && weapon.getAnimation() != null) {
+            weapon.getAnimation().setFrame(0);
+        }
+        RifleFiringPose.apply(weapon);
+        ZetaTetherPose.apply(weapon);
+        ZetaBeamDeflection.applyPose(weapon);
+        RifleBracedPose.apply(weapon);
+        Moci_HiNuShieldCannon.applyArm(weapon);
     }
-    /** 右臂展开炮试装型一直张开左手；普通海牛只在双手托枪时张开左手去托护木。 */
-    private static boolean leftHandOpen(ShipAPI ship){if(HiNuHandCannon.supports(ship))return true;RifleBracedPose brace=RifleBracedPose.instance(ship);return brace!=null&&brace.weight()>0&&Moci_MsRifleProfile.of(ship)==Moci_MsRifleProfile.HINU;}
     /** Structural observers may unwrap this callback; observers must never advance the returned delegate. */
     public static EveryFrameWeaponEffectPlugin originalEffect(EveryFrameWeaponEffectPlugin effect) {
         return effect instanceof AdaptiveShieldArmEffects wrapper?wrapper.original:effect;

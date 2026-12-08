@@ -22,6 +22,10 @@ public final class HiNuShieldCombat implements AutoCloseable {
  public HiNuShieldCombat(CombatEngineAPI engine,ShipAPI ship,WeaponAPI right,WeaponAPI held,HiNuHandCannon owner){this.engine=engine;this.ship=ship;this.right=right;this.held=held;this.owner=owner;left=slot("ARM_L");shield=ship.getChildModulesCopy().stream().filter(m->isShield(ship,m)).findFirst().orElse(null);ship.setCustomData(KEY+".owner",this);engine.addLayeredRenderingPlugin(new LateSync());port=ArmamentThrowApi.bind(ship,ArmamentThrowApi.Slot.LEFT_SHIELD,new ArmamentThrowApi.Port(){public boolean available(){return canThrow();}public ArmamentThrowApi.Result request(Vector2f aim){return requestThrow(aim);}public Map<String,Object> status(){return HiNuShieldCombat.this.status();}});}
  private WeaponAPI slot(String name){return ship.getAllWeapons().stream().filter(w->w.getSlot()!=null&&name.equals(w.getSlot().getId())).findFirst().orElse(null);}
  public static boolean applyHeld(WeaponAPI weapon){Object o=weapon.getShip().getCustomData().get(KEY+".owner");if(o instanceof HiNuShieldCombat c&&c.pose!=null&&c.gun!=null&&weapon==c.held){c.gun.apply();return true;}return false;}
+ static boolean shieldOffArm(ShipAPI ship) {
+  Object owner = ship.getCustomData().get(KEY + ".owner");
+  return owner instanceof HiNuShieldCombat combat && (combat.detached || combat.state == State.RETURNING);
+ }
  public boolean attached(){return shield!=null&&!detached&&shield.isAlive()&&!shield.isHulk()&&LiveBattle.inPlay(engine,shield);}
  public boolean ownsPose(){return pose!=null;}
  public boolean canThrow(){return !closed&&attached()&&(state==State.ATTACHED||state==State.GUARD)&&owner.shieldActionAllowed()&&!ship.isPhased();}
