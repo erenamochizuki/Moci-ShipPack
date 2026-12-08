@@ -24,6 +24,10 @@
             "glow": "graphics/fx/Moci_burst_glow.png",
             "flash": "graphics/fx/Moci_burst_flash.png"
         },
+        "mociYamatoType3": {
+            "smoke": "graphics/fx/Moci_yamato_type3_smoke.png",
+            "light": "graphics/fx/Moci_yamato_type3_light.png"
+        },
         "mociCrescentBurst": {
             "atlas": "graphics/fx/Moci_crescent_burst.png"
         },

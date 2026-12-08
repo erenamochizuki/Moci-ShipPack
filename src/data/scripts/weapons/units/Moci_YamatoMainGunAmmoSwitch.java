@@ -1,6 +1,10 @@
 package data.scripts.weapons.units;
 
 import data.scripts.util.Moci_TextLoader;
+import data.scripts.weapons.render.Moci_YamatoType3Visuals;
+import com.fs.starfarer.api.graphics.SpriteAPI;
+import com.fs.starfarer.api.loading.ProjectileWeaponSpecAPI;
+import org.magiclib.util.MagicRender;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.util.Misc;
@@ -42,11 +46,8 @@ public class Moci_YamatoMainGunAmmoSwitch implements EveryFrameWeaponEffectPlugi
     private static final Color PULSE_CYAN = new Color(78, 226, 255, 230);
     private static final Color PULSE_PALE = new Color(244, 252, 255, 255);
 
-    // 三式融合弹：短促的橙白炮焰与向两侧排出的暖灰烟。
-    private static final Color HE_FLAME = new Color(255, 130, 49, 210);
-    private static final Color HE_FLAME_CORE = new Color(255, 231, 183);
-    private static final Color HE_SMOKE = new Color(170, 150, 133, 150);
-    private static final Color HE_SPARK = new Color(255, 182, 77, 220);
+    private SpriteAPI fusionWarmup;
+    private float timeSinceShot;
 
     @Override
     public void advance(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
@@ -151,9 +152,11 @@ public class Moci_YamatoMainGunAmmoSwitch implements EveryFrameWeaponEffectPlugi
         }
 
         if (!engine.isPaused() && amount > 0f) {
+            if (weapon.isInBurst()) timeSinceShot += amount;
             if (!useHE) {
                 advancePulseCharge(amount, engine, weapon, ship.getVelocity());
             } else {
+                advanceFusionCharge(engine, weapon);
                 chargeFxTimer = 0f;
             }
             advancePulseWake(amount, engine);
@@ -180,20 +183,21 @@ public class Moci_YamatoMainGunAmmoSwitch implements EveryFrameWeaponEffectPlugi
     public void onFire(DamagingProjectileAPI projectile, WeaponAPI weapon, CombatEngineAPI engine) {
         // 标记本帧已开火
         hasFiredThisFrame = true;
+        timeSinceShot = 0f;
 
         // ========== 生成枪口特效 ==========
         if (useHE) {
             Global.getSoundPlayer().playSound("moci_wpn_yamato_maingun_02", 1f, 1f,
                     weapon.getLocation(), weapon.getShip().getVelocity());
-            spawnFusionMuzzle(engine, projectile, weapon.getShip().getVelocity());
 
             // 替换为高爆弹丸
-            engine.spawnProjectile(projectile.getSource(),
+            DamagingProjectileAPI shell = (DamagingProjectileAPI) engine.spawnProjectile(projectile.getSource(),
                     weapon,
                     weapon.getId() + "_HE",
                     projectile.getLocation(),
                     projectile.getFacing(),
                     projectile.getSource().getVelocity());
+            Moci_YamatoType3Visuals.onFire(engine, shell, weapon.getShip().getVelocity());
             engine.removeEntity(projectile);
         } else {
             // 脉冲镭射弹：清冽的蓝白核心喷流 + 窄锥高速离子火花 + 针梭弹体渲染 + 飞行尾屑
@@ -211,40 +215,25 @@ public class Moci_YamatoMainGunAmmoSwitch implements EveryFrameWeaponEffectPlugi
         updateBarrelIndex(weapon);
     }
 
-    private static void spawnFusionMuzzle(CombatEngineAPI engine, DamagingProjectileAPI projectile,
-                                          Vector2f shipVelocity) {
-        Vector2f muzzle = projectile.getSpawnLocation();
-        if (!engine.getViewport().isNearViewport(muzzle, 200f)) {
-            return;
+    private void advanceFusionCharge(CombatEngineAPI engine, WeaponAPI weapon) {
+        if (!weapon.isFiring() || weapon.getChargeLevel() <= 0f ||
+                !engine.getViewport().isNearViewport(weapon.getLocation(), 150f)) return;
+        float warm;
+        if (weapon.isInBurst()) {
+            float delay = ((ProjectileWeaponSpecAPI) weapon.getSpec()).getBurstDelay();
+            warm = 1f - Math.max(0f, delay - timeSinceShot) * (1f / .18f);
+        } else {
+            if (weapon.getCooldownRemaining() > 0f) return;
+            warm = 1f - (1f - weapon.getChargeLevel()) * weapon.getSpec().getChargeTime() * (1f / .42f);
         }
-        float facing = projectile.getFacing();
-        Vector2f forward = Misc.getUnitVectorAtDegreeAngle(facing);
-        Vector2f vent = new Vector2f(muzzle.x + forward.x * 7f, muzzle.y + forward.y * 7f);
-
-        // Each side has its own plume even when only one barrel fires.
-        for (int side = -1; side <= 1; side += 2) {
-            for (int i = 0; i < 7; i++) {
-                float angle = facing + side * MathUtils.getRandomNumberInRange(33f, 66f);
-                Vector2f velocity = MathUtils.getPointOnCircumference(shipVelocity,
-                        MathUtils.getRandomNumberInRange(45f, 90f), angle);
-                engine.addNebulaSmokeParticle(vent, velocity, MathUtils.getRandomNumberInRange(14f, 23f),
-                        3f, 0.05f, 0.22f, MathUtils.getRandomNumberInRange(0.49f, 0.85f), HE_SMOKE);
-            }
-        }
-
-        // Shorter-lived particles at the tip let the flame collapse towards the muzzle.
-        engine.addSmoothParticle(vent, shipVelocity, 58f, 0.85f, 0.16f, HE_FLAME);
-        for (int i = 0; i < 7; i++) {
-            float offset = 5f + 7f * i;
-            Vector2f point = new Vector2f(muzzle.x + forward.x * offset, muzzle.y + forward.y * offset);
-            engine.addSmoothParticle(point, shipVelocity, 28f - 3f * i, 1f, 0.14f - 0.013f * i, HE_FLAME_CORE);
-        }
-        for (int i = 0; i < 12; i++) {
-            Vector2f velocity = MathUtils.getPointOnCircumference(shipVelocity,
-                    MathUtils.getRandomNumberInRange(65f, 195f), facing + MathUtils.getRandomNumberInRange(-60f, 60f));
-            engine.addHitParticle(vent, velocity, MathUtils.getRandomNumberInRange(3f, 6f),
-                    0.9f, MathUtils.getRandomNumberInRange(0.18f, 0.33f), HE_SPARK);
-        }
+        if (warm <= 0f) return;
+        if (fusionWarmup == null) fusionWarmup = Moci_YamatoType3Visuals.warmupSprite();
+        Vector2f point = new Vector2f(weapon.getFirePoint(currentBarrel));
+        Vector2f forward = Misc.getUnitVectorAtDegreeAngle(weapon.getCurrAngle());
+        point.translate(-7f * forward.x, -7f * forward.y);
+        MagicRender.singleframe(fusionWarmup, point, new Vector2f(32f * warm, 16f * warm),
+                weapon.getCurrAngle(), new Color(1f, 1f, 1f, warm), true,
+                CombatEngineLayers.ABOVE_SHIPS_AND_MISSILES_LAYER);
     }
 
     /**
@@ -380,12 +369,13 @@ public class Moci_YamatoMainGunAmmoSwitch implements EveryFrameWeaponEffectPlugi
                 continue;
             }
             Vector2f loc = proj.getLocation();
-            if (!engine.getViewport().isNearViewport(loc, 160f)) {
+            float length = proj.getProjectileSpec().getLength();
+            if (!engine.getViewport().isNearViewport(loc, length + 24f)) {
                 continue;
             }
             Vector2f forward = Misc.getUnitVectorAtDegreeAngle(proj.getFacing());
-            float lag = MathUtils.getRandomNumberInRange(42f, 108f);
-            float side = MathUtils.getRandomNumberInRange(-4.2f, 4.2f);
+            float lag = length * MathUtils.getRandomNumberInRange(0.25f, 0.64f);
+            float side = proj.getProjectileSpec().getWidth() * MathUtils.getRandomNumberInRange(-0.16f, 0.16f);
             Vector2f pt = new Vector2f(loc.x - forward.x * lag - forward.y * side,
                     loc.y - forward.y * lag + forward.x * side);
             Vector2f drift = new Vector2f(forward.x * 90f - forward.y * side * 8f,
@@ -427,7 +417,7 @@ public class Moci_YamatoMainGunAmmoSwitch implements EveryFrameWeaponEffectPlugi
 
         static {
             float invSeg = 1f / SEGMENTS;
-            float noseU = 0.14f;
+            float noseU = 2f * invSeg;
             float invNoseU = 1f / noseU;
             float invTailSpan = 1f / (1f - noseU);
             for (int i = 0; i <= SEGMENTS; i++) {
@@ -511,7 +501,9 @@ public class Moci_YamatoMainGunAmmoSwitch implements EveryFrameWeaponEffectPlugi
                     DamagingProjectileAPI p = bolts.get(i);
                     if (p == null || p.isExpired() || !engine.isEntityInPlay(p)) continue;
                     Vector2f loc = p.getLocation();
-                    if (!viewport.isNearViewport(loc, 260f)) continue;
+                    float length = p.getProjectileSpec().getLength();
+                    float halfWidth = p.getProjectileSpec().getWidth() * 0.5f;
+                    if (!viewport.isNearViewport(loc, length + halfWidth)) continue;
                     float fade = viewAlpha * (p.isFading() ? Math.max(0f, p.getBrightness()) : 1f);
                     if (fade <= 0.005f) continue;
 
@@ -523,17 +515,21 @@ public class Moci_YamatoMainGunAmmoSwitch implements EveryFrameWeaponEffectPlugi
                     float sx = -fy;
                     float sy = fx;
 
-                    // 针梭弹体：前端尖锐刺出 (+22px)，后端拉长渐细 (-146px)
-                    float nose = 22f * stretch;
-                    float len = 168f * stretch;
+                    // Keep the nose anchor and inner layers proportional to the .proj dimensions.
+                    float len = length * stretch;
+                    float nose = len * (22f / 168f);
                     float tipX = loc.x + fx * nose;
                     float tipY = loc.y + fy * nose;
 
                     // 四层叠加：钴蓝气动外晕 -> 电蓝等离子体 -> 冰青内鞘 -> 白炽针芯
-                    drawShuttle(tipX, tipY, fx, fy, sx, sy, len, 13.5f, 0.05f, 0.22f, 0.85f, 0.34f * fade);
-                    drawShuttle(tipX, tipY, fx, fy, sx, sy, len * 0.94f, 8.2f, 0.12f, 0.48f, 1.0f, 0.68f * fade);
-                    drawShuttle(tipX - fx * 2f, tipY - fy * 2f, fx, fy, sx, sy, len * 0.84f, 4.4f, 0.36f, 0.90f, 1.0f, 0.90f * fade);
-                    drawShuttle(tipX - fx * 4f, tipY - fy * 4f, fx, fy, sx, sy, len * 0.68f, 2.0f, 0.96f, 0.99f, 1.0f, 1.0f * fade);
+                    drawShuttle(tipX, tipY, fx, fy, sx, sy, len, halfWidth, 0.05f, 0.22f, 0.85f, 0.34f * fade);
+                    drawShuttle(tipX, tipY, fx, fy, sx, sy, len * 0.94f, halfWidth * (8.2f / 13.5f), 0.12f, 0.48f, 1.0f, 0.68f * fade);
+                    float sheathInset = len * (2f / 168f);
+                    float coreInset = 2f * sheathInset;
+                    drawShuttle(tipX - fx * sheathInset, tipY - fy * sheathInset, fx, fy, sx, sy,
+                            len * 0.84f, halfWidth * (4.4f / 13.5f), 0.36f, 0.90f, 1.0f, 0.90f * fade);
+                    drawShuttle(tipX - fx * coreInset, tipY - fy * coreInset, fx, fy, sx, sy,
+                            len * 0.68f, halfWidth * (2f / 13.5f), 0.96f, 0.99f, 1.0f, 1.0f * fade);
                 }
             } finally {
                 GL11.glPopAttrib();
