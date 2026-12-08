@@ -73,6 +73,11 @@ public class Moci_NZ666FullBodyAnimationController implements EveryFrameWeaponEf
             else if(turnHold>0f){turnHold-=dt;turn=heldTurn;}
         } else turnHold=0f;
         KshatriyaSaberCombo combo = KshatriyaSaberCombo.current(ship);
+        if (combo != null && combo.isBackgroundAutofire()) {
+            // The arms may attack independently while the pilot keeps the propulsion wings.
+            combo = null;
+            saberSpin = aimSpin = 0f;
+        }
         // The combat engine dissipates a little spin between ticks. Charge that loss to
         // the maneuver while leaving external angular impulses with the ship.
         float freeStep = ship.getAngularVelocity() - previousYaw;

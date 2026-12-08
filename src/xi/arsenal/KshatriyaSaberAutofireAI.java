@@ -64,7 +64,8 @@ public final class KshatriyaSaberAutofireAI implements AutofireAIPlugin {
         WeaponGroupAPI group = ship.getWeaponGroupFor(weapon);
         boolean playerManual = isPlayerManual(engine, ship);
         if (playerManual) {
-            if (group == null || !group.isAutofiring()) return;
+            if (group == null || group == ship.getSelectedGroupAPI() || !group.isAutofiring()
+                    || ship.isHoldFire() || ship.isHoldFireOneFrame()) return;
             if (weapon.isDisabled() || weapon.isPermanentlyDisabled()) return;
             if (ship.controlsLocked() || ship.isPhased()
                     || ship.getFluxTracker().isOverloadedOrVenting()
@@ -141,27 +142,30 @@ public final class KshatriyaSaberAutofireAI implements AutofireAIPlugin {
         ShipAPI best = null;
         float bestDistSq = Float.MAX_VALUE;
         Vector2f origin = ship.getLocation();
-        float shipR = ship.getCollisionRadius();
         for (ShipAPI other : engine.getShips()) {
             if (other == null || other.isStationModule() || !other.isAlive() || other.isHulk()
                     || other.isPiece() || other.isFighter() || other.isDrone() || other.isPhased()
                     || other.getOwner() != 1 - ship.getOwner()
                     || !engine.isEntityInPlay(other)
-                    || !engine.isAwareOf(ship.getOwner(), other)) continue;
+                    || !engine.isAwareOf(ship.getOwner(), other) || !inSwingArc(ship, other)) continue;
             float dx = other.getLocation().x - origin.x;
             float dy = other.getLocation().y - origin.y;
             float d2 = dx * dx + dy * dy;
-            float swingMax = SWING_GAP_MAX + shipR + other.getCollisionRadius();
-            if (d2 > swingMax * swingMax) continue;
-            float bearing = (float) Math.toDegrees(Math.atan2(dy, dx));
-            float err = Math.abs((float) Math.IEEEremainder(bearing - ship.getFacing(), 360f));
-            if (err > 55f) continue;
             if (d2 < bestDistSq) {
                 bestDistSq = d2;
                 best = other;
             }
         }
         return best;
+    }
+
+    static boolean inSwingArc(ShipAPI ship, ShipAPI enemy) {
+        float dx = enemy.getLocation().x - ship.getLocation().x;
+        float dy = enemy.getLocation().y - ship.getLocation().y;
+        float reach = SWING_GAP_MAX + ship.getCollisionRadius() + enemy.getCollisionRadius();
+        if (dx * dx + dy * dy > reach * reach) return false;
+        float bearing = (float) Math.toDegrees(Math.atan2(dy, dx));
+        return Math.abs(Math.IEEEremainder(bearing - ship.getFacing(), 360f)) <= 55f;
     }
 
     private static boolean isValidFlankTarget(CombatEngineAPI engine, ShipAPI ship, ShipAPI enemy) {
