@@ -6,10 +6,12 @@ import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.util.Misc;
 import org.lazywizard.lazylib.MathUtils;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.util.vector.Vector2f;
 
 import java.awt.Color;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.Iterator;
 import java.util.List;
 
@@ -194,10 +196,11 @@ public class Moci_YamatoMainGunAmmoSwitch implements EveryFrameWeaponEffectPlugi
                     projectile.getSource().getVelocity());
             engine.removeEntity(projectile);
         } else {
-            // 脉冲镭射弹：清冽的蓝白核心喷流 + 窄锥高速离子火花 + 飞行尾屑
+            // 脉冲镭射弹：清冽的蓝白核心喷流 + 窄锥高速离子火花 + 针梭弹体渲染 + 飞行尾屑
             Global.getSoundPlayer().playSound("moci_wpn_yamato_maingun_01", 1f, 1f,
                     weapon.getLocation(), weapon.getShip().getVelocity());
             spawnPulseMuzzle(engine, projectile, weapon.getShip().getVelocity());
+            PulseBoltRenderer.track(engine, projectile);
             if (activePulseShots.size() >= 12) {
                 activePulseShots.remove(0);
             }
@@ -408,6 +411,150 @@ public class Moci_YamatoMainGunAmmoSwitch implements EveryFrameWeaponEffectPlugi
 
         if (currentBarrel >= barrelCount) {
             currentBarrel = 0;
+        }
+    }
+
+    /**
+     * 脉冲镭射弹针梭弹体渲染器（每场战斗单例，叠加渲染四层尖锐针梭能量弹体）。
+     * 原版 BALLISTIC_AS_BEAM 弹体已设为透明，由此渲染器接管飞行视觉。
+     */
+    private static final class PulseBoltRenderer extends BaseCombatLayeredRenderingPlugin {
+        private static final String RENDERER_KEY = "MOCI_YAMATO_PULSE_BOLT_RENDERER";
+        private static final int SEGMENTS = 14;
+        private static final float[] PROFILE_U = new float[SEGMENTS + 1];
+        private static final float[] PROFILE_W = new float[SEGMENTS + 1];
+        private static final float[] PROFILE_A = new float[SEGMENTS + 1];
+
+        static {
+            float invSeg = 1f / SEGMENTS;
+            float noseU = 0.14f;
+            float invNoseU = 1f / noseU;
+            float invTailSpan = 1f / (1f - noseU);
+            for (int i = 0; i <= SEGMENTS; i++) {
+                float u = i * invSeg;
+                PROFILE_U[i] = u;
+                if (u <= noseU) {
+                    float t = u * invNoseU;
+                    PROFILE_W[i] = (float) Math.sin(t * (Math.PI * 0.5));
+                    PROFILE_A[i] = 0.45f + 0.55f * t;
+                } else {
+                    float tail = 1f - (u - noseU) * invTailSpan;
+                    PROFILE_W[i] = (float) Math.pow(Math.max(0f, tail), 1.55);
+                    PROFILE_A[i] = (float) Math.pow(Math.max(0f, tail), 1.25);
+                }
+            }
+        }
+
+        private final CombatEngineAPI engine;
+        private final List<DamagingProjectileAPI> bolts = new ArrayList<>();
+
+        private PulseBoltRenderer(CombatEngineAPI engine) {
+            this.engine = engine;
+        }
+
+        static void track(CombatEngineAPI engine, DamagingProjectileAPI proj) {
+            if (engine == null || proj == null) return;
+            Object existing = engine.getCustomData().get(RENDERER_KEY);
+            PulseBoltRenderer renderer;
+            if (existing instanceof PulseBoltRenderer r && !r.isExpired()) {
+                renderer = r;
+            } else {
+                renderer = new PulseBoltRenderer(engine);
+                engine.getCustomData().put(RENDERER_KEY, renderer);
+                engine.addLayeredRenderingPlugin(renderer);
+            }
+            renderer.bolts.add(proj);
+        }
+
+        @Override
+        public EnumSet<CombatEngineLayers> getActiveLayers() {
+            return EnumSet.of(CombatEngineLayers.ABOVE_SHIPS_AND_MISSILES_LAYER);
+        }
+
+        @Override
+        public float getRenderRadius() {
+            return 100000f;
+        }
+
+        @Override
+        public boolean isExpired() {
+            return Global.getCombatEngine() != engine || engine.isCombatOver();
+        }
+
+        @Override
+        public void advance(float amount) {
+            if (bolts.isEmpty()) return;
+            Iterator<DamagingProjectileAPI> it = bolts.iterator();
+            while (it.hasNext()) {
+                DamagingProjectileAPI p = it.next();
+                if (p == null || p.isExpired() || !engine.isEntityInPlay(p)) {
+                    it.remove();
+                }
+            }
+        }
+
+        @Override
+        public void render(CombatEngineLayers layer, ViewportAPI viewport) {
+            if (bolts.isEmpty() || viewport == null) return;
+            float viewAlpha = viewport.getAlphaMult();
+            if (viewAlpha <= 0.005f) return;
+
+            GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT);
+            try {
+                GL11.glDisable(GL11.GL_TEXTURE_2D);
+                GL11.glDisable(GL11.GL_ALPHA_TEST);
+                GL11.glDisable(GL11.GL_CULL_FACE);
+                GL11.glEnable(GL11.GL_BLEND);
+                GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+
+                for (int i = 0; i < bolts.size(); i++) {
+                    DamagingProjectileAPI p = bolts.get(i);
+                    if (p == null || p.isExpired() || !engine.isEntityInPlay(p)) continue;
+                    Vector2f loc = p.getLocation();
+                    if (!viewport.isNearViewport(loc, 260f)) continue;
+                    float fade = viewAlpha * (p.isFading() ? Math.max(0f, p.getBrightness()) : 1f);
+                    if (fade <= 0.005f) continue;
+
+                    float age = p.getElapsed();
+                    float stretch = age < 0.035f ? (0.35f + 0.65f * (age * (1f / 0.035f))) : 1f;
+                    double rad = Math.toRadians(p.getFacing());
+                    float fx = (float) Math.cos(rad);
+                    float fy = (float) Math.sin(rad);
+                    float sx = -fy;
+                    float sy = fx;
+
+                    // 针梭弹体：前端尖锐刺出 (+22px)，后端拉长渐细 (-146px)
+                    float nose = 22f * stretch;
+                    float len = 168f * stretch;
+                    float tipX = loc.x + fx * nose;
+                    float tipY = loc.y + fy * nose;
+
+                    // 四层叠加：钴蓝气动外晕 -> 电蓝等离子体 -> 冰青内鞘 -> 白炽针芯
+                    drawShuttle(tipX, tipY, fx, fy, sx, sy, len, 13.5f, 0.05f, 0.22f, 0.85f, 0.34f * fade);
+                    drawShuttle(tipX, tipY, fx, fy, sx, sy, len * 0.94f, 8.2f, 0.12f, 0.48f, 1.0f, 0.68f * fade);
+                    drawShuttle(tipX - fx * 2f, tipY - fy * 2f, fx, fy, sx, sy, len * 0.84f, 4.4f, 0.36f, 0.90f, 1.0f, 0.90f * fade);
+                    drawShuttle(tipX - fx * 4f, tipY - fy * 4f, fx, fy, sx, sy, len * 0.68f, 2.0f, 0.96f, 0.99f, 1.0f, 1.0f * fade);
+                }
+            } finally {
+                GL11.glPopAttrib();
+            }
+        }
+
+        private static void drawShuttle(float tipX, float tipY, float fx, float fy, float sx, float sy,
+                                        float length, float maxHalfWidth,
+                                        float r, float g, float b, float alpha) {
+            GL11.glBegin(GL11.GL_TRIANGLE_STRIP);
+            for (int i = 0; i <= SEGMENTS; i++) {
+                float along = PROFILE_U[i] * length;
+                float hw = PROFILE_W[i] * maxHalfWidth;
+                float a = PROFILE_A[i] * alpha;
+                float cx = tipX - fx * along;
+                float cy = tipY - fy * along;
+                GL11.glColor4f(r, g, b, a);
+                GL11.glVertex2f(cx + sx * hw, cy + sy * hw);
+                GL11.glVertex2f(cx - sx * hw, cy - sy * hw);
+            }
+            GL11.glEnd();
         }
     }
 }
