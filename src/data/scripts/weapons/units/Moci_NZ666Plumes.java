@@ -64,7 +64,7 @@ final class Moci_NZ666Plumes extends BaseCombatLayeredRenderingPlugin {
             if (slot.startsWith("WING_") && slot.endsWith("_COVER")) wings.add(new Wing(w,slot));
         }
     }
-    void sample(float dt, Mode mode, int turn, boolean enabled, float throttle, boolean ignition, boolean saberTurn, int goalLeft, int goalRight, Vector2f assistJet, float aimBurn, float pulseAngle) {
+    void sample(float dt, Mode mode, int turn, boolean enabled, float throttle, boolean ignition, boolean saberTurn, int goalLeft, int goalRight, Vector2f assistJet, float aimBurn, float pulseAngle, float steeringJet) {
         if(entity!=null) entity.getLocation().set(ship.getLocation());
         burst=ignition?1:Math.max(0,burst-dt/.34f);
         wakes.removeIf(w -> {
@@ -110,14 +110,19 @@ final class Moci_NZ666Plumes extends BaseCombatLayeredRenderingPlugin {
             float sideAngle=(float)Math.toDegrees(Math.atan2(a.y-b.y,a.x-b.x));
             // Reaction torque for a jet pointing away from its opposite side port.
             float torque=(a.y-ship.getLocation().y)*(a.x-b.x)-(a.x-ship.getLocation().x)*(a.y-b.y);
-            int selected=mode==Mode.FORWARD && turn!=0 ? (turn*torque>=0?0:1) : -1;
+            int selected=(mode==Mode.FORWARD && turn!=0 || steeringJet>0f) ? (turn*torque>=0?0:1) : -1;
             boolean forward=mode==Mode.FORWARD || (mode==Mode.LEFT && !wing.left)
                     || (mode==Mode.RIGHT && wing.left);
             float thrust = !saberTurn || frame==(wing.left?goalLeft:goalRight) ? throttle : 0f;
+            float sideThrust = steeringJet > 0f ? steeringJet : thrust * .5f;
             float bankHeat = saberTurn ? .12f + .55f*thrust : (thrust > 0f ? .6f : 1f);
             for(int i=0;i<4;i++) {
                 Mouth m=wing.mouths[i];
-                float level=thrust*(i==3?1:i==2?.55f:(i==selected?.5f:0));
+                float level = switch (i) {
+                    case 3 -> thrust;
+                    case 2 -> thrust * .55f;
+                    default -> i == selected ? sideThrust : 0f;
+                };
                 float angle=i<2 ? sideAngle+180*i : ship.getFacing()+(forward?180:0);
                 if(i>=2 && !Float.isNaN(pulseAngle))angle=pulseAngle;
                 if(i==2)angle+=(wing.left?1:-1)*(forward?-14:14);
@@ -159,7 +164,7 @@ final class Moci_NZ666Plumes extends BaseCombatLayeredRenderingPlugin {
         m.lit=false;
     }
     private void flash(Mouth mouth,boolean main) {
-        for(int k=0;k<(main?24:10);k++) {
+        for(int k=0;k<(main?12:5);k++) {
             double angle=Math.toRadians(mouth.angle+(random.nextFloat()-.5f)*245);
             float dx=(float)Math.cos(angle),dy=(float)Math.sin(angle),speed=(main?160:110)+random.nextFloat()*180;
             Spark s=new Spark();

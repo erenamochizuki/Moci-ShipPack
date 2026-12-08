@@ -1,7 +1,9 @@
 package xi.arsenal;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.util.Misc;
+import com.fs.starfarer.api.loading.WeaponSlotAPI;
 import data.shipsystems.scripts.Moci_NZ666Psycommu;
 import data.scripts.weapons.Moci_NZ666UpperArm;
 import data.scripts.weapons.melee.Moci_MeleeDamage;
@@ -16,14 +18,15 @@ import org.lwjgl.util.vector.Vector2f;
 /** One contact budget per blade per cut, independent of the render and simulation rates. */
 class KshatriyaSaberSweep {
     private static final float SAMPLE_SECONDS = 1f/500f;
-    private final WeaponAPI blade, joint;
+    private final WeaponAPI blade;
+    private final WeaponSlotAPI joint;
     private final boolean left;
     private final Set<CombatEntityAPI> hit = new HashSet<>();
     private static final Color FRINGE = new Color(105, 245, 206);
     private final Moci_MeleeHitEffects contactEffects = new Moci_MeleeHitEffects();
     private final ArrayList<CombatEntityAPI> nearby = new ArrayList<>();
 
-    KshatriyaSaberSweep(WeaponAPI blade, WeaponAPI joint, boolean left) {
+    KshatriyaSaberSweep(WeaponAPI blade, WeaponSlotAPI joint, boolean left) {
         this.blade = blade;
         this.joint = joint;
         this.left = left;
@@ -41,9 +44,9 @@ class KshatriyaSaberSweep {
     Pose pose(KshatriyaSaberCombo combo,float t,float x,float y,float facing) {
         float yaw = combo.armYaw(left,joint,t);
         float turn = Moci_NZ666UpperArm.wristTurn(left,combo.wristProgress(left,t));
-        float limit = joint.getArc()*.5f + (left ? -1f : 1f)*joint.getSlot().getAngle();
-        Vector2f emitter = Moci_NZ666UpperArm.saberEmitter(left,yaw,turn,limit);
-        Vector2f mount = joint.getSlot().getLocation();
+        float limit = joint.getArc()*.5f + (left ? -1f : 1f)*joint.getAngle();
+        Vector2f emitter = Moci_NZ666UpperArm.saberEmitter(left,yaw,turn,limit,combo.armStraight(left,t));
+        Vector2f mount = joint.getLocation();
         double a = Math.toRadians(facing);
         float c = (float)Math.cos(a), s = (float)Math.sin(a);
         float forward = mount.x+emitter.y, lateral = mount.y-emitter.x;
@@ -143,6 +146,9 @@ class KshatriyaSaberSweep {
         float damage = Moci_MeleeDamage.calculateFullDamage(blade,1f);
         float emp = target instanceof ShipAPI ? damage : 0f;
         engine.applyDamage(blade,target,point,damage,blade.getDamageType(),emp,false,false,blade.getShip(),true);
+        if (!engine.isInFastTimeAdvance()) {
+            Global.getSoundPlayer().playSound("moci_wpn_beam_sabre_hit", 1f, .5f, point, target.getVelocity());
+        }
     }
 
     private static Vector2f inTargetFrame(Vector2f point,CombatEntityAPI target,float age) {

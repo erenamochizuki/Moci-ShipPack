@@ -38,7 +38,7 @@ public final class ZetaCeaseFire implements AutoCloseable {
         reason=binding.available()?(ship.isHoldFire()?"已停火":"正常开火"):binding.error();
     }
     private void hud(){if(hotkey!=null)hotkey.setStatus(binding.available()?(ship.isHoldFire()?"已停火":"正常开火"):"");
-        if(ship==engine.getPlayerShip()&&engine.isUIShowingHUD())engine.maintainStatusForPlayerShip(KEY,"graphics/icons/hullsys/high_energy_focus.png","Z高达 · 武器停火",binding.available()?binding.keyName()+" "+(ship.isHoldFire()?"恢复开火 · 已停火":"停火 · 正常开火"):reason,ship.isHoldFire());}
+        if(ship==engine.getPlayerShip()&&engine.isUIShowingHUD()&&(ship.isHoldFire()||!binding.available()))engine.maintainStatusForPlayerShip(KEY,"graphics/icons/hullsys/high_energy_focus.png","Z高达 · 武器停火",binding.available()?binding.keyName()+" "+(ship.isHoldFire()?"恢复开火 · 已停火":"停火 · 正常开火"):reason,ship.isHoldFire());}
     public Map<String,Object> status(){return Map.of("closed",closed,"key",binding.keyName(),"keyCode",binding.keyCode(),"available",binding.available(),"holdFire",ship.isHoldFire(),"toggles",toggles,"reason",reason,"scope","Native ship hold-fire; local current pilot only, X transform unchanged");}
     private void publish(){ship.setCustomData(KEY,status());}
     private void check(){if(Thread.currentThread()!=thread)throw new IllegalStateException("Zeta cease-fire requires its battle owner thread");if(closed)throw new IllegalStateException("Cease-fire closed");}

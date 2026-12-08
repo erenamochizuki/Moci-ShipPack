@@ -39,7 +39,7 @@
     {
       "id": "MS_RIFLE_CHARGE",
       "size": "MEDIUM",
-      "type": "BUILT_IN",
+      "type": "DECORATIVE",
       "mount": "HIDDEN",
       "arc": 90,
       "angle": 0,

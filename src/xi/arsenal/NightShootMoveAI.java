@@ -149,7 +149,7 @@ public final class NightShootMoveAI implements ShipAIPlugin,AutoCloseable {
             shotArmed=false;transition(Phase.RECOVER);denyFire();
         }
         if(phase==Phase.RETURN){advanceReturn();sampleWeapon();publish();return;}
-        if(phase==Phase.LANDING){denyFire();sampleWeapon();publish();return;}
+        if(phase==Phase.LANDING){followDock();denyFire();sampleWeapon();publish();return;}
         if(!returnPending&&routerAssigned&&routedTarget!=target&&!cycle
                 &&(phase==Phase.MOVE||phase==Phase.SETTLE||phase==Phase.WAITING_TARGET)){
             target=pickTarget();if(target==null)transition(Phase.WAITING_TARGET);else newOrbit();
@@ -184,7 +184,12 @@ public final class NightShootMoveAI implements ShipAIPlugin,AutoCloseable {
                 if(permittedTarget()&&noFireDelay<=0&&speed()<=SETTLE_SPEED+8
                         &&Math.abs(delta(angle(drone.getLocation(),aim)-drone.getFacing()))<=AIM_ERROR_DEGREES+2){
                     drone.setShipTarget(target);drone.giveCommand(ShipCommand.SELECT_GROUP,null,groupIndex);
-                    drone.giveCommand(ShipCommand.FIRE,aim,groupIndex);fireRequests++;
+                    if (!cycle) {
+                        gun.setForceFireOneFrame(true);
+                        drone.giveCommand(ShipCommand.FIRE,aim,groupIndex);fireRequests++;
+                    } else if (brightness() <= .001f && gun.getChargeLevel() < 1f) {
+                        gun.setForceFireOneFrame(true);
+                    }
                 }else denyFire();
                 if(phaseSeconds>FIRE_TIMEOUT_SECONDS){shotTimeouts++;shotArmed=false;transition(Phase.RECOVER);denyFire();}
             }
@@ -322,10 +327,11 @@ public final class NightShootMoveAI implements ShipAIPlugin,AutoCloseable {
     }
     private boolean detectShot(){
         float bright=brightness(),cool=gun.getCooldownRemaining();int ammo=gun.getAmmo();
-        // This original MSN04 launcher uses a beam. Commit its shot only after a real beam is
-        // bright, not merely an ammo deduction during charge-up; then let its native pulse finish.
+        // Native AI and beam updates need not expose the first bright frame in the same tick.
         if(gun.isBeam()){
-            if(bright>.001f&&previousBrightness<=.001f){lastShot="native-beam-bright-edge";return true;}
+            if(bright>.001f || gun.usesAmmo() && ammo<previousAmmo && (gun.isInBurst() || cool>previousCooldown)){
+                lastShot="native-beam-cycle";return true;
+            }
             return false;
         }
         if(gun.usesAmmo()&&ammo<previousAmmo){int drop=previousAmmo-ammo;if(drop>1)extraAmmoDrops+=drop-1;lastShot="native-ammo-edge";return true;}
@@ -342,16 +348,25 @@ public final class NightShootMoveAI implements ShipAIPlugin,AutoCloseable {
     private void transition(Phase next){phase=next;phaseSeconds=0;}
     private void beginReturn(){returnPending=true;drone.setCustomData(RETURN_KEY,Boolean.TRUE);returnStartedAt=elapsed;shotArmed=false;transition(Phase.RETURN);denyFire();}
     private void advanceReturn(){
-        denyFire();waypoint.set(mother.getLocation());
-        if(distance(drone.getLocation(),mother.getLocation())<=mother.getCollisionRadius()+20){
+        denyFire();waypoint.set(Moci_MSN04Wingman_Effect.returnPoint(drone,mother));
+        if(distance(drone.getLocation(),waypoint)<=ARRIVE_RADIUS){
             drone.giveCommand(ShipCommand.DECELERATE,null,0);clearMovement();
-            drone.beginLandingAnimation(mother);landingStartedAt=elapsed;transition(Phase.LANDING);
-        }else move(new Vector2f(mother.getLocation()),angle(drone.getLocation(),mother.getLocation()));
+            followDock();drone.beginLandingAnimation(mother);landingStartedAt=elapsed;transition(Phase.LANDING);
+        }else move(waypoint,angle(drone.getLocation(),waypoint));
+    }
+    private void followDock(){
+        waypoint.set(Moci_MSN04Wingman_Effect.returnPoint(drone,mother));
+        drone.getLocation().set(waypoint);
+        drone.getVelocity().set(mother.getVelocity());
     }
     /** Does not advance the AI. A coordinator should call before retiring a naturally removed FX drone. */
     public boolean serviceLandingCompletion(){
         requireOwner();if(closed)return phase==Phase.RETURNED;
-        if(phase!=Phase.LANDING||!drone.isFinishedLanding()||completionAttempted||!ownsNativeAi())return false;
+        if(phase!=Phase.LANDING||completionAttempted||!ownsNativeAi())return false;
+        if (!drone.isFinishedLanding()) {
+            if (mother.isAlive() && engine.isEntityInPlay(mother)) followDock();
+            return false;
+        }
         completionAttempted=true;
         if(!drone.isAlive()||drone.isHulk()||!mother.isAlive()||mother.isHulk()||!engine.isEntityInPlay(mother)
                 ||drone.getOwner()!=mother.getOwner()||!linkedMother(drone,mother)||gun.isDisabled()

@@ -361,8 +361,8 @@ public final class BeamRifleModes implements AutoCloseable {
         return new Request(true,reason);
     }
     private Request releaseCharge(){
+        if(!fireDown||phase!=Phase.HOLDING)return new Request(false,reason);
         clearClicks();
-        if(!fireDown||phase!=Phase.HOLDING)return no("没有待释放的蓄力");
         fireDown=false;
         String block=block();
         if(!block.isEmpty()){cancel(block);return no(block);}
@@ -427,8 +427,15 @@ public final class BeamRifleModes implements AutoCloseable {
         if(engine.isPaused())return;
         for(var event:events){
             if(event.isConsumed()||event.isRepeat())continue;
-            if(ship.getSelectedGroupAPI()!=groups.chargeGroup&&!fireDown)continue;
-            if(event.isControlDownEvent("SHIP_FIRE")){mappedInput=true;requestFire(true);event.consume();}else if(event.isControlUpEvent("SHIP_FIRE")){requestFire(false);mappedInput=false;event.consume();}
+            if (event.isControlDownEvent("SHIP_FIRE") && ship.getSelectedGroupAPI() == groups.chargeGroup) {
+                mappedInput = true;
+                requestFire(true);
+                event.consume();
+            } else if (event.isControlUpEvent("SHIP_FIRE") && (mappedInput || fireDown)) {
+                if (fireDown) requestFire(false);
+                mappedInput = false;
+                event.consume();
+            }
         }
     }
     public void advance(float localStep){
@@ -445,6 +452,7 @@ public final class BeamRifleModes implements AutoCloseable {
                为这三把枪挂上的 BeamRifleAutofireAI 决定「何时扣扳机」，原生武器逻辑负责
                蓄力与发射。本控制器在 AI 语义下只做两件事：跟随期望模式、维持举盾姿态 ——
                姿态接管仅限护盾模块位移，绝不写 fireOffsets / 瞄准角 / 武器组 / barrel。 */
+            if (BeamRiflePalette.XI_WEAPON.equals(pulse.getId())) stancePolicy.update(ship.getVelocity().length());
             if(aiMode){advanceAi(localStep);return;}
             confirm();
             selection();
@@ -454,7 +462,6 @@ public final class BeamRifleModes implements AutoCloseable {
             enforceActionBlock();
             advancePhase(localStep);
             if(phase==Phase.IDLE&&!fireDown&&!pulseExecution)mode=Mode.PULSE;
-            if(sampleXi())stancePolicy.update(ship.getVelocity().length());
             ShipAPI facingTarget=pendingExecutionTarget!=null?pendingExecutionTarget:executionTarget;
             if(sampleXi()&&facingTarget!=null&&!executionRecovering&&facingTarget.isAlive())XiExecutionFacing.advance(ship,facingTarget);
             pulseGunShake.advance(localStep);
@@ -503,8 +510,9 @@ public final class BeamRifleModes implements AutoCloseable {
     /** AI 举盾：复用玩家那条 RifleBracedPose 正道，但只让 RifleBracedPose 搬护盾模块；
      *  这里不做 reconcileNativePose（那会把可见枪口写进原生 fireOffsets，污染 AI 弹道起点）。 */
     private void advanceAiBrace(float dt){
-        if(!aiChargeWanted){
-            if(bracePose!=null){closeAiBrace("态势转为点射");}
+        boolean xi = BeamRiflePalette.XI_WEAPON.equals(pulse.getId());
+        if (!xi && !aiChargeWanted) {
+            if (bracePose != null) closeAiBrace("态势转为点射");
             return;
         }
         if(bracePose!=null&&FullSalvoPose.isBlockingRifle(ship)){closeAiBrace("导弹齐射姿势接管双臂");return;}
@@ -516,7 +524,8 @@ public final class BeamRifleModes implements AutoCloseable {
             }
         }
         if(bracePose!=null){
-            bracePose.advance(dt,true,pulse.getCurrAngle());
+            boolean wanted = !xi || (aiChargeWanted && !stancePolicy.flying());
+            bracePose.advance(dt,wanted,pulse.getCurrAngle());
             if(bracePose.finished())closeAiBrace("姿态已收回");
         }
         logAiBrace();
@@ -818,7 +827,7 @@ public final class BeamRifleModes implements AutoCloseable {
         }else if(whipRelease){
             if(!RifleFiringPose.readyForBeam(ship)){gateNote="等待甩手动作完成";return;}
         }else if(bracePose==null){
-            if(!sampleXi()){gateNote="托握姿态尚未建立";return;}
+            if(!sampleXi()&&!stancePolicy.flying()){gateNote="托握姿态尚未建立";return;}
         }else if(!bracePose.canRelease()){
             gateNote=String.format(Locale.ROOT,"托握姿态未就绪[右差 %.2f/允许 %.2f 左差 %.2f 权重 %.2f]",
                     bracePose.rightError(),bracePose.rightTolerance(),bracePose.leftError(),bracePose.weight());
@@ -855,7 +864,7 @@ public final class BeamRifleModes implements AutoCloseable {
         publish();
     }
     private void advanceBrace(float dt){
-        if(bracePose!=null&&(FullSalvoPose.isBlockingRifle(ship)||sampleXi()&&!aiMode&&stancePolicy.flying()))closeBrace();
+        if(bracePose!=null&&FullSalvoPose.isBlockingRifle(ship))closeBrace();
         boolean wanted=braceWanted();
         if(bracePose==null&&wanted&&!ship.getCustomData().containsKey(RifleFiringPose.KEY)&&!ship.getCustomData().containsKey(RifleFiringPose.KEY+".releaseRig"))bracePose=new RifleBracedPose(ship,pulse);
         if(bracePose!=null){
@@ -903,7 +912,7 @@ public final class BeamRifleModes implements AutoCloseable {
            AI   —— 由 Moci_bounty_plugin 挂上的 BeamRifleAutofireAI 通过 requestAiMode 表达的「期望照射」。
            AI 没有武器组（groups 恒 null），旧判据在首行就 return false，举盾永远不会发生。 */
         boolean owner=(engine.getPlayerShip()==ship&&groups!=null&&(ship.getSelectedGroupAPI()==groups.chargeGroup||sampleXi()&&ship.getSelectedGroupAPI()==groups.pulseGroup))||(aiMode&&aiChargeWanted);
-        if(!owner||whipRelease||!aiMode&&sampleXi()&&stancePolicy.flying()
+        if(!owner||whipRelease||stancePolicy.flying()
                 ||mode!=Mode.CHARGE&&(aiMode||!sampleXi()))return false;
         return executionPose==null&&pendingExecutionTarget==null&&live()&&!ship.getFluxTracker().isOverloadedOrVenting()&&!rightArmLocked()&&!FullSalvoPose.isBlockingRifle(ship)&&!ship.controlsLocked()&&(aiMode||authority!=null||engine.getPlayerShip()==ship);
     }

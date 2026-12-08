@@ -1,5 +1,6 @@
 package xi.arsenal;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.listeners.WeaponRangeModifier;
 import com.fs.starfarer.api.combat.listeners.DamageDealtModifier;
@@ -21,6 +22,19 @@ import java.util.Random;
  */
 public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin, WeaponRangeModifier, DamageDealtModifier {
     private static final String KEY="moci.nz666.chestMega";
+    // WP476's 103-frame opening follows the weapon's charge progress, including rate-of-fire modifiers.
+    private record ChargeCue(int frame, String sound, float pitch) {}
+    private static final String PULSE_SOUND = "moci_wpn_nz666_chest_pulse";
+    private static final ChargeCue[] CHARGE_CUES = {
+            new ChargeCue(20, "moci_wpn_nz666_chest_activate", 1f),
+            new ChargeCue(40, "moci_wpn_nz666_chest_charge", 1.587401f), // +8 semitones
+            new ChargeCue(57, PULSE_SOUND, 1f),
+            new ChargeCue(59, PULSE_SOUND, 1.122462f), // +2 semitones
+            new ChargeCue(65, PULSE_SOUND, .890899f),  // -2 semitones
+            new ChargeCue(70, PULSE_SOUND, 1f)
+    };
+    private int nextChargeCue;
+    private float lastFireAudioTime;
     private static final float[][] PORT_Y={{99.5f,105.5f},{105.3f,107.2f},{104.8f,107.3f},{108.4f,109.6f}};
     private static final float[] PORT_X={154f,154f,186f,186f};
     static final int PER_PORT=6, SCATTER_COUNT=4*PER_PORT;
@@ -53,6 +67,7 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
     final Vector2f[] ports={new Vector2f(),new Vector2f(),new Vector2f(),new Vector2f()};
     private final List<CombatEntityAPI> obstacles=new ArrayList<>();
     WeaponAPI gun;
+    KshatriyaChestEndpoint endpoints;
     private WeaponAPI body;
     private boolean latched, cooling;
     boolean scatter;
@@ -105,6 +120,7 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
                 fixedPorts=PENELOPE_PORTS;tint=VIOLET;foldYaw=0f;openYaw=0f;
             } else return;
             gun=weapon;
+            if ("Moci_NZ_666_chest_mega".equals(gun.getId())) endpoints = new KshatriyaChestEndpoint(this);
             ZetaRifleMount.detach(gun);
             ship.addListener(this);
             for(int i=0;i<rays.length;i++)rays[i]=new Ray();
@@ -112,6 +128,7 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
             engine.addLayeredRenderingPlugin(new KshatriyaChestLight(this)).getLocation().set(ship.getLocation());
         }
         if(engine.isPaused() || dt<=0)return;
+        if (endpoints != null && !engine.isInFastTimeAdvance()) endpoints.advance(engine);
         time+=dt;
         KshatriyaSaberCombo combo=KshatriyaSaberCombo.current(ship);
         boolean blocked=ship.isPhased() || ship.controlsLocked() || ship.getFluxTracker().isOverloadedOrVenting()
@@ -124,6 +141,7 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
         if(raw<=.001f && !bright)cooling=false;
         if(cooling || blocked || raw<=.001f && !bright){latched=false;emitted=false;}
         charge=blocked || cooling ? 0f : raw;
+        if (endpoints != null && !engine.isInFastTimeAdvance()) advanceChargeAudio(raw, blocked);
         gun.setCurrAngle(ship.getFacing());
         if(fixedPorts==null){
             int frame=body.getAnimation().getFrame();
@@ -164,7 +182,45 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
             }
         }
         for(int i=0;i<count;i++)align(i,ship);
+        if (endpoints != null) {
+            if (!emitted) lastFireAudioTime = 0f;
+            else if (!engine.isInFastTimeAdvance()) advanceFireAudio(ship);
+        }
         gun.updateBeamFromPoints();
+    }
+
+    private void advanceFireAudio(ShipAPI ship) {
+        float lastLaunch = scatter ? (WAVES - 1) * WAVE_INTERVAL : 0f;
+        if (lastFireAudioTime > lastLaunch) return;
+        var player = Global.getSoundPlayer();
+        if (player != null) {
+            for (int i = 0; i < count; i++) {
+                Ray ray = rays[i];
+                float launchTime = scatter ? ray.delay : 0f;
+                if (lastFireAudioTime <= launchTime && launchTime < dischargeTime) {
+                    player.playSound("moci_wpn_nz666_chest_fire", 1f, 1f, ray.path[0], ship.getVelocity());
+                }
+            }
+        }
+        lastFireAudioTime = dischargeTime;
+    }
+
+    private void advanceChargeAudio(float raw, boolean blocked) {
+        if (raw <= .001f) {
+            nextChargeCue = 0;
+            return;
+        }
+        if (blocked || cooling) {
+            nextChargeCue = CHARGE_CUES.length;
+            return;
+        }
+        float frame = raw * 103f;
+        while (nextChargeCue < CHARGE_CUES.length && CHARGE_CUES[nextChargeCue].frame() <= frame) {
+            ChargeCue cue = CHARGE_CUES[nextChargeCue++];
+            if (Global.getSoundPlayer() != null) {
+                Global.getSoundPlayer().playSound(cue.sound(), cue.pitch(), 1f, gun.getLocation(), gun.getShip().getVelocity());
+            }
+        }
     }
 
     // Scatter is the default and the only mode under AI or autofire, so the listed range is its range.
@@ -203,7 +259,7 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
         // Keep native probes alive through the last wave's fade, including its final damage ticks.
         spec.setBurstDuration(scatter?(WAVES-1)*WAVE_INTERVAL+WAVE_HOLD+WAVE_FADE:original.getBurstDuration());
         spec.setGlowColor(scatter?new java.awt.Color(0,0,0,0):original.getGlowColor());
-        spec.setHitGlowRadius(scatter?0f:original.getHitGlowRadius());
+        spec.setHitGlowRadius(scatter || endpoints!=null ? 0f : original.getHitGlowRadius());
         resize(spec.getTurretFireOffsets(),spec.getTurretAngleOffsets());
         resize(spec.getHardpointFireOffsets(),spec.getHardpointAngleOffsets());
         if(!spec.getHiddenFireOffsets().isEmpty())resize(spec.getHiddenFireOffsets(),spec.getHiddenAngleOffsets());
@@ -388,10 +444,14 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
     @Override public String modifyDamageDealt(Object source,CombatEntityAPI target,DamageAPI damage,Vector2f point,boolean shieldHit){
         if(!(source instanceof BeamAPI beam) || beam.getWeapon()!=gun)return null;
         damage.getModifier().unmodify(KEY);
-        if(!scatter)return null;
+        if(!scatter){
+            if (endpoints != null) endpoints.rememberContact(beam,target,point);
+            return null;
+        }
         Ray ray=rays[nearestRay(beam,null)];
         float distance=curvedDistance(ray)+Misc.getDistance(beam.getFrom(),point);
         float light=waveReach(ray)+.01f>=distance?waveLight(ray):0f;
+        if (endpoints != null && light>.08f) endpoints.rememberContact(beam,target,point);
         damage.getModifier().modifyMult(KEY,light);
         return KEY;
     }

@@ -284,6 +284,7 @@ public class Moci_IField extends BaseHullMod {
         @Override
         public void render(CombatEngineLayers layer, ViewportAPI view) {
             CombatEngineAPI engine = manager.engine;
+            if (!engine.isUIShowingHUD() || engine.isUIShowingDialog()) return;
             CombatUIAPI ui = engine.getCombatUI();
             if (ui == null || ui.isShowingCommandUI() || ui.isShowingDeploymentDialog()) return;
             ShipAPI player = engine.getPlayerShip();

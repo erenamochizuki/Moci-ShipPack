@@ -16,7 +16,7 @@ moci_wingmanHeader,浮游炮系统,Header,浮游炮系统,,,,,Wingman
 Moci_showWingmanStatus,显示浮游炮状态,Boolean,true,,在玩家状态栏显示当前浮游炮数量（例如：浮游炮: 2 / 4）。关闭可减少状态栏信息。,,,Wingman
 ,,,,,,,,
 moci_officerHeader,军官系统,Header,军官系统,,,,,Officer
-Moci_NewtypeActivationKey,新人类主动键,Keycode,0,,拥有「新人类」技能的驾驶员手动开启新人类：消耗 300 软幅能，10 秒内本舰时流 ×1.5、世界时流放慢。「强化人」技能的手动能力（效果为新人类的 75%，时流 ×1.375）也用这个键。保持未绑定（0）时由 MagicLib 自动分配子系统热键（见战斗 HUD 的「新人类 [键]」）；设置后改用这里的键。下一场战斗生效。,,,Officer
+Moci_NewtypeActivationKey,新人类主动键,Keycode,0,,拥有「新人类」技能的驾驶员手动开启新人类：消耗 300 软幅能，10 秒内本舰时流 ×1.5、世界时流放慢。「强化人」技能的手动能力（效果为新人类的 75％，时流 ×1.375）也用这个键。保持未绑定（0）时由 MagicLib 自动分配子系统热键（见战斗 HUD 的「新人类 [键]」）；设置后改用这里的键。下一场战斗生效。,,,Officer
 ,,,,,,,,
 moci_transformHeader,变形系统,Header,变形系统,,,,,Transform
 moci_transform_hold_time,变身长按时间,Float,1.0,,长按X键触发变身所需的时间（秒）,0.1,2.0,机体设置
@@ -34,3 +34,6 @@ Moci_UnicornEwKey,NTD 电子战键（独角兽）,Keycode,0,,驾驶带 NTD 电�
 moci_weaponSoundHeader,武器音效,Header,武器音效,,,,,机体设置
 Moci_YamatoMainGunAmmoSwitchKey,大和主炮弹药切换键,Keycode,48,,大和号主炮在玩家手操时切换脉冲镭射弹/三式高爆弹的按键（默认 B 键）。,,,机体设置
 Moci_gugacannonFireSound,百兆加农炮开火音效,Radio,gigacannon_fire,"gigacannon_fire,Moci_gugugaga",切换百兆加农炮的开火音效。gigacannon_fire=默认音效，Moci_gugugaga=咕咕嘎嘎音效。,,,机体设置
+,,,,,,,,
+moci_debugHeader,排查用,Header,排查用,,,,,机体设置
+Moci_showTimeFlowStatus,显示时间流,Boolean,false,,在战斗状态栏显示世界和本舰的时间倍率，以及当前生效的时间修饰符条数。排查时间变慢或变快的问题时打开，默认关闭。下一场战斗生效。,,,机体设置

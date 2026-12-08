@@ -26,7 +26,7 @@
     "BACKPACKWEAPON": "Moci_Vangnix_arm_switch",
     "BODY": "Moci_Vangnix_body",
     "HEAD": "Moci_Vangnix_head",
-    "HEAD_SOURCE": "Moci_heavry_vulcan",
+    "HEAD_SOURCE": "Moci_heavry_vulcan_builtin",
     "LEG": "Moci_Vangnix_leg",
     "SHOULDERWEAPON_L": "Moci_Vangnix_shoulderweapon_left",
     "SHOULDERWEAPON_R": "Moci_Vangnix_shoulderweapon_right",

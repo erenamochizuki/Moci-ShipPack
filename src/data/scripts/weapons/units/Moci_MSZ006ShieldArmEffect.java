@@ -21,6 +21,7 @@ import com.fs.starfarer.api.combat.WeaponGroupAPI;
 
 import data.scripts.util.Moci_ColorData;
 import data.scripts.util.Moci_Util;
+import xi.arsenal.ZetaWristMount;
 
 public class Moci_MSZ006ShieldArmEffect implements EveryFrameWeaponEffectPlugin {
     private static final float ROTATION_SPEED = 35f;
@@ -31,6 +32,7 @@ public class Moci_MSZ006ShieldArmEffect implements EveryFrameWeaponEffectPlugin 
     private ShipAPI shield;
     private WeaponAPI source;
     private WeaponAPI sourceFollow;
+    private WeaponAPI wrist;
 
     @Override
     public void advance(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
@@ -152,6 +154,8 @@ public class Moci_MSZ006ShieldArmEffect implements EveryFrameWeaponEffectPlugin 
             if (candidate.getSlot() != null && sourceSlotId.equals(candidate.getSlot().getId())) {
                 source = candidate;
             }
+            if (candidate.getSlot() != null && ZetaWristMount.LEFT_SLOT.equals(candidate.getSlot().getId())
+                    && ZetaWristMount.WEAPON_ID.equals(candidate.getId())) wrist = candidate;
             if (candidate.getSlot() != null && followSlotId.equals(candidate.getSlot().getId())) {
                 sourceFollow = candidate;
             }
@@ -203,6 +207,7 @@ public class Moci_MSZ006ShieldArmEffect implements EveryFrameWeaponEffectPlugin 
     }
 
     private WeaponAPI getManualControlWeapon() {
+        if (ZetaWristMount.aimsArm(wrist)) return wrist;
         if (ship == null || ship.getSelectedGroupAPI() == null) {
             return null;
         }

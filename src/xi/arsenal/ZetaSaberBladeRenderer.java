@@ -125,7 +125,7 @@ public final class ZetaSaberBladeRenderer extends BaseCombatLayeredRenderingPlug
             GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
             drawSweep(viewportAlpha);
             if (blade == null) return;
-            float halfWidth = rootHalfWidth(beam.getWidth());
+            float halfWidth = rootHalfWidth(beam != null ? beam.getWidth() : 30f);
             float light = viewportAlpha * blade.light;
             drawBlade(blade, halfWidth * 1.50f, .50f, light * .25f, HALO, overdrive);
             GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
@@ -138,7 +138,19 @@ public final class ZetaSaberBladeRenderer extends BaseCombatLayeredRenderingPlug
     }
 
     private SweepSample sampleBlade(ZetaSaberMotion motion, ViewportAPI viewport) {
-        if (motion == null || beam == null || !ZetaSaberMotion.nativeBladeVisible(weapon)
+        if (motion == null) return null;
+        ZetaSaberMotion.ComboBladeSample comboSample = motion.liveBladeSample();
+        if (comboSample != null) {
+            float length = (float) Math.hypot(comboSample.dx(), comboSample.dy());
+            float light = clamp(comboSample.extension());
+            if (!Float.isFinite(length) || length <= .001f || light <= .001f
+                    || !viewport.isNearViewport(new Vector2f(comboSample.rootX(), comboSample.rootY()), length + 40f)) {
+                return null;
+            }
+            return new SweepSample(comboSample.rootX(), comboSample.rootY(),
+                    comboSample.dx(), comboSample.dy(), clock, light);
+        }
+        if (beam == null || !ZetaSaberMotion.nativeBladeVisible(weapon)
                 || !weapon.getBeams().contains(beam)) return null;
         Vector2f from = beam.getFrom();
         Vector2f to = beam.getTo();

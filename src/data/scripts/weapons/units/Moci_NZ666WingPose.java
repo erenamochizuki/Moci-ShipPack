@@ -1,17 +1,6 @@
 package data.scripts.weapons.units;
 
-import com.fs.starfarer.api.Global;
-import com.fs.starfarer.api.combat.BoundsAPI;
-import com.fs.starfarer.api.combat.ShipAPI;
-import com.fs.starfarer.api.graphics.SpriteAPI;
-import org.lwjgl.util.vector.Vector2f;
-
-import java.util.List;
-
 final class Moci_NZ666WingPose {
-    static final String ACTIVE_SPRITE = "moci.nz666.wingSpritePath";
-    private static final int LIVE_FRAMES = 9;
-
     private enum Outline {
         // Frames 01-08 of the left wings, in (forward, left) pairs. Frame 00 comes from the module.
         FRONT(new float[][] {
@@ -38,19 +27,9 @@ final class Moci_NZ666WingPose {
         private final float[][] frames;
 
         Outline(float[][] frames) { this.frames = frames; }
-
-        float[] points(int frame) { return frames[frame - 1]; }
     }
 
-    private final Outline outline;
-    private final boolean mirrored;
-    private final String spritePrefix;
-    private final SpriteAPI[] sprites = new SpriteAPI[LIVE_FRAMES];
-    private List<BoundsAPI.SegmentAPI> edges;
-    private float[] restBounds;
-    private int appliedFrame = 0;
-
-    static Moci_NZ666WingPose forModule(String slotId, String hullId) {
+    static Moci_NZ666HullPose forModule(String slotId, String hullId) {
         return switch (slotId) {
             case "WING_LF" -> bind(hullId, "left_front", Outline.FRONT, false);
             case "WING_RF" -> bind(hullId, "right_front", Outline.FRONT, true);
@@ -60,60 +39,9 @@ final class Moci_NZ666WingPose {
         };
     }
 
-    private static Moci_NZ666WingPose bind(String hullId, String part, Outline outline, boolean mirrored) {
-        return ("Moci_NZ_666_wing_" + part).equals(hullId) ? new Moci_NZ666WingPose(part, outline, mirrored) : null;
-    }
-
-    private Moci_NZ666WingPose(String part, Outline outline, boolean mirrored) {
-        this.outline = outline;
-        this.mirrored = mirrored;
-        spritePrefix = "graphics/ships/Mobile_Suit/NZ_666/wings/NZ_666_wing_" + part + "_0";
-    }
-
-    int apply(ShipAPI module, int frame) {
-        if (frame == appliedFrame || frame < 0 || frame >= LIVE_FRAMES) return appliedFrame;
-        BoundsAPI bounds = module.getExactBounds();
-        if (bounds == null) return appliedFrame;
-
-        if (edges == null) {
-            sprites[0] = module.getSpriteAPI();
-            List<BoundsAPI.SegmentAPI> original = bounds.getOrigSegments();
-            if (sprites[0] == null || original.size() < 3) return appliedFrame;
-            restBounds = new float[original.size() * 2];
-            for (int index = 0; index < original.size(); index++) {
-                Vector2f point = original.get(index).getP1();
-                restBounds[2 * index] = point.x;
-                restBounds[2 * index + 1] = point.y;
-            }
-            edges = original;
-        }
-        float[] points = frame == 0 ? restBounds : outline.points(frame);
-
-        SpriteAPI sprite = sprites[frame];
-        if (sprite == null) {
-            sprite = Global.getSettings().getSprite(spritePrefix + frame + ".png");
-            if (sprite == null) return appliedFrame;
-            sprite.setSize(sprites[0].getWidth(), sprites[0].getHeight());
-            sprites[frame] = sprite;
-        }
-
-        boolean rebuild = edges.size() * 2 != points.length;
-        if (rebuild) bounds.clear();
-        float lateralSign = mirrored && frame != 0 ? -1f : 1f;
-        for (int start = 0; start < points.length; start += 2) {
-            int end = (start + 2) % points.length;
-            float startY = lateralSign * points[start + 1], endY = lateralSign * points[end + 1];
-            if (rebuild) {
-                bounds.addSegment(points[start], startY, points[end], endY);
-            } else {
-                edges.get(start / 2).set(points[start], startY, points[end], endY);
-            }
-        }
-        if (rebuild) edges = bounds.getOrigSegments();
-        bounds.update(module.getLocation(), module.getFacing());
-        module.setSprite(sprite);
-        module.setCustomData(ACTIVE_SPRITE, frame==0 ? module.getHullSpec().getSpriteName() : spritePrefix+frame+".png");
-        appliedFrame = frame;
-        return appliedFrame;
+    private static Moci_NZ666HullPose bind(String hullId, String part, Outline outline, boolean mirrored) {
+        if (!("Moci_NZ_666_wing_" + part).equals(hullId)) return null;
+        return new Moci_NZ666HullPose("graphics/ships/Mobile_Suit/NZ_666/wings/NZ_666_wing_" + part + "_0",
+                outline.frames, mirrored);
     }
 }

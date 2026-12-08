@@ -22,9 +22,9 @@
   "collisionClass": "RAY_FIGHTER",
   "collisionClassByFighter": "RAY_FIGHTER",
   "fringeColor": [
-    130,
-    255,
-    160,
+    74,
+    239,
+    200,
     255
   ],
   "coreColor": [
@@ -39,7 +39,7 @@
     167,
     208
   ],
-  "width": 6.6,
+  "width": 10,
   "textureType": "SMOOTH",
   "textureScrollSpeed": 128,
   "pixelsPerTexel": 3,
@@ -48,5 +48,6 @@
     "PROJECTILE_NO_FF",
     "PROJECTILE_FIGHTER"
   ],
-  "fireSoundOne": "burst_pd_fire"
+  "fireSoundOne": "moci_wpn_nz666_funnel_beam",
+  "playFullFireSoundOne": true
 }

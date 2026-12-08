@@ -40,7 +40,6 @@
     "MISSILE_FF",
     "MISSILE_NO_FF"
   ],
-  "fireSoundTwo": "tachyon_lance_fire",
   "convergeOnPoint": false,
   "turretOffsets": [
     17,

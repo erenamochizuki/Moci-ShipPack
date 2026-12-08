@@ -29,7 +29,8 @@ public class Moci_Weapon1AI implements AutofireAIPlugin {
         // 初始化时查找相关武器
         for(WeaponAPI w : ship.getAllWeapons()){
             // 检查需要监控弹药的武器
-            if(w.getId().equals("Moci_heavry_vulcan") || w.getId().equals("Moci_heavry_phasecl")){
+            if (w.getId().equals("Moci_heavry_vulcan") || w.getId().equals("Moci_heavry_vulcan_builtin")
+                    || w.getId().equals("Moci_heavry_phasecl")) {
                 checkWeapon.add(w);
             }
             

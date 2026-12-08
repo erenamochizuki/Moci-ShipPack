@@ -2,6 +2,8 @@ package data.scripts.weapons;
 
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.graphics.SpriteAPI;
+import com.fs.starfarer.api.loading.WeaponSlotAPI;
+import data.scripts.util.Moci_VariableFrameWeaponModeUtil;
 import data.scripts.weapons.mech.Moci_MechProjDecoWeaponEffect_noHide;
 import org.lwjgl.util.vector.Vector2f;
 import xi.arsenal.KshatriyaSaberCombo;
@@ -9,7 +11,8 @@ import xi.arsenal.KshatriyaChestCannon;
 
 /** Shoulder-to-elbow connector, using WolfClawStrike's procedural upper-arm solver. */
 public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
-    private WeaponAPI upper, shoulder, aimMount, saber, wrist;
+    private WeaponAPI upper, shoulder, saber, wrist;
+    private WeaponSlotAPI wristSlot;
     private float restAngle, restAlpha, posedYaw, wristExtension;
     private boolean left;
     private int renderedCut = -1;
@@ -28,7 +31,7 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
     private java.util.List<Vector2f> turretMuzzle, hardpointMuzzle, hiddenMuzzle;
 
     private void poseWrist(WeaponAPI arm, float outwardYaw, boolean saberSelected, KshatriyaSaberCombo combo, float dt) {
-        float limit = aimMount.getArc() * .5f + (left ? 1f : -1f) * aimMount.getSlot().getAngle();
+        float limit = wristSlot.getArc() * .5f + (left ? 1f : -1f) * wristSlot.getAngle();
         float target = saberSelected && limit > 0f ? Math.max(0f, Math.min(1f, outwardYaw / limit)) : 0f;
         float step = dt / WRIST_TURN_SECONDS;
         if (combo != null && combo.drivingWrist()) wristExtension = combo.wristProgress(left);
@@ -55,7 +58,7 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
                 if (x*x + y*y > 1f) {
                     float bearing = (float)Math.toDegrees(Math.atan2(y,x));
                     float yaw = (float)Math.IEEEremainder(bearing - ship.getFacing(),360);
-                    float center = aimMount.getSlot().getAngle(), half = aimMount.getArc() * .5f;
+                    float center = wristSlot.getAngle(), half = wristSlot.getArc() * .5f;
                     goal = Math.max(center-half, Math.min(center+half,yaw));
                 }
             }
@@ -67,8 +70,8 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
 
     // The ball rotates in the shoulder socket. The elbow is one painted point shared by both PNGs.
     private void liftAtShoulder(WeaponAPI arm, float yaw, float inward, Vector2f recoil) {
-        float center = aimMount.getSlot().getAngle();
-        float limit = aimMount.getArc()*.5f + (left ? -center : center);
+        float center = wristSlot.getAngle();
+        float limit = wristSlot.getArc()*.5f + (left ? -center : center);
         float reach = shoulderReach(inward,limit);
         float reveal = Math.min(1f, inward/18f);
         poseLifted(arm,yaw,reach,shoulderLift(yaw,reach),reveal*reveal*(3-2*reveal),recoil);
@@ -105,19 +108,32 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
     }
 
     /** Socket, cuff pin and emitter in the same upright mount coordinates as the painted parts. */
-    public static Vector2f saberEmitter(boolean left,float yaw,float turn,float inwardLimit) {
+    public static Vector2f saberEmitter(boolean left, float yaw, float turn, float inwardLimit) {
+        return saberEmitter(left, yaw, turn, inwardLimit, 0f);
+    }
+
+    public static Vector2f saberEmitter(boolean left, float yaw, float turn, float inwardLimit, float straight) {
         float sign = left ? 1f : -1f;
-        float inward = -sign*yaw;
+        float inward = -sign * yaw;
         Vector2f pin;
-        if (inward > 0f) {
-            float reach = shoulderReach(inward,inwardLimit);
-            pin = liftedSocket(left,reach);
-            Vector2f.add(pin,liftedLink(left,shoulderLift(yaw,reach)),pin);
-            Vector2f.add(pin,rotate(-7f*sign,36.5f,yaw),pin);
+        if (straight > 0f) {
+            float baseReach = inward > 0f ? shoulderReach(inward, inwardLimit) : 0f;
+            float baseLift = inward > 0f ? shoulderLift(yaw, baseReach) : 0f;
+            float straightLift = yaw + (left ? -STRAIGHT_LIFT : STRAIGHT_LIFT);
+            float reach = baseReach + (1f - baseReach) * straight;
+            float lift = baseLift + (straightLift - baseLift) * straight;
+            pin = liftedSocket(left, reach);
+            Vector2f.add(pin, liftedLink(left, lift), pin);
+            Vector2f.add(pin, rotate(-7f * sign, 36.5f, yaw), pin);
+        } else if (inward > 0f) {
+            float reach = shoulderReach(inward, inwardLimit);
+            pin = liftedSocket(left, reach);
+            Vector2f.add(pin, liftedLink(left, shoulderLift(yaw, reach)), pin);
+            Vector2f.add(pin, rotate(-7f * sign, 36.5f, yaw), pin);
         } else {
-            pin = rotate(-21.5f*sign,41.5f,yaw);
+            pin = rotate(-21.5f * sign, 41.5f, yaw);
         }
-        return Vector2f.add(pin,rotate(10f*sign,5.5f,yaw+turn),pin);
+        return Vector2f.add(pin, rotate(10f * sign, 5.5f, yaw + turn), pin);
     }
     private static Vector2f rotate(float x, float y, float angle) {
         double a = Math.toRadians(angle);
@@ -135,36 +151,42 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
         return new float[]{angle,phase*phase*(3-2*phase)};
     }
     public void advance(float amount, CombatEngineAPI engine, WeaponAPI arm) {
-        if (engine == null || engine.isPaused() || amount <= 0) return;
+        if (engine == null) return;
         if (arm.getShip() == null || arm.getSlot() == null) return;
         String slot = arm.getSlot().getId();
         if (!"ARM_L".equals(slot) && !"ARM_R".equals(slot)) return;
-        super.advance(amount,engine,arm);
         ShipAPI ship = arm.getShip();
         float basis = ship.getFacing()-90;
-        if (upper == null || shoulder == null || aimMount == null || wrist == null) {
+        if (upper == null || shoulder == null || wristSlot == null || wrist == null) {
             left = arm.getSlot().getId().endsWith("_L");
             String side = left ? "_L" : "_R";
+            wristSlot = ship.getHullSpec().getWeaponSlotAPI(slot + "_SOURCE");
             for (WeaponAPI w : ship.getAllWeapons()) {
                 if (("UPPER"+side).equals(w.getSlot().getId())) upper=w;
                 if (("WRIST"+side).equals(w.getSlot().getId())) wrist=w;
                 if (("SHOULDER"+side).equals(w.getSlot().getId())) shoulder=w;
-                if (("ARM"+side+"_SOURCE").equals(w.getSlot().getId())) aimMount=w;
+                if ((slot+"_SOURCE").equals(w.getSlot().getId())) source=w;
                 if (("SABER"+side).equals(w.getSlot().getId())) saber=w;
             }
-            if (upper==null || shoulder==null || aimMount==null || wrist==null) return;
+            if (upper==null || shoulder==null || wristSlot==null || wrist==null) return;
             Vector2f neutralSocket = socketOffset(arm,basis);
             float[] neutral = solve(neutralSocket,0,0,new Vector2f());
             restAngle=neutral[0];
             restAlpha=neutral[1];
             posedYaw=(float)Math.IEEEremainder(arm.getCurrAngle()-ship.getFacing(),360);
         }
-        float nativeYaw=(float)Math.IEEEremainder(arm.getCurrAngle()-ship.getFacing(),360);
+        if (source != null) {
+            Moci_VariableFrameWeaponModeUtil.hideWeaponVisuals(source);
+            if (source.getAnimation() != null) source.getAnimation().setAlphaMult(0f);
+        }
+        if (engine.isPaused() || amount <= 0f) return;
+        super.advance(amount,engine,arm);
+        float nativeYaw = source == null ? 0f : (float)Math.IEEEremainder(source.getCurrAngle()-ship.getFacing(),360);
         KshatriyaSaberCombo combo = KshatriyaSaberCombo.current(ship);
         boolean attacking = combo != null && combo.active();
         renderedCut = attacking ? combo.cutIndex() : -1;
         renderedTime = attacking ? combo.poseTime() : 0f;
-        if (attacking) posedYaw = combo.armYaw(left, aimMount);
+        if (attacking) posedYaw = combo.armYaw(left, wristSlot);
         KshatriyaChestCannon chest = KshatriyaChestCannon.current(ship);
         float armAngle;
         if (!attacking && chest != null && chest.posesArms()) {
@@ -174,19 +196,22 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
         }
         arm.setCurrAngle(ship.getFacing()+armAngle);
         SpriteAPI lower=arm.getSprite();
-        WeaponGroupAPI gunGroup = ship.getWeaponGroupFor(aimMount);
+        WeaponGroupAPI gunGroup = source == null ? null : ship.getWeaponGroupFor(source);
         boolean gunSelected = !attacking && (chest == null || !chest.posesArms()) && ship == engine.getPlayerShip()
                 && gunGroup != null && gunGroup == ship.getSelectedGroupAPI()
                 && engine.getCombatUI() != null && !engine.getCombatUI().isAutopilotOn();
         float reachStep = amount * GUN_REACH_RATE;
         gunReach += Math.max(-reachStep, Math.min(reachStep, (gunSelected ? 1f : 0f) - gunReach));
         float straight = gunReach*gunReach*(3f-2f*gunReach);
+        if (attacking) {
+            straight = Math.max(straight, combo.armStraight(left));
+        }
         Vector2f recoil=rotate(37-lower.getCenterX(),53-lower.getCenterY(),armAngle);
         float inward=left ? -armAngle : armAngle;
         if (straight>0f) {
             // Blend from the ordinary pose to a straight arm: full shoulder reach, the upper arm on the forearm's line.
-            float center = aimMount.getSlot().getAngle();
-            float limit = aimMount.getArc()*.5f + (left ? -center : center);
+            float center = wristSlot.getAngle();
+            float limit = wristSlot.getArc()*.5f + (left ? -center : center);
             float reach = inward>0 ? shoulderReach(inward,limit) : 0f;
             float lift = inward>0 ? shoulderLift(armAngle,reach) : 0f;
             float reveal = inward>0 ? Math.min(1f, inward/18f) : 0f;
@@ -200,17 +225,17 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
             placeOutwardUpperArm(arm, basis, armAngle, lower, recoil);
         }
         WeaponGroupAPI group = saber == null ? null : ship.getWeaponGroupFor(saber);
-        boolean inspecting = ship == engine.getPlayerShip() && group != null && group == ship.getSelectedGroupAPI();
+        boolean inspecting = group != null && group == ship.getSelectedGroupAPI();
         poseWrist(arm, -inward, attacking || inspecting, combo, amount);
-        placeMuzzle();
+        if (source != null) placeMuzzle();
     }
 
     // Move the arm gun's fire point onto the palm of the posed hand.
     private void placeMuzzle() {
         if (turretMuzzle == null) {
             // Each arm gets its own spec so several NZ-666 in one battle do not share fire points.
-            aimMount.ensureClonedSpec();
-            var spec = aimMount.getSpec();
+            source.ensureClonedSpec();
+            var spec = source.getSpec();
             turretMuzzle = detach(spec.getTurretFireOffsets());
             hardpointMuzzle = detach(spec.getHardpointFireOffsets());
             hiddenMuzzle = detach(spec.getHiddenFireOffsets());
@@ -220,11 +245,12 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
         float forward = (106f - PALM_Y) * hand.getHeight() * (1f/106f) - hand.getCenterY();
         float leftward = hand.getCenterX() - (left ? PALM_X_LEFT : PALM_X_RIGHT) * hand.getWidth() * (1f/74f);
         Vector2f palm = rotate(forward, leftward, wrist.getCurrAngle());
-        Vector2f local = rotate(palm.x + wrist.getLocation().x - aimMount.getLocation().x,
-                palm.y + wrist.getLocation().y - aimMount.getLocation().y, -aimMount.getCurrAngle());
+        Vector2f local = rotate(palm.x + wrist.getLocation().x - source.getLocation().x,
+                palm.y + wrist.getLocation().y - source.getLocation().y, -source.getCurrAngle());
         place(turretMuzzle, local);
         place(hardpointMuzzle, local);
         place(hiddenMuzzle, local);
+        if (source.isBeam()) source.updateBeamFromPoints();
     }
     private static java.util.List<Vector2f> detach(java.util.List<Vector2f> offsets) {
         for (int i = 0; i < offsets.size(); i++) offsets.set(i, new Vector2f(offsets.get(i)));

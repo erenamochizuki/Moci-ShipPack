@@ -1,9 +1,10 @@
 {
   "hullName": "Moci_NZ_666",
   "hullId": "Moci_NZ_666",
-  "hullSize": "CRUISER",
+  "hullSize": "DESTROYER",
   "spriteName": "graphics/ships/Mobile_Suit/NZ_666/body/NZ_666_body_00.png",
   "style": "MOCI_MS",
+  "coversColor": "0,0,0,0",
   "height": 244,
   "width": 340,
   "center": [170, 115],
@@ -12,48 +13,86 @@
   "shieldRadius": 176,
   "viewOffset": 0,
   "builtInMods": [
+    "Moci_MobilitySubsystemHullmod",
     "Moci_antibeamcoating",
-    "Moci_PsycommuControl",
+    "Moci_PsycommuSystem",
     "Moci_MobileSuits",
     "Moci_GNShield"
   ],
   "builtInWeapons": {
-    "SABER_L": "Moci_NZ_666_beam_saber",
-    "SABER_R": "Moci_NZ_666_beam_saber",
-    "CHEST_MEGA": "Moci_NZ_666_chest_mega",
-    "WING_LF_WEAPON": "Moci_NZ_666_funnel_control",
-    "WING_RF_WEAPON": "Moci_NZ_666_funnel_control",
-    "WING_LB_WEAPON": "Moci_NZ_666_funnel_control",
-    "WING_RB_WEAPON": "Moci_NZ_666_funnel_control",
-    "UPPER_L": "Moci_NZ_666_arm_left_upper",
-    "WRIST_L": "Moci_NZ_666_arm_left_wrist",
     "ARM_L": "Moci_NZ_666_arm_left",
-    "ARM_L_SOURCE": "NZ_666_arm_left_gun",
-    "UPPER_R": "Moci_NZ_666_arm_right_upper",
-    "WRIST_R": "Moci_NZ_666_arm_right_wrist",
     "ARM_R": "Moci_NZ_666_arm_right",
-    "ARM_R_SOURCE": "NZ_666_arm_right_gun",
     "BODY": "Moci_NZ_666_body",
+    "CHEST_MEGA": "Moci_NZ_666_chest_mega",
     "CROTCH": "Moci_NZ_666_crotch",
     "HEAD": "Moci_NZ_666_head",
     "HEAD_LIGHT": "Moci_NZ_666_head_light",
-    "HEAD_SOURCE": "Moci_heavry_vulcan",
     "LEGS": "Moci_NZ_666_legs",
+    "SABER_L": "Moci_NZ_666_beam_saber",
+    "SABER_R": "Moci_NZ_666_beam_saber",
     "SHOULDER_L": "Moci_NZ_666_shoulder_left",
     "SHOULDER_R": "Moci_NZ_666_shoulder_right",
+    "UPPER_L": "Moci_NZ_666_arm_left_upper",
+    "UPPER_R": "Moci_NZ_666_arm_right_upper",
     "WING_LB_COVER": "Moci_NZ_666_wing_left_back_cover",
+    "WING_LB_WEAPON": "Moci_NZ_666_funnel_control",
     "WING_LF_COVER": "Moci_NZ_666_wing_left_front_cover",
+    "WING_LF_WEAPON": "Moci_NZ_666_funnel_control",
     "WING_L_UNDER": "Moci_NZ_666_wing_left_under",
     "WING_RB_COVER": "Moci_NZ_666_wing_right_back_cover",
+    "WING_RB_WEAPON": "Moci_NZ_666_funnel_control",
     "WING_RF_COVER": "Moci_NZ_666_wing_right_front_cover",
-    "WING_R_UNDER": "Moci_NZ_666_wing_right_under"
+    "WING_RF_WEAPON": "Moci_NZ_666_funnel_control",
+    "WING_R_UNDER": "Moci_NZ_666_wing_right_under",
+    "WRIST_L": "Moci_NZ_666_arm_left_wrist",
+    "WRIST_R": "Moci_NZ_666_arm_right_wrist"
   },
   "weaponSlots": [
-    {"id": "CHEST_MEGA", "size": "LARGE", "type": "BUILT_IN", "mount": "HARDPOINT", "arc": 6, "angle": 0, "locations": [-8, 0]},
-    {"id": "WING_LF_WEAPON", "size": "SMALL", "type": "BUILT_IN", "mount": "TURRET", "arc": 360, "angle": 0, "locations": [6, 47]},
-    {"id": "WING_RF_WEAPON", "size": "SMALL", "type": "BUILT_IN", "mount": "TURRET", "arc": 360, "angle": 0, "locations": [6, -47]},
-    {"id": "WING_LB_WEAPON", "size": "SMALL", "type": "BUILT_IN", "mount": "TURRET", "arc": 360, "angle": 0, "locations": [-32, 49]},
-    {"id": "WING_RB_WEAPON", "size": "SMALL", "type": "BUILT_IN", "mount": "TURRET", "arc": 360, "angle": 0, "locations": [-32, -49]},
+    {
+      "id": "CHEST_MEGA",
+      "size": "LARGE",
+      "type": "BUILT_IN",
+      "mount": "HARDPOINT",
+      "arc": 6,
+      "angle": 0,
+      "locations": [7, 0]
+    },
+    {
+      "id": "WING_LF_WEAPON",
+      "size": "SMALL",
+      "type": "BUILT_IN",
+      "mount": "TURRET",
+      "arc": 360,
+      "angle": 0,
+      "locations": [21, 47]
+    },
+    {
+      "id": "WING_RF_WEAPON",
+      "size": "SMALL",
+      "type": "BUILT_IN",
+      "mount": "TURRET",
+      "arc": 360,
+      "angle": 0,
+      "locations": [21, -47]
+    },
+    {
+      "id": "WING_LB_WEAPON",
+      "size": "SMALL",
+      "type": "BUILT_IN",
+      "mount": "TURRET",
+      "arc": 360,
+      "angle": 0,
+      "locations": [-17, 49]
+    },
+    {
+      "id": "WING_RB_WEAPON",
+      "size": "SMALL",
+      "type": "BUILT_IN",
+      "mount": "TURRET",
+      "arc": 360,
+      "angle": 0,
+      "locations": [-17, -49]
+    },
     {
       "id": "LEGS",
       "size": "SMALL",
@@ -61,7 +100,7 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [-2, -0]
+      "locations": [13, -0]
     },
     {
       "id": "BODY",
@@ -70,7 +109,7 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [-8, -0],
+      "locations": [7, 0],
       "renderOrderMod": 2
     },
     {
@@ -80,7 +119,7 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [-11, -0],
+      "locations": [4, -0],
       "renderOrderMod": 1
     },
     {
@@ -90,7 +129,7 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [-12, -33],
+      "locations": [3, -33],
       "renderOrderMod": 6
     },
     {
@@ -100,7 +139,7 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [-12, 33],
+      "locations": [3, 33],
       "renderOrderMod": 6
     },
     {
@@ -110,7 +149,7 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [-11, 39],
+      "locations": [4, 39],
       "renderOrderMod": 4
     },
     {
@@ -120,7 +159,7 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [-11, 39],
+      "locations": [4, 39],
       "renderOrderMod": 2.5
     },
     {
@@ -130,7 +169,7 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [-11, 39],
+      "locations": [4, 39],
       "renderOrderMod": 3
     },
     {
@@ -140,7 +179,7 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [-11, -39],
+      "locations": [4, -39],
       "renderOrderMod": 4
     },
     {
@@ -150,7 +189,7 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [-11, -39],
+      "locations": [4, -39],
       "renderOrderMod": 2.5
     },
     {
@@ -160,27 +199,27 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [-11, -39],
+      "locations": [4, -39],
       "renderOrderMod": 3
     },
     {
       "id": "ARM_L_SOURCE",
-      "size": "LARGE",
-      "type": "BUILT_IN",
+      "size": "MEDIUM",
+      "type": "HYBRID",
       "mount": "TURRET",
       "arc": 122.5,
       "angle": -13.75,
-      "locations": [-11, 39],
+      "locations": [4, 39],
       "renderOrderMod": 6
     },
     {
       "id": "ARM_R_SOURCE",
-      "size": "LARGE",
-      "type": "BUILT_IN",
+      "size": "MEDIUM",
+      "type": "HYBRID",
       "mount": "TURRET",
       "arc": 122.5,
       "angle": 13.75,
-      "locations": [-11, -39],
+      "locations": [4, -39],
       "renderOrderMod": 6
     },
     {
@@ -190,7 +229,7 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [-10, 37],
+      "locations": [5, 37],
       "renderOrderMod": 10
     },
     {
@@ -200,7 +239,7 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [-10, -37],
+      "locations": [5, -37],
       "renderOrderMod": 10
     },
     {
@@ -210,7 +249,7 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [6, 47],
+      "locations": [21, 47],
       "renderOrderMod": 1
     },
     {
@@ -220,7 +259,7 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [-32, 49]
+      "locations": [-17, 49]
     },
     {
       "id": "WING_RF",
@@ -229,7 +268,7 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [6, -47],
+      "locations": [21, -47],
       "renderOrderMod": 1
     },
     {
@@ -239,7 +278,7 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [-32, -49]
+      "locations": [-17, -49]
     },
     {
       "id": "WING_LF_COVER",
@@ -248,7 +287,7 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [6, 47],
+      "locations": [21, 47],
       "renderOrderMod": 16
     },
     {
@@ -258,7 +297,7 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [-32, 49],
+      "locations": [-17, 49],
       "renderOrderMod": 16
     },
     {
@@ -268,7 +307,7 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [6, -47],
+      "locations": [21, -47],
       "renderOrderMod": 16
     },
     {
@@ -278,18 +317,8 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [-32, -49],
+      "locations": [-17, -49],
       "renderOrderMod": 16
-    },
-    {
-      "id": "HEAD_SOURCE",
-      "size": "MEDIUM",
-      "type": "BUILT_IN",
-      "mount": "HIDDEN",
-      "arc": 60,
-      "angle": 0,
-      "locations": [-13, -0],
-      "renderOrderMod": 7
     },
     {
       "id": "HEAD",
@@ -298,7 +327,7 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [-13, -0],
+      "locations": [2, -0],
       "renderOrderMod": 15
     },
     {
@@ -308,11 +337,47 @@
       "mount": "TURRET",
       "arc": 360,
       "angle": 0,
-      "locations": [-13, -0],
-      "renderOrderMod": 16
+      "locations": [2, -0],
+      "renderOrderMod": 17
     },
-    {"id": "SABER_L", "size": "SMALL", "type": "BUILT_IN", "mount": "TURRET", "arc": 360, "angle": 0, "renderOrderMod": 3, "locations": [-11, 39]},
-    {"id": "SABER_R", "size": "SMALL", "type": "BUILT_IN", "mount": "TURRET", "arc": 360, "angle": 0, "renderOrderMod": 3, "locations": [-11, -39]}
+    {
+      "id": "SABER_L",
+      "size": "SMALL",
+      "type": "BUILT_IN",
+      "mount": "TURRET",
+      "arc": 360,
+      "angle": 0,
+      "locations": [4, 39],
+      "renderOrderMod": 3
+    },
+    {
+      "id": "SABER_R",
+      "size": "SMALL",
+      "type": "BUILT_IN",
+      "mount": "TURRET",
+      "arc": 360,
+      "angle": 0,
+      "locations": [4, -39],
+      "renderOrderMod": 3
+    },
+    {
+      "id": "WS0001",
+      "size": "SMALL",
+      "type": "BALLISTIC",
+      "mount": "HIDDEN",
+      "arc": 32,
+      "angle": 0,
+      "locations": [20.5, -16]
+    },
+    {
+      "id": "WS0002",
+      "size": "SMALL",
+      "type": "BALLISTIC",
+      "mount": "HIDDEN",
+      "arc": 32,
+      "angle": -0,
+      "locations": [20.5, 16]
+    }
   ],
   "engineSlots": [],
   "bounds": [
