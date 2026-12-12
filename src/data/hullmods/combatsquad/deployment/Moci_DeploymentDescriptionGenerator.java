@@ -1,8 +1,6 @@
 package data.hullmods.combatsquad.deployment;
 
 import data.hullmods.combatsquad.Moci_CombatSquadV2;
-import data.hullmods.combatsquad.Moci_CustomWingmanManager;
-import data.hullmods.combatsquad.Moci_PilotManager;
 
 import java.awt.Color;
 import java.util.List;
@@ -54,25 +52,12 @@ public class Moci_DeploymentDescriptionGenerator {
                 return;
             }
             
-            // 检查是否有自定义僚机配置
-            boolean hasCustomWingman = hasCustomWingmanConfiguration(ship);
-            
-            if (hasCustomWingman) {
-                // 有自定义僚机时显示详细计算
-                Moci_DynamicDeploymentCalculator.CalculationDetails details = 
-                    Moci_CombatSquadV2.getDeploymentCalculationDetails(ship);
-                
-                if (details != null && details.isDynamicCalculation()) {
-                    addDynamicCalculationDescription(tooltip, details, pad, highlight, bad);
-                } else {
-                    // 回退到固定描述
-                    addFixedPenaltyDescription(tooltip, pad, bad);
-                }
+            var details = Moci_CombatSquadV2.getDeploymentCalculationDetails(ship);
+            if (details != null && details.isDynamicCalculation()) {
+                addDynamicCalculationDescription(tooltip, details, pad, highlight, bad);
             } else {
-                // 无自定义僚机时显示标准描述
                 addFixedPenaltyDescription(tooltip, pad, bad);
             }
-            
         } catch (Exception e) {
             // 异常情况下显示固定惩罚
             addFixedPenaltyDescription(tooltip, pad, bad);
@@ -237,48 +222,6 @@ public class Moci_DeploymentDescriptionGenerator {
         } catch (Exception e) {
             return Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.detail_fail",
                     Moci_TextLoader.mapOf("message", e.getMessage()));
-        }
-    }
-    
-    /**
-     * 检查舰船是否有自定义僚机配置
-     * 
-     * @param ship 舰船对象
-     * @return 是否有自定义僚机配置
-     */
-    private static boolean hasCustomWingmanConfiguration(ShipAPI ship) {
-        if (ship == null) {
-            return false;
-        }
-        
-        try {
-            // 检查是否有军官
-            if (ship.getCaptain() == null || ship.getCaptain().isDefault()) {
-                return false;
-            }
-            
-            String commanderId = ship.getCaptain().getId();
-            
-            // 检查是否有自定义僚机配置
-            int squadSize = Moci_PilotManager.getSquadSize(commanderId);
-            if (squadSize <= 0) {
-                return false;
-            }
-            
-            // 检查是否至少有一个自定义僚机
-            for (int i = 0; i < squadSize; i++) {
-                Moci_CustomWingmanManager.CustomWingmanShip customShip = 
-                    Moci_CustomWingmanManager.getCustomWingmanShip(commanderId, i);
-                if (customShip != null) {
-                    return true; // 找到至少一个自定义僚机
-                }
-            }
-            
-            return false; // 没有找到自定义僚机
-            
-        } catch (Exception e) {
-            // 检查失败时认为没有自定义配置
-            return false;
         }
     }
     

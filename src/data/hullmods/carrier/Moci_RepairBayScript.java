@@ -652,9 +652,8 @@ public class Moci_RepairBayScript implements AdvanceableListener {
                 return;
             }
             fader.advance(amount);
-            for (ShipAPI part : getRepairableParts(ship)) {
-                part.setExtraAlphaMult2(fader.getBrightness());
-            }
+            Moci_RefitSession session = Moci_RefitSession.get(ship);
+            if (session != null) session.advanceFade(fader.getBrightness());
             if (fader.isFadedIn()) {
                 ship.removeListener(this);
             }

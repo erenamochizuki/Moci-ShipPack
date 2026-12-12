@@ -4,6 +4,8 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import data.hullmods.mobilesuit.Moci_MobileSuitsIDcard;
+import data.scripts.combat.Moci_LaunchLifecycle;
+import data.scripts.combatsquad.Moci_SquadRecallController;
 
 /**
  * 机动兵器的整备资格与触发阈值。
@@ -126,7 +128,9 @@ public final class Moci_RefitPolicy {
     public static boolean canStartRefit(ShipAPI ship) {
         CombatEngineAPI engine = Global.getCombatEngine();
         if (ship == null || engine == null || !ship.isAlive() || ship.isHulk()
-                || !engine.isEntityInPlay(ship) || getBlockReason(ship) != BlockReason.NONE) {
+                || !engine.isEntityInPlay(ship) || isWithdrawing(ship) || ship.isLanding() || ship.isLiftingOff()
+                || Moci_LaunchLifecycle.isLaunching(ship) || Moci_SquadRecallController.isRecalling(ship)
+                || getBlockReason(ship) != BlockReason.NONE) {
             return false;
         }
         Moci_MobileSuitRepairTracker tracker = Moci_MobileSuitRepairTracker.get(ship);
@@ -141,6 +145,10 @@ public final class Moci_RefitPolicy {
      */
     public static boolean usesStandaloneAmmoRefitRule(ShipAPI ship) {
         return ship != null && Moci_MobileSuitsIDcard.hasAdvancedFrigateHullmod(ship.getVariant());
+    }
+
+    static boolean isWithdrawing(ShipAPI ship) {
+        return ship.isRetreating() || ship.isDirectRetreat() || Boolean.TRUE.equals(ship.getCustomData().get("Moci_ForcedRetreat"));
     }
 
     /** 返回固定的 CR 触发阈值；空对象使用 40% 作为安全默认值。 */

@@ -13,6 +13,8 @@ import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.input.InputEventAPI;
 
 import data.shipsystems.scripts.travel.Moci_MSLaunchTravelDrive;
+import data.hullmods.carrier.Moci_RefitSession;
+import data.scripts.combatsquad.Moci_SquadRecallController;
 
 /** 在战斗层面管理起飞预约，也覆盖没有机动战士识别卡的舰船。 */
 public final class Moci_LaunchLifecycle extends BaseEveryFrameCombatPlugin {
@@ -44,15 +46,24 @@ public final class Moci_LaunchLifecycle extends BaseEveryFrameCombatPlugin {
                 && ((Moci_LaunchLifecycle) existing).reservations.containsKey(ship);
     }
 
+    /** 选舰和预约都用战斗中的实际甲板数，包含改装机库及额外甲板。 */
+    public static boolean hasCapacity(ShipAPI carrier) {
+        CombatEngineAPI engine = Global.getCombatEngine();
+        if (engine == null || carrier == null || !carrier.isAlive() || carrier.isHulk() || carrier.isPhased()) return false;
+        int bays = carrier.getNumFighterBays();
+        return bays > 0 && count(engine, capacityKey(carrier.getId())) < bays;
+    }
+
     /** 先预约母舰的起飞容量，具体弹射槽位是否可用另行判断。 */
     public static Reservation reserve(ShipAPI ship, ShipAPI carrier) {
         CombatEngineAPI engine = Global.getCombatEngine();
-        if (engine == null || ship == null || carrier == null) return null;
+        if (engine == null || ship == null || !hasCapacity(carrier) || ship.isLanding() || ship.isLiftingOff()
+                || ship.isRetreating() || ship.isDirectRetreat() || Boolean.TRUE.equals(ship.getCustomData().get("Moci_ForcedRetreat"))
+                || Moci_RefitSession.get(ship) != null || Moci_SquadRecallController.isRecalling(ship)) return null;
         Moci_LaunchLifecycle lifecycle = getOrCreate(engine);
         if (lifecycle.reservations.containsKey(ship)) return null;
         String capacityKey = capacityKey(carrier.getId());
         int occupied = count(engine, capacityKey);
-        if (occupied >= carrier.getHullSpec().getFighterBays()) return null;
         Reservation reservation = lifecycle.new Reservation(ship, carrier.getId());
         lifecycle.reservations.put(ship, reservation);
         engine.getCustomData().put(capacityKey, occupied + 1);

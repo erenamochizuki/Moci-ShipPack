@@ -11,6 +11,9 @@ import com.fs.starfarer.api.characters.PersonAPI;
 import com.fs.starfarer.api.combat.EngagementResultAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+import data.hullmods.combatsquad.Moci_CombatSquadPilotConfig;
 import data.hullmods.combatsquad.Moci_PilotManager;
 import data.hullmods.combatsquad.Moci_PilotTraining;
 
@@ -24,9 +27,9 @@ public class Moci_CombatSquadBattleListener extends BaseCampaignEventListener im
         super(true); 
     }
     
-    private int numEngagements = 0;
-    private transient boolean isWin = false;
-    private transient EngagementResultAPI battleResult;
+    private transient int numEngagements;
+    private transient BattleAPI currentBattle;
+    private transient Map<String, Float> contributions;
     
     @Override
     public boolean runWhilePaused() {
@@ -45,62 +48,42 @@ public class Moci_CombatSquadBattleListener extends BaseCampaignEventListener im
     
     @Override
     public void reportPlayerEngagement(EngagementResultAPI result) {
-        battleResult = result;
+        if (result == null || !enabled()) return;
+        BattleAPI battle = result.getBattle();
+        if (contributions == null || (currentBattle != null && battle != null && currentBattle != battle)) {
+            contributions = new LinkedHashMap<>();
+            numEngagements = 0;
+        }
+        if (battle != null) currentBattle = battle;
         numEngagements++;
+        EngagementResultForFleetAPI side = result.getWinnerResult().isPlayer()
+                ? result.getWinnerResult() : result.getLoserResult();
+        // 原版会把后续战果合并进第一轮的伤害对象。在本轮回调里只保存数值，避免重复计算。
+        for (FleetMemberAPI member : Global.getSector().getPlayerFleet().getFleetData().getMembersListCopy()) {
+            if (!member.getVariant().hasHullMod("Moci_CombatSquad") || !isParticipated(member, side)) continue;
+            PersonAPI commander = member.getCaptain();
+            if (commander == null || commander.isDefault() || commander.getId() == null) continue;
+            contributions.merge(commander.getId(), damageScore(result.getLastCombatDamageData(), member), Float::sum);
+        }
     }
-    
+
+    private static boolean enabled() {
+        return Global.getSector() != null && Moci_CombatSquadPilotConfig.isPilotSystemEnabled()
+                && Moci_CombatSquadPilotConfig.useDynamicPilots();
+    }
+
     @Override
     public void reportBattleOccurred(CampaignFleetAPI primaryWinner, BattleAPI battle) {
-        if (!battle.isPlayerInvolved() || battleResult == null) {
-            return;
-        }
-        
-        // 判断是否获胜
-        isWin = battle.getPlayerSide().contains(primaryWinner);
-        
-        // 获取玩家战斗结果
-        EngagementResultForFleetAPI playerResult = battleResult.getWinnerResult().isPlayer() ? 
-                                                   battleResult.getWinnerResult() : battleResult.getLoserResult();
-        
-        // 处理每个参战舰船的机师经验
-        processCombatSquadExperience(playerResult, battle);
-        
-        // 清理
-        battleResult = null;
+        if (contributions == null || !battle.isPlayerInvolved() || (currentBattle != null && currentBattle != battle)) return;
+        Map<String, Float> scores = contributions;
+        int rounds = numEngagements;
+        contributions = null;
+        currentBattle = null;
         numEngagements = 0;
-    }
-    
-    /**
-     * 处理CombatSquad机师的战斗经验奖励
-     */
-    private void processCombatSquadExperience(EngagementResultForFleetAPI playerResult, BattleAPI battle) {
-        // 遍历玩家舰队中的所有舰船
-        for (FleetMemberAPI member : Global.getSector().getPlayerFleet().getFleetData().getMembersListCopy()) {
-            // 检查是否安装了CombatSquad (使用正确的船插名称)
-            if (!member.getVariant().hasHullMod("Moci_CombatSquad")) {
-                continue;
-            }
-
-            // 检查是否有指挥官
-            PersonAPI commander = member.getCaptain();
-            if (commander == null || commander.isDefault()) {
-                continue;
-            }
-
-            if (!isParticipated(member, playerResult)) {
-                continue;
-            }
-
-            try {
-                // 计算伤害贡献
-                float damageScore = calculateDamageContribution(member);
-                float expGain = calculateExpGain(damageScore);
-
-                // 奖励机师经验
-                awardPilotExperience(commander, expGain);
-            } catch (Exception e) {
-                // 静默处理错误
-            }
+        if (!enabled()) return;
+        boolean won = battle.getPlayerSide().contains(primaryWinner);
+        for (var entry : scores.entrySet()) {
+            awardPilotExperience(entry.getKey(), calculateExpGain(entry.getValue(), won, rounds));
         }
     }
 
@@ -114,39 +97,30 @@ public class Moci_CombatSquadBattleListener extends BaseCampaignEventListener im
     /**
      * 计算舰船的伤害贡献
      */
-    private float calculateDamageContribution(FleetMemberAPI member) {
-        float damageScore = 0f;
-
-        if (battleResult.getLastCombatDamageData() != null
-                && battleResult.getLastCombatDamageData().getDealtBy(member).getDamage() != null) {
-            for (CombatDamageData.DamageToFleetMember dmg :
-                    battleResult.getLastCombatDamageData().getDealtBy(member).getDamage().values()) {
-                damageScore += dmg.hullDamage;
-            }
-        }
-        if (member.getMemberStrength() > 0) {
-            damageScore /= member.getMemberStrength();
-        }
-
-        return damageScore;
+    private static float damageScore(CombatDamageData data, FleetMemberAPI member) {
+        CombatDamageData.DealtByFleetMember dealt = data == null ? null : data.getDealt().get(member);
+        if (dealt == null) return 0f;
+        float damage = 0f;
+        for (var target : dealt.getDamage().values()) damage += target.hullDamage;
+        float strength = member.getMemberStrength();
+        return strength > 0f ? damage / strength : damage;
     }
 
     /**
      * 经验计算公式与舰载AI保持一致
      */
-    private float calculateExpGain(float damageScore) {
+    private float calculateExpGain(float damageScore, boolean isWin, int rounds) {
         float base = 25f;
         float damageBonus = Math.min(220f, Math.max(0f, damageScore / 6f));
         float winMult = isWin ? 1.35f : 1f;
-        float engagementMult = 1f + Math.min(0.3f, numEngagements * 0.05f);
+        float engagementMult = 1f + Math.min(0.3f, rounds * 0.05f);
         return (base + damageBonus) * winMult * engagementMult;
     }
 
     /**
      * 为机师编队奖励经验
      */
-    private void awardPilotExperience(PersonAPI commander, float expGain) {
-        String commanderId = commander.getId();
+    private void awardPilotExperience(String commanderId, float expGain) {
 
         // 获取编队规模
         Integer squadSize = Moci_PilotManager.getSquadSize(commanderId);
@@ -161,22 +135,8 @@ public class Moci_CombatSquadBattleListener extends BaseCampaignEventListener im
 
         // 为每个机师奖励经验
         for (int pilotIndex = 0; pilotIndex < squadSize; pilotIndex++) {
-            PersonAPI pilot = Moci_PilotManager.getPilot(commanderId, pilotIndex, true);
-            if (pilot == null) {
-                continue;
-            }
-
-            try {
-                Moci_PilotTraining.addExperience(
-                        commanderId,
-                        pilotIndex,
-                        Moci_PilotTraining.ExperienceEvent.BATTLE_VICTORY,
-                        expGain / baseBattleExp,
-                        true
-                );
-            } catch (Exception e) {
-                // 静默处理错误
-            }
+            Moci_PilotTraining.addExperience(commanderId, pilotIndex,
+                    Moci_PilotTraining.ExperienceEvent.BATTLE_VICTORY, expGain / baseBattleExp, true);
         }
     }
 } 

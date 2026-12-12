@@ -22,6 +22,7 @@ import com.fs.starfarer.api.util.Misc;
 
 import data.ai.Moci_CombatSquadAIV2;
 import data.ai.Moci_SquadRecallAI;
+import data.scripts.combat.Moci_LaunchLifecycle;
 import data.hullmods.carrier.Moci_LandingAI;
 import data.hullmods.carrier.Moci_MobileSuitRepairTracker;
 import data.hullmods.carrier.Moci_RefitSession;
@@ -123,7 +124,8 @@ public final class Moci_SquadRecallController {
         CombatEngineAPI engine = Global.getCombatEngine();
         if (wingman == null || engine == null) return false;
         if (!wingman.isAlive() || wingman.isHulk() || !engine.isEntityInPlay(wingman)) return false;
-        if (wingman.isRetreating() || wingman.isLanding() || wingman.isFinishedLanding()) return false;
+        if (wingman.isRetreating() || wingman.isDirectRetreat() || wingman.isLanding() || wingman.isFinishedLanding()
+                || wingman.isLiftingOff() || Moci_LaunchLifecycle.isLaunching(wingman)) return false;
         if (wingman.getCustomData().containsKey("Moci_ForcedRetreat")) return false;
         if (engine.getPlayerShip() == wingman) return false;
 
@@ -242,7 +244,7 @@ public final class Moci_SquadRecallController {
         ShipAPI commander = entry.commander;
         if (!wingman.isAlive() || wingman.isHulk() || !engine.isEntityInPlay(wingman)) return "僚机阵亡或离场";
         if (!commander.isAlive() || commander.isHulk() || !engine.isEntityInPlay(commander)) return "队长机阵亡或离场";
-        if (wingman.isRetreating() || wingman.getCustomData().containsKey("Moci_ForcedRetreat")) return "僚机撤退";
+        if (wingman.isRetreating() || wingman.isDirectRetreat() || wingman.getCustomData().containsKey("Moci_ForcedRetreat")) return "僚机撤退";
         // 整备流程或玩家接管换掉了 AI：让位，不去抢。
         if (wingman.getShipAI() != entry.installedAI) return "AI 被接管";
         return null;

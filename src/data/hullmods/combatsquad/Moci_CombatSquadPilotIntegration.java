@@ -1,6 +1,7 @@
 package data.hullmods.combatsquad;
 
 import java.util.List;
+import data.scripts.combatsquad.Moci_SquadRecallController;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.FactionAPI;
@@ -15,74 +16,26 @@ import com.fs.starfarer.api.util.IntervalUtil;
  */
 public class Moci_CombatSquadPilotIntegration {
     
-    // 系统启用状态 (现在通过配置管理器控制)
-    // private static boolean pilotSystemEnabled = true; // 已移到配置管理器
-    
-    // 更新间隔控制
-    private static final IntervalUtil updateInterval = new IntervalUtil(0.5f, 1.0f);
-    
-    // 经验事件间隔控制（避免频繁触发）
-    private static final IntervalUtil experienceInterval = new IntervalUtil(1.0f, 2.0f);
-    
-    /**
-     * 主要整合方法 - 在CombatSquad船插中调用
-     * @param motherShip 母舰
-     * @param amount 时间增量
-     */
+    private static final String UPDATE_KEY = "Moci_CombatSquadPilotUpdate";
+
+    /** 每支编队独立计时。成员归属不随原版 AI、集结 AI 或降落 AI 的切换而改变。 */
     public static void integrateWithCombatSquad(ShipAPI motherShip, float amount) {
-        // 检查配置：如果系统禁用，则不运行动态机师系统
-        if (!Moci_CombatSquadPilotConfig.isPilotSystemEnabled() || motherShip == null) return;
-        
-        // 重要：只有玩家势力舰船才使用动态机师系统，其他势力舰船使用原本的固定配置
-        if (!isPlayerShip(motherShip)) return;
-        
+        if (motherShip == null || Global.getCombatEngine() == null || amount <= 0f) return;
+        IntervalUtil interval = (IntervalUtil) motherShip.getCustomData().get(UPDATE_KEY);
+        if (interval == null) {
+            interval = new IntervalUtil(0.5f, 1f);
+            motherShip.setCustomData(UPDATE_KEY, interval);
+        }
+        interval.advance(amount);
+        if (!interval.intervalElapsed() || !Moci_CombatSquadV2.usesCustomSquad(motherShip)) return;
         PersonAPI commander = motherShip.getCaptain();
-        
-        // 检查军官情况，决定使用哪种模式
-        if (commander == null || commander.isDefault()) {
-            // 情况1：无军官 -> 使用固定配置，不运行动态机师系统
-            return;
-        }
-        
-        // 情况2：有军官 -> 检查是否启用动态机师模式
-        if (!Moci_CombatSquadPilotConfig.useDynamicPilots()) {
-            // 动态机师模式未启用，使用固定军官配置
-            return;
-        }
-        
-        // 情况3：有军官且启用动态模式 -> 运行完整的动态机师系统
-        updateInterval.advance(amount);
-        if (!updateInterval.intervalElapsed()) return;
-        
-        try {
-            // 确定是否为持久化模式
-            boolean persistent = Global.getSector() != null;
-            
-            // 获取编队规模
-            int squadSize = getSquadSize(motherShip);
-            if (squadSize <= 0) return;
-            
-            // 检查军官换船情况：如果军官已有小队但当前编队规模不匹配，说明换船了
-            handleOfficerTransfer(motherShip, commander, squadSize, persistent);
-            
-            // 初始化或更新机师编队
-            initializeOrUpdateSquad(motherShip, commander, squadSize, persistent);
-            
-            // 应用机师和指挥官效果到僚机
-            applyPilotEffectsToWingmen(motherShip, commander, squadSize, persistent);
-            
-            // 处理经验获取（仅在战斗中）
-            if (!persistent && Global.getCombatEngine() != null) {
-                handleCombatExperience(motherShip, commander, squadSize, amount);
-            }
-            
-        } catch (Exception e) {
-            Global.getLogger(Moci_CombatSquadPilotIntegration.class).error(
-                "机师系统整合错误: " + e.getMessage(), e
-            );
-        }
+        int size = getSquadSize(motherShip);
+        if (size <= 0) return;
+        handleOfficerTransfer(motherShip, commander, size, true);
+        initializeOrUpdateSquad(motherShip, commander, size, true);
+        applyPilotEffectsToWingmen(motherShip, commander, size, true);
     }
-    
+
     /**
      * 处理军官换船情况
      * 当军官已有小队但当前舰船编队配置不同时，自动调整小队规模
@@ -167,13 +120,9 @@ public class Moci_CombatSquadPilotIntegration {
         String commanderId = commander.getId();
         String modId = "moci_combatSquad_pilot_" + commanderId;
         
-        // 获取僚机列表
-        List<ShipAPI> wingmen = getWingmenFromSquad(motherShip, squadSize);
-        
-        for (int i = 0; i < Math.min(wingmen.size(), squadSize); i++) {
-            ShipAPI wingman = wingmen.get(i);
-            if (wingman == null || !wingman.isAlive()) continue;
-            
+        for (ShipAPI wingman : Moci_SquadRecallController.getWingmenOf(motherShip)) {
+            Object slot = wingman.getCustomData().get(Moci_SquadRecallController.WINGMAN_INDEX_KEY);
+            if (!(slot instanceof Integer i) || i < 0 || i >= squadSize || wingman.getOwner() != motherShip.getOwner()) continue;
             // 获取对应的机师
             PersonAPI pilot = Moci_PilotManager.getPilot(commanderId, i, persistent);
             if (pilot != null) {
@@ -262,42 +211,12 @@ public class Moci_CombatSquadPilotIntegration {
     }
     
     /**
-     * 处理战斗中的经验获取
-     */
-    private static void handleCombatExperience(ShipAPI motherShip, PersonAPI commander, 
-                                             int squadSize, float amount) {
-        experienceInterval.advance(amount);
-        if (!experienceInterval.intervalElapsed()) return;
-        
-        String commanderId = commander.getId();
-        
-        // 生存时间经验
-        Moci_PilotTraining.processSquadExperienceEvent(commanderId, 
-            Moci_PilotTraining.ExperienceEvent.SURVIVAL_TIME, 1.0f, false);
-        
-        // 编队协作奖励（如果僚机在合理距离内）
-        List<ShipAPI> wingmen = getWingmenFromSquad(motherShip, squadSize);
-        int nearbyWingmen = 0;
-        for (ShipAPI wingman : wingmen) {
-            if (wingman != null && wingman.isAlive() && 
-                isWithinFormationRange(motherShip, wingman)) {
-                nearbyWingmen++;
-            }
-        }
-        
-        if (nearbyWingmen >= 2) {
-            Moci_PilotTraining.processSquadExperienceEvent(commanderId, 
-                Moci_PilotTraining.ExperienceEvent.FORMATION_BONUS, 1.0f, false);
-        }
-    }
-    
-    /**
      * 处理特定经验事件
      */
     public static void handleExperienceEvent(ShipAPI ship, Moci_PilotTraining.ExperienceEvent event, 
                                            float multiplier) {
+        if (!Moci_CombatSquadV2.usesCustomSquad(ship)) return;
         PersonAPI commander = ship.getCaptain();
-        if (commander == null || commander.isDefault()) return;
         
         boolean persistent = Global.getSector() != null;
         String commanderId = commander.getId();
@@ -409,63 +328,6 @@ public class Moci_CombatSquadPilotIntegration {
         }
         
         return totalSize;
-    }
-    
-    /**
-     * 获取僚机列表（从CombatSquad系统获取）
-     */
-    private static List<ShipAPI> getWingmenFromSquad(ShipAPI motherShip, int squadSize) {
-        List<ShipAPI> wingmen = new java.util.ArrayList<>();
-        
-        // 在战斗中，通过搜索使用CombatSquadAI的舰船来找到僚机
-        if (Global.getCombatEngine() != null && motherShip != null) {
-            for (ShipAPI ship : Global.getCombatEngine().getShips()) {
-                if (ship.getShipAI() != null && 
-                    ship.getShipAI().getClass().getSimpleName().equals("Moci_CombatSquadAIV2")) {
-                    
-                    // 检查这个僚机是否属于当前母舰
-                    // 这需要通过距离判断或者AI内部状态来确定
-                    if (isWingmanOfMother(ship, motherShip)) {
-                        wingmen.add(ship);
-                    }
-                }
-            }
-        }
-        
-        return wingmen;
-    }
-    
-    /**
-     * 检查僚机是否属于指定的母舰
-     */
-    private static boolean isWingmanOfMother(ShipAPI wingman, ShipAPI motherShip) {
-        if (wingman == null || motherShip == null) return false;
-        
-        // 简单的距离检查 - 僚机通常在母舰周围一定范围内
-        float distance = com.fs.starfarer.api.util.Misc.getDistance(
-            wingman.getLocation(), motherShip.getLocation()
-        );
-        
-        // 如果僚机在母舰1500单位范围内，认为它属于这个编队
-        // 这个值可以根据实际情况调整
-        if (distance > 1500f) return false;
-        
-        // 额外检查：确保不是敌方舰船
-        return wingman.getOwner() == motherShip.getOwner();
-    }
-    
-    /**
-     * 检查僚机是否在编队范围内
-     */
-    private static boolean isWithinFormationRange(ShipAPI motherShip, ShipAPI wingman) {
-        if (motherShip == null || wingman == null) return false;
-        
-        float distance = com.fs.starfarer.api.util.Misc.getDistance(
-            motherShip.getLocation(), wingman.getLocation()
-        );
-        
-        // 编队范围设定为800单位
-        return distance <= 800f;
     }
     
     /**

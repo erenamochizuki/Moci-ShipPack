@@ -2766,7 +2766,7 @@ public class Moci_CombatSquadManagerIntel extends BaseIntelPlugin {
     /** 持久化数据里作战小队相关键的公共前缀（Moci_PilotManager / Moci_PilotTraining / Moci_CustomWingmanManager 都用它）。 */
     private static final String SQUAD_DATA_PREFIX = "moci_combatSquad_";
     /** 被指派为僚机、暂时移出舰队的舰船存放键，见 Moci_CustomWingmanManager.REMOVED_SHIP_KEY。 */
-    private static final String SQUAD_REMOVED_SHIP_PREFIX = "moci_combatSquad_removedShip_";
+    private static final String SQUAD_REMOVED_SHIP_PREFIX = data.hullmods.combatsquad.Moci_StoredWingmen.PREFIX;
     /** 最近一次「重置所有配置」是否成功，只用来给结果提示选颜色。 */
     private transient boolean resetSucceeded;
 

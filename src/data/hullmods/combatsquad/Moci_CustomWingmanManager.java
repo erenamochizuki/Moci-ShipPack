@@ -34,7 +34,7 @@ public class Moci_CustomWingmanManager {
     private static final String CUSTOM_SHIP_DP = "moci_combatSquad_customShip_dp_";
     
     // 存储从舰队中移除的舰船，用于后续归还 - 基于Nexerelin的安全模式
-    private static final String REMOVED_SHIP_KEY = "moci_combatSquad_removedShip_";
+    private static final String REMOVED_SHIP_KEY = Moci_StoredWingmen.PREFIX;
     
     /**
      * 生成舰船存储键值
@@ -132,6 +132,7 @@ public class Moci_CustomWingmanManager {
         
         // 5. 安全地从舰队中移除新指派的舰船并存储
         removeAndStoreShipFromFleet(commanderId, pilotIndex, ship);
+        refreshCommander(commanderId, commanderShip);
         
         return true;
     }
@@ -239,7 +240,13 @@ public class Moci_CustomWingmanManager {
         Global.getSector().getPersistentData().remove(variantKey);
         Global.getSector().getPersistentData().remove(nameKey);
         Global.getSector().getPersistentData().remove(dpKey);
-        
+        Global.getSector().getPersistentData().remove(getVariantObjKey(commanderId, pilotIndex));
+        refreshCommander(commanderId, getCommanderShip(commanderId));
+    }
+
+    private static void refreshCommander(String commanderId, FleetMemberAPI leader) {
+        Moci_CombatSquadV2.invalidateCommanderCache(commanderId);
+        if (leader != null) leader.updateStats();
     }
     
     /**

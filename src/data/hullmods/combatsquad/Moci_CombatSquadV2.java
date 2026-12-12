@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.fs.starfarer.api.Global;
-import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.characters.PersonAPI;
 import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
@@ -17,13 +16,11 @@ import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Ranks;
-import com.fs.starfarer.api.impl.campaign.ids.Skills;
 import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
 
 import data.hullmods.combatsquad.Moci_CombatSquadOfficierManager.SquadMember;
-import data.scripts.combatsquad.Moci_CombatSquadCombatPlugin;
 import data.scripts.combatsquad.Moci_SquadRecallController;
 import data.subsystems.Moci_SquadRecallSubsystem;
 // 经验系统现在使用全局监听器，不再需要战斗插件
@@ -49,98 +46,29 @@ public class Moci_CombatSquadV2 extends BaseHullMod {
     public static List<SquadMember> getSquadConfig(ShipAPI ship) {
         if (ship == null || ship.getHullSpec() == null) return null;
         
-        // 1. 优先查询自定义配置
-        PersonAPI captain = ship.getCaptain();
-        if (captain != null && !captain.isDefault()) {
-            List<SquadMember> customConfig = getCustomSquadConfig(captain.getId());
-            if (customConfig != null && !customConfig.isEmpty()) {
-                return customConfig;
-            }
-        }
-        
-        // 2. 回退到默认配置（使用getSquadConfigFromFile确保有保底配置）
         String hullId = ship.getHullSpec().getDParentHullId();
-        if (hullId == null) {
-            hullId = ship.getHullSpec().getHullId(); // 备用方案：如果不是D-hull则使用getHullId()
+        if (hullId == null) hullId = ship.getHullSpec().getHullId();
+        List<SquadMember> defaults = Moci_CombatSquadOfficierManager.getSquadConfigFromFile(hullId);
+        if (!usesCustomSquad(ship)) return defaults;
+        String commanderId = ship.getCaptain().getId();
+        List<SquadMember> result = new ArrayList<>(defaults);
+        for (int i = 0; i < defaults.size(); i++) {
+            var custom = Moci_CustomWingmanManager.getCustomWingmanShip(commanderId, i);
+            if (custom == null) continue;
+            SquadMember base = defaults.get(i);
+            result.set(i, new SquadMember(custom.variantId, custom.displayName, 1,
+                    base.officerLevel, base.skills, base.personality));
         }
-        return Moci_CombatSquadOfficierManager.getSquadConfigFromFile(hullId);
+        return result;
     }
-    
-    /**
-     * 获取自定义编队配置
-     */
-    private static List<SquadMember> getCustomSquadConfig(String commanderId) {
-        List<SquadMember> customSquad = new ArrayList<>();
-        int squadSize = Moci_PilotManager.getSquadSize(commanderId);
-        
-        // 获取默认配置作为备用
-        List<SquadMember> defaultConfig = getDefaultSquadConfig(commanderId);
-        
-        for (int i = 0; i < squadSize; i++) {
-            Moci_CustomWingmanManager.CustomWingmanShip customShip = 
-                Moci_CustomWingmanManager.getCustomWingmanShip(commanderId, i);
-            
-            if (customShip != null) {
-                // 使用自定义舰船配置
-                SquadMember member = new SquadMember(
-                    customShip.variantId,
-                    customShip.displayName,
-                    1, // 数量固定为1
-                    3, // 默认等级，实际由机师系统管理
-                    new String[]{Skills.HELMSMANSHIP, Skills.COMBAT_ENDURANCE}, // 默认技能
-                    "aggressive" // 默认性格
-                );
-                customSquad.add(member);
-            } else if (defaultConfig != null && i < defaultConfig.size()) {
-                // 使用默认配置的对应位置
-                customSquad.add(defaultConfig.get(i));
-            } else {
-                // 如果没有对应的默认配置，创建一个基础配置
-                SquadMember member = new SquadMember(
-                    "Moci_MS_06", // 默认扎古
-                    text("hullmod_fallback_member_name", "扎古_标准型"),
-                    1,
-                    2,
-                    new String[]{Skills.HELMSMANSHIP, Skills.COMBAT_ENDURANCE},
-                    "aggressive"
-                );
-                customSquad.add(member);
-            }
-        }
-        
-        return customSquad.isEmpty() ? null : customSquad;
+
+    public static boolean usesCustomSquad(ShipAPI ship) {
+        return ship != null && isPlayerShip(ship) && usesCampaignPilots(ship.getCaptain());
     }
-    
-    /**
-     * 获取默认编队配置（用于自定义配置的备用）
-     */
-    private static List<SquadMember> getDefaultSquadConfig(String commanderId) {
-        // 通过指挥官ID找到其舰船，然后获取默认配置
-        FleetMemberAPI commanderShip = getCommanderShipByOfficerId(commanderId);
-        if (commanderShip == null) return null;
-        
-        String hullId = commanderShip.getHullSpec().getDParentHullId();
-        if (hullId == null) {
-            hullId = commanderShip.getHullSpec().getHullId();
-        }
-        
-        return Moci_CombatSquadOfficierManager.getSquadConfigFromFile(hullId);
-    }
-    
-    /**
-     * 根据军官ID获取其指挥的舰船
-     */
-    private static FleetMemberAPI getCommanderShipByOfficerId(String commanderId) {
-        CampaignFleetAPI playerFleet = Global.getSector().getPlayerFleet();
-        if (playerFleet == null) return null;
-        
-        for (FleetMemberAPI ship : playerFleet.getFleetData().getMembersListCopy()) {
-            PersonAPI captain = ship.getCaptain();
-            if (captain != null && commanderId.equals(captain.getId())) {
-                return ship;
-            }
-        }
-        return null;
+
+    private static boolean usesCampaignPilots(PersonAPI officer) {
+        return Global.getSector() != null && officer != null && !officer.isDefault() && officer.getId() != null
+                && Moci_CombatSquadPilotConfig.isPilotSystemEnabled() && Moci_CombatSquadPilotConfig.useDynamicPilots();
     }
 
     /**
@@ -217,11 +145,14 @@ public class Moci_CombatSquadV2 extends BaseHullMod {
 
     @Override
     public void applyEffectsBeforeShipCreation(ShipAPI.HullSize hullSize, MutableShipStatsAPI stats, String id) {
-        // 使用动态部署点计算，回退到固定惩罚
-        float deploymentMultiplier = DEPLOYMENT_COST_MULT; // 默认固定惩罚
-        
-        // 尝试获取动态计算结果（在ship创建后才能获取完整信息）
-        // 这里先使用固定值，在applyEffectsAfterShipCreation中进行动态调整
+        // 战役 FleetMember.updateStats 只调用创建前回调。取舰体基础 DP，避免将本船插再次计入分母。
+        float deploymentMultiplier = DEPLOYMENT_COST_MULT;
+        FleetMemberAPI member = stats.getFleetMember();
+        if (member != null && usesCampaignPilots(member.getCaptain())
+                && (member.getFleetData() == null || member.getFleetData().getFleet() == null
+                || member.getFleetData().getFleet().isPlayerFleet())) {
+            deploymentMultiplier = Moci_DynamicDeploymentCalculator.campaignMultiplier(member);
+        }
         stats.getDynamic().getMod("deployment_points_mod").modifyMult(id, deploymentMultiplier);
     }
     
@@ -261,13 +192,14 @@ public class Moci_CombatSquadV2 extends BaseHullMod {
     /**
      * 检查是否为玩家势力舰船
      */
-    private boolean isPlayerShip(ShipAPI ship) {
+    private static boolean isPlayerShip(ShipAPI ship) {
         if (ship == null) return false;
         
         // 在战役模式中，使用玩家势力ID检查
         if (Global.getSector() != null && ship.getFleetMember() != null) {
             com.fs.starfarer.api.campaign.FactionAPI playerFaction = Global.getSector().getPlayerFaction();
-            if (playerFaction != null && ship.getFleetMember().getFleetData() != null) {
+            if (playerFaction != null && ship.getFleetMember().getFleetData() != null
+                    && ship.getFleetMember().getFleetData().getFleet() != null) {
                 // 通过FleetMemberAPI获取舰船所属势力
                 com.fs.starfarer.api.campaign.FactionAPI shipFaction = ship.getFleetMember().getFleetData().getFleet().getFaction();
                 return shipFaction != null && 
@@ -395,7 +327,7 @@ public class Moci_CombatSquadV2 extends BaseHullMod {
     }
 
     /**
-     * 注册战斗插件和整合机师系统
+     * 挂载集结子系统并整合机师系统
      */
     @Override
     public void advanceInCombat(ShipAPI ship, float amount) {
@@ -404,14 +336,7 @@ public class Moci_CombatSquadV2 extends BaseHullMod {
         CombatEngineAPI engine = Global.getCombatEngine();
         if (engine == null) return;
         
-        // 经验系统现在使用全局监听器，由Moci_bounty_plugin管理
-        
-        // 检查插件是否已经注册，避免重复注册
-        if (!engine.getCustomData().containsKey("Moci_CombatSquadCombatPlugin_Registered")) {
-            engine.addPlugin(new Moci_CombatSquadCombatPlugin());
-            engine.getCustomData().put("Moci_CombatSquadCombatPlugin_Registered", true);
-        }
-
+        // 战斗插件只由 settings.json 注册，避免重复推进召回和撤退。
         // 队长机子系统「编队集结」：每艘船只尝试挂一次。自身是别人僚机的船不挂。
         if (!ship.getCustomData().containsKey(RECALL_SUBSYSTEM_CHECKED_KEY)) {
             ship.setCustomData(RECALL_SUBSYSTEM_CHECKED_KEY, true);
@@ -425,12 +350,7 @@ public class Moci_CombatSquadV2 extends BaseHullMod {
             }
         }
         
-        // 整合机师系统 - 为每个安装了CombatSquad的舰船管理机师
-        try {
-            Moci_CombatSquadPilotIntegration.integrateWithCombatSquad(ship, amount);
-        } catch (Exception e) {
-            // 整合失败，静默处理
-        }
+        Moci_CombatSquadPilotIntegration.integrateWithCombatSquad(ship, amount);
     }
     
     /**
@@ -521,7 +441,7 @@ public class Moci_CombatSquadV2 extends BaseHullMod {
      * 3. 军官换船 → 小队跟随军官
      */
     private void handleCombatSquadInstallation(ShipAPI ship) {
-        if (!isPlayerShip(ship)) {
+        if (!usesCustomSquad(ship)) {
             return;
         }
         
