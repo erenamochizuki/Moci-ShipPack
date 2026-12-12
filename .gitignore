@@ -49,3 +49,8 @@ desktop.ini
 __pycache__/
 *.pyc
 *.log
+
+!/MechCore/
+!/MechCore/**
+/MechCore/jars/
+/MechCore/bootstrap/
