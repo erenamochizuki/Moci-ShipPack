@@ -226,6 +226,8 @@ public final class Moci_RefitSession {
 
     void lockLandingControls() {
         if (!isActive()) return;
+        // 接近期间其他效果仍可能改变控制权，只在首次接管时保存一次。
+        if (!controlsChanged) savedShip.captureLandingControls();
         controlsChanged = true;
         ship.setControlsLocked(true);
         ship.setShipSystemDisabled(true);
@@ -414,10 +416,8 @@ public final class Moci_RefitSession {
     private static final class SavedState {
         final ShipAPI ship;
         final CollisionClass collision;
-        final boolean controlsLocked;
-        final boolean systemDisabled;
+        private boolean controlsLocked, systemDisabled, invalidTransferTarget;
         private boolean defenseDisabled;
-        final boolean invalidTransferTarget;
         private boolean phased, repairControls;
         final float extraAlpha;
         private float fadeAlpha, lastFadeAlpha;
@@ -430,13 +430,16 @@ public final class Moci_RefitSession {
             this.ship = ship;
             collision = ship.isPhased() || Moci_CollisionStateManager.getInstance().hasActiveModifier(ship)
                     ? null : ship.getCollisionClass();
-            controlsLocked = ship.controlsLocked();
-            systemDisabled = ship.isShipSystemDisabled();
-            invalidTransferTarget = ship.isInvalidTransferCommandTarget();
             extraAlpha = ship.getExtraAlphaMult();
             repairing = ship.getCustomData().get(Moci_ModuleCollisionSync.MODULE_REPAIRING_KEY);
             hideTimer = ship.getCustomData().get(Moci_ModuleCollisionSync.MODULE_HIDE_TIMER_KEY);
             hideOriginalAlpha = ship.getCustomData().get(Moci_ModuleCollisionSync.MODULE_HIDE_ALPHA_KEY);
+        }
+
+        void captureLandingControls() {
+            controlsLocked = ship.controlsLocked();
+            systemDisabled = ship.isShipSystemDisabled();
+            invalidTransferTarget = ship.isInvalidTransferCommandTarget();
         }
 
         void captureRepairControls() {

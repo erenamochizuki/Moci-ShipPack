@@ -19,6 +19,7 @@ import com.fs.starfarer.api.util.FaderUtil;
 import com.fs.starfarer.api.util.WeightedRandomPicker;
 import org.lwjgl.util.vector.Vector2f;
 import data.scripts.util.Moci_TextLoader;
+import data.scripts.combat.Moci_LaunchLifecycle;
 
 /**
  * Moci_RepairBayScript - 修理舱核心系统
@@ -164,8 +165,11 @@ public class Moci_RepairBayScript implements AdvanceableListener {
 
         /** 查询不会占用泊位；预约者可以继续使用自己在接近阶段取得的预约。 */
         public boolean isAvailableFor(ShipAPI claimant) {
-            return isRegistered() && isOperationalEntity(bay.getShip()) && !isOccupied && takeOff == null
-                    && (reservationOwner == null || reservationOwner == claimant);
+            if (!isRegistered() || !isOperationalEntity(bay.getShip()) || isOccupied || takeOff != null) return false;
+            if (reservationOwner != null) return reservationOwner == claimant;
+            // 专用整备舱独立工作。借用原生甲板时，初次弹射和返航共享容量与物理槽位。
+            return bay.getSlot() == null || (!Moci_LaunchLifecycle.isSlotClaimed(bay.getShip(), bay.getSlotId())
+                    && Moci_LaunchLifecycle.hasCapacity(bay.getShip()));
         }
 
         private boolean isRegistered() {
@@ -574,6 +578,23 @@ public class Moci_RepairBayScript implements AdvanceableListener {
      */
     public boolean hasVacancy(){
         return getVacancy()!=null;
+    }
+
+    /** 从接近到出舱动画完成始终持有同一预约，直接读状态以免重复计数。 */
+    public int getReservedDeckCount() {
+        int reserved = 0;
+        for (Moci_RepairBayStatus status : repairBaysStatus.values()) {
+            if (status.bay.getSlot() != null && status.reservationOwner != null) reserved++;
+        }
+        return reserved;
+    }
+
+    public boolean isDeckReserved(String slotId) {
+        for (Moci_RepairBayStatus status : repairBaysStatus.values()) {
+            if (status.bay.getSlot() != null && status.reservationOwner != null
+                    && slotId.equals(status.bay.getSlotId())) return true;
+        }
+        return false;
     }
 
     /**
