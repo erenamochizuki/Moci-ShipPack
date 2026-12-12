@@ -1,6 +1,7 @@
 package data.hullmods.mobilesuit;
 
 import data.hullmods.carrier.Moci_LandingSequence;
+import data.hullmods.module.Moci_ModuleCollisionSync;
 
 import java.awt.Color;
 import java.util.HashMap;
@@ -532,28 +533,21 @@ public class Moci_MobileSuitsIDcard extends BaseLogisticsHullMod {
 	}
 
 	private void synchronizeModuleCollision(ShipAPI ship) {
-		if (ship == null || ship.getChildModulesCopy() == null || ship.getChildModulesCopy().isEmpty()) {
-			return;
-		}
-
+		var modules = ship.getChildModulesCopy();
+		if (modules == null || modules.isEmpty()) return;
 		CollisionClass parentCollision = ship.getCollisionClass();
 		if (parentCollision == null) {
 			return;
 		}
 
-		for (ShipAPI module : ship.getChildModulesCopy()) {
-			if (module == null || !module.isAlive()) {
-				continue;
-			}
-			if (!module.isStationModule()) {
+		for (ShipAPI module : modules) {
+			if (!Moci_ModuleCollisionSync.isAttachedTo(module, ship) || !module.isAlive()) {
 				continue;
 			}
 			if (module.getVariant() == null || !module.getVariant().hasHullMod("Moci_module_collision_controller")) {
 				continue;
 			}
-			if (module.getCollisionClass() != parentCollision) {
-				module.setCollisionClass(parentCollision);
-			}
+			Moci_ModuleCollisionSync.syncAttachedCollision(module, parentCollision);
 		}
 	}
 
@@ -605,10 +599,9 @@ public class Moci_MobileSuitsIDcard extends BaseLogisticsHullMod {
 			return;
 		}
 		for (ShipAPI module : ship.getChildModulesCopy()) {
-			if (module == null || !module.isAlive()) {
-				continue;
+			if (Moci_ModuleCollisionSync.isAttachedTo(module, ship) && module.isAlive()) {
+				module.setHitpoints(0f);
 			}
-			module.setHitpoints(0f);
 		}
 	}
 

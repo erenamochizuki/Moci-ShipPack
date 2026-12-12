@@ -51,7 +51,7 @@ public class Moci_RepairBayScript implements AdvanceableListener {
     private static final String TEXT_ID = "Moci_RepairBayScript";
     private static final String LOG_PREFIX = "[MOCI_REPAIR] ";
     private static final String ANIM_LOG_PREFIX = "[MOCI_ANIM] ";
-    private static final float LAUNCH_ANIM_OBSERVER_TIMEOUT = 5f;
+    static final float LAUNCH_ANIM_OBSERVER_TIMEOUT = 5f;
     private static final float RESERVATION_TIMEOUT = 10f;
     public static final String LANDING_ANIM_STARTED_KEY = "Moci_LandingAnimStarted";
     public static final String LANDING_ANIM_FINISHED_KEY = "Moci_LandingAnimFinished";
@@ -268,6 +268,12 @@ public class Moci_RepairBayScript implements AdvanceableListener {
             return true;
         }
 
+        void emergencyRelease() {
+            if (!isOccupied || rs == null) return;
+            Moci_MobileSuitRepairTracker.getOrCreate(rs).markEmergencyRelease();
+            forceFinishRepair();
+        }
+
         /** 通过接近阶段使用的同一个整备会话，统一解除整备保护。 */
         public void forceFinishRepair() {
             if (!isOccupied || rs == null) {
@@ -309,8 +315,7 @@ public class Moci_RepairBayScript implements AdvanceableListener {
             }
             if (!isOperationalEntity(bay.getShip())) {
                 if (isOccupied) {
-                    Moci_MobileSuitRepairTracker.getOrCreate(rs).markEmergencyRelease();
-                    forceFinishRepair();
+                    emergencyRelease();
                 } else if (takeOff == null) {
                     cancelReservation(true);
                 }
@@ -402,7 +407,7 @@ public class Moci_RepairBayScript implements AdvanceableListener {
         }
     }
 
-    private static boolean isOperationalEntity(ShipAPI ship) {
+    static boolean isOperationalEntity(ShipAPI ship) {
         return isLivingPart(ship) && Global.getCombatEngine() != null
                 && Global.getCombatEngine().isEntityInPlay(ship);
     }
@@ -554,7 +559,9 @@ public class Moci_RepairBayScript implements AdvanceableListener {
     public void advance(float amount) {
         if (getInstance(ship) != this) {
             for (Moci_RepairBayStatus status : repairBaysStatus.values()) {
-                status.cancelReservation(true);
+                if (status.takeOff != null) continue; // 出舱后由机体自己的观察器收尾。
+                if (status.isOccupied() && !isOperationalEntity(ship)) status.emergencyRelease();
+                else status.cancelReservation(true);
             }
             ship.removeListener(this);
             return; // 不清除其他脚本实例的登记。
@@ -695,7 +702,7 @@ public class Moci_RepairBayScript implements AdvanceableListener {
         public void advance(float v) {
             fader.advance(v);
             for(ShipAPI module:ship.getChildModulesCopy()){
-                module.setExtraAlphaMult2(fader.getBrightness());
+                if (isAttachedLivingPart(ship, module)) module.setExtraAlphaMult2(fader.getBrightness());
             }
             ship.setExtraAlphaMult2(fader.getBrightness());
             if(fader.isFadedOut()){
