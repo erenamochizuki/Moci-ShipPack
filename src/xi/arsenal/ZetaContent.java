@@ -42,21 +42,29 @@ public final class ZetaContent {
             }
         }
         if(!replaced.containsKey("Moci_MSZ_006"))throw new IllegalStateException("Original complete Zeta hull was not loaded");
-        // Native variants materialize built-ins when their hull is first loaded.
-        // Updating only HullSpec after that cannot populate a cloned variant's
-        // fitted-slot table, which is the factory's actual weapon creation source.
+        // Cached variants need to re-import built-ins after changes to their hull spec.
         for(String id:List.copyOf(Global.getSettings().getAllVariantIds())){
-            ShipVariantAPI variant=Global.getSettings().getVariant(id);if(variant==null||!matches(variant.getHullSpec()))continue;
+            ShipVariantAPI variant=Global.getSettings().getVariant(id);
+            if(variant==null)continue;
+            ShipHullSpecAPI hull=variant.getHullSpec();
+            if(!matches(hull))continue;
             String previous=variant.getWeaponId(SLOT);
             if(previous!=null&&!RAM.equals(previous))throw new IllegalStateException("Zeta variant SPWP is already occupied: "+id+" / "+previous);
             // Ordinary addWeapon intentionally refuses built-in slots. Refreshing
             // the SAME public hull spec is the native supported path that imports
             // all built-ins with its internal protected-slot flag, preserving refits.
-            variant.setHullSpecAPI(variant.getHullSpec());
-            if(!RAM.equals(variant.getWeaponId(SLOT))||!variant.getFittedWeaponSlots().contains(SLOT))
+            variant.setHullSpecAPI(hull);
+            Collection<String> fitted=variant.getFittedWeaponSlots();
+            if(!RAM.equals(variant.getWeaponId(SLOT))||!fitted.contains(SLOT))
                 throw new IllegalStateException("Zeta native variant failed to materialize SPWP: "+id);
-            for(var entry:ARMAMENT.entrySet())if(!entry.getValue().equals(variant.getWeaponId(entry.getKey()))||!variant.getFittedWeaponSlots().contains(entry.getKey()))
-                throw new IllegalStateException("Zeta variant failed to materialize built-in: "+id+" / "+entry.getKey());
+            // getFittedWeaponSlots() omits decorative slots, but getWeaponId() still reports their built-ins.
+            for(var entry:ARMAMENT.entrySet()){
+                String slotId=entry.getKey();
+                var slot=hull.getWeaponSlotAPI(slotId);
+                if(slot==null || !entry.getValue().equals(variant.getWeaponId(slotId))
+                        || (!slot.isDecorative() && !fitted.contains(slotId)))
+                    throw new IllegalStateException("Zeta variant failed to materialize built-in: "+id+" / "+slotId);
+            }
             patchedVariants++;
         }
         installed=true;Global.getLogger(ZetaContent.class).info("Owned Zeta biosensor/ram mappings installed: "+replaced+"; fitted cached variants="+patchedVariants);
