@@ -53,7 +53,8 @@ public final class Moci_FighterLoadoutStore {
             Global.getLogger(Moci_FighterLoadoutStore.class).warn(failure);
             return;
         }
-        if (!selfHeal(reason)) {
+        // 启动读取失败可能只是临时 IO 故障。覆盖前重新确认三份副本都没有遗漏的定义。
+        if (!canRewriteCopies(definitions, FILE_NAME, BACKUP_FILE, PENDING_FILE) || !selfHeal(reason)) {
             failure = Moci_TextLoader.getText("code_Moci_FighterLoadoutStore", "t006", "装配注册库异常且无法自愈，已进入只读保护：") + reason;
             return;
         }
@@ -93,7 +94,8 @@ public final class Moci_FighterLoadoutStore {
             verify(backup == null ? Map.of() : backup, definitions);
             return true;
         } catch (IOException | JSONException | IllegalArgumentException ex) {
-            // 文件 IO 与 JSON 解析/读回校验。读回不一致是可自愈的：内存里的库才是权威，把两份耐久副本整体重写一遍。
+            // 允许修补缺失或损坏的副本，但不能把其他存档新增的有效定义覆盖掉。
+            if (!canRewriteCopies(definitions, FILE_NAME, BACKUP_FILE, PENDING_FILE)) return false;
             Global.getLogger(Moci_FighterLoadoutStore.class).warn(
                     "Fighter catalog read-back differs; rewriting durable copies from memory", ex);
             if (selfHeal("落库副本与内存不一致")) return true;
@@ -108,7 +110,7 @@ public final class Moci_FighterLoadoutStore {
     }
     /**
      * 用内存里的完整定义重写三份副本（pending → main → backup），读回校验通过才算成功。
-     * 成功即说明目录可写，一并解除只读保护；失败保留原有文件不动。
+     * 调用前检查所有副本。成功后解除只读保护，写入中断时下次启动合并可读副本。
      */
     private static boolean selfHeal(String reason) {
         SettingsAPI settings = Global.getSettings();
@@ -205,6 +207,7 @@ public final class Moci_FighterLoadoutStore {
                     + added + " definition(s)); catalog stays read-only: " + failure);
             return added;
         }
+        if (!canRewriteCopies(definitions, FILE_NAME, BACKUP_FILE, PENDING_FILE)) return added;
         if (!selfHeal("存档内嵌副本回灌")) lastCommitFailure = Moci_TextLoader.getText("code_Moci_FighterLoadoutStore", "t010", "存档内嵌的装配定义已恢复但仍无法写回注册库");
         return added;
     }
@@ -247,13 +250,11 @@ public final class Moci_FighterLoadoutStore {
                 previous = settings.readTextFileFromCommon(FILE_NAME);
                 disk = parse(previous);
             }
-            String unloaded = firstDiskOnlyDefinition(disk);
-            if (unloaded != null) {
-                return commitFailed(Moci_TextLoader.getText("code_Moci_FighterLoadoutStore", "t013", "注册库文件里有本次运行未载入的定义 ") + unloaded
-                        + Moci_TextLoader.getText("code_Moci_FighterLoadoutStore", "t014", "，为避免覆盖已停止写入；重启游戏后会自动合并"), null);
-            }
             Map<String, Moci_FighterLoadoutSpec> next = new LinkedHashMap<>(definitions);
             next.put(spec.getWingId(), spec);
+            // 中断后重试同一装配时，pending 可能已含本次定义。这条记录会原样保留。
+            if (!canReplace(disk, definitions) || !canRewriteCopies(definitions, BACKUP_FILE)
+                    || !canRewriteCopies(next, PENDING_FILE)) return false;
             String text = serialize(next);
             String oversize = oversizeReason(text);
             if (oversize != null) return commitFailed(oversize, null);
@@ -275,12 +276,31 @@ public final class Moci_FighterLoadoutStore {
             return commitFailed(ex.getMessage(), ex);
         }
     }
-    /** 主文件里内存没有（或内容不同）的第一条定义 ID；全部包含时返回 null。 */
-    private static String firstDiskOnlyDefinition(Map<String, Moci_FighterLoadoutSpec> disk) {
-        for (Map.Entry<String, Moci_FighterLoadoutSpec> entry : disk.entrySet()) {
-            if (!entry.getValue().sameDefinition(definitions.get(entry.getKey()))) return entry.getKey();
+    /** 所有副本都能在下次启动时参与恢复，写入前检查每一份，避免旧会话覆盖新定义。 */
+    private static boolean canRewriteCopies(Map<String, Moci_FighterLoadoutSpec> replacement, String... names) {
+        for (String name : names) {
+            try {
+                Map<String, Moci_FighterLoadoutSpec> copy = readCopy(name);
+                if (copy != null && !canReplace(copy, replacement)) return false;
+            } catch (IOException ex) {
+                // 暂时读不到的文件可能是完好的，保留原件，允许下一次重试。
+                return commitFailed(ex.getMessage(), ex);
+            } catch (JSONException | IllegalArgumentException damaged) {
+                Global.getLogger(Moci_FighterLoadoutStore.class).warn("Damaged fighter catalog copy: " + name, damaged);
+            }
         }
-        return null;
+        return true;
+    }
+
+    private static boolean canReplace(Map<String, Moci_FighterLoadoutSpec> disk,
+            Map<String, Moci_FighterLoadoutSpec> replacement) {
+        for (Map.Entry<String, Moci_FighterLoadoutSpec> entry : disk.entrySet()) {
+            if (!entry.getValue().sameDefinition(replacement.get(entry.getKey()))) {
+                return commitFailed(Moci_TextLoader.getText("code_Moci_FighterLoadoutStore", "t013", "注册库文件里有本次运行未载入的定义 ") + entry.getKey()
+                        + Moci_TextLoader.getText("code_Moci_FighterLoadoutStore", "t014", "，为避免覆盖已停止写入；重启游戏后会自动合并"), null);
+            }
+        }
+        return true;
     }
     private static boolean commitFailed(String reason, Exception cause) {
         lastCommitFailure = Moci_TextLoader.getText("code_Moci_FighterLoadoutStore", "t015", "装配定义保存失败，未提交换装；旧库或备份已保留：") + reason;

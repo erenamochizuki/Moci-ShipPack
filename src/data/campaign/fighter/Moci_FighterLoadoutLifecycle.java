@@ -85,7 +85,7 @@ public final class Moci_FighterLoadoutLifecycle {
             collectMembers(fleet.getFleetData(), ids);
             collectCargo(fleet.getCargo(), ids);
         }
-        for (FleetMemberAPI member : Moci_StoredWingmen.snapshot(sector)) collectVariant(member.getVariant(), ids);
+        for (ShipVariantAPI variant : Moci_StoredWingmen.savedVariants(sector)) collectVariant(variant, ids);
         EconomyAPI economy = sector.getEconomy();
         if (economy != null) {
             for (MarketAPI market : economy.getMarketsCopy()) {

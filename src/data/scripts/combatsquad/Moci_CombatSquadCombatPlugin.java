@@ -30,6 +30,8 @@ import data.scripts.util.Moci_AIRestoreUtil;
 import org.magiclib.subsystems.drones.PIDController;
 
 public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
+    // 与原版新建预设舰船时的初始 CR 一致。暂存舰船仍使用机师加成后的最大 CR。
+    private static final float DEFAULT_WINGMAN_CR = 0.7f;
     private static final String DEPLOYMENT_LOG_PREFIX = "[CombatSquad部署] ";
     private IntervalUtil interval = new IntervalUtil(0.1f, 0.5f);
     
@@ -199,6 +201,12 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
                         + ", 预期hullId=" + safeValue(customConfig.hullId)
                         + ", " + getPilotDebugInfo(officerList, index)
                         + ", " + getCommanderDebugInfo(commanderShip));
+                // 旧存档可能只剩装配快照，临时装配 ID 不一定在全局表中。
+                if (!USE_FX_DRONE_DEPLOYMENT && customConfig.variantConfig != null) {
+                    FleetMemberAPI fresh = Global.getFactory().createFleetMember(
+                            FleetMemberType.SHIP, customConfig.variantConfig.clone());
+                    return deployFleetMember(commanderShip, fresh, index, officerList, "自定义配置", false);
+                }
                 return deployWingmanWithVariant(commanderShip, customConfig.variantId, index, officerList, "自定义配置");
             }
         }
@@ -221,7 +229,9 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
         if (USE_FX_DRONE_DEPLOYMENT) {
             return deployCustomWingmanAsFXDrone(commanderShip, customShip, index, officerList, source);
         } else {
-            return deployCustomWingmanAsFleetMember(commanderShip, customShip, index, officerList, source);
+            FleetMemberAPI fresh = Global.getFactory().createFleetMember(FleetMemberType.SHIP, customShip.getVariant().clone());
+            if (customShip.getShipName() != null) fresh.setShipName(customShip.getShipName());
+            return deployFleetMember(commanderShip, fresh, index, officerList, source, true);
         }
     }
 
@@ -309,95 +319,47 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
         }
     }
 
-    /**
-     * 使用FleetMember方式部署自定义僚机（标准方式）
-     */
-    private boolean deployCustomWingmanAsFleetMember(ShipAPI commanderShip, FleetMemberAPI customShip,
-            int index, List<PersonAPI> officerList, String source) {
-
+    /** 只部署本次新建的成员。按 ID 直接出场会优先取走预备队里的同装配舰船。 */
+    private boolean deployFleetMember(ShipAPI commanderShip, FleetMemberAPI fresh, int index,
+            List<PersonAPI> officerList, String source, boolean useMaxCR) {
         CombatFleetManagerAPI manager = Global.getCombatEngine().getFleetManager(commanderShip.getOwner());
         if (manager == null) {
-            logDeploymentWarn("僚机部署失败: 无法获取CombatFleetManager"
-                    + ", 来源=" + source
-                    + ", 机师索引=" + index
-                    + ", 预期僚机=" + getFleetMemberDebugInfo(customShip)
-                    + ", " + getPilotDebugInfo(officerList, index)
-                    + ", " + getCommanderDebugInfo(commanderShip));
+            logDeploymentWarn("僚机部署失败: 无法获取CombatFleetManager, 来源=" + source
+                    + ", 机师索引=" + index + ", " + getCommanderDebugInfo(commanderShip));
             return false;
         }
-
-        FleetMemberAPI freshShip = null;
+        fresh.setOwner(commanderShip.getOwner());
+        fresh.setAlly(commanderShip.isAlly());
+        if (officerList != null && index < officerList.size() && officerList.get(index) != null) {
+            fresh.setCaptain(officerList.get(index));
+        }
+        fresh.getStatus().repairFully();
+        fresh.getCrewComposition().setCrew(fresh.getMinCrew());
+        fresh.updateStats();
+        fresh.getRepairTracker().setCR(useMaxCR ? fresh.getRepairTracker().getMaxCR() : DEFAULT_WINGMAN_CR);
+        // 属性刷新会重建费用，原版在 spawnFleetMember 返回之前就会结算部署点。
+        waiveWingmanCosts(fresh);
+        boolean suppressed = manager.isSuppressDeploymentMessages();
+        ShipAPI wingman;
         manager.setSuppressDeploymentMessages(true);
         try {
-            freshShip = Global.getFactory().createFleetMember(
-                    com.fs.starfarer.api.fleet.FleetMemberType.SHIP,
-                    customShip.getVariant());
-
-            if (customShip.getShipName() != null) {
-                freshShip.setShipName(customShip.getShipName());
-            }
-            
-            // 1. 先指派军官（军官技能会影响统计数据）
-            if (officerList != null && index < officerList.size() && officerList.get(index) != null) {
-                PersonAPI pilot = officerList.get(index);
-                freshShip.setCaptain(pilot);
-            }
-            
-            // 2. 初始化舰船状态
-            freshShip.getStatus().repairFully();
-            
-            // 3. 更新统计数据（会计算军官技能的影响）
-            freshShip.updateStats();
-            
-            // 4. 设置CR为最大值（此时maxCR已经包含了军官技能的加成）
-            freshShip.getRepairTracker().setCR(freshShip.getRepairTracker().getMaxCR());
-
-            // updateStats 会重建属性，必须在最后一次刷新后、引擎计算出场费用前应用。
-            waiveWingmanCosts(freshShip);
-            ShipAPI s = manager.spawnFleetMember(freshShip, getWingmanSpawnLocation(commanderShip, index),
+            wingman = manager.spawnFleetMember(fresh, getWingmanSpawnLocation(commanderShip, index),
                     commanderShip.getFacing(), 0f);
-
-            if (s != null) {
-                // 设置初始速度（朝向队长方向）
-                float facing = s.getFacing();
-                float speedAmount = 200f;
-                Vector2f velocity = new Vector2f(
-                    (float) Math.cos(Math.toRadians(facing)) * speedAmount,
-                    (float) Math.sin(Math.toRadians(facing)) * speedAmount
-                );
-                s.getVelocity().set(velocity);
-                
-                setupWingman(s, commanderShip, index, officerList);
-                logDeploymentInfo("僚机部署成功: 来源=" + source
-                        + ", 方式=spawnFleetMember"
-                        + ", 机师索引=" + index
-                        + ", " + getShipDebugInfo(s)
-                        + ", " + getLaunchIntegrationDebugInfo(s)
-                        + ", 预期僚机=" + getFleetMemberDebugInfo(freshShip)
-                        + ", " + getPilotDebugInfo(officerList, index)
-                        + ", " + getCommanderDebugInfo(commanderShip));
-                return true;
-            }
-
-            logDeploymentWarn("僚机部署失败: spawnFleetMember返回null"
-                    + ", 来源=" + source
-                    + ", 机师索引=" + index
-                    + ", 预期僚机=" + getFleetMemberDebugInfo(freshShip != null ? freshShip : customShip)
-                    + ", " + getPilotDebugInfo(officerList, index)
+        } finally {
+            manager.setSuppressDeploymentMessages(suppressed);
+        }
+        if (wingman == null) {
+            logDeploymentWarn("僚机部署失败: spawnFleetMember返回null, 来源=" + source
+                    + ", 机师索引=" + index + ", " + getFleetMemberDebugInfo(fresh)
                     + ", " + getCommanderDebugInfo(commanderShip));
             return false;
-
-        } catch (Exception e) {
-            logDeploymentError("僚机部署异常: 来源=" + source
-                    + ", 方式=spawnFleetMember"
-                    + ", 机师索引=" + index
-                    + ", 预期僚机=" + getFleetMemberDebugInfo(freshShip != null ? freshShip : customShip)
-                    + ", " + getPilotDebugInfo(officerList, index)
-                    + ", " + getCommanderDebugInfo(commanderShip), e);
-            return false;
-        } finally {
-            manager.setSuppressDeploymentMessages(false);
         }
+        wingman.getVelocity().set((Vector2f) Misc.getUnitVectorAtDegreeAngle(wingman.getFacing()).scale(200f));
+        setupWingman(wingman, commanderShip, index, officerList);
+        logDeploymentInfo("僚机部署成功: 来源=" + source + ", 方式=spawnFleetMember, 机师索引=" + index
+                + ", " + getShipDebugInfo(wingman) + ", " + getLaunchIntegrationDebugInfo(wingman)
+                + ", " + getPilotDebugInfo(officerList, index) + ", " + getCommanderDebugInfo(commanderShip));
+        return true;
     }
 
     /**
@@ -418,7 +380,13 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
         if (USE_FX_DRONE_DEPLOYMENT) {
             return deployWingmanWithVariantAsFXDrone(commanderShip, variantId, index, officerList, source);
         } else {
-            return deployWingmanWithVariantAsFleetMember(commanderShip, variantId, index, officerList, source);
+            if (!Global.getSettings().doesVariantExist(variantId)) {
+                logDeploymentWarn("僚机部署失败: 未知装配=" + variantId + ", 来源=" + source
+                        + ", 机师索引=" + index + ", " + getCommanderDebugInfo(commanderShip));
+                return false;
+            }
+            FleetMemberAPI fresh = Global.getFactory().createFleetMember(FleetMemberType.SHIP, variantId);
+            return deployFleetMember(commanderShip, fresh, index, officerList, source, false);
         }
     }
 
@@ -514,70 +482,6 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
         }
     }
 
-    /**
-     * 使用FleetMember方式部署变体僚机（标准方式）
-     */
-    private boolean deployWingmanWithVariantAsFleetMember(ShipAPI commanderShip, String variantId,
-            int index, List<PersonAPI> officerList, String source) {
-
-        CombatFleetManagerAPI manager = Global.getCombatEngine().getFleetManager(commanderShip.getOwner());
-        if (manager == null) {
-            logDeploymentWarn("僚机部署失败: 无法获取CombatFleetManager"
-                    + ", 来源=" + source
-                    + ", 机师索引=" + index
-                    + ", 预期hullId=" + getHullIdFromVariantId(variantId)
-                    + ", " + getPilotDebugInfo(officerList, index)
-                    + ", " + getCommanderDebugInfo(commanderShip));
-            return false;
-        }
-
-        manager.setSuppressDeploymentMessages(true);
-        try {
-            ShipAPI s = manager.spawnShipOrWing(variantId, getWingmanSpawnLocation(commanderShip, index),
-                    commanderShip.getFacing());
-
-            if (s != null) {
-                // 设置初始速度（朝向队长方向）
-                float facing = s.getFacing();
-                float speedAmount = 200f;
-                Vector2f velocity = new Vector2f(
-                    (float) Math.cos(Math.toRadians(facing)) * speedAmount,
-                    (float) Math.sin(Math.toRadians(facing)) * speedAmount
-                );
-                s.getVelocity().set(velocity);
-                
-                setupWingman(s, commanderShip, index, officerList);
-                logDeploymentInfo("僚机部署成功: 来源=" + source
-                        + ", 方式=spawnShipOrWing"
-                        + ", 机师索引=" + index
-                        + ", " + getShipDebugInfo(s)
-                        + ", " + getLaunchIntegrationDebugInfo(s)
-                        + ", 预期hullId=" + getHullIdFromVariantId(variantId)
-                        + ", " + getPilotDebugInfo(officerList, index)
-                        + ", " + getCommanderDebugInfo(commanderShip));
-                return true;
-            }
-
-            logDeploymentWarn("僚机部署失败: spawnShipOrWing返回null"
-                    + ", 来源=" + source
-                    + ", 机师索引=" + index
-                    + ", 预期hullId=" + getHullIdFromVariantId(variantId)
-                    + ", " + getPilotDebugInfo(officerList, index)
-                    + ", " + getCommanderDebugInfo(commanderShip));
-            return false;
-        } catch (Exception e) {
-            logDeploymentError("僚机部署异常: 来源=" + source
-                    + ", 方式=spawnShipOrWing"
-                    + ", 机师索引=" + index
-                    + ", 预期hullId=" + getHullIdFromVariantId(variantId)
-                    + ", " + getPilotDebugInfo(officerList, index)
-                    + ", " + getCommanderDebugInfo(commanderShip), e);
-            return false;
-        } finally {
-            manager.setSuppressDeploymentMessages(false);
-        }
-    }
-
     private static void waiveWingmanCosts(FleetMemberAPI member) {
         if (member == null) return;
         MutableShipStatsAPI stats = member.getStats();
@@ -604,10 +508,10 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
             applyWingmanAIConfig(wingman.getShipAI().getConfig());
         }
 
-        // 为预设编队僚机指派军官（双重保险）
+        // 原版会在重复 setCaptain 时卸下并重新应用技能，只补上生成时缺失的机师。
         if (officerList != null && index < officerList.size() && officerList.get(index) != null) {
             PersonAPI pilot = officerList.get(index);
-            wingman.setCaptain(pilot);
+            if (wingman.getCaptain() != pilot) wingman.setCaptain(pilot);
         }
         if (wingman.getCustomData().get(Moci_AIRestoreUtil.ORIGINAL_HULL_SIZE_KEY) == null) {
             wingman.setCustomData(Moci_AIRestoreUtil.ORIGINAL_HULL_SIZE_KEY, wingman.getHullSize());
@@ -657,7 +561,7 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
     }
 
     private String getDeploymentMethodLabel() {
-        return USE_FX_DRONE_DEPLOYMENT ? "createFXDrone" : "FleetMember/spawnShipOrWing";
+        return USE_FX_DRONE_DEPLOYMENT ? "createFXDrone" : "spawnFleetMember";
     }
 
     private int getCommanderDeploymentPoints(ShipAPI commanderShip) {

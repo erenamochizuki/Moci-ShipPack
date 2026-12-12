@@ -51,7 +51,7 @@ public final class Moci_RefitSession {
     private Moci_LandingAI controller;
     private Stage stage = Stage.APPROACHING;
     private boolean controlsChanged;
-    private boolean visualStateChanged;
+    private float launchStartedAt;
     private boolean landingAnimationStarted;
     private boolean landingAnimationObserved;
     private float landingAnimationStartedAt;
@@ -116,7 +116,22 @@ public final class Moci_RefitSession {
             abort(false);
             return;
         }
-        if (stage == Stage.LAUNCHING) return;
+        if (stage == Stage.LAUNCHING) {
+            // 母舰移除后，机体上的观察器也可能被清理。只在观察器缺失时启用超时兜底。
+            if (!ship.hasListenerOfClass(Moci_RepairBayScript.Moci_LaunchAnimationObserver.class)
+                    && combatTime() - launchStartedAt >= Moci_RepairBayScript.LAUNCH_ANIM_OBSERVER_TIMEOUT) {
+                Moci_RepairBayScript.markLaunchAnimationFinished(ship, "launch_timeout_recovery");
+                finishLaunch();
+            }
+            return;
+        }
+        // 已经入舱时，母舰离场必须先执行紧急出舱，不能因撤退命令抢先中止。
+        boolean carrierValid = bay != null && Moci_RepairBayScript.isOperationalEntity(bay.getShip());
+        if (stage == Stage.REPAIRING && !carrierValid && reservedBayStatus != null && reservedBayStatus.rs == ship
+                && reservedBayStatus.isOccupied()) {
+            reservedBayStatus.emergencyRelease();
+            return;
+        }
         if (Moci_RefitPolicy.isWithdrawing(ship)) {
             abort(true);
             return;
@@ -135,23 +150,13 @@ public final class Moci_RefitSession {
             abort(false);
             return;
         }
-        boolean carrierValid = bay != null && bay.getShip() != null && bay.getShip().isAlive()
-                && !bay.getShip().isHulk()
-                && (Global.getCombatEngine() == null || Global.getCombatEngine().isEntityInPlay(bay.getShip()));
         Moci_RepairBayScript.Moci_RepairBayStatus status = getBayStatus();
-        if (status == null || status != reservedBayStatus) {
-            // 自定义数据中的登记被删除后，旧监听器仍可能继续存在。
+        if (!carrierValid || status == null || status != reservedBayStatus) {
             // 只释放最初预约的泊位，避免误释放替换脚本管理的泊位。
             abort(true);
-        } else if (!carrierValid) {
-            if (stage == Stage.REPAIRING) {
-                Moci_MobileSuitRepairTracker.getOrCreate(ship).markEmergencyRelease();
-                status.forceFinishRepair();
-            } else {
-                abort(true);
-            }
+            return;
         }
-        if (isActive()) advanceLandingAnimation();
+        advanceLandingAnimation();
     }
 
     /** 导航 AI 停止更新时，船体改造仍会推进此检测，避免舰船永久卡在降落状态。 */
@@ -208,17 +213,17 @@ public final class Moci_RefitSession {
         landingAnimationStarted = true;
         landingAnimationStartedAt = combatTime();
         ship.removeCustomData(LANDING_ABORT_REASON_KEY);
-        visualStateChanged = true;
         ship.beginLandingAnimation(bay.getShip());
         landingAnimationObserved = ship.isLanding();
         Moci_RepairBayScript.markLandingAnimationStarted(ship, bay, true);
         for (SavedState saved : savedModules) {
             ShipAPI module = saved.ship;
             if (!Moci_RepairBayScript.isAttachedLivingPart(ship, module)) continue;
+            saved.landingStarted = true;
             module.beginLandingAnimation(bay.getShip());
             if (module.getVariant() != null
                     && module.getVariant().hasHullMod("Moci_module_collision_controller")) {
-                Moci_ModuleCollisionSync.startRepairingHiding(module);
+                saved.beginRepairHiding();
             }
         }
         lockLandingControls();
@@ -226,6 +231,8 @@ public final class Moci_RefitSession {
 
     void lockLandingControls() {
         if (!isActive()) return;
+        // 接近期间其他效果仍可能改变控制权，只在首次接管时保存一次。
+        if (!controlsChanged) savedShip.captureLandingControls();
         controlsChanged = true;
         ship.setControlsLocked(true);
         ship.setShipSystemDisabled(true);
@@ -239,7 +246,6 @@ public final class Moci_RefitSession {
         if (reservedBayStatus == null) reservedBayStatus = getBayStatus();
         if (stage != Stage.REPAIRING) savedShip.captureRepairControls();
         stage = Stage.REPAIRING;
-        visualStateChanged = true;
         tracker.beginRepair(bay != null ? bay.getShip() : tracker.getCarrier(), bay);
         Moci_RepairBayScript.clearLaunchAnimationMarkers(ship);
         maintainRepairState();
@@ -262,6 +268,7 @@ public final class Moci_RefitSession {
     public void beginLaunch(ShipAIConfig fallbackConfig) {
         if (!isActive() || stage == Stage.LAUNCHING) return;
         stage = Stage.LAUNCHING;
+        launchStartedAt = combatTime();
         if (controller != null) controller.sessionFinished();
         Moci_MobileSuitRepairTracker tracker = Moci_MobileSuitRepairTracker.getOrCreate(ship);
         tracker.beginTakeoff(bay != null ? bay.getShip() : tracker.getCarrier(), bay);
@@ -340,7 +347,8 @@ public final class Moci_RefitSession {
         if (abortAnimation && landingAnimationStarted) {
             if (ship.isLanding()) ship.abortLanding();
             for (SavedState saved : savedModules) {
-                if (saved.ship.isLanding()) saved.ship.abortLanding();
+                if (saved.landingStarted && Moci_RepairBayScript.isAttachedLivingPart(ship, saved.ship)
+                        && saved.ship.isLanding()) saved.ship.abortLanding();
             }
         }
         if (controlsChanged) {
@@ -355,7 +363,7 @@ public final class Moci_RefitSession {
         for (SavedState saved : savedModules) {
             if (Moci_RepairBayScript.isAttachedLivingPart(ship, saved.ship)) saved.restoreCollision(manager);
         }
-        restoreVisualState();
+        for (SavedState saved : savedModules) saved.finishRepairHiding(ship);
         Moci_TravelDriveControl.stopTravelDrive(ship);
     }
 
@@ -371,13 +379,6 @@ public final class Moci_RefitSession {
     private void finishFade() {
         savedShip.finishFade();
         for (SavedState saved : savedModules) saved.finishFade();
-    }
-
-    private void restoreVisualState() {
-        if (!visualStateChanged) return;
-        visualStateChanged = false;
-        savedShip.restoreVisualState();
-        for (SavedState saved : savedModules) saved.restoreVisualState();
     }
 
     private Moci_RepairBayScript.Moci_RepairBayStatus getBayStatus() {
@@ -414,29 +415,41 @@ public final class Moci_RefitSession {
     private static final class SavedState {
         final ShipAPI ship;
         final CollisionClass collision;
-        final boolean controlsLocked;
-        final boolean systemDisabled;
+        private boolean controlsLocked, systemDisabled, invalidTransferTarget;
         private boolean defenseDisabled;
-        final boolean invalidTransferTarget;
         private boolean phased, repairControls;
-        final float extraAlpha;
+        private boolean landingStarted;
+        private float extraAlpha;
         private float fadeAlpha, lastFadeAlpha;
         private boolean fading;
-        final Object repairing;
-        final Object hideTimer;
-        final Object hideOriginalAlpha;
 
         SavedState(ShipAPI ship) {
             this.ship = ship;
             collision = ship.isPhased() || Moci_CollisionStateManager.getInstance().hasActiveModifier(ship)
                     ? null : ship.getCollisionClass();
+        }
+
+        void beginRepairHiding() {
+            if (Boolean.TRUE.equals(ship.getCustomData().get(Moci_ModuleCollisionSync.MODULE_REPAIRING_KEY))) return;
+            extraAlpha = ship.getExtraAlphaMult();
+            Moci_ModuleCollisionSync.startRepairingHiding(ship, this);
+        }
+
+        void finishRepairHiding(ShipAPI root) {
+            if (!Moci_ModuleCollisionSync.ownsRepairHiding(ship, this)) return;
+            if (ship.isLanding() && !Moci_RepairBayScript.isAttachedLivingPart(root, ship)) ship.abortLanding();
+            Moci_ModuleCollisionSync.endRepairingHiding(ship);
+            // 初次弹射的计时器独立推进。只有它也已结束时才归还透明度。
+            if (ship.getCustomData().get(Moci_ModuleCollisionSync.MODULE_HIDE_TIMER_KEY) instanceof Float timer && timer > 0f) return;
+            Object original = ship.getCustomData().get(Moci_ModuleCollisionSync.MODULE_HIDE_ALPHA_KEY);
+            if (ship.getExtraAlphaMult() == 0f) ship.setExtraAlphaMult(original instanceof Number n ? n.floatValue() : extraAlpha);
+            ship.removeCustomData(Moci_ModuleCollisionSync.MODULE_HIDE_ALPHA_KEY);
+        }
+
+        void captureLandingControls() {
             controlsLocked = ship.controlsLocked();
             systemDisabled = ship.isShipSystemDisabled();
             invalidTransferTarget = ship.isInvalidTransferCommandTarget();
-            extraAlpha = ship.getExtraAlphaMult();
-            repairing = ship.getCustomData().get(Moci_ModuleCollisionSync.MODULE_REPAIRING_KEY);
-            hideTimer = ship.getCustomData().get(Moci_ModuleCollisionSync.MODULE_HIDE_TIMER_KEY);
-            hideOriginalAlpha = ship.getCustomData().get(Moci_ModuleCollisionSync.MODULE_HIDE_ALPHA_KEY);
         }
 
         void captureRepairControls() {
@@ -479,19 +492,6 @@ public final class Moci_RefitSession {
         void finishFade() {
             if (fading && ship.getExtraAlphaMult2() == lastFadeAlpha) ship.setExtraAlphaMult2(fadeAlpha);
             fading = false;
-        }
-
-        void restoreVisualState() {
-            if (!Boolean.TRUE.equals(ship.getCustomData().get(Moci_ModuleCollisionSync.MODULE_REPAIRING_KEY))) return;
-            ship.setExtraAlphaMult(extraAlpha);
-            restoreData(Moci_ModuleCollisionSync.MODULE_REPAIRING_KEY, repairing);
-            restoreData(Moci_ModuleCollisionSync.MODULE_HIDE_TIMER_KEY, hideTimer);
-            restoreData(Moci_ModuleCollisionSync.MODULE_HIDE_ALPHA_KEY, hideOriginalAlpha);
-        }
-
-        void restoreData(String key, Object value) {
-            if (value == null) ship.removeCustomData(key);
-            else ship.setCustomData(key, value);
         }
     }
 }

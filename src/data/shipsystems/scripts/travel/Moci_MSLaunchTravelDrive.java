@@ -22,6 +22,7 @@ import com.fs.starfarer.api.util.Misc;
 
 import java.util.List;
 import data.hullmods.carrier.Moci_LandingSequence;
+import data.hullmods.module.Moci_ModuleCollisionSync;
 import data.scripts.combat.Moci_LaunchLifecycle;
 import data.scripts.combat.Moci_LaunchLifecycle.Reservation;
 import data.scripts.util.Moci_TravelDriveControl;
@@ -395,11 +396,12 @@ public class Moci_MSLaunchTravelDrive extends BaseShipSystemScript {
             ship.setLaunchingShip(carrier);
             setShipLocation(ship, takeOffLoc);
             ship.setAnimatedLaunch();
-            if (ship.getChildModulesCopy() != null) {
-                for (ShipAPI module : ship.getChildModulesCopy()) {
-                    if (module != null && module.getVariant() != null
+            List<ShipAPI> modules = ship.getChildModulesCopy();
+            if (modules != null) {
+                for (ShipAPI module : modules) {
+                    if (Moci_ModuleCollisionSync.isAttachedTo(module, ship) && module.getVariant() != null
                             && module.getVariant().hasHullMod("Moci_module_collision_controller")) {
-                        data.hullmods.module.Moci_ModuleCollisionSync.startModuleHiding(module);
+                        Moci_ModuleCollisionSync.startModuleHiding(module);
                     }
                 }
             }
