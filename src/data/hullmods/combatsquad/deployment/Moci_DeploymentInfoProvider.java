@@ -2,7 +2,7 @@ package data.hullmods.combatsquad.deployment;
 
 import data.hullmods.combatsquad.Moci_CombatSquadOfficierManager;
 import data.hullmods.combatsquad.Moci_CustomWingmanManager;
-import data.hullmods.combatsquad.Moci_PilotManager;
+import data.hullmods.combatsquad.Moci_CombatSquadV2;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,43 +44,32 @@ public class Moci_DeploymentInfoProvider {
      * @return 部署点列表，如果无自定义配置则返回null
      */
     public static List<Integer> getCustomWingmanDeploymentPoints(String commanderId) {
-        if (commanderId == null || commanderId.isEmpty()) {
-            return null;
-        }
-        
-        try {
-            List<Integer> deploymentPoints = new ArrayList<>();
-            int squadSize = Moci_PilotManager.getSquadSize(commanderId);
-            
-            if (squadSize <= 0) {
-                return null; // 无编队时返回null
+        if (commanderId == null || Global.getSector() == null || Global.getSector().getPlayerFleet() == null) return null;
+        for (FleetMemberAPI member : Global.getSector().getPlayerFleet().getFleetData().getMembersListCopy()) {
+            if (member.getCaptain() != null && commanderId.equals(member.getCaptain().getId())) {
+                return mixedPoints(commanderId, member.getHullSpec());
             }
-            
-            boolean hasCustomShips = false;
-            
-            for (int i = 0; i < squadSize; i++) {
-                Moci_CustomWingmanManager.CustomWingmanShip customShip = 
-                    Moci_CustomWingmanManager.getCustomWingmanShip(commanderId, i);
-                
-                if (customShip != null) {
-                    deploymentPoints.add(resolveCustomDeploymentPoints(customShip));
-                    hasCustomShips = true;
-                } else {
-                    // 如果某个位置没有自定义舰船，使用默认值
-                    deploymentPoints.add(getDefaultWingmanDP());
-                }
-            }
-            
-            // 只有当至少有一个自定义舰船时才返回结果
-            return hasCustomShips ? deploymentPoints : null;
-            
-        } catch (Exception e) {
-            Global.getLogger(Moci_DeploymentInfoProvider.class)
-                  .error("获取自定义僚机部署点失败 [commanderId=" + commanderId + "]: " + e.getMessage(), e);
-            return null;
         }
+        return null;
     }
-    
+
+    static List<Integer> mixedPoints(String commanderId, com.fs.starfarer.api.combat.ShipHullSpecAPI hull) {
+        String id = hull.getDParentHullId() == null ? hull.getHullId() : hull.getDParentHullId();
+        List<SquadMember> defaults = Moci_CombatSquadOfficierManager.getSquadConfigFromFile(id);
+        List<Integer> points = null;
+        for (int i = 0; i < defaults.size(); i++) {
+            var custom = Moci_CustomWingmanManager.getCustomWingmanShip(commanderId, i);
+            if (custom == null) continue;
+            if (points == null) points = new ArrayList<>(java.util.Collections.nCopies(defaults.size(), null));
+            points.set(i, resolveCustomDeploymentPoints(custom));
+        }
+        if (points == null) return null;
+        for (int i = 0; i < defaults.size(); i++) {
+            if (points.get(i) == null) points.set(i, getDeploymentPointsFromVariant(defaults.get(i).variantId));
+        }
+        return points;
+    }
+
     /**
      * 获取默认配置的僚机部署点列表
      * 
@@ -186,25 +175,10 @@ public class Moci_DeploymentInfoProvider {
      * @return 基础部署点数量
      */
     public static int getShipBaseDeploymentPoints(ShipAPI ship) {
-        if (ship == null) {
-            return getDefaultMothershipDP();
-        }
-        
-        try {
-            if (ship.getFleetMember() != null) {
-                return Math.max(1, (int)Math.round(ship.getFleetMember().getDeploymentPointsCost()));
-            }
-            float fallback = ship.getHullSpec() != null ? ship.getHullSpec().getSuppliesToRecover() : getDefaultMothershipDP();
-            return Math.max(1, (int)Math.round(fallback));
-        } catch (Exception e) {
-            Global.getLogger(Moci_DeploymentInfoProvider.class)
-                  .error("获取舰船基础部署点失败 [ship=" + 
-                        (ship != null && ship.getHullSpec() != null ? ship.getHullSpec().getHullId() : "null") + "]: " + e.getMessage(), e);
-            float fallback = ship.getHullSpec() != null ? ship.getHullSpec().getSuppliesToRecover() : getDefaultMothershipDP();
-            return Math.max(1, (int)Math.round(fallback));
-        }
+        return ship == null || ship.getHullSpec() == null ? getDefaultMothershipDP()
+                : Math.max(1, Math.round(ship.getHullSpec().getSuppliesToRecover()));
     }
-    
+
     /**
      * 验证部署点数据的合理性
      * 
@@ -232,7 +206,7 @@ public class Moci_DeploymentInfoProvider {
         debug.append("Base DP: ").append(getShipBaseDeploymentPoints(ship)).append("\n");
         
         // 自定义僚机信息
-        if (ship.getCaptain() != null && !ship.getCaptain().isDefault()) {
+        if (Moci_CombatSquadV2.usesCustomSquad(ship)) {
             String commanderId = ship.getCaptain().getId();
             List<Integer> customDPs = getCustomWingmanDeploymentPoints(commanderId);
             if (customDPs != null) {

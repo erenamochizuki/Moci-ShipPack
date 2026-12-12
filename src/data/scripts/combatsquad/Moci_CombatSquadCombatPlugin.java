@@ -21,8 +21,9 @@ import data.ai.Moci_RetreatModule;
 import data.hullmods.combatsquad.Moci_CombatSquadOfficierManager;
 import data.hullmods.combatsquad.Moci_CombatSquadV2;
 import data.hullmods.combatsquad.Moci_PilotManager;
-import data.hullmods.combatsquad.deployment.Moci_DynamicDataSynchronizer;
-import data.hullmods.combatsquad.Moci_ShipInstanceManager;
+import data.hullmods.combatsquad.Moci_CombatSquadPilotConfig;
+import data.hullmods.carrier.Moci_RefitSession;
+import data.scripts.combat.Moci_LaunchLifecycle;
 import data.hullmods.combatsquad.Moci_CustomWingmanManager;
 import data.shipsystems.scripts.travel.Moci_MSLaunchTravelDrive;
 import data.scripts.util.Moci_AIRestoreUtil;
@@ -31,7 +32,6 @@ import org.magiclib.subsystems.drones.PIDController;
 public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
     private static final String DEPLOYMENT_LOG_PREFIX = "[CombatSquad部署] ";
     private IntervalUtil interval = new IntervalUtil(0.1f, 0.5f);
-    private static final String DATA_SYNC_KEY = "Moci_CombatSquad_DataSynced";
     
     // 控制是否为僚机分配自定义AI
     // true: 使用Moci_CombatSquadAIV2自定义AI
@@ -64,19 +64,14 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
         if (Global.getCombatEngine().isPaused())
             return;
 
-        // 战斗开始时进行一次数据同步
-        if (!Global.getCombatEngine().getCustomData().containsKey(DATA_SYNC_KEY)) {
-            syncPilotDataToCombat();
-            Global.getCombatEngine().getCustomData().put(DATA_SYNC_KEY, true);
-        }
-
         interval.advance(amount);
-        List<ShipAPI> toAdd = new ArrayList<>();
         if (interval.intervalElapsed()) {
+            List<ShipAPI> toAdd = new ArrayList<>();
             for (ShipAPI ship : Global.getCombatEngine().getShips()) {
-                if (ship.getVariant().hasHullMod("Moci_CombatSquad") &&
-                        (ship.getCustomData() == null
-                                || !ship.getCustomData().containsKey("Moci_CombatSquadDeployed"))) {
+                if (ship.isAlive() && !ship.isHulk() && ship.getVariant() != null
+                        && ship.getVariant().hasHullMod("Moci_CombatSquad")
+                        && !ship.getCustomData().containsKey(Moci_SquadRecallController.COMMANDER_KEY)
+                        && !ship.getCustomData().containsKey("Moci_CombatSquadDeployed")) {
                     toAdd.add(ship);
                 }
             }
@@ -104,16 +99,18 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
      * 为指定舰船部署编队
      */
     private void deploySquadForShip(ShipAPI ship) {
-        Moci_DynamicDataSynchronizer.syncPilotDataForShip(ship);
-
-        List<PersonAPI> officerList = getPilotsFromManager(ship);
-
-        if (officerList == null || officerList.isEmpty()) {
-            officerList = Moci_CombatSquadOfficierManager.getSquadByMemberId(ship.getFleetMember(),
-                    ship.getHullSpec());
-
-            if (officerList == null || officerList.isEmpty()) {
-                officerList = Moci_CombatSquadOfficierManager.createNewSquad(ship.getHullSpec());
+        List<PersonAPI> officerList = new ArrayList<>();
+        if (Moci_CombatSquadPilotConfig.isPilotSystemEnabled()) {
+            if (Moci_CombatSquadV2.usesCustomSquad(ship)) {
+                String commanderId = ship.getCaptain().getId();
+                int size = Moci_PilotManager.getSquadSize(commanderId);
+                for (int i = 0; i < size; i++) {
+                    // 保留空位，不能把后续机师前移到错误的僚机上。
+                    officerList.add(Moci_PilotManager.getPilot(commanderId, i, true));
+                }
+            }
+            if (officerList.isEmpty()) {
+                officerList = Moci_CombatSquadOfficierManager.getSquadByMemberId(ship.getFleetMember(), ship.getHullSpec());
             }
         }
 
@@ -130,14 +127,12 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
                 + ", 方式=" + getDeploymentMethodLabel()
                 + ", " + getCommanderDebugInfo(ship));
 
-        int index = 0;
-        for (Moci_CombatSquadOfficierManager.SquadMember m : squadList) {
-            if (deployWingman(ship, m, index, officerList)) {
-                index++;
-            }
+        int deployed = 0;
+        for (int index = 0; index < squadList.size(); index++) {
+            if (deployWingman(ship, squadList.get(index), index, officerList)) deployed++;
         }
 
-        logDeploymentInfo("僚机编队部署结束: 成功数量=" + index
+        logDeploymentInfo("僚机编队部署结束: 成功数量=" + deployed
                 + ", 计划数量=" + squadList.size()
                 + ", " + getCommanderDebugInfo(ship));
         ship.setCustomData("Moci_CombatSquadDeployed", true);
@@ -156,7 +151,7 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
 
         // 检查DP和获取舰船配置
         PersonAPI captain = commanderShip.getCaptain();
-        if (captain != null && !captain.isDefault()) {
+        if (Moci_CombatSquadV2.usesCustomSquad(commanderShip)) {
             String commanderId = captain.getId();
 
             FleetMemberAPI customShip = Moci_CustomWingmanManager.getStoredCustomShip(commanderId, index);
@@ -261,7 +256,7 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
             s.setLayer(CombatEngineLayers.ABOVE_SHIPS_AND_MISSILES_LAYER);
             
             // 指派军官
-            if (officerList != null && index < officerList.size()) {
+            if (officerList != null && index < officerList.size() && officerList.get(index) != null) {
                 PersonAPI pilot = officerList.get(index);
                 s.setCaptain(pilot);
                 Global.getLogger(Moci_CombatSquadCombatPlugin.class).info(
@@ -342,13 +337,8 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
                 freshShip.setShipName(customShip.getShipName());
             }
             
-            // 关键修复：在spawn之前就设置部署点为0
-            freshShip.getStats().getDynamic().getMod(Stats.DEPLOYMENT_POINTS_MOD).modifyMult("MociCombatSquad", 0f);
-            freshShip.getStats().getSuppliesToRecover().modifyMult("MociCombatSquad", 0f);
-            freshShip.getStats().getSuppliesPerMonth().modifyMult("MociCombatSquad", 0f);
-            
             // 1. 先指派军官（军官技能会影响统计数据）
-            if (officerList != null && index < officerList.size()) {
+            if (officerList != null && index < officerList.size() && officerList.get(index) != null) {
                 PersonAPI pilot = officerList.get(index);
                 freshShip.setCaptain(pilot);
             }
@@ -362,6 +352,8 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
             // 4. 设置CR为最大值（此时maxCR已经包含了军官技能的加成）
             freshShip.getRepairTracker().setCR(freshShip.getRepairTracker().getMaxCR());
 
+            // updateStats 会重建属性，必须在最后一次刷新后、引擎计算出场费用前应用。
+            waiveWingmanCosts(freshShip);
             ShipAPI s = manager.spawnFleetMember(freshShip, getWingmanSpawnLocation(commanderShip, index),
                     commanderShip.getFacing(), 0f);
 
@@ -473,7 +465,7 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
             s.setLayer(CombatEngineLayers.ABOVE_SHIPS_AND_MISSILES_LAYER);
             
             // 指派军官
-            if (officerList != null && index < officerList.size()) {
+            if (officerList != null && index < officerList.size() && officerList.get(index) != null) {
                 PersonAPI pilot = officerList.get(index);
                 s.setCaptain(pilot);
                 Global.getLogger(Moci_CombatSquadCombatPlugin.class).info(
@@ -586,17 +578,19 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
         }
     }
 
+    private static void waiveWingmanCosts(FleetMemberAPI member) {
+        if (member == null) return;
+        MutableShipStatsAPI stats = member.getStats();
+        stats.getDynamic().getMod(Stats.DEPLOYMENT_POINTS_MOD).modifyMult("MociCombatSquad", 0f);
+        stats.getSuppliesToRecover().modifyMult("MociCombatSquad", 0f);
+        stats.getSuppliesPerMonth().modifyMult("MociCombatSquad", 0f);
+    }
+
     /**
      * 设置僚机的基本属性
      */
     private void setupWingman(ShipAPI wingman, ShipAPI commander, int index, List<PersonAPI> officerList) {
-        // 设置僚机不消耗部署点和补给
-        if (wingman.getFleetMember() != null) {
-            FleetMemberAPI member = wingman.getFleetMember();
-            member.getStats().getDynamic().getMod(Stats.DEPLOYMENT_POINTS_MOD).modifyMult("MociCombatSquad", 0f);
-            member.getStats().getSuppliesToRecover().modifyMult("MociCombatSquad", 0f);
-            member.getStats().getSuppliesPerMonth().modifyMult("MociCombatSquad", 0f);
-        }
+        waiveWingmanCosts(wingman.getFleetMember());
 
         // 记录队长信息，用于撤退检查
         wingman.setCustomData("Moci_WingmanCommander", commander);
@@ -611,7 +605,7 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
         }
 
         // 为预设编队僚机指派军官（双重保险）
-        if (officerList != null && index < officerList.size()) {
+        if (officerList != null && index < officerList.size() && officerList.get(index) != null) {
             PersonAPI pilot = officerList.get(index);
             wingman.setCaptain(pilot);
         }
@@ -688,7 +682,6 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
     private String getCommanderDebugInfo(ShipAPI commanderShip) {
         return "队长舰船=" + getShipName(commanderShip)
                 + ", 指挥官=" + getPersonName(commanderShip != null ? commanderShip.getCaptain() : null)
-                + ", 实例ID=" + safeValue(Moci_ShipInstanceManager.getInstanceId(commanderShip))
                 + ", hullId=" + getHullId(commanderShip)
                 + ", variantId=" + getVariantId(commanderShip);
     }
@@ -836,182 +829,38 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
         aiConfig.burnDriveIgnoreEnemies = WINGMAN_BURN_DRIVE_IGNORE_ENEMIES;
     }
 
-    /**
-     * 
-     * 将持久化的机师数据同步到战斗引擎临时存储
-     */
-    private void syncPilotDataToCombat() {
-        try {
-            for (ShipAPI ship : Global.getCombatEngine().getShips()) {
-                if (!ship.getVariant().hasHullMod("Moci_CombatSquad"))
-                    continue;
-
-                PersonAPI captain = ship.getCaptain();
-                if (captain == null || captain.isDefault())
-                    continue;
-
-                String commanderId = captain.getId();
-                int squadSize = Moci_PilotManager.getSquadSize(commanderId);
-                if (squadSize <= 0)
-                    continue;
-
-                String squadName = Moci_PilotManager.getSquadName(commanderId, true);
-                if (squadName != null) {
-                    Global.getCombatEngine().getCustomData().put("moci_combatSquad_squadName_" + commanderId,
-                            squadName);
-                }
-                Global.getCombatEngine().getCustomData().put("moci_combatSquad_squadSize_" + commanderId, squadSize);
-
-                for (int i = 0; i < squadSize; i++) {
-                    PersonAPI pilot = Moci_PilotManager.getPilot(commanderId, i, true);
-                    String callsign = Moci_PilotManager.getCallsign(commanderId, i, true);
-                    float experience = Moci_PilotManager.getExperience(commanderId, i, true);
-                    boolean assigned = Moci_PilotManager.isPilotAssigned(commanderId, i, true);
-
-                    if (pilot != null) {
-                        Global.getCombatEngine().getCustomData().put("moci_combatSquad_pilot_" + i + "_" + commanderId,
-                                pilot);
-                        Global.getCombatEngine().getCustomData()
-                                .put("moci_combatSquad_callsign_" + i + "_" + commanderId, callsign);
-                        Global.getCombatEngine().getCustomData().put("moci_combatSquad_exp_" + i + "_" + commanderId,
-                                experience);
-                        Global.getCombatEngine().getCustomData()
-                                .put("moci_combatSquad_assigned_" + i + "_" + commanderId, assigned);
-                    }
-                }
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
-    /**
-     * 从PilotManager获取机师数据
-     */
-    private List<PersonAPI> getPilotsFromManager(ShipAPI ship) {
-        try {
-            PersonAPI captain = ship.getCaptain();
-            if (captain == null || captain.isDefault()) {
-                return null;
-            }
-
-            String instanceId = Moci_ShipInstanceManager.getInstanceId(ship);
-            if (instanceId == null) {
-                return null;
-            }
-
-            Object squadSizeObj = Global.getCombatEngine().getCustomData()
-                    .get("moci_combatSquad_squadSize_" + instanceId);
-            int squadSize = (squadSizeObj instanceof Integer) ? (Integer) squadSizeObj : 0;
-
-            if (squadSize <= 0) {
-                return null;
-            }
-
-            List<PersonAPI> pilots = new ArrayList<>();
-            for (int i = 0; i < squadSize; i++) {
-                String pilotKey = "moci_combatSquad_pilot_" + i + "_" + instanceId;
-                Object pilotObj = Global.getCombatEngine().getCustomData().get(pilotKey);
-                if (pilotObj instanceof PersonAPI) {
-                    pilots.add((PersonAPI) pilotObj);
-                }
-            }
-
-            return pilots.isEmpty() ? null : pilots;
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            return null;
-        }
-    }
-
-    /**
-     * 获取机师呼号
-     */
-    private String getPilotCallsign(ShipAPI ship, int index) {
-        try {
-            String instanceId = Moci_ShipInstanceManager.getInstanceId(ship);
-            if (instanceId != null) {
-                String callsignKey = "moci_combatSquad_callsign_" + index + "_" + instanceId;
-                Object callsignObj = Global.getCombatEngine().getCustomData().get(callsignKey);
-                if (callsignObj instanceof String) {
-                    String callsign = (String) callsignObj;
-                    return (callsign != null && !callsign.isEmpty()) ? callsign : (Moci_TextLoader.getText("code_Moci_CombatSquadCombatPlugin", "t001", "机师-") + (index + 1));
-                }
-            }
-        } catch (Exception e) {
-        }
-        return Moci_TextLoader.getText("code_Moci_CombatSquadCombatPlugin", "t001", "机师-") + (index + 1);
-    }
-
-    /**
-     * 管理保底逻辑（用于不使用自定义AI的情况）
-     * 包括：自动撤退和自动开火检查。
-     */
+    /** 强制撤退优先于接近和整备。已经弹射或正在出舱时，等机体可控再接管。 */
     private void manageFallbackLogic(float amount) {
-        try {
-            for (ShipAPI ship : Global.getCombatEngine().getShips()) {
-                if (ship.getCustomData() == null || !ship.getCustomData().containsKey("Moci_WingmanCommander")) {
-                    continue;
+        CombatEngineAPI engine = Global.getCombatEngine();
+        for (ShipAPI ship : engine.getShips()) {
+            Object owner = ship.getCustomData().get(Moci_SquadRecallController.COMMANDER_KEY);
+            if (!(owner instanceof ShipAPI commander) || !ship.isAlive() || ship.isHulk()) continue;
+            if (!ship.getCustomData().containsKey("Moci_AutoFireConfirmed")) {
+                List<WeaponGroupAPI> groups = ship.getWeaponGroupsCopy();
+                for (int i = 0; i < groups.size(); i++) {
+                    if (!groups.get(i).isAutofiring()) ship.giveCommand(ShipCommand.TOGGLE_AUTOFIRE, null, i);
                 }
-                 
-                // 自动开火检查（只需要执行一次）
-                if (!ship.getCustomData().containsKey("Moci_AutoFireConfirmed")) {
-                    // 缓存武器组列表，避免在循环中多次调用getWeaponGroupsCopy()
-                    List<WeaponGroupAPI> weaponGroups = ship.getWeaponGroupsCopy();
-                    for (int i = 0; i < weaponGroups.size(); i++) {
-                        if (!weaponGroups.get(i).isAutofiring()) {
-                            ship.giveCommand(ShipCommand.TOGGLE_AUTOFIRE, null, i);
-                        }
-                    }
-                    ship.setCustomData("Moci_AutoFireConfirmed", true);
-                }
-
-                Object commanderObj = ship.getCustomData().get("Moci_WingmanCommander");
-                if (!(commanderObj instanceof ShipAPI)) {
-                    continue;
-                }
-
-                ShipAPI commander = (ShipAPI) commanderObj;
-                boolean commanderUnavailable = commander == null ||
-                        !commander.isAlive() ||
-                        commander.isHulk();
-
-                // 自动撤退逻辑（立即执行，不受检查间隔限制）
-                if (commanderUnavailable && ship.isAlive() && !ship.isHulk()) {
-                    if (!ship.getCustomData().containsKey("Moci_ForcedRetreat")) {
-                        ship.setCustomData("Moci_ForcedRetreat", true);
-                        
-                        if (USE_RETREAT_MODULE) {
-                            // 创建并激活撤退模块
-                            activateRetreatModule(ship, commander);
-                        }
-                    }
-
-                    if (USE_RETREAT_MODULE) {
-                        // 使用RetreatModule处理移动
-                        Moci_RetreatModule retreatModule = getRetreatModule(ship);
-                        if (retreatModule != null) {
-                            retreatModule.advance(amount);
-                        }
-                    } else {
-                        // 使用默认撤退机制
-                        ship.setRetreating(true, true);
-                        ship.getLocation().set(0, -10000000f);
-                    }
-                    
-                    continue;
-                }
-
-                if (!ship.isAlive() || ship.isHulk()) {
-                    continue;
-                }
+                ship.setCustomData("Moci_AutoFireConfirmed", true);
             }
-        } catch (Exception e) {
-            e.printStackTrace();
+            boolean forced = Boolean.TRUE.equals(ship.getCustomData().get("Moci_ForcedRetreat"));
+            if (!forced && commander.isAlive() && !commander.isHulk() && engine.isEntityInPlay(commander)
+                    && ship.getCurrentCR() >= Moci_CombatSquadV2.CR_RETREAT_THRESHOLD) continue;
+            if (!forced) ship.setCustomData("Moci_ForcedRetreat", true);
+            Moci_RefitSession session = Moci_RefitSession.get(ship);
+            if (session != null) {
+                session.advance();
+                if (session.isActive()) continue;
+            }
+            if (Moci_LaunchLifecycle.isLaunching(ship) || ship.isLiftingOff() || ship.isLanding()) continue;
+            ship.setRetreating(true, ship.isDirectRetreat());
+            if (USE_RETREAT_MODULE) {
+                if (getRetreatModule(ship) == null) activateRetreatModule(ship, commander);
+                Moci_RetreatModule module = getRetreatModule(ship);
+                if (module != null) module.advance(amount);
+            }
         }
     }
-    
+
     /**
      * 为僚机激活撤退模块
      */

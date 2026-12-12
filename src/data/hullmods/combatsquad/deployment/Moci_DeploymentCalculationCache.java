@@ -1,6 +1,7 @@
 package data.hullmods.combatsquad.deployment;
 
-import data.hullmods.combatsquad.Moci_PilotManager;
+import data.hullmods.combatsquad.Moci_CombatSquadV2;
+import data.hullmods.combatsquad.Moci_CustomWingmanManager;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -116,11 +117,13 @@ public class Moci_DeploymentCalculationCache {
             return null;
         }
 
+        performPeriodicCleanup();
         CacheEntry entry = cache.get(cacheKey);
         if (entry != null && !entry.isExpired()) {
+            cacheHits++;
             return entry.details;
         }
-
+        cacheMisses++;
         return null;
     }
 
@@ -230,20 +233,15 @@ public class Moci_DeploymentCalculationCache {
         // 基础舰船信息
         keyBuilder.append(ship.getHullSpec().getHullId());
 
-        // 指挥官信息（如果有）
-        if (ship.getCaptain() != null && !ship.getCaptain().isDefault()) {
-            keyBuilder.append("_cmd_").append(ship.getCaptain().getId());
-
-            // 编队规模（影响计算结果）
-            try {
-                int squadSize = Moci_PilotManager.getSquadSize(ship.getCaptain().getId());
-                keyBuilder.append("_size_").append(squadSize);
-            } catch (Exception e) {
-                // 获取编队规模失败，使用默认标识
-                keyBuilder.append("_size_unknown");
+        if (Moci_CombatSquadV2.usesCustomSquad(ship)) {
+            String commander = ship.getCaptain().getId();
+            keyBuilder.append("_cmd_").append(commander);
+            int slots = Moci_CombatSquadV2.getSquadConfig(ship).size();
+            for (int i = 0; i < slots; i++) {
+                var custom = Moci_CustomWingmanManager.getCustomWingmanShip(commander, i);
+                keyBuilder.append('|').append(i);
+                if (custom != null) keyBuilder.append(':').append(custom.variantId).append(':').append(custom.deploymentPoints);
             }
-        } else {
-            keyBuilder.append("_no_cmd");
         }
 
         // 母舰部署点（影响计算结果）

@@ -1,6 +1,7 @@
 package data.campaign.fighter;
 
 import data.scripts.util.Moci_TextLoader;
+import data.hullmods.combatsquad.Moci_StoredWingmen;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.CargoAPI;
@@ -84,6 +85,7 @@ public final class Moci_FighterLoadoutLifecycle {
             collectMembers(fleet.getFleetData(), ids);
             collectCargo(fleet.getCargo(), ids);
         }
+        for (FleetMemberAPI member : Moci_StoredWingmen.snapshot(sector)) collectVariant(member.getVariant(), ids);
         EconomyAPI economy = sector.getEconomy();
         if (economy != null) {
             for (MarketAPI market : economy.getMarketsCopy()) {

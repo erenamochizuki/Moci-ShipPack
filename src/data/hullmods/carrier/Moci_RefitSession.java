@@ -117,6 +117,10 @@ public final class Moci_RefitSession {
             return;
         }
         if (stage == Stage.LAUNCHING) return;
+        if (Moci_RefitPolicy.isWithdrawing(ship)) {
+            abort(true);
+            return;
+        }
         if (installedAI != null && ship.getShipAI() != installedAI) {
             // 保留玩家手动控制，或其他功能替换的新 AI，不用旧 AI 覆盖它们。
             if (landingAnimationStarted) {
@@ -233,6 +237,7 @@ public final class Moci_RefitSession {
         Moci_MobileSuitRepairTracker tracker = Moci_MobileSuitRepairTracker.getOrCreate(ship);
         if (bay == null) bay = tracker.getBay();
         if (reservedBayStatus == null) reservedBayStatus = getBayStatus();
+        if (stage != Stage.REPAIRING) savedShip.captureRepairControls();
         stage = Stage.REPAIRING;
         visualStateChanged = true;
         tracker.beginRepair(bay != null ? bay.getShip() : tracker.getCarrier(), bay);
@@ -261,6 +266,11 @@ public final class Moci_RefitSession {
         Moci_MobileSuitRepairTracker tracker = Moci_MobileSuitRepairTracker.getOrCreate(ship);
         tracker.beginTakeoff(bay != null ? bay.getShip() : tracker.getCarrier(), bay);
         restoreOwnedState(false);
+        // 只有出舱淡入会写 extraAlpha2。此时再取值，避免复活接近时的临时隐身。
+        savedShip.beginFade();
+        for (SavedState saved : savedModules) {
+            if (Moci_RepairBayScript.isAttachedLivingPart(ship, saved.ship)) saved.beginFade();
+        }
         clearActiveData();
         if (Global.getCombatEngine() != null && Global.getCombatEngine().getPlayerShip() == ship
                 && bay != null && ship.getShipTarget() == bay.getShip()) {
@@ -285,7 +295,7 @@ public final class Moci_RefitSession {
         if (stage != Stage.LAUNCHING) return;
         ship.removeListenerOfClass(Moci_RepairBayScript.Moci_AnimationLaunch.class);
         ship.removeListenerOfClass(Moci_RepairBayScript.Moci_LaunchAnimationObserver.class);
-        restoreVisualState();
+        finishFade();
         releaseReservation();
         stage = Stage.CLOSED;
         Moci_MobileSuitRepairTracker.getOrCreate(ship).markCompleted();
@@ -298,12 +308,14 @@ public final class Moci_RefitSession {
 
     public void abort(boolean restoreAI) {
         if (!isActive()) return;
+        boolean wasLaunching = stage == Stage.LAUNCHING;
         stage = Stage.CLOSED;
         if (controller != null) controller.sessionFinished();
         ship.removeListenerOfClass(Moci_RepairBayScript.Moci_AnimationLanding.class);
         ship.removeListenerOfClass(Moci_RepairBayScript.Moci_AnimationLaunch.class);
         ship.removeListenerOfClass(Moci_RepairBayScript.Moci_LaunchAnimationObserver.class);
-        restoreOwnedState(true);
+        if (wasLaunching) finishFade();
+        else restoreOwnedState(true);
         releaseReservation();
         clearActiveData();
         clearAnimationData();
@@ -338,16 +350,32 @@ public final class Moci_RefitSession {
         Moci_CollisionStateManager manager = Moci_CollisionStateManager.getInstance();
         manager.removeCollisionModifier(ship, REPAIR_COLLISION_ID);
         manager.removeCollisionModifier(ship, LANDING_COLLISION_ID);
-        if (!manager.hasActiveModifier(ship)) ship.setCollisionClass(savedShip.collision);
+        // 受管的临时碰撞由管理器按现存优先级恢复，不能重新写回过期的修改器。
+        savedShip.restoreCollision(manager);
         for (SavedState saved : savedModules) {
-            if (!manager.hasActiveModifier(saved.ship)) saved.ship.setCollisionClass(saved.collision);
+            if (Moci_RepairBayScript.isAttachedLivingPart(ship, saved.ship)) saved.restoreCollision(manager);
         }
         restoreVisualState();
         Moci_TravelDriveControl.stopTravelDrive(ship);
     }
 
+    void advanceFade(float brightness) {
+        if (stage != Stage.LAUNCHING) return;
+        savedShip.fade(brightness);
+        for (SavedState saved : savedModules) {
+            if (Moci_RepairBayScript.isAttachedLivingPart(ship, saved.ship)) saved.fade(brightness);
+            else saved.finishFade();
+        }
+    }
+
+    private void finishFade() {
+        savedShip.finishFade();
+        for (SavedState saved : savedModules) saved.finishFade();
+    }
+
     private void restoreVisualState() {
         if (!visualStateChanged) return;
+        visualStateChanged = false;
         savedShip.restoreVisualState();
         for (SavedState saved : savedModules) saved.restoreVisualState();
     }
@@ -388,44 +416,74 @@ public final class Moci_RefitSession {
         final CollisionClass collision;
         final boolean controlsLocked;
         final boolean systemDisabled;
-        final boolean defenseDisabled;
+        private boolean defenseDisabled;
         final boolean invalidTransferTarget;
-        final boolean phased;
-        final float alpha;
+        private boolean phased, repairControls;
         final float extraAlpha;
-        final float extraAlpha2;
+        private float fadeAlpha, lastFadeAlpha;
+        private boolean fading;
         final Object repairing;
         final Object hideTimer;
         final Object hideOriginalAlpha;
 
         SavedState(ShipAPI ship) {
             this.ship = ship;
-            collision = ship.getCollisionClass();
+            collision = ship.isPhased() || Moci_CollisionStateManager.getInstance().hasActiveModifier(ship)
+                    ? null : ship.getCollisionClass();
             controlsLocked = ship.controlsLocked();
             systemDisabled = ship.isShipSystemDisabled();
-            defenseDisabled = ship.isDefenseDisabled();
             invalidTransferTarget = ship.isInvalidTransferCommandTarget();
-            phased = ship.isPhased();
-            alpha = ship.getAlphaMult();
             extraAlpha = ship.getExtraAlphaMult();
-            extraAlpha2 = ship.getExtraAlphaMult2();
             repairing = ship.getCustomData().get(Moci_ModuleCollisionSync.MODULE_REPAIRING_KEY);
             hideTimer = ship.getCustomData().get(Moci_ModuleCollisionSync.MODULE_HIDE_TIMER_KEY);
             hideOriginalAlpha = ship.getCustomData().get(Moci_ModuleCollisionSync.MODULE_HIDE_ALPHA_KEY);
         }
 
+        void captureRepairControls() {
+            repairControls = true;
+            defenseDisabled = ship.isDefenseDisabled();
+            phased = ship.isPhased();
+        }
+
         void restoreControlState() {
             ship.setControlsLocked(controlsLocked);
             ship.setShipSystemDisabled(systemDisabled);
-            ship.setDefenseDisabled(defenseDisabled);
             ship.setInvalidTransferCommandTarget(invalidTransferTarget);
-            ship.setPhased(phased);
+            if (repairControls) {
+                ship.setDefenseDisabled(defenseDisabled);
+                ship.setPhased(phased);
+            }
+        }
+
+        void restoreCollision(Moci_CollisionStateManager manager) {
+            if (ship.isPhased()) ship.setCollisionClass(CollisionClass.NONE);
+            else if (collision != null && !manager.hasActiveModifier(ship)) ship.setCollisionClass(collision);
+        }
+
+        void beginFade() {
+            fadeAlpha = lastFadeAlpha = ship.getExtraAlphaMult2();
+            fading = fadeAlpha > 0f;
+        }
+
+        void fade(float brightness) {
+            if (!fading) return;
+            // 其它效果已接手透明度，后续淡入与收尾都不覆盖它。
+            if (ship.getExtraAlphaMult2() != lastFadeAlpha) {
+                fading = false;
+                return;
+            }
+            lastFadeAlpha = fadeAlpha * brightness;
+            ship.setExtraAlphaMult2(lastFadeAlpha);
+        }
+
+        void finishFade() {
+            if (fading && ship.getExtraAlphaMult2() == lastFadeAlpha) ship.setExtraAlphaMult2(fadeAlpha);
+            fading = false;
         }
 
         void restoreVisualState() {
-            ship.setAlphaMult(alpha);
+            if (!Boolean.TRUE.equals(ship.getCustomData().get(Moci_ModuleCollisionSync.MODULE_REPAIRING_KEY))) return;
             ship.setExtraAlphaMult(extraAlpha);
-            ship.setExtraAlphaMult2(extraAlpha2);
             restoreData(Moci_ModuleCollisionSync.MODULE_REPAIRING_KEY, repairing);
             restoreData(Moci_ModuleCollisionSync.MODULE_HIDE_TIMER_KEY, hideTimer);
             restoreData(Moci_ModuleCollisionSync.MODULE_HIDE_ALPHA_KEY, hideOriginalAlpha);

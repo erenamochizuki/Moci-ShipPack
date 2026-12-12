@@ -40,19 +40,18 @@ public class Moci_RetreatModule extends Moci_BaseAIModule{
             if(AIInterval.intervalElapsed()) shouldEvaluate = true;
         }
         if(shouldEvaluate){
-            Moci_RepairBayScript.Moci_RepairBay bay = Moci_LandingSequence.findAutomaticRefitTarget(ship);
-            if(bay != null) {
-                state = _STATE_S.RETREAT_LANDING;
-            } else if(Moci_LandingSequence.shouldTriggerRefit(ship)){
-                state = _STATE_S.TOWARD;
-            }
-            if(mothership == null || !mothership.isAlive()||mothership.isHulk()){
+            if (Boolean.TRUE.equals(ship.getCustomData().get("Moci_ForcedRetreat"))
+                    || mothership == null || !mothership.isAlive() || mothership.isHulk()) {
                 if(!AIUtils.getNearbyEnemies(ship, 1000f).isEmpty()||
                         (ship.getOwner() == 0?ship.getLocation().getY()>YLim:ship.getLocation().getY()<YLim)){
                     state = _STATE_S.RETREAT_FIGHT;
                 }else{
                     state = _STATE_S.DIRECT_RETREAT;
                 }
+            } else if (Moci_LandingSequence.findAutomaticRefitTarget(ship) != null) {
+                state = _STATE_S.RETREAT_LANDING;
+            } else if (Moci_LandingSequence.shouldTriggerRefit(ship)) {
+                state = _STATE_S.TOWARD;
             }
             shouldEvaluate = false;
         }

@@ -78,7 +78,11 @@ public final class Moci_FighterLoadoutService {
     private enum WeaponSource { CARGO, STORAGE, MARKET, BLACK_MARKET }
     private record DisplayCargo(CargoAPI cargo, WeaponSource source, SubmarketAPI submarket) {}
     /** 一次「应用装配」里需要从市场购买的武器：同一武器可能来自多个市场，按来源拆分。 */
-    public record Purchase(SubmarketAPI submarket, String weaponId, int count, int unitPrice) {}
+    public record Purchase(SubmarketAPI submarket, String weaponId, int count, int unitPrice, boolean blackMarket) {
+        public Purchase(SubmarketAPI submarket, String weaponId, int count, int unitPrice) {
+            this(submarket, weaponId, count, unitPrice, submarket.getPlugin().isBlackMarket());
+        }
+    }
     public static final class RefitPlan {
         public final String memberId;
         public final int bayIndex;
@@ -662,7 +666,7 @@ public final class Moci_FighterLoadoutService {
         return result;
     }
     /** 换装结算用的库存数量：数量异常时抛出，由预览入口转成「装配数据异常」并保留原装配。 */
-    private static int quantity(CargoAPI cargo, String id) {
+    static int quantity(CargoAPI cargo, String id) {
         float value = cargo.getQuantity(CargoAPI.CargoItemType.WEAPONS, id);
         if (!validQuantity(value)) throw new IllegalStateException("武器库存数量异常：" + id);
         return (int) value;
@@ -847,15 +851,27 @@ public final class Moci_FighterLoadoutService {
                 reason, changed, targetSpec, sourceTactical, targetTactical,
                 reason == null ? purchases : List.of(), reason == null ? purchaseCost : 0);
     }
-    public static synchronized String applyRefit(RefitPlan plan) {
-        if (busy) return Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t033", "另一项装配变更正在提交");
-        if (plan == null) return Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t034", "无可用装配方案");
+    public record RefitResult(String failure, boolean reportIncomplete) {}
+
+    /** 旧调用方只需要知道是否成交。已提交的交易不能因上报失败而被重复购买。 */
+    public static String applyRefit(RefitPlan plan) {
+        return commitRefit(plan).failure();
+    }
+
+    public static synchronized RefitResult commitRefit(RefitPlan plan) {
+        if (busy) return new RefitResult(Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t033", "另一项装配变更正在提交"), false);
+        if (plan == null) return new RefitResult(Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t034", "无可用装配方案"), false);
+        if (plan.blockReason != null) return new RefitResult(plan.blockReason, false);
         busy = true;
         try {
             RefitPlan fresh = previewTactical(plan.memberId, plan.bayIndex, plan.sourceWingId, plan.loadout,
                     plan.tacticalHullmods);
-            if (fresh.blockReason != null) return fresh.blockReason;
-            if (!Objects.equals(fresh.targetWingId, plan.targetWingId)) return Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t035", "原型或装配定义已改变，请重新确认");
+            if (fresh.blockReason != null) return new RefitResult(fresh.blockReason, false);
+            if (!Objects.equals(fresh.targetWingId, plan.targetWingId)) return new RefitResult(Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t035", "原型或装配定义已改变，请重新确认"), false);
+            if (fresh.purchaseCost != plan.purchaseCost || !fresh.purchases.equals(plan.purchases)
+                    || !fresh.consume.equals(plan.consume) || !fresh.returns.equals(plan.returns)) {
+                return new RefitResult(Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t069", "采购来源、价格或数量已变动，请核对新报价后再次应用。"), false);
+            }
             FleetMemberAPI member = findMember(fresh.memberId);
             // 先按当前预览把市场武器买进玩家货舱，让后续装配事务能像普通库存一样消耗它们；
             // 任何一步失败都必须把已发生的购买完整退回市场并退还信用点。
@@ -868,16 +884,18 @@ public final class Moci_FighterLoadoutService {
                 Global.getLogger(Moci_FighterLoadoutService.class).warn(LOG_PREFIX + "fighter refit failed", ex);
                 issue = Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t036", "换装提交失败");
             }
-            if (issue != null) return purchases.abort(issue);
-            // 采购与装配事务都成功后才上报成交；这两步在回滚范围之外，绝不撤销已完成的换装。
-            reportPurchases(fresh.purchases);
-            logAppliedVariant(fresh);
-            return null;
-        } catch (RuntimeException ex) {
-            // 界面入口：换装准备或事务中的意外异常不能穿进对话框；库存与采购已在内层回滚。
-            Global.getLogger(Moci_FighterLoadoutService.class).warn(LOG_PREFIX + "fighter refit could not be prepared", ex);
-            return Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t037", "换装准备失败，已保留原装配和库存");
-        } finally { busy = false; }
+            if (issue != null) return new RefitResult(purchases.abort(issue), false);
+            // 以下已越过提交点。逐笔报告，失败时保留成交结果并把警告交给界面。
+            boolean reported = reportPurchases(fresh.purchases);
+            try {
+                logAppliedVariant(fresh);
+            } catch (RuntimeException | LinkageError ex) {
+                Global.getLogger(Moci_FighterLoadoutService.class).warn(LOG_PREFIX + "cannot log committed refit", ex);
+            }
+            return new RefitResult(null, !reported);
+        } finally {
+            busy = false;
+        }
     }
 
     private static String installRefit(RefitPlan plan, FleetMemberAPI member) {
@@ -1026,25 +1044,31 @@ public final class Moci_FighterLoadoutService {
         }
     }
 
-    /** 装配事务成功后的补报：逐笔上报实际成交；上报失败只记日志，不回滚已完成的换装。 */
-    private static void reportPurchases(List<Purchase> purchases) {
-        if (purchases == null || purchases.isEmpty()) return;
+    /** 装配事务成功后的补报：逐笔上报实际成交；上报失败提示玩家，不回滚已完成的换装。 */
+    private static boolean reportPurchases(List<Purchase> purchases) {
+        boolean complete = true;
         for (Purchase purchase : purchases) {
             long cost = (long) purchase.unitPrice() * purchase.count();
-            reportPurchase(purchase, (int) Math.min(cost, Integer.MAX_VALUE));
+            try {
+                complete &= reportPurchase(purchase, (int) Math.min(cost, Integer.MAX_VALUE));
+            } catch (RuntimeException | LinkageError ex) {
+                complete = false;
+                Global.getLogger(Moci_FighterLoadoutService.class).warn(LOG_PREFIX + "cannot construct purchase report " + purchase.weaponId(), ex);
+            }
         }
+        return complete;
     }
 
     /**
      * 向市场报告一笔玩家买入交易。原版改装页（WeaponPickerDialog/FighterPickerDialog）同时走
      * 子市场插件通道和星区（CampaignEngine）通道，这里保持同样的双通道；
      * 交易模式取交互目标上真实的 {@code $tradeMode}（SNEAK/OPEN），不再写死 OPEN。
-     * 采购可能已经发生，所以任何上报失败都只记 warn，绝不回滚已完成的采购与装配。
+     * 采购可能已经发生，所以上报失败记录警告并通知界面，绝不回滚已完成的采购与装配。
      */
-    private static void reportPurchase(Purchase purchase, int cost) {
+    private static boolean reportPurchase(Purchase purchase, int cost) {
         MarketAPI market = purchase.submarket().getMarket();
         SubmarketPlugin plugin = purchase.submarket().getPlugin();
-        if (market == null || plugin == null || Global.getFactory() == null) return;
+        if (market == null || plugin == null || Global.getFactory() == null) return false;
         CampaignUIAPI.CoreUITradeMode mode = Moci_FighterMarketAccess.tradeMode();
         if (mode == CampaignUIAPI.CoreUITradeMode.NONE) {
             // 采购发生在交易界面里，正常不会走到这里；万一交互目标已被清空，
@@ -1059,20 +1083,25 @@ public final class Moci_FighterLoadoutService {
         bought.addWeapons(purchase.weaponId(), purchase.count());
         transaction.setBought(bought);
         transaction.setCreditValue(-cost);
+        boolean complete = true;
         try {
             plugin.reportPlayerMarketTransaction(transaction);
-        } catch (RuntimeException ex) {
+        } catch (RuntimeException | LinkageError ex) {
+            complete = false;
             // 引擎监听器入口：子市场插件（可能是第三方）在成交后回调，它的异常不能撤销已完成的换装。
             Global.getLogger(Moci_FighterLoadoutService.class)
                     .warn(LOG_PREFIX + "市场交易报告失败（子市场通道）" + purchase.weaponId(), ex);
         }
         try {
-            if (Global.getSector() != null) Global.getSector().reportPlayerMarketTransaction(transaction);
-        } catch (RuntimeException ex) {
+            if (Global.getSector() == null) return false;
+            Global.getSector().reportPlayerMarketTransaction(transaction);
+        } catch (RuntimeException | LinkageError ex) {
+            complete = false;
             // 引擎监听器入口：星区通道会分发给所有交易监听器（含其它模组），同上。
             Global.getLogger(Moci_FighterLoadoutService.class)
                     .warn(LOG_PREFIX + "市场交易报告失败（星区通道）" + purchase.weaponId(), ex);
         }
+        return complete;
     }
     /** Called by the campaign coordinator after the native refit editor has closed. */
     public static synchronized String restoreWithoutHullmod(FleetMemberAPI member) {
@@ -1124,8 +1153,19 @@ public final class Moci_FighterLoadoutService {
     public static synchronized Map<String, Integer> refundForWing(String wingId) {
         Moci_FighterLoadoutSpec spec = Moci_FighterLoadoutStore.get(wingId);
         if (spec == null) return Map.of();
-        // readLoadout 对缺失的联队/变体返回空表，paid 只做表计算，都不会抛出。
-        return paid(readLoadout(wingId), spec.getBaseline());
+        return paid(spec.getLoadout(), spec.getBaseline());
+    }
+
+    /** 退款为零也是合法结果，必须单独核实原型和当前可读装配。 */
+    static boolean canRestoreMarketWing(String id) {
+        Moci_FighterLoadoutSpec saved = Moci_FighterLoadoutStore.get(id);
+        if (saved == null || definitionIssues.containsKey(id)) return false;
+        FighterWingSpecAPI prototype = getWingSpec(saved.getBaseWingId());
+        FighterWingSpecAPI wing = getWingSpec(id);
+        return prototype != null && prototype.getVariant() != null && wing != null && wing.getVariant() != null
+                && saved.getVariantId().equals(wing.getVariantId())
+                && saved.getVariantId().equals(wing.getVariant().getHullVariantId())
+                && saved.getLoadout().equals(readLoadout(id));
     }
     /**
      * 市场守卫用：把 variant 上的自定义联队就地换回原型联队，返回应退回玩家货舱的武器合计。
@@ -1139,9 +1179,10 @@ public final class Moci_FighterLoadoutService {
             String id = variant.getWingId(i);
             if (!isCustomWingId(id)) continue;
             Moci_FighterLoadoutSpec spec = Moci_FighterLoadoutStore.get(id);
-            if (spec == null || getWingSpec(spec.getBaseWingId()) == null) continue;
-            refundForWing(id).forEach((weapon, n) -> refund.merge(weapon, n, Math::addExact));
+            if (variant.getHullSpec().isBuiltInWing(i) || !canRestoreMarketWing(id)) continue;
             variant.setWingId(i, spec.getBaseWingId());
+            if (!spec.getBaseWingId().equals(variant.getWingId(i))) throw new IllegalStateException("Market bay rejected wing " + id);
+            refundForWing(id).forEach((weapon, n) -> refund.merge(weapon, n, Math::addExact));
         }
         return refund;
     }
@@ -1223,7 +1264,7 @@ public final class Moci_FighterLoadoutService {
             return restored ? Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t053", "换装提交失败，母舰与各来源库存已恢复") : failure;
         }
     }
-    private static boolean restoreQuantity(CargoAPI cargo, String id, int expected) {
+    static boolean restoreQuantity(CargoAPI cargo, String id, int expected) {
         try {
             int difference = expected - quantity(cargo, id);
             if (difference > 0) cargo.addWeapons(id, difference);

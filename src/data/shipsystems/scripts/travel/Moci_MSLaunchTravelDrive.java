@@ -20,6 +20,7 @@ import com.fs.starfarer.api.loading.WeaponSlotAPI;
 import com.fs.starfarer.api.plugins.ShipSystemStatsScript;
 import com.fs.starfarer.api.util.Misc;
 
+import java.util.List;
 import data.hullmods.carrier.Moci_LandingSequence;
 import data.scripts.combat.Moci_LaunchLifecycle;
 import data.scripts.combat.Moci_LaunchLifecycle.Reservation;
@@ -267,153 +268,25 @@ public class Moci_MSLaunchTravelDrive extends BaseShipSystemScript {
      * @return 可用的载机，如果没有则返回null
      */
     private ShipAPI getRandomCarrier(ShipAPI ship) {
-        ShipAPI rememberedCarrier = findRememberedCarrier(ship);
-        if (rememberedCarrier != null) {
-            return rememberedCarrier;
+        String remembered = Moci_LandingSequence.getRememberedLandingCarrierId(ship);
+        ShipAPI fallback = null;
+        for (ShipAPI candidate : CombatUtils.getShipsWithinRange(ship.getLocation(), 20000f)) {
+            if (!canLaunchFrom(ship, candidate)) continue;
+            if (remembered == null || remembered.equals(candidate.getId())) return candidate;
+            if (fallback == null) fallback = candidate;
         }
-
-        // 在20000单位范围内搜索所有舰船
-        for (ShipAPI candidateCarrier : CombatUtils.getShipsWithinRange(ship.getLocation(), 20000.0F)) {
-
-            int takenSlots = 0;
-
-            // 获取该载机已占用的槽位数量
-            if (Global.getCombatEngine().getCustomData()
-                    .get("moci_launchSlots" + candidateCarrier.getId()) instanceof Integer) {
-                takenSlots = (int) Global.getCombatEngine().getCustomData().get("moci_launchSlots" + candidateCarrier.getId());
-            }
-
-            // ===== 根据舰船舰级进行载机匹配 =====
-            if (ship.isFrigate()) {
-                // 护卫舰：只能在驱逐舰以上的载机起飞
-                if (candidateCarrier.isFrigate()) {
-                    continue;
-                }
-            } else if (ship.isDestroyer()) {
-                // 驱逐舰：只能在巡洋舰以上的载机起飞
-                if (candidateCarrier.isFrigate() || candidateCarrier.isDestroyer()) {
-                    continue;
-                }
-            } else if (ship.isCruiser()) {
-                // 巡洋舰：只能在主力舰上起飞
-                if (!candidateCarrier.isCapital()) {
-                    continue;
-                }
-            } else if (ship.isCapital()) {
-                // 主力舰：不能使用此系统起飞
-                continue;
-            }
-
-            // 如果载机的所有槽位都已被占用，跳过
-            // 注意：这里应该检查总战机湾数量，而不是当前可用数量
-            int totalBays = candidateCarrier.getHullSpec().getFighterBays();
-            if (takenSlots >= totalBays)
-                continue;
-
-            // 基本条件筛选：必须是同阵营、非战机、非自身
-            if (candidateCarrier.getOwner() != ship.getOwner() || candidateCarrier.isFighter() || candidateCarrier == ship)
-                continue;
-
-            // 阵营细分：载机是友军但舰船不是友军的情况
-            if (candidateCarrier.getOwner() == ship.getOwner() && ((candidateCarrier.isAlly() && !ship.isAlly())))
-                continue;
-
-            // 排除已损毁的载机
-            if (candidateCarrier.isHulk())
-                continue;
-
-            // ===== 严格的载机判断逻辑 =====
-
-            // 获取舰船规格中的战机湾总数
-            int totalFighterBays = candidateCarrier.getHullSpec().getFighterBays();
-
-            // 获取内置战机数量（通过检查默认战机组来判断）
-            int builtInFighters = 0;
-            if (candidateCarrier.getHullSpec().getBuiltInWings() != null) {
-                builtInFighters = candidateCarrier.getHullSpec().getBuiltInWings().size();
-            }
-
-            // 计算可用于外部舰船的战机湾数量
-            int availableBaysForExternal = totalFighterBays - builtInFighters;
-
-            // 载机判断条件：
-            // 1. 必须有战机湾 (totalFighterBays > 0)
-            // 2. 当前可用战机湾数量 > 0 (candidateCarrier.getNumFighterBays() > 0)
-            // 3. 可用于外部舰船的战机湾数量 >= 1 (排除只有浮游炮的小型舰船)
-            // 4. 或者有专门的起飞湾 (candidateCarrier.getLaunchBaysCopy().size() > 0)
-            boolean hasValidCarrierCapacity = (totalFighterBays > 0 &&
-                    candidateCarrier.getNumFighterBays() > 0 &&
-                    availableBaysForExternal >= 1) ||
-                    !candidateCarrier.getLaunchBaysCopy().isEmpty();
-
-            if (hasValidCarrierCapacity) {
-                return candidateCarrier;
-            }
-        }
-        return null;
+        return fallback;
     }
 
-    private ShipAPI findRememberedCarrier(ShipAPI ship) {
-        String rememberedCarrierId = Moci_LandingSequence.getRememberedLandingCarrierId(ship);
-        if (rememberedCarrierId == null) {
-            return null;
-        }
-
-        for (ShipAPI candidateCarrier : CombatUtils.getShipsWithinRange(ship.getLocation(), 20000.0F)) {
-            if (!rememberedCarrierId.equals(candidateCarrier.getId())) {
-                continue;
-            }
-            if (candidateCarrier.getOwner() != ship.getOwner() || candidateCarrier.isFighter() || candidateCarrier == ship) {
-                return null;
-            }
-            if (candidateCarrier.isHulk()) {
-                return null;
-            }
-            if (!candidateCarrier.isAlive() || candidateCarrier.isPhased()) {
-                return null;
-            }
-
-            int takenSlots = 0;
-            Object takenSlotsObj = Global.getCombatEngine().getCustomData().get("moci_launchSlots" + candidateCarrier.getId());
-            if (takenSlotsObj instanceof Integer) {
-                takenSlots = (Integer) takenSlotsObj;
-            }
-
-            int totalBays = candidateCarrier.getHullSpec().getFighterBays();
-            if (takenSlots >= totalBays) {
-                return null;
-            }
-
-            if (ship.isFrigate() && candidateCarrier.isFrigate()) {
-                return null;
-            }
-            if (ship.isDestroyer() && (candidateCarrier.isFrigate() || candidateCarrier.isDestroyer())) {
-                return null;
-            }
-            if (ship.isCruiser() && !candidateCarrier.isCapital()) {
-                return null;
-            }
-            if (ship.isCapital()) {
-                return null;
-            }
-
-            int totalFighterBays = candidateCarrier.getHullSpec().getFighterBays();
-            int builtInFighters = candidateCarrier.getHullSpec().getBuiltInWings() != null
-                    ? candidateCarrier.getHullSpec().getBuiltInWings().size()
-                    : 0;
-            int availableBaysForExternal = totalFighterBays - builtInFighters;
-            boolean hasValidCarrierCapacity = (totalFighterBays > 0
-                    && candidateCarrier.getNumFighterBays() > 0
-                    && availableBaysForExternal >= 1)
-                    || !candidateCarrier.getLaunchBaysCopy().isEmpty();
-            if (!hasValidCarrierCapacity) {
-                return null;
-            }
-
-            return candidateCarrier;
-        }
-
-        return null;
+    private static boolean canLaunchFrom(ShipAPI ship, ShipAPI carrier) {
+        if (carrier == ship || carrier.getOwner() != ship.getOwner() || carrier.isFighter()
+                || (carrier.isAlly() && !ship.isAlly()) || !Moci_LaunchLifecycle.hasCapacity(carrier)) return false;
+        if (ship.isCapital() || (ship.isCruiser() && !carrier.isCapital())
+                || (ship.isDestroyer() && (carrier.isDestroyer() || carrier.isFrigate()))
+                || (ship.isFrigate() && carrier.isFrigate())) return false;
+        List<String> builtIns = carrier.getHullSpec().getBuiltInWings();
+        return builtIns == null || carrier.getNumFighterBays() > builtIns.size()
+                || !carrier.getLaunchBaysCopy().isEmpty();
     }
 
     private WeaponSlotAPI getMemoryWeaponSlot(ShipAPI ship, ShipAPI carrier) {

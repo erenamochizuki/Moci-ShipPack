@@ -526,18 +526,15 @@ public final class Moci_AirSquadronDialog {
             if (!dirty() || !editable() || applying) return;
             applying = true;
             try {
-                RefitPlan fresh = Moci_FighterLoadoutService.previewTactical(memberId, selected.index(),
-                        selected.wingId(), draft, tacticalDraft);
-                if (!fresh.hasChanges || fresh.blockReason != null) {
-                    notice = fresh.blockReason == null ? Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t008", "装配没有变化。") : fresh.blockReason;
-                } else {
-                    String failure = Moci_FighterLoadoutService.applyRefit(fresh);
-                    if (failure == null) {
-                        int bay = selected.index();
-                        refreshCarrier(bay);
-                        notice = Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t009", "装配已应用，武器已结算。");
-                    } else notice = failure;
-                }
+                // 传入界面实际展示的报价。服务层复核发生变化时只刷新摘要，保留草稿。
+                if (plan == null || !plan.hasChanges || plan.blockReason != null) return;
+                var result = Moci_FighterLoadoutService.commitRefit(plan);
+                if (result.failure() == null) {
+                    refreshCarrier(selected.index());
+                    notice = result.reportIncomplete()
+                            ? Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t091", "装配和扣款已完成，市场交易上报不完整，请勿重复购买。")
+                            : Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t009", "装配已应用，武器已结算。");
+                } else notice = result.failure();
             } finally { applying = false; }
             rebuild();
         }
@@ -1119,6 +1116,7 @@ public final class Moci_AirSquadronDialog {
             TooltipMakerAPI summary = text(parent, w, h, true);
             summary.addSectionHeading(Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t056", "改装结果"), ACCENT, DARK, Alignment.MID, 0);
             plan = Moci_FighterLoadoutService.previewTactical(memberId, selected.index(), selected.wingId(), draft, tacticalDraft);
+            if (!notice.isEmpty()) summary.addPara(notice, WARNING, 5f);
             if (!Moci_FighterLoadoutService.isAvailable()) summary.addPara(Moci_FighterLoadoutService.getUnavailableReason(), BAD, 4f);
             else if (plan.blockReason != null) summary.addPara(plan.blockReason, BAD, 4f);
             // 战术改装结算：只报最终生效值。字体不含「→」这类符号，也不写前后关系/未改动说明。
@@ -1136,16 +1134,15 @@ public final class Moci_AirSquadronDialog {
             }
             // 市场购买结算：货舱/仓库不足的部分会在「应用装配」时自动从当前市场买入。
             if (!plan.purchases.isEmpty()) {
-                Map<String, Integer> buying = new LinkedHashMap<>();
                 for (Moci_FighterLoadoutService.Purchase purchase : plan.purchases) {
-                    buying.merge(purchase.weaponId(), purchase.count(), Math::addExact);
-                }
-                for (Map.Entry<String, Integer> item : buying.entrySet()) {
-                    summary.addPara(Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t062", "将购买：") + weaponName(item.getKey()) + " × " + item.getValue(), ACCENT, 4f);
+                    String market = purchase.blackMarket() ? Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t085", "黑市 ")
+                            : Objects.toString(purchase.submarket().getName(), Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t084", "市场 "));
+                    summary.addPara(Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t062", "将购买：")
+                            + market + " " + weaponName(purchase.weaponId()) + " × " + purchase.count()
+                            + " (" + purchase.unitPrice() + ")", purchase.blackMarket() ? WARNING : ACCENT, 4f);
                 }
                 summary.addPara(Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t063", "购买花费：") + plan.purchaseCost + Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t064", " 信用点（应用时扣除）"), WARNING, 4f);
             }
-            if (!notice.isEmpty()) summary.addPara(notice, WARNING, 5f);
             add(parent, summary, x, y);
         }
 

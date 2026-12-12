@@ -38,6 +38,8 @@ import java.util.Set;
 public final class Moci_FighterMarketGuard implements ColonyInteractionListener {
     private static final String LOG_PREFIX = "Moci-AirSquadron|market|";
     private static Moci_FighterMarketGuard installed;
+    private static boolean sanitizing;
+    private static boolean rollbackFailed;
     /** 只报一次的消息键（缺原型、定义已消失），避免每次开关市场都刷同一条日志。 */
     private static final Set<String> reportedOnce = new LinkedHashSet<>();
 
@@ -49,6 +51,7 @@ public final class Moci_FighterMarketGuard implements ColonyInteractionListener 
         if (sector == null) return;
         ListenerManagerAPI listeners = sector.getListenerManager();
         if (listeners == null) return;
+        rollbackFailed = false;
         if (installed == null) installed = new Moci_FighterMarketGuard();
         try {
             listeners.removeListenerOfClass(Moci_FighterMarketGuard.class);
@@ -89,7 +92,8 @@ public final class Moci_FighterMarketGuard implements ColonyInteractionListener 
      * 穿出去会打断引擎的市场回调。拦下后本次清理停止，已完成的转换和退款保持有效，下次开关市场接着处理。
      */
     public static int sanitizeMarket(MarketAPI market) {
-        if (market == null) return 0;
+        if (market == null || sanitizing || rollbackFailed) return 0;
+        sanitizing = true;
         int cleaned = 0;
         try {
             CargoAPI playerCargo = playerCargo();
@@ -110,6 +114,8 @@ public final class Moci_FighterMarketGuard implements ColonyInteractionListener 
         } catch (RuntimeException | LinkageError ex) {
             // 回调边界：第三方子市场插件、货舱和首次链接失败都无法事先验证（见方法注释），不能穿进引擎的市场回调。
             warn("cannot sanitize market " + nameOf(market), ex);
+        } finally {
+            sanitizing = false;
         }
         return cleaned;
     }
@@ -163,10 +169,20 @@ public final class Moci_FighterMarketGuard implements ColonyInteractionListener 
                         + ": prototype of " + wingId + " is missing");
                 continue;
             }
+            if (!Moci_FighterLoadoutService.canRestoreMarketWing(wingId)) {
+                warnOnce("unverified:" + wingId, "kept unverified custom wing " + wingId);
+                continue;
+            }
             Map<String, Integer> refund = scaled(Moci_FighterLoadoutService.refundForWing(wingId), count);
-            cargo.removeFighters(wingId, count);
-            cargo.addFighters(prototypeId, count);
-            returnToPlayer(playerCargo, refund);
+            int originalCount = cargo.getNumFighters(wingId);
+            int stockCount = cargo.getNumFighters(prototypeId);
+            if (originalCount < count) continue;
+            try (Conversion tx = new Conversion()) {
+                tx.refund(playerCargo, refund);
+                tx.changeStack(cargo, wingId, originalCount, originalCount - count);
+                tx.changeStack(cargo, prototypeId, stockCount, Math.addExact(stockCount, count));
+                tx.commit();
+            }
             cleaned++;
             Global.getLogger(Moci_FighterMarketGuard.class).info(LOG_PREFIX + "market=" + nameOf(market)
                     + " submarket=" + submarket.getSpecId() + " lpc " + wingId + " x" + count
@@ -192,18 +208,46 @@ public final class Moci_FighterMarketGuard implements ColonyInteractionListener 
             if (member == null || !hasRestorableCustomWing(member)) continue;
             ShipVariantAPI variant = member.getVariant();
             Map<String, Integer> refund = new LinkedHashMap<>();
-            boolean changed = hasRestorableCustomWing(variant) && restoreWings(variant, refund);
+            // 先在副本上核实还原结果，退款和写回任一步失败都按本舰原状回滚。
+            ShipVariantAPI next = variant.clone();
+            boolean changed = hasRestorableCustomWing(variant) && restoreWings(next, refund);
+            Map<String, ShipVariantAPI> modules = new LinkedHashMap<>();
             for (String slot : moduleSlotsOf(variant)) {
                 ShipVariantAPI module = variant.getModuleVariant(slot);
                 if (module == null || !hasRestorableCustomWing(module)) continue;
                 ShipVariantAPI copy = module.clone();
                 if (!restoreWings(copy, refund)) continue;
                 if (copy.isStockVariant()) copy.setSource(VariantSource.REFIT);
-                variant.setModuleVariant(slot, copy);
-                changed = true;
+                modules.put(slot, copy);
             }
-            if (!changed) continue;
-            returnToPlayer(playerCargo, refund);
+            if (!changed && modules.isEmpty()) continue;
+            try (Conversion tx = new Conversion()) {
+                tx.refund(playerCargo, refund);
+                for (int i = 0; i < next.getWings().size(); i++) {
+                    String old = variant.getWingId(i), replacement = next.getWingId(i);
+                    if (java.util.Objects.equals(old, replacement)) continue;
+                    int bay = i;
+                    tx.undo.add(() -> {
+                        variant.setWingId(bay, old);
+                        return old.equals(variant.getWingId(bay));
+                    });
+                    variant.setWingId(bay, replacement);
+                    if (!replacement.equals(variant.getWingId(bay))) throw new IllegalStateException("Market ship refused wing");
+                }
+                for (var entry : modules.entrySet()) {
+                    String slot = entry.getKey();
+                    ShipVariantAPI old = variant.getModuleVariant(slot);
+                    tx.undo.add(() -> {
+                        variant.setModuleVariant(slot, old);
+                        return old.getWings().equals(variant.getModuleVariant(slot).getWings());
+                    });
+                    variant.setModuleVariant(slot, entry.getValue());
+                    if (!entry.getValue().getWings().equals(variant.getModuleVariant(slot).getWings())) {
+                        throw new IllegalStateException("Market ship refused module " + slot);
+                    }
+                }
+                tx.commit();
+            }
             refreshStats(member);
             cleaned++;
             Global.getLogger(Moci_FighterMarketGuard.class).info(LOG_PREFIX + "market=" + nameOf(market)
@@ -220,7 +264,7 @@ public final class Moci_FighterMarketGuard implements ColonyInteractionListener 
     private static boolean restoreWings(ShipVariantAPI variant, Map<String, Integer> refund) {
         List<String> before = new ArrayList<>(variant.getWings());
         Map<String, Integer> restored = Moci_FighterLoadoutService.restorePrototypeWings(variant);
-        restored.forEach((weaponId, count) -> refund.merge(weaponId, count, Integer::sum));
+        restored.forEach((weaponId, count) -> refund.merge(weaponId, count, Math::addExact));
         return !restored.isEmpty() || !before.equals(variant.getWings());
     }
 
@@ -231,7 +275,7 @@ public final class Moci_FighterMarketGuard implements ColonyInteractionListener 
         Map<String, Integer> result = new LinkedHashMap<>();
         for (Map.Entry<String, Integer> entry : refund.entrySet()) {
             if (entry.getKey() == null || entry.getValue() == null) continue;
-            result.put(entry.getKey(), entry.getValue() * count);
+            result.put(entry.getKey(), Math.multiplyExact(entry.getValue(), count));
         }
         return result;
     }
@@ -282,12 +326,46 @@ public final class Moci_FighterMarketGuard implements ColonyInteractionListener 
         return variant.getModuleSlots();
     }
 
-    /** 退还的武器进玩家舰队货舱：这正是玩家当初从货舱里投入的那些武器。 */
-    private static void returnToPlayer(CargoAPI playerCargo, Map<String, Integer> refund) {
-        if (refund == null || refund.isEmpty()) return;
-        for (Map.Entry<String, Integer> entry : refund.entrySet()) {
-            if (entry.getKey() == null || entry.getValue() == null || entry.getValue() <= 0) continue;
-            playerCargo.addWeapons(entry.getKey(), entry.getValue());
+    /** 一笔仅含一个 LPC 堆叠或一艘待售舰船。先登记撤销动作，再调用可能部分写入的外部 API。 */
+    private static final class Conversion implements AutoCloseable {
+        private final List<java.util.function.BooleanSupplier> undo = new ArrayList<>();
+
+        void refund(CargoAPI cargo, Map<String, Integer> items) {
+            items.forEach((id, count) -> {
+                int before = Moci_FighterLoadoutService.quantity(cargo, id);
+                int expected = Math.addExact(before, count);
+                undo.add(() -> Moci_FighterLoadoutService.restoreQuantity(cargo, id, before));
+                cargo.addWeapons(id, count);
+                if (Moci_FighterLoadoutService.quantity(cargo, id) != expected) {
+                    throw new IllegalStateException("Incomplete market refund " + id);
+                }
+            });
+        }
+
+        void changeStack(CargoAPI cargo, String id, int before, int after) {
+            undo.add(() -> setCount(cargo, id, before));
+            if (!setCount(cargo, id, after)) throw new IllegalStateException("Incomplete LPC transfer " + id);
+        }
+
+        private boolean setCount(CargoAPI cargo, String id, int count) {
+            int difference = count - cargo.getNumFighters(id);
+            if (difference > 0) cargo.addFighters(id, difference);
+            if (difference < 0) cargo.removeFighters(id, -difference);
+            return cargo.getNumFighters(id) == count;
+        }
+
+        void commit() { undo.clear(); }
+
+        @Override public void close() {
+            for (int i = undo.size() - 1; i >= 0; i--) {
+                try {
+                    if (!undo.get(i).getAsBoolean()) rollbackFailed = true;
+                } catch (RuntimeException | LinkageError ex) {
+                    rollbackFailed = true;
+                    warn("market rollback failed", ex);
+                }
+            }
+            if (rollbackFailed) warn("market cleanup suspended after incomplete rollback", null);
         }
     }
 
