@@ -1,0 +1,12 @@
+{
+  "id": "mech_core",
+  "name": "第一人称驾驶",
+  "author": "Moci",
+  "version": "0.3.0",
+  "gameVersion": "0.98",
+  "description": "手动驾驶时机体居中，镜头跟随航向。支持精细瞄准、按机体转速转向和近战锁镜。",
+  "jars": [
+    "jars/mech-core.jar"
+  ],
+  "modPlugin": "mechcore.MechCorePlugin"
+}
