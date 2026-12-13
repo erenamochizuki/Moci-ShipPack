@@ -323,7 +323,7 @@ public class Moci_LandingSequence extends BaseHullMod {
         }
 
         ShipAPI host = bay.getShip();
-        if (!isSuitableCarrierToLand(host)) {
+        if (host == null || host.getOwner() != ship.getOwner() || !isSuitableCarrierToLand(host)) {
             return false;
         }
 

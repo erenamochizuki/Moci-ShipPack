@@ -456,10 +456,6 @@ public class Moci_MobileSuitsIDcard extends BaseLogisticsHullMod {
 
 		if ((!disabled || launching) && hasDisabledModifier) {
 			collisionManager.removeCollisionModifier(ship, DISABLED_COLLISION_MODIFIER_ID);
-			// 移除修改器会立即恢复管理器状态；保留相位或外部脚本设置的无碰撞状态。
-			if (preserveCollision) {
-				ship.setCollisionClass(previousCollision);
-			}
 		}
 		// 独立起飞流程使用 150 优先级，低于失能状态；显式让出起飞窗口。
 		if (launching) {

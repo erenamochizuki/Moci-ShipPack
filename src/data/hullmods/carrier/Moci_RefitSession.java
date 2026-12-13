@@ -51,6 +51,7 @@ public final class Moci_RefitSession {
     private Moci_LandingAI controller;
     private Stage stage = Stage.APPROACHING;
     private boolean controlsChanged;
+    private boolean withdrawAfterPhase;
     private float launchStartedAt;
     private boolean landingAnimationStarted;
     private boolean landingAnimationObserved;
@@ -126,10 +127,26 @@ public final class Moci_RefitSession {
             return;
         }
         // 已经入舱时，母舰离场必须先执行紧急出舱，不能因撤退命令抢先中止。
-        boolean carrierValid = bay != null && Moci_RepairBayScript.isOperationalEntity(bay.getShip());
+        boolean carrierValid = reservedBayStatus != null && reservedBayStatus.hasValidHost(ship);
         if (stage == Stage.REPAIRING && !carrierValid && reservedBayStatus != null && reservedBayStatus.rs == ship
                 && reservedBayStatus.isOccupied()) {
             reservedBayStatus.emergencyRelease();
+            return;
+        }
+        if (!carrierValid || getBayStatus() != reservedBayStatus) {
+            abort(true);
+            return;
+        }
+        if (bay.getShip().isPhased()) {
+            if (stage == Stage.APPROACHING) abort(true);
+            else {
+                withdrawAfterPhase |= Moci_RefitPolicy.isWithdrawing(ship);
+                maintainRepairState();
+            }
+            return;
+        }
+        if (withdrawAfterPhase && reservedBayStatus.rs == ship) {
+            reservedBayStatus.forceFinishRepair();
             return;
         }
         if (Moci_RefitPolicy.isWithdrawing(ship)) {
@@ -148,12 +165,6 @@ public final class Moci_RefitSession {
         if (installedAI == null && controller != null && ship.getShipAI() == null) {
             if (landingAnimationStarted) ship.setCustomData(LANDING_ABORT_REASON_KEY, "manual_control_takeover");
             abort(false);
-            return;
-        }
-        Moci_RepairBayScript.Moci_RepairBayStatus status = getBayStatus();
-        if (!carrierValid || status == null || status != reservedBayStatus) {
-            // 只释放最初预约的泊位，避免误释放替换脚本管理的泊位。
-            abort(true);
             return;
         }
         advanceLandingAnimation();
@@ -470,7 +481,9 @@ public final class Moci_RefitSession {
 
         void restoreCollision(Moci_CollisionStateManager manager) {
             if (ship.isPhased()) ship.setCollisionClass(CollisionClass.NONE);
-            else if (collision != null && !manager.hasActiveModifier(ship)) ship.setCollisionClass(collision);
+            else if (collision != null && !manager.hasActiveModifier(ship)) {
+                if (ship.getCollisionClass() != CollisionClass.NONE || repairControls || landingStarted) ship.setCollisionClass(collision);
+            }
         }
 
         void beginFade() {

@@ -1,9 +1,6 @@
 package data.scripts.combat;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -21,7 +18,7 @@ import com.fs.starfarer.api.combat.ShipAPI;
  * - 默认碰撞状态存储：在战斗开始时记录每个舰船的原始碰撞类型
  * - 优先级管理：多个修改器可以按优先级设置碰撞类型
  * - 自动恢复：当移除修改器时，自动恢复到次高优先级的修改器或默认状态
- * - 线程安全：使用WeakHashMap避免内存泄漏
+ * - 仅在战斗线程使用，弱键不跨战场持有机体
  */
 public class Moci_CollisionStateManager {
     
@@ -123,32 +120,44 @@ public class Moci_CollisionStateManager {
             activeModifiers.put(ship, modifiers);
         }
         
-        // 移除同ID的旧修改器（如果存在）
-        for (int i = modifiers.size() - 1; i >= 0; i--) {
-            if (modifiers.get(i).modifierId.equals(modifierId)) {
-                modifiers.remove(i);
-                break;
+        boolean ownedNone = ownsNone(modifiers);
+        for (int i = 0; i < modifiers.size(); i++) {
+            CollisionModifier previous = modifiers.get(i);
+            if (!previous.modifierId.equals(modifierId)) continue;
+            if (previous.priority == priority && previous.collisionClass == collisionClass) {
+                applyCollision(ship, modifiers, ownedNone);
+                return;
             }
+            modifiers.remove(i);
+            break;
         }
-        
-        // 添加新修改器
-        CollisionModifier newModifier = new CollisionModifier(modifierId, priority, collisionClass);
-        modifiers.add(newModifier);
-        
-        // 按优先级排序（降序）
-        Collections.sort(modifiers, new Comparator<CollisionModifier>() {
-            @Override
-            public int compare(CollisionModifier o1, CollisionModifier o2) {
-                return Integer.compare(o2.priority, o1.priority); // 降序
-            }
-        });
-        
-        // 应用最高优先级的修改器
-        if (!modifiers.isEmpty()) {
-            ship.setCollisionClass(modifiers.get(0).collisionClass);
-        }
+        int index = 0;
+        while (index < modifiers.size() && modifiers.get(index).priority >= priority) index++;
+        modifiers.add(index, new CollisionModifier(modifierId, priority, collisionClass));
+        applyCollision(ship, modifiers, ownedNone);
     }
-    
+
+    private static boolean ownsNone(List<CollisionModifier> modifiers) {
+        return modifiers != null && !modifiers.isEmpty() && modifiers.get(0).collisionClass == CollisionClass.NONE;
+    }
+
+    private void applyCollision(ShipAPI ship, List<CollisionModifier> modifiers, boolean ownedNone) {
+        CollisionClass desired = modifiers == null || modifiers.isEmpty()
+                ? defaultCollisionClasses.get(ship) : modifiers.get(0).collisionClass;
+        if (desired == null) return;
+        if (ship.isPhased()) desired = CollisionClass.NONE;
+        // 原生起降只在 getter 中临时返回 NONE，底层仍需写入动画结束后的值。
+        else if (ship.getCollisionClass() == CollisionClass.NONE && !ownedNone && !ship.isLanding()
+                && !ship.isLiftingOff() && desired != CollisionClass.NONE) return;
+        ship.setCollisionClass(desired);
+    }
+
+    /** 恢复原生相位后，仍然存在的修正可能尚未到刷新时间。 */
+    public void refresh(ShipAPI ship) {
+        List<CollisionModifier> modifiers = activeModifiers.get(ship);
+        if (modifiers != null && !modifiers.isEmpty()) applyCollision(ship, modifiers, ownsNone(modifiers));
+    }
+
     /**
      * 移除舰船的碰撞修改器
      * 如果移除的是当前活跃的修改器，则恢复到次高优先级的修改器或默认状态
@@ -162,6 +171,7 @@ public class Moci_CollisionStateManager {
         List<CollisionModifier> modifiers = activeModifiers.get(ship);
         if (modifiers == null || modifiers.isEmpty()) return;
         
+        boolean ownedNone = ownsNone(modifiers);
         // 移除指定ID的修改器
         boolean removed = false;
         for (int i = modifiers.size() - 1; i >= 0; i--) {
@@ -174,18 +184,10 @@ public class Moci_CollisionStateManager {
         
         if (!removed) return;
         
-        // 如果还有其他修改器，应用最高优先级的
-        if (!modifiers.isEmpty()) {
-            ship.setCollisionClass(modifiers.get(0).collisionClass);
-        } else {
-            // 如果没有修改器了，恢复到默认状态
-            CollisionClass defaultClass = defaultCollisionClasses.get(ship);
-            if (defaultClass != null) {
-                ship.setCollisionClass(defaultClass);
-            }
-        }
+        applyCollision(ship, modifiers, ownedNone);
+        if (modifiers.isEmpty()) activeModifiers.remove(ship);
     }
-    
+
     /**
      * 强制恢复舰船到默认碰撞状态
      * 清除所有修改器并恢复原始状态
@@ -195,11 +197,7 @@ public class Moci_CollisionStateManager {
     public void restoreDefaultCollision(ShipAPI ship) {
         if (ship == null) return;
         
-        activeModifiers.remove(ship);
-        CollisionClass defaultClass = defaultCollisionClasses.get(ship);
-        if (defaultClass != null) {
-            ship.setCollisionClass(defaultClass);
-        }
+        applyCollision(ship, null, ownsNone(activeModifiers.remove(ship)));
     }
     
     /**
