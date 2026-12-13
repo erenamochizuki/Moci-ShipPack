@@ -528,7 +528,7 @@ public class Moci_PsycommuSystem extends BaseHullMod {
             // 检查是否为护卫舰且安装了机动兵器ID卡
             boolean isFrigateWithIDCard = (hullSize == HullSize.FRIGATE) && 
                                          (ship != null && ship.getVariant() != null && 
-                                          ship.getVariant().hasHullMod("Moci_MobileSuitsIDcard"));
+                                          ship.getVariant().hasHullMod("Moci_MobileSuits"));
             
             // 只有非护卫舰或未安装机动兵器ID卡的护卫舰才显示穿越能力
             if (!isFrigateWithIDCard) {

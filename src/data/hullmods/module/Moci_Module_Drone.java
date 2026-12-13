@@ -85,7 +85,7 @@ public class Moci_Module_Drone extends BaseLogisticsHullMod {
 		// 一次性设置碰撞类型为战机（在战斗开始后）
 		if (ship.getCustomData().get(COLLISION_APPLIED_KEY) == null) {
 			// 检查是否安装了模块碰撞同步船插
-			if (ship.getVariant().hasHullMod("Moci_ModuleCollisionSync")) {
+			if (ship.getVariant().hasHullMod("Moci_module_collision_controller")) {
 				// 已安装模块碰撞同步，让其处理碰撞类型设置
 				ship.setCustomData(COLLISION_APPLIED_KEY, true);
 			} else {

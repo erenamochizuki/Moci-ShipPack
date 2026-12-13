@@ -2,7 +2,7 @@ package data.hullmods.module;
 
 import org.lwjgl.util.vector.Vector2f;
 
-import com.fs.starfarer.api.characters.PersonAPI;
+import data.hullmods.mobilesuit.Moci_MobileSuitsIDcard;
 import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.CombatEntityAPI;
 import com.fs.starfarer.api.combat.CollisionClass;
@@ -13,10 +13,8 @@ import com.fs.starfarer.api.combat.DamagingProjectileAPI;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
-import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.combat.listeners.DamageTakenModifier;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
-import com.fs.starfarer.api.loading.DamagingExplosionSpec;
 import data.scripts.util.Moci_TextLoader;
 
 /**
@@ -77,17 +75,7 @@ public class Moci_ModuleCollisionSync extends BaseHullMod {
 
     @Override
     public void applyEffectsAfterShipCreation(ShipAPI ship, String id) {
-        // 检查母舰是否为护卫舰且安装了机动兵器ID卡
-        ShipAPI parentShip = ship.getParentStation();
-        if (parentShip != null && parentShip.getHullSize() == HullSize.FRIGATE &&
-                parentShip.getVariant().hasHullMod("Moci_MobileSuitsIDcard")) {
-
-            // 检查母舰是否应该应用护卫舰特殊规则
-            if (shouldParentApplyFrigateRules(parentShip)) {
-                // 标记模块需要应用护卫舰规则
-                ship.setCustomData(FRIGATE_RULES_KEY, true);
-            }
-        }
+        refreshFrigateRules(ship, ship.getParentStation());
 
         // 添加殉爆伤害监听器
         if (!ship.hasListenerOfClass(ExplosionDamageListener.class)) {
@@ -95,36 +83,15 @@ public class Moci_ModuleCollisionSync extends BaseHullMod {
         }
     }
 
-    /**
-     * 检查母舰是否应该应用护卫舰特殊规则
-     * 复制自Moci_MobileSuitsIDcard的逻辑
-     */
-    private boolean shouldParentApplyFrigateRules(ShipAPI parentShip) {
-        // 检查船体尺寸是否为护卫舰
-        if (parentShip.getHullSize() != HullSize.FRIGATE) {
-            return false;
+    private static boolean refreshFrigateRules(ShipAPI module, ShipAPI parent) {
+        boolean inherits = isAttachedTo(module, parent) && Moci_MobileSuitsIDcard.inheritsFrigateRules(parent);
+        if (inherits != Boolean.TRUE.equals(module.getCustomData().get(FRIGATE_RULES_KEY))) {
+            if (inherits) module.setCustomData(FRIGATE_RULES_KEY, true);
+            else module.removeCustomData(FRIGATE_RULES_KEY);
         }
-
-        // 检查是否安装了禁用特殊规则的船插
-        String[] disableHullmods = { "Moci_EinstWeapon", "Moci_SuperAlloyArmor", "Moci_PsycommuSystem" };
-        for (String hullMod : disableHullmods) {
-            if (parentShip.getVariant().hasHullMod(hullMod)) {
-                return false;
-            }
-        }
-
-        // 检查是否安装了完全禁用的船插
-        String[] disableAllHullmods = { "strikeCraft", "armaa_strikeCraftFrig" };
-        for (String hullMod : disableAllHullmods) {
-            if (parentShip.getVariant().hasHullMod(hullMod)) {
-                return false;
-            }
-        }
-
-        return true;
+        return inherits;
     }
 
-    /** 原生脱离会清空槽位，但可能保留父舰引用和旧舰的子模块列表。 */
     public static boolean isAttachedTo(ShipAPI module, ShipAPI parent) {
         return parent != null && module != null && module.isStationModule()
                 && module.getStationSlot() != null && module.getParentStation() == parent;
@@ -159,6 +126,7 @@ public class Moci_ModuleCollisionSync extends BaseHullMod {
         }
 
         ShipAPI parentShip = ship.getParentStation();
+        refreshFrigateRules(ship, parentShip);
         if (!isAttachedTo(ship, parentShip)) {
             // 只清理本控制器的隐藏状态。脱离脚本可能已经为独立机体指定了碰撞和透明度。
             if (ship.getCustomData().containsKey(MODULE_HIDE_TIMER_KEY)) ship.removeCustomData(MODULE_HIDE_TIMER_KEY);
@@ -294,14 +262,6 @@ public class Moci_ModuleCollisionSync extends BaseHullMod {
     }
 
     public static class ExplosionDamageListener implements DamageTakenModifier {
-        private boolean isAreaExplosion(Object param) {
-            if (!(param instanceof DamagingProjectileAPI)) {
-                return false;
-            }
-            DamagingProjectileAPI projectile = (DamagingProjectileAPI) param;
-            return projectile.getExplosionSpecIfExplosion() != null;
-        }
-
         private void markParentAndSiblingModulesAsAlreadyHit(ShipAPI ship, DamagingProjectileAPI explosion) {
             ShipAPI parentShip = ship.getParentStation();
             if (!isAttachedTo(ship, parentShip)) return;
@@ -329,48 +289,13 @@ public class Moci_ModuleCollisionSync extends BaseHullMod {
                     markParentAndSiblingModulesAsAlreadyHit(ship, projectile);
                 }
 
-                // 检查是否启用了护卫舰规则（基于母舰状态）
-                boolean hasFrigateRules = (ship.getCustomData().get(FRIGATE_RULES_KEY) != null);
-
-                if (hasFrigateRules) {
-                    // 检查点防武器攻击
-                    if (projectile != null) {
-                        WeaponAPI weapon = projectile.getWeapon();
-
-                        // 检查武器是否有PD提示或者发射源舰船的军官有点防专精
-                        boolean isPDAttack = false;
-
-                        // 检查武器是否有PD提示
-                        if (weapon != null && weapon.hasAIHint(WeaponAPI.AIHints.PD)) {
-                            isPDAttack = true;
-                        }
-
-                        // 检查发射源舰船的军官是否有点防专精
-                        if (projectile.getSource() != null && projectile.getSource().getCaptain() != null) {
-                            PersonAPI captain = projectile.getSource().getCaptain();
-                            if (captain.getStats().getSkillLevel("point_defense") > 0) {
-                                isPDAttack = true;
-                            }
-                        }
-
-                        // 如果是点防攻击，增加50%伤害
-                        if (isPDAttack) {
-                            damage.getModifier().modifyMult(this.getClass().getName() + "_pd", FRIGATE_PD_DAMAGE_MULT);
-                            return Moci_TextLoader.getText(TEXT_ID, "combat.pd_attack_inherited");
-                        }
-                    }
+                if (Moci_MobileSuitsIDcard.isShipExplosion(param, damage)) {
+                    damage.getModifier().modifyMult(getClass().getName(), 0f);
+                    return getClass().getName();
                 }
-
-                // 处理殉爆伤害
-                if (projectile != null) {
-                    // 检查source是否为null，防止空指针异常
-                    if (projectile.getSource() != null) {
-                        float explosionRadius = DamagingExplosionSpec.getShipExplosionRadius(projectile.getSource());
-                        if (projectile.getCollisionRadius() == explosionRadius) {
-                            // 殉爆伤害减免
-                            damage.getModifier().modifyMult(this.getClass().getName(), 0f);
-                        }
-                    }
+                if (refreshFrigateRules(ship, ship.getParentStation()) && Moci_MobileSuitsIDcard.isPointDefenseHit(param)) {
+                    damage.getModifier().modifyMult(getClass().getName() + "_pd", FRIGATE_PD_DAMAGE_MULT);
+                    return Moci_TextLoader.getText(TEXT_ID, "combat.pd_attack_inherited");
                 }
 
                 // 处理碰撞伤害 - 动能伤害且param为null才是碰撞伤害
