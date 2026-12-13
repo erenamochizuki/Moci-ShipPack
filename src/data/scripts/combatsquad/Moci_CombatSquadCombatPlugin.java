@@ -50,6 +50,7 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
     // true: 队长死亡时切换到Moci_RetreatModule进行撤退（推荐）
     // false: 使用setRetreating()标志让默认AI处理撤退
     private static final boolean USE_RETREAT_MODULE = true;
+    private static final String SQUAD_SIDE = "Moci_SquadSide";
     private static final String RETREAT_OWNED = "Moci_SquadIssuedRetreat";
 
     // 实验性功能：控制僚机部署方式
@@ -499,7 +500,8 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
         waiveWingmanCosts(wingman.getFleetMember());
 
         // 记录队长信息，用于撤退检查
-        wingman.setCustomData("Moci_WingmanCommander", commander);
+        wingman.setCustomData(Moci_SquadRecallController.COMMANDER_KEY, commander);
+        wingman.setCustomData(SQUAD_SIDE, commander.getOwner());
         // 记录部署序号，「编队集结」按它分配站位
         wingman.setCustomData(Moci_SquadRecallController.WINGMAN_INDEX_KEY, index);
 
@@ -741,7 +743,12 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
         for (ShipAPI ship : engine.getShips()) {
             Object owner = ship.getCustomData().get(Moci_SquadRecallController.COMMANDER_KEY);
             if (!(owner instanceof ShipAPI commander) || !ship.isAlive() || ship.isHulk()) continue;
-            if (ship.getOwner() != commander.getOwner()) {
+            boolean commanderActive = commander.isAlive() && !commander.isHulk() && engine.isEntityInPlay(commander);
+            // 原生残骸会改为中立阵营 100。失效后按最后一次有效编队阵营判断，不能对敌方僚机下令。
+            Object previousSide = ship.getCustomData().get(SQUAD_SIDE);
+            int side = commanderActive ? commander.getOwner()
+                    : previousSide instanceof Integer last ? last : commander.getOriginalOwner();
+            if (ship.getOwner() != side) {
                 Moci_CombatSquadPilotIntegration.clearEffects(ship);
                 if (Boolean.TRUE.equals(ship.getCustomData().get(RETREAT_OWNED))) {
                     ship.setRetreating(false, false);
@@ -751,6 +758,7 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
                 ship.removeCustomData("Moci_ForcedRetreat");
                 continue;
             }
+            if (commanderActive && !Integer.valueOf(side).equals(previousSide)) ship.setCustomData(SQUAD_SIDE, side);
             if (!ship.getCustomData().containsKey("Moci_AutoFireConfirmed")) {
                 List<WeaponGroupAPI> groups = ship.getWeaponGroupsCopy();
                 for (int i = 0; i < groups.size(); i++) {
@@ -759,7 +767,6 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
                 ship.setCustomData("Moci_AutoFireConfirmed", true);
             }
             boolean forced = Boolean.TRUE.equals(ship.getCustomData().get("Moci_ForcedRetreat"));
-            boolean commanderActive = commander.isAlive() && !commander.isHulk() && engine.isEntityInPlay(commander);
             if (!commanderActive) Moci_CombatSquadPilotIntegration.clearCommanderEffectsFor(ship);
             if (!forced && commanderActive && ship.getCurrentCR() >= Moci_CombatSquadV2.CR_RETREAT_THRESHOLD) continue;
             if (!forced) ship.setCustomData("Moci_ForcedRetreat", true);
