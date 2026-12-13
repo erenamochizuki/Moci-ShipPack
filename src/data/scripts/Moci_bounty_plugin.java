@@ -85,10 +85,6 @@ public class Moci_bounty_plugin extends BaseModPlugin {
         return ENABLE_COMBAT_LOOT_DROPS;
     }
 
-    // CombatSquad机师系统
-    private Moci_CombatSquadBattleListener battleListener;
-    // 舰载AI系统
-    private Moci_ShipboardAIBattleListener shipboardAIBattleListener;
     // 并入的 xi/arsenal 内容（PsychoMissile 制导、船体系统与内容映射）
     //
     // 接缝约束（重要）：xi/arsenal 是独立特性包，它与本体的唯一合法连接方式是「本类单向调用 + 全量兜底」。
@@ -595,15 +591,7 @@ public class Moci_bounty_plugin extends BaseModPlugin {
     }
 
     private void registerCombatLootListener() {
-        removeListenersOfClass(Moci_CombatLootListener.class, "Moci战斗掉落");
-
-        // CampaignEventListener 与 ListenerManager 使用不同的集合。
-        // 同时清理旧存档中的持久监听器，再注册不写入存档的新实例。
-        for (CampaignEventListener listener : new ArrayList<>(Global.getSector().getAllListeners())) {
-            if (listener instanceof Moci_CombatLootListener) {
-                Global.getSector().removeListener(listener);
-            }
-        }
+        removeBattleListeners(Moci_CombatLootListener.class);
 
         if (!ENABLE_COMBAT_LOOT_DROPS) {
             log.info("Moci战斗掉落监听器未注册：功能开关已关闭");
@@ -618,16 +606,9 @@ public class Moci_bounty_plugin extends BaseModPlugin {
      * 注册CombatSquad战斗监听器
      */
     private void registerCombatSquadBattleListener() {
-        log.info("=== CombatSquad机师经验系统初始化开始 ===");
-
-        removeListenersOfClass(Moci_CombatSquadBattleListener.class, "CombatSquad经验");
-
-        // 注册新的战斗监听器
-        battleListener = new Moci_CombatSquadBattleListener();
-        Global.getSector().addListener(battleListener);
-
+        removeBattleListeners(Moci_CombatSquadBattleListener.class);
+        Global.getSector().addTransientListener(new Moci_CombatSquadBattleListener());
         log.info("CombatSquad战斗监听器已注册");
-        log.info("=== CombatSquad机师经验系统初始化完成 ===");
     }
 
     /**
@@ -655,42 +636,20 @@ public class Moci_bounty_plugin extends BaseModPlugin {
      * 注册舰载AI战斗监听器
      */
     private void registerShipboardAIBattleListener() {
-        log.info("=== 舰载AI经验系统初始化开始 ===");
-
-        removeListenersOfClass(Moci_ShipboardAIBattleListener.class, "舰载AI经验");
-
-        shipboardAIBattleListener = new Moci_ShipboardAIBattleListener();
-        Global.getSector().addListener(shipboardAIBattleListener);
-
+        removeBattleListeners(Moci_ShipboardAIBattleListener.class);
+        Global.getSector().addTransientListener(new Moci_ShipboardAIBattleListener());
         log.info("舰载AI战斗监听器已注册");
-        log.info("=== 舰载AI经验系统初始化完成 ===");
     }
 
-    private ListenerManagerAPI getListenerManager() {
-        if (Global.getSector() == null) {
-            return null;
+    // 新开局和读档都会注册。清理两套独立的事件列表，包括存档带回的持久实例。
+    private static <T extends CampaignEventListener> void removeBattleListeners(Class<T> type) {
+        var sector = Global.getSector();
+        for (CampaignEventListener listener : new ArrayList<>(sector.getAllListeners())) {
+            if (type.isInstance(listener)) sector.removeListener(listener);
         }
-        return Global.getSector().getListenerManager();
-    }
-
-    private <T> void removeListenersOfClass(Class<T> cls, String tag) {
-        ListenerManagerAPI manager = getListenerManager();
-        if (manager == null) {
-            return;
-        }
-        List<T> toRemove = new ArrayList<T>(manager.getListeners(cls));
-        boolean removedAny = false;
-        for (T listener : toRemove) {
-            manager.removeListener(listener);
-            removedAny = true;
-            log.info("【" + tag + "】移除旧战斗监听器（按类）");
-        }
-        if (removedAny) {
-            if (cls == Moci_CombatSquadBattleListener.class) {
-                battleListener = null;
-            } else if (cls == Moci_ShipboardAIBattleListener.class) {
-                shipboardAIBattleListener = null;
-            }
+        ListenerManagerAPI manager = sector.getListenerManager();
+        if (manager != null) {
+            for (T listener : new ArrayList<>(manager.getListeners(type))) manager.removeListener(listener);
         }
     }
 

@@ -38,6 +38,8 @@ import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.campaign.listeners.ListenerManagerAPI;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
+import com.fs.starfarer.api.combat.EngagementResultAPI;
+import data.scripts.campaign.Moci_BattleExperienceListener;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
@@ -124,6 +126,7 @@ public class CombatLootRegression {
         return proxy(FleetMemberAPI.class, (n, a) -> {
             if (n.equals("getId")) return id;
             if (n.equals("getFleetPointCost")) return fp;
+            if (n.equals("getMemberStrength")) return (float)fp;
             if (n.equals("getHullSpec")) return hull;
             if (n.equals("isFighterWing")) return fighter;
             return null;
@@ -197,6 +200,75 @@ public class CombatLootRegression {
         temporary.clear(); // Engine discards transient listeners when loading a save.
         register.invoke(plugin);
         eq(1, temporary.size(), "load restores exactly one transient listener");
+    }
+    static void experienceRegistration(Class<? extends CampaignEventListener> type, String method) throws Exception {
+        Moci_bounty_plugin plugin = new Moci_bounty_plugin();
+        Method register = Moci_bounty_plugin.class.getDeclaredMethod(method);
+        register.setAccessible(true);
+        int other = Global.getSector().getAllListeners().size();
+        var old = type.getConstructor().newInstance();
+        persistent.add(old);
+        persistent.add(type.getConstructor().newInstance());
+        managed.add(old);
+        register.invoke(plugin);
+        register.invoke(plugin);
+        eq(1, Global.getSector().getAllListeners().stream().filter(type::isInstance).count(), method + " new game then load");
+        eq(0, persistent.stream().filter(type::isInstance).count(), method + " persisted into save");
+        eq(0, managed.stream().filter(type::isInstance).count(), method + " alternate list");
+        temporary.removeIf(type::isInstance);
+        register.invoke(plugin);
+        eq(1, temporary.stream().filter(type::isInstance).count(), method + " reloaded");
+        eq(other + 1, Global.getSector().getAllListeners().size(), method + " preserve other listeners");
+    }
+    static EngagementResultAPI round(BattleAPI battle, FleetMemberAPI member, boolean playerFlag,
+                                     CombatDamageData damage) {
+        var side = proxy(EngagementResultForFleetAPI.class, (name, args) -> switch (name) {
+            case "getDeployed" -> List.of(member);
+            case "isPlayer" -> playerFlag;
+            default -> null;
+        });
+        return proxy(EngagementResultAPI.class, (name, args) -> switch (name) {
+            case "getBattle" -> battle;
+            case "getWinnerResult" -> side;
+            case "getLastCombatDamageData" -> damage;
+            default -> null;
+        });
+    }
+    static void pursuitExperience() {
+        var first = member(10, HullSize.FRIGATE, false);
+        var second = member(10, HullSize.FRIGATE, false);
+        var reserve = member(10, HullSize.FRIGATE, false);
+        var player = fleet("player", List.of(), List.of(first, second, reserve), false);
+        var battle = proxy(BattleAPI.class, (name, args) -> switch (name) {
+            case "isPlayerInvolved", "isPlayerSide" -> true;
+            case "getPlayerSide" -> List.of(player);
+            default -> null;
+        });
+        var sector = Global.getSector();
+        Global.setSector(proxy(SectorAPI.class, (name, args) -> name.equals("getPlayerFleet") ? player : null));
+        try {
+            List<Map<String, Float>> awards = new ArrayList<>();
+            var listener = new Moci_BattleExperienceListener() {
+                protected String recipientId(FleetMemberAPI m) { return m.getId(); }
+                protected void awardExperience(Map<String, Float> gains) { awards.add(Map.copyOf(gains)); }
+            };
+            // Both sides report isPlayer=false on autoresolve. Only the second ship pursues.
+            var initial = new CombatDamageData();
+            listener.reportPlayerEngagement(round(battle, first, false, initial));
+            var chase = new CombatDamageData();
+            chase.getDealtBy(second).addHullDamage(member(5, HullSize.FRIGATE, false), 600f);
+            initial.add(chase); // FleetEncounterContext mutates the first result in place.
+            listener.reportPlayerEngagement(round(battle, second, true, chase));
+            eq(0, awards.size(), "no intermediate awards");
+            listener.reportBattleOccurred(player, battle);
+            listener.reportBattleOccurred(player, battle);
+            eq(1, awards.size(), "one award per battle");
+            eq(2, awards.get(0).size(), "no reserve award");
+            eq(37.125, awards.get(0).get(first.getId()), "automatic round retained");
+            eq(51.975, awards.get(0).get(second.getId()), "pursuit damage counted once");
+        } finally {
+            Global.setSector(sector);
+        }
     }
     static void battleRewards() {
         Moci_CombatLootListener listener = new Moci_CombatLootListener();
@@ -306,6 +378,9 @@ public class CombatLootRegression {
         }));
         sector();
         registration();
+        experienceRegistration(data.scripts.combatsquad.Moci_CombatSquadBattleListener.class, "registerCombatSquadBattleListener");
+        experienceRegistration(data.scripts.shipboardai.Moci_ShipboardAIBattleListener.class, "registerShipboardAIBattleListener");
+        pursuitExperience();
         battleRewards();
         addedFactionRewards();
         vortexRewards();
