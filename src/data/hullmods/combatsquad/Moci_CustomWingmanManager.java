@@ -29,7 +29,7 @@ public class Moci_CustomWingmanManager {
     // 数据键值常量
     private static final String CUSTOM_SHIP_HULL = "moci_combatSquad_customShip_hull_";
     private static final String CUSTOM_SHIP_VARIANT = "moci_combatSquad_customShip_variant_";
-    private static final String CUSTOM_SHIP_VARIANT_OBJ = "moci_combatSquad_customShip_variantObj_";
+    private static final String CUSTOM_SHIP_VARIANT_OBJ = Moci_StoredWingmen.VARIANT_PREFIX;
     private static final String CUSTOM_SHIP_NAME = "moci_combatSquad_customShip_name_";
     private static final String CUSTOM_SHIP_DP = "moci_combatSquad_customShip_dp_";
     

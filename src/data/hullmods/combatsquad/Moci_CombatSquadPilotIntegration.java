@@ -17,6 +17,20 @@ import com.fs.starfarer.api.util.IntervalUtil;
 public class Moci_CombatSquadPilotIntegration {
     
     private static final String UPDATE_KEY = "Moci_CombatSquadPilotUpdate";
+    private static final String ACTIVE_KEY = "Moci_CombatSquadEffectsActive";
+    private static final String EFFECTS_KEY = "Moci_CombatSquadEffects";
+    // 每架僚机只接受一组小队加成，换乘时按实际驾驶员和当前队长交接。
+    private static final String MOD_ID = "moci_combatSquad_pilot";
+
+    private static final class AppliedEffects {
+        final PersonAPI commander;
+        final PersonAPI pilot;
+
+        AppliedEffects(PersonAPI commander, PersonAPI pilot) {
+            this.commander = commander;
+            this.pilot = pilot;
+        }
+    }
 
     /** 每支编队独立计时。成员归属不随原版 AI、集结 AI 或降落 AI 的切换而改变。 */
     public static void integrateWithCombatSquad(ShipAPI motherShip, float amount) {
@@ -27,10 +41,17 @@ public class Moci_CombatSquadPilotIntegration {
             motherShip.setCustomData(UPDATE_KEY, interval);
         }
         interval.advance(amount);
-        if (!interval.intervalElapsed() || !Moci_CombatSquadV2.usesCustomSquad(motherShip)) return;
+        if (!interval.intervalElapsed()) return;
+        int size = Moci_CombatSquadV2.usesCustomSquad(motherShip) ? getSquadSize(motherShip) : 0;
+        if (size <= 0) {
+            if (motherShip.getCustomData().containsKey(ACTIVE_KEY)) {
+                for (ShipAPI wingman : Moci_SquadRecallController.getWingmenOf(motherShip)) clearEffects(wingman);
+                motherShip.removeCustomData(ACTIVE_KEY);
+            }
+            return;
+        }
         PersonAPI commander = motherShip.getCaptain();
-        int size = getSquadSize(motherShip);
-        if (size <= 0) return;
+        motherShip.setCustomData(ACTIVE_KEY, true);
         handleOfficerTransfer(motherShip, commander, size, true);
         initializeOrUpdateSquad(motherShip, commander, size, true);
         applyPilotEffectsToWingmen(motherShip, commander, size, true);
@@ -117,29 +138,45 @@ public class Moci_CombatSquadPilotIntegration {
      */
     private static void applyPilotEffectsToWingmen(ShipAPI motherShip, PersonAPI commander, 
                                                  int squadSize, boolean persistent) {
-        String commanderId = commander.getId();
-        String modId = "moci_combatSquad_pilot_" + commanderId;
-        
         for (ShipAPI wingman : Moci_SquadRecallController.getWingmenOf(motherShip)) {
             Object slot = wingman.getCustomData().get(Moci_SquadRecallController.WINGMAN_INDEX_KEY);
-            if (!(slot instanceof Integer i) || i < 0 || i >= squadSize || wingman.getOwner() != motherShip.getOwner()) continue;
-            // 获取对应的机师
-            PersonAPI pilot = Moci_PilotManager.getPilot(commanderId, i, persistent);
-            if (pilot != null) {
-                // 应用机师技能加成
-                applyPilotBonuses(wingman, pilot, modId + "_" + i);
-                
-                // 将机师分配给僚机（如果还没有分配）
-                if (wingman.getCaptain() == null || wingman.getCaptain().isDefault()) {
-                    wingman.setCaptain(pilot);
-                }
+            if (!(slot instanceof Integer i) || i < 0 || i >= squadSize || wingman.getOwner() != motherShip.getOwner()) {
+                clearEffects(wingman);
+                continue;
             }
-            
-            // 应用指挥官效果
-            Moci_CommanderEffects.applyCommanderEffects(wingman, commander, modId + "_commander_" + i);
+            // 换乘不会同时更换已经出击的机师。只有无人驾驶时才从当前小队补位。
+            PersonAPI pilot = wingman.getCaptain();
+            if (pilot == null || pilot.isDefault()) {
+                pilot = Moci_PilotManager.getPilot(commander.getId(), i, persistent);
+                if (pilot != null) wingman.setCaptain(pilot);
+            }
+            Object previous = wingman.getCustomData().get(EFFECTS_KEY);
+            if (!(previous instanceof AppliedEffects effects) || effects.pilot != pilot || effects.commander != commander) {
+                clearEffects(wingman);
+                wingman.setCustomData(EFFECTS_KEY, new AppliedEffects(commander, pilot));
+            }
+            if (pilot != null) applyPilotBonuses(wingman, pilot, MOD_ID);
+            Moci_CommanderEffects.applyCommanderEffects(wingman, commander, MOD_ID);
         }
     }
-    
+
+    private static void clearEffects(ShipAPI wingman) {
+        if (!wingman.getCustomData().containsKey(EFFECTS_KEY)) return;
+        Moci_CommanderEffects.removeCommanderEffects(wingman, MOD_ID);
+        String id = MOD_ID + "_pilot_level";
+        var stats = wingman.getMutableStats();
+        stats.getMaxSpeed().unmodifyPercent(id);
+        stats.getAcceleration().unmodifyPercent(id);
+        stats.getDeceleration().unmodifyPercent(id);
+        stats.getMaxTurnRate().unmodifyPercent(id);
+        stats.getTurnAcceleration().unmodifyPercent(id);
+        stats.getBallisticWeaponRangeBonus().unmodifyPercent(id);
+        stats.getEnergyWeaponRangeBonus().unmodifyPercent(id);
+        stats.getWeaponTurnRateBonus().unmodifyPercent(id);
+        stats.getShieldUpkeepMult().unmodifyMult(id);
+        wingman.removeCustomData(EFFECTS_KEY);
+    }
+
     /**
      * 应用机师技能加成到僚机
      */

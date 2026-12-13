@@ -19,6 +19,7 @@ import com.fs.starfarer.api.util.FaderUtil;
 import com.fs.starfarer.api.util.WeightedRandomPicker;
 import org.lwjgl.util.vector.Vector2f;
 import data.scripts.util.Moci_TextLoader;
+import data.scripts.combat.Moci_LaunchLifecycle;
 
 /**
  * Moci_RepairBayScript - 修理舱核心系统
@@ -50,7 +51,7 @@ public class Moci_RepairBayScript implements AdvanceableListener {
     private static final String TEXT_ID = "Moci_RepairBayScript";
     private static final String LOG_PREFIX = "[MOCI_REPAIR] ";
     private static final String ANIM_LOG_PREFIX = "[MOCI_ANIM] ";
-    private static final float LAUNCH_ANIM_OBSERVER_TIMEOUT = 5f;
+    static final float LAUNCH_ANIM_OBSERVER_TIMEOUT = 5f;
     private static final float RESERVATION_TIMEOUT = 10f;
     public static final String LANDING_ANIM_STARTED_KEY = "Moci_LandingAnimStarted";
     public static final String LANDING_ANIM_FINISHED_KEY = "Moci_LandingAnimFinished";
@@ -164,8 +165,11 @@ public class Moci_RepairBayScript implements AdvanceableListener {
 
         /** 查询不会占用泊位；预约者可以继续使用自己在接近阶段取得的预约。 */
         public boolean isAvailableFor(ShipAPI claimant) {
-            return isRegistered() && isOperationalEntity(bay.getShip()) && !isOccupied && takeOff == null
-                    && (reservationOwner == null || reservationOwner == claimant);
+            if (!isRegistered() || !isOperationalEntity(bay.getShip()) || isOccupied || takeOff != null) return false;
+            if (reservationOwner != null) return reservationOwner == claimant;
+            // 专用整备舱独立工作。借用原生甲板时，初次弹射和返航共享容量与物理槽位。
+            return bay.getSlot() == null || (!Moci_LaunchLifecycle.isSlotClaimed(bay.getShip(), bay.getSlotId())
+                    && Moci_LaunchLifecycle.hasCapacity(bay.getShip()));
         }
 
         private boolean isRegistered() {
@@ -264,6 +268,12 @@ public class Moci_RepairBayScript implements AdvanceableListener {
             return true;
         }
 
+        void emergencyRelease() {
+            if (!isOccupied || rs == null) return;
+            Moci_MobileSuitRepairTracker.getOrCreate(rs).markEmergencyRelease();
+            forceFinishRepair();
+        }
+
         /** 通过接近阶段使用的同一个整备会话，统一解除整备保护。 */
         public void forceFinishRepair() {
             if (!isOccupied || rs == null) {
@@ -305,8 +315,7 @@ public class Moci_RepairBayScript implements AdvanceableListener {
             }
             if (!isOperationalEntity(bay.getShip())) {
                 if (isOccupied) {
-                    Moci_MobileSuitRepairTracker.getOrCreate(rs).markEmergencyRelease();
-                    forceFinishRepair();
+                    emergencyRelease();
                 } else if (takeOff == null) {
                     cancelReservation(true);
                 }
@@ -398,7 +407,7 @@ public class Moci_RepairBayScript implements AdvanceableListener {
         }
     }
 
-    private static boolean isOperationalEntity(ShipAPI ship) {
+    static boolean isOperationalEntity(ShipAPI ship) {
         return isLivingPart(ship) && Global.getCombatEngine() != null
                 && Global.getCombatEngine().isEntityInPlay(ship);
     }
@@ -550,7 +559,9 @@ public class Moci_RepairBayScript implements AdvanceableListener {
     public void advance(float amount) {
         if (getInstance(ship) != this) {
             for (Moci_RepairBayStatus status : repairBaysStatus.values()) {
-                status.cancelReservation(true);
+                if (status.takeOff != null) continue; // 出舱后由机体自己的观察器收尾。
+                if (status.isOccupied() && !isOperationalEntity(ship)) status.emergencyRelease();
+                else status.cancelReservation(true);
             }
             ship.removeListener(this);
             return; // 不清除其他脚本实例的登记。
@@ -574,6 +585,23 @@ public class Moci_RepairBayScript implements AdvanceableListener {
      */
     public boolean hasVacancy(){
         return getVacancy()!=null;
+    }
+
+    /** 从接近到出舱动画完成始终持有同一预约，直接读状态以免重复计数。 */
+    public int getReservedDeckCount() {
+        int reserved = 0;
+        for (Moci_RepairBayStatus status : repairBaysStatus.values()) {
+            if (status.bay.getSlot() != null && status.reservationOwner != null) reserved++;
+        }
+        return reserved;
+    }
+
+    public boolean isDeckReserved(String slotId) {
+        for (Moci_RepairBayStatus status : repairBaysStatus.values()) {
+            if (status.bay.getSlot() != null && status.reservationOwner != null
+                    && slotId.equals(status.bay.getSlotId())) return true;
+        }
+        return false;
     }
 
     /**
@@ -674,7 +702,7 @@ public class Moci_RepairBayScript implements AdvanceableListener {
         public void advance(float v) {
             fader.advance(v);
             for(ShipAPI module:ship.getChildModulesCopy()){
-                module.setExtraAlphaMult2(fader.getBrightness());
+                if (isAttachedLivingPart(ship, module)) module.setExtraAlphaMult2(fader.getBrightness());
             }
             ship.setExtraAlphaMult2(fader.getBrightness());
             if(fader.isFadedOut()){

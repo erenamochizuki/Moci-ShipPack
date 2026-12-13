@@ -5,6 +5,8 @@ import org.lwjgl.util.vector.Vector2f;
 import com.fs.starfarer.api.characters.PersonAPI;
 import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.CombatEntityAPI;
+import com.fs.starfarer.api.combat.CollisionClass;
+import data.scripts.combat.Moci_CollisionStateManager;
 import com.fs.starfarer.api.combat.DamageAPI;
 import com.fs.starfarer.api.combat.DamageType;
 import com.fs.starfarer.api.combat.DamagingProjectileAPI;
@@ -57,7 +59,9 @@ public class Moci_ModuleCollisionSync extends BaseHullMod {
     
     // 整备期间模块隐藏标记
     public static final String MODULE_REPAIRING_KEY = "moci_module_repairing";
+    private static final String REPAIR_OWNER_KEY = "moci_module_repair_owner";
     public static final String MODULE_HIDE_ALPHA_KEY = "moci_module_hide_original_alpha";
+    private static final String BEFORE_PARENT_NONE = "moci_module_before_parent_none";
 
     @Override
     public void applyEffectsBeforeShipCreation(HullSize hullSize, MutableShipStatsAPI stats, String id) {
@@ -120,6 +124,33 @@ public class Moci_ModuleCollisionSync extends BaseHullMod {
         return true;
     }
 
+    /** 原生脱离会清空槽位，但可能保留父舰引用和旧舰的子模块列表。 */
+    public static boolean isAttachedTo(ShipAPI module, ShipAPI parent) {
+        return parent != null && module != null && module.isStationModule()
+                && module.getStationSlot() != null && module.getParentStation() == parent;
+    }
+
+    /** 父舰和模块回调共用同一份记录，防止先运行的一方覆盖模块原有碰撞。 */
+    public static void syncAttachedCollision(ShipAPI module, CollisionClass inherited) {
+        CollisionClass current = module.getCollisionClass();
+        if (inherited == null) return;
+        if (inherited != CollisionClass.NONE) {
+            if (module.getCustomData().containsKey(BEFORE_PARENT_NONE)) module.removeCustomData(BEFORE_PARENT_NONE);
+        } else if (current != null && current != CollisionClass.NONE) {
+            module.setCustomData(BEFORE_PARENT_NONE, current);
+        }
+        if (current != inherited) module.setCollisionClass(inherited);
+    }
+
+    private static void releaseParentCollision(ShipAPI module) {
+        Object previous = module.getCustomData().get(BEFORE_PARENT_NONE);
+        if (!(previous instanceof CollisionClass collision)) return;
+        module.removeCustomData(BEFORE_PARENT_NONE);
+        if (module.getCollisionClass() != CollisionClass.NONE || module.isPhased()) return;
+        var modifier = Moci_CollisionStateManager.getInstance().getCurrentModifier(module);
+        module.setCollisionClass(modifier != null ? modifier.collisionClass : collision);
+    }
+
     @Override
     public void advanceInCombat(ShipAPI ship, float amount) {
         // 基础安全检查
@@ -127,17 +158,16 @@ public class Moci_ModuleCollisionSync extends BaseHullMod {
             return;
         }
 
-        // 检查是否为模块舰船
-        if (!ship.isStationModule()) {
-            return; // 不是模块，无需同步
-        }
-
-        // 获取父舰船（母舰）
         ShipAPI parentShip = ship.getParentStation();
-
-        // 只在“父舰已经死亡”时强制杀死模块。
-        // 不能把 parent 为 null、hulk 或其它无效态都当成模块自毁条件。
-        if (parentShip == null) {
+        if (!isAttachedTo(ship, parentShip)) {
+            // 只清理本控制器的隐藏状态。脱离脚本可能已经为独立机体指定了碰撞和透明度。
+            if (ship.getCustomData().containsKey(MODULE_HIDE_TIMER_KEY)) ship.removeCustomData(MODULE_HIDE_TIMER_KEY);
+            releaseParentCollision(ship);
+            if (Boolean.TRUE.equals(ship.getCustomData().get(MODULE_REPAIRING_KEY))) {
+                if (ship.isLanding()) ship.abortLanding();
+                endRepairingHiding(ship);
+            }
+            restoreHiddenAlpha(ship);
             return;
         }
         if (!parentShip.isAlive() || parentShip.getHitpoints() <= 0f) {
@@ -148,9 +178,7 @@ public class Moci_ModuleCollisionSync extends BaseHullMod {
         }
 
         // 每帧直接同步碰撞类型：将模块的碰撞类型设置为与母舰相同
-        if (ship.getCollisionClass() != parentShip.getCollisionClass()) {
-            ship.setCollisionClass(parentShip.getCollisionClass());
-        }
+        syncAttachedCollision(ship, parentShip.getCollisionClass());
         
         // 处理模块隐藏逻辑
         handleModuleHiding(ship, amount);
@@ -206,11 +234,15 @@ public class Moci_ModuleCollisionSync extends BaseHullMod {
             }
             ship.setExtraAlphaMult(0f);
         } else {
-            Object originalAlpha = ship.getCustomData().get(MODULE_HIDE_ALPHA_KEY);
-            if (originalAlpha instanceof Number) {
-                ship.setExtraAlphaMult(((Number) originalAlpha).floatValue());
-                ship.removeCustomData(MODULE_HIDE_ALPHA_KEY);
-            }
+            restoreHiddenAlpha(ship);
+        }
+    }
+
+    private static void restoreHiddenAlpha(ShipAPI ship) {
+        Object originalAlpha = ship.getCustomData().get(MODULE_HIDE_ALPHA_KEY);
+        if (originalAlpha instanceof Number value) {
+            if (ship.getExtraAlphaMult() == 0f) ship.setExtraAlphaMult(value.floatValue());
+            ship.removeCustomData(MODULE_HIDE_ALPHA_KEY);
         }
     }
     
@@ -221,7 +253,7 @@ public class Moci_ModuleCollisionSync extends BaseHullMod {
      * @param ship 模块舰船
      */
     public static void startModuleHiding(ShipAPI ship) {
-        if (ship != null && ship.isStationModule()) {
+        if (ship != null && isAttachedTo(ship, ship.getParentStation())) {
             ship.setCustomData(MODULE_HIDE_TIMER_KEY, MODULE_HIDE_DURATION);
         }
     }
@@ -233,9 +265,20 @@ public class Moci_ModuleCollisionSync extends BaseHullMod {
      * @param ship 模块舰船
      */
     public static void startRepairingHiding(ShipAPI ship) {
-        if (ship != null && ship.isStationModule()) {
+        if (ship != null) startRepairingHiding(ship, ship.getParentStation());
+    }
+
+    public static void startRepairingHiding(ShipAPI ship, Object owner) {
+        if (ship != null && isAttachedTo(ship, ship.getParentStation())) {
             ship.setCustomData(MODULE_REPAIRING_KEY, true);
+            ship.setCustomData(REPAIR_OWNER_KEY, owner);
         }
+    }
+
+    /** 即使同一帧挂到了另一艘船上，旧会话也不能取消新会话的隐藏。 */
+    public static boolean ownsRepairHiding(ShipAPI ship, Object owner) {
+        return ship.getCustomData().get(REPAIR_OWNER_KEY) == owner
+                && Boolean.TRUE.equals(ship.getCustomData().get(MODULE_REPAIRING_KEY));
     }
     
     /**
@@ -245,9 +288,9 @@ public class Moci_ModuleCollisionSync extends BaseHullMod {
      * @param ship 模块舰船
      */
     public static void endRepairingHiding(ShipAPI ship) {
-        if (ship != null && ship.isStationModule()) {
-            ship.removeCustomData(MODULE_REPAIRING_KEY);
-        }
+        if (ship == null) return;
+        ship.removeCustomData(MODULE_REPAIRING_KEY);
+        ship.removeCustomData(REPAIR_OWNER_KEY);
     }
 
     public static class ExplosionDamageListener implements DamageTakenModifier {
@@ -260,18 +303,12 @@ public class Moci_ModuleCollisionSync extends BaseHullMod {
         }
 
         private void markParentAndSiblingModulesAsAlreadyHit(ShipAPI ship, DamagingProjectileAPI explosion) {
-            if (ship == null || explosion == null || !ship.isStationModule()) {
-                return;
-            }
-
             ShipAPI parentShip = ship.getParentStation();
-            if (parentShip == null) {
-                return;
-            }
+            if (!isAttachedTo(ship, parentShip)) return;
 
             explosion.addDamagedAlready(parentShip);
             for (ShipAPI module : parentShip.getChildModulesCopy()) {
-                if (module == null || module == ship) {
+                if (module == ship || !isAttachedTo(module, parentShip)) {
                     continue;
                 }
                 explosion.addDamagedAlready(module);
@@ -288,7 +325,7 @@ public class Moci_ModuleCollisionSync extends BaseHullMod {
                         : null;
                 boolean areaExplosion = projectile != null && projectile.getExplosionSpecIfExplosion() != null;
 
-                if (ship.isStationModule() && areaExplosion) {
+                if (areaExplosion) {
                     markParentAndSiblingModulesAsAlreadyHit(ship, projectile);
                 }
 
@@ -338,7 +375,7 @@ public class Moci_ModuleCollisionSync extends BaseHullMod {
 
                 // 处理碰撞伤害 - 动能伤害且param为null才是碰撞伤害
                 // 但是需要确保目标是模块舰船才应用此效果
-                if (param == null && damage.getType() == DamageType.KINETIC && ship.isStationModule()) {
+                if (param == null && damage.getType() == DamageType.KINETIC && isAttachedTo(ship, ship.getParentStation())) {
                     // 碰撞伤害减免
                     damage.getModifier().modifyMult(this.getClass().getName() + "_collision", 0f);
                 }

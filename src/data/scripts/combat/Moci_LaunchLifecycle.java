@@ -14,6 +14,7 @@ import com.fs.starfarer.api.input.InputEventAPI;
 
 import data.shipsystems.scripts.travel.Moci_MSLaunchTravelDrive;
 import data.hullmods.carrier.Moci_RefitSession;
+import data.hullmods.carrier.Moci_RepairBayScript;
 import data.scripts.combatsquad.Moci_SquadRecallController;
 
 /** 在战斗层面管理起飞预约，也覆盖没有机动战士识别卡的舰船。 */
@@ -51,7 +52,22 @@ public final class Moci_LaunchLifecycle extends BaseEveryFrameCombatPlugin {
         CombatEngineAPI engine = Global.getCombatEngine();
         if (engine == null || carrier == null || !carrier.isAlive() || carrier.isHulk() || carrier.isPhased()) return false;
         int bays = carrier.getNumFighterBays();
-        return bays > 0 && count(engine, capacityKey(carrier.getId())) < bays;
+        if (bays <= 0) return false;
+        int occupied = count(engine, capacityKey(carrier.getId()));
+        Moci_RepairBayScript repair = Moci_RepairBayScript.getInstance(carrier);
+        if (repair != null) occupied += repair.getReservedDeckCount();
+        return occupied < bays;
+    }
+
+    /** 返航选位时检查初次弹射的占用，包括弹射动画尚未结束的机体。 */
+    public static boolean isSlotClaimed(ShipAPI carrier, String slotId) {
+        CombatEngineAPI engine = Global.getCombatEngine();
+        return engine != null && slotId != null
+                && engine.getCustomData().containsKey(slotKey(carrier.getId(), slotId));
+    }
+
+    private static String slotKey(String carrierId, String slotId) {
+        return capacityKey(carrierId) + "_" + slotId;
     }
 
     /** 先预约母舰的起飞容量，具体弹射槽位是否可用另行判断。 */
@@ -64,7 +80,7 @@ public final class Moci_LaunchLifecycle extends BaseEveryFrameCombatPlugin {
         if (lifecycle.reservations.containsKey(ship)) return null;
         String capacityKey = capacityKey(carrier.getId());
         int occupied = count(engine, capacityKey);
-        Reservation reservation = lifecycle.new Reservation(ship, carrier.getId());
+        Reservation reservation = lifecycle.new Reservation(ship, carrier);
         lifecycle.reservations.put(ship, reservation);
         engine.getCustomData().put(capacityKey, occupied + 1);
         ship.setCustomData(CARRIER_KEY, carrier.getId());
@@ -109,20 +125,24 @@ public final class Moci_LaunchLifecycle extends BaseEveryFrameCombatPlugin {
 
     public final class Reservation {
         private final ShipAPI ship;
+        private final ShipAPI carrier;
         private final String carrierId;
         private String slotKey;
         private boolean started;
         private boolean released;
         private float remaining;
 
-        private Reservation(ShipAPI ship, String carrierId) {
+        private Reservation(ShipAPI ship, ShipAPI carrier) {
             this.ship = ship;
-            this.carrierId = carrierId;
+            this.carrier = carrier;
+            this.carrierId = carrier.getId();
         }
 
         public boolean claimSlot(String slotId) {
             if (released || slotKey != null || slotId == null) return false;
-            String key = capacityKey(carrierId) + "_" + slotId;
+            Moci_RepairBayScript repair = Moci_RepairBayScript.getInstance(carrier);
+            if (repair != null && repair.isDeckReserved(slotId)) return false;
+            String key = slotKey(carrierId, slotId);
             if (engine.getCustomData().containsKey(key)) return false;
             slotKey = key;
             engine.getCustomData().put(key, this);
