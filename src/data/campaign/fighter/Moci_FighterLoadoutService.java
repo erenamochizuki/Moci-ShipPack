@@ -83,6 +83,10 @@ public final class Moci_FighterLoadoutService {
             this(submarket, weaponId, count, unitPrice, submarket.getPlugin().isBlackMarket());
         }
     }
+    public record CarrierOp(int before, int after) {
+        public int change() { return after - before; }
+    }
+
     public static final class RefitPlan {
         public final String memberId;
         public final int bayIndex;
@@ -101,12 +105,14 @@ public final class Moci_FighterLoadoutService {
         public final List<Purchase> purchases;
         /** 购买总价（信用点）；0 表示无需购买。 */
         public final int purchaseCost;
+        public final CarrierOp carrierOp;
         private final Moci_FighterLoadoutSpec targetSpec;
         private RefitPlan(String memberId, int bayIndex, String sourceWingId,
                 String targetWingId, Map<String, String> loadout, Map<String, Integer> consume,
                 Map<String, Integer> returns, String blockReason, boolean hasChanges,
                 Moci_FighterLoadoutSpec targetSpec, List<String> sourceTacticalHullmods,
-                List<String> tacticalHullmods, List<Purchase> purchases, int purchaseCost) {
+                List<String> tacticalHullmods, List<Purchase> purchases, int purchaseCost, CarrierOp carrierOp) {
+            this.carrierOp = carrierOp;
             this.memberId = memberId; this.bayIndex = bayIndex;
             this.sourceWingId = sourceWingId; this.targetWingId = targetWingId;
             this.loadout = immutable(loadout); this.consume = immutable(consume);
@@ -710,7 +716,7 @@ public final class Moci_FighterLoadoutService {
     }
     private static RefitPlan blocked(String memberId, int bay, String source, String reason) {
         return new RefitPlan(memberId, bay, source, source, Map.of(), Map.of(), Map.of(), reason, false,
-                null, List.of(), List.of(), List.of(), 0);
+                null, List.of(), List.of(), List.of(), 0, null);
     }
     /** 旧签名：战术改装沿用当前值，历史调用方行为不变。 */
     public static RefitPlan preview(String memberId, int bayIndex, String expectedWingId,
@@ -796,7 +802,7 @@ public final class Moci_FighterLoadoutService {
             return blocked(memberId, bayIndex, expectedWingId, Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t025", "该联队不支持武器换装"));
         }
         // Validate the same calculation used by the header and the registered wing before any payment.
-        refitBudgetForTacticals(baseId, target, targetTactical);
+        var budget = refitBudgetForTacticals(baseId, target, targetTactical);
         // 只有“武器回到原型默认且不带战术改装”才算回到原型定义；战术改装本身也参与 digest。
         // Reusing the stock wing is safe only when its editable stock weapons are
         // legal. If a legacy hull declares an invalid default, materialize the
@@ -847,9 +853,22 @@ public final class Moci_FighterLoadoutService {
                 reason = Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t031", "信用点不足：需要 ") + purchaseCost + Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t032", " · 现有 ") + credits;
             }
         }
+        // 只计算本槽差额。预览用未注册的副本，让母舰折扣看到和提交时一致的标签与基础 OP。
+        CarrierOp carrierOp = null;
+        if (reason == null || !changed) {
+            FighterWingSpecAPI proposed = !changed ? bay.wing : vanilla ? prototype
+                    : copyWing(targetSpec, prototype, budget.opCost());
+            if (proposed == null) return blocked(memberId, bayIndex, expectedWingId,
+                    Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t064", "联队规格复制失败：自动装配分类或来源模组信息无法继承"));
+            var carrier = member.getVariant();
+            int remaining = carrier.getUnusedOP(Global.getSector().getPlayerStats());
+            var opStats = carrier.getStatsForOpCosts();
+            int delta = Math.round(bay.wing.getOpCost(opStats)) - Math.round(proposed.getOpCost(opStats));
+            carrierOp = new CarrierOp(remaining, Math.addExact(remaining, delta));
+        }
         return new RefitPlan(memberId, bayIndex, expectedWingId, targetId, target, consume, returns,
                 reason, changed, targetSpec, sourceTactical, targetTactical,
-                reason == null ? purchases : List.of(), reason == null ? purchaseCost : 0);
+                reason == null ? purchases : List.of(), reason == null ? purchaseCost : 0, carrierOp);
     }
     public record RefitResult(String failure, boolean reportIncomplete) {}
 
@@ -868,6 +887,8 @@ public final class Moci_FighterLoadoutService {
                     plan.tacticalHullmods);
             if (fresh.blockReason != null) return new RefitResult(fresh.blockReason, false);
             if (!Objects.equals(fresh.targetWingId, plan.targetWingId)) return new RefitResult(Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t035", "原型或装配定义已改变，请重新确认"), false);
+            if (!Objects.equals(fresh.carrierOp, plan.carrierOp)) return new RefitResult(
+                    Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t070", "母舰剩余 OP 已改变，请重新确认。"), false);
             if (fresh.purchaseCost != plan.purchaseCost || !fresh.purchases.equals(plan.purchases)
                     || !fresh.consume.equals(plan.consume) || !fresh.returns.equals(plan.returns)) {
                 return new RefitResult(Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t069", "采购来源、价格或数量已变动，请核对新报价后再次应用。"), false);
@@ -1197,10 +1218,25 @@ public final class Moci_FighterLoadoutService {
         return next;
     }
     private record Snapshot(CargoAPI cargo, Map<String, Integer> amounts) {}
+
+    // setVariant 会同步刷新船插，回调可能原地改写传入的对象。空机库允许为 null。
+    private record Equipment(List<String> wings, List<String> tactical) {
+        Equipment(ShipVariantAPI variant) {
+            this(new ArrayList<>(variant.getWings()), List.copyOf(selectedTactical(variant)));
+        }
+        boolean matches(ShipVariantAPI variant) {
+            return variant != null && wings.equals(variant.getWings()) && tactical.equals(selectedTactical(variant));
+        }
+    }
+
+    static boolean transactionsLocked() { return failure != null; }
+
     /** Snapshot each actual source, including the operation that throws after partial mutation. */
     private static String transact(FleetMemberAPI member, ShipVariantAPI before, ShipVariantAPI next,
             Map<String, Integer> consume, Map<String, Integer> returns) {
         List<Snapshot> snapshots = new ArrayList<>();
+        Equipment original = new Equipment(before);
+        Equipment expected = new Equipment(next);
         boolean mutationsStarted = false;
         try {
             List<CargoAPI> cargos = sources();
@@ -1214,7 +1250,7 @@ public final class Moci_FighterLoadoutService {
             for (Map.Entry<String, Integer> entry : consume.entrySet()) {
                 if (available(cargos, entry.getKey()) < entry.getValue()) return Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t050", "库存已改变，请重新确认");
             }
-            if (member.getVariant() != before) return Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t051", "母舰装配已改变，请重新确认");
+            if (member.getVariant() != before || !original.matches(before)) return Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t051", "母舰装配已改变，请重新确认");
             mutationsStarted = true;
             for (Map.Entry<String, Integer> entry : consume.entrySet()) {
                 int remaining = entry.getValue();
@@ -1238,7 +1274,7 @@ public final class Moci_FighterLoadoutService {
                 }
             }
             member.setVariant(next, false, true);
-            if (member.getVariant() != next && !member.getVariant().getWings().equals(next.getWings())) {
+            if (!expected.matches(member.getVariant())) {
                 throw new IllegalStateException("Variant update was not applied");
             }
             return null;
@@ -1249,10 +1285,15 @@ public final class Moci_FighterLoadoutService {
             if (mutationsStarted) {
                 if (member.getVariant() != before) try {
                     member.setVariant(before, false, true);
-                    if (member.getVariant() != before) restored = false;
                 } catch (RuntimeException rollbackFailure) {
                     // 回滚中的回滚：写回旧变体失败也要继续恢复库存，最后按实际状态判断是否恢复。
-                    restored = member.getVariant() == before;
+                    Global.getLogger(Moci_FighterLoadoutService.class).warn(LOG_PREFIX + "装配回滚回调异常", rollbackFailure);
+                }
+                try {
+                    restored = original.matches(member.getVariant());
+                } catch (RuntimeException readFailure) {
+                    restored = false;
+                    Global.getLogger(Moci_FighterLoadoutService.class).warn(LOG_PREFIX + "无法核对回滚后的装配", readFailure);
                 }
                 for (Snapshot snapshot : snapshots) for (Map.Entry<String, Integer> entry : snapshot.amounts.entrySet()) {
                     restored &= restoreQuantity(snapshot.cargo, entry.getKey(), entry.getValue());

@@ -92,7 +92,7 @@ public final class Moci_FighterMarketGuard implements ColonyInteractionListener 
      * 穿出去会打断引擎的市场回调。拦下后本次清理停止，已完成的转换和退款保持有效，下次开关市场接着处理。
      */
     public static int sanitizeMarket(MarketAPI market) {
-        if (market == null || sanitizing || rollbackFailed) return 0;
+        if (market == null || sanitizing || rollbackFailed || Moci_FighterLoadoutService.transactionsLocked()) return 0;
         sanitizing = true;
         int cleaned = 0;
         try {
@@ -221,6 +221,9 @@ public final class Moci_FighterMarketGuard implements ColonyInteractionListener 
                 modules.put(slot, copy);
             }
             if (!changed && modules.isEmpty()) continue;
+            List<String> expected = new ArrayList<>(next.getWings());
+            Map<String, List<String>> expectedModules = new LinkedHashMap<>();
+            modules.forEach((slot, copy) -> expectedModules.put(slot, new ArrayList<>(copy.getWings())));
             try (Conversion tx = new Conversion()) {
                 tx.refund(playerCargo, refund);
                 for (int i = 0; i < next.getWings().size(); i++) {
@@ -246,9 +249,16 @@ public final class Moci_FighterMarketGuard implements ColonyInteractionListener 
                         throw new IllegalStateException("Market ship refused module " + slot);
                     }
                 }
+                member.updateStats();
+                if (!expected.equals(member.getVariant().getWings())) throw new IllegalStateException("Market hull changed during refresh");
+                for (var entry : expectedModules.entrySet()) {
+                    var actual = member.getVariant().getModuleVariant(entry.getKey());
+                    if (actual == null || !entry.getValue().equals(actual.getWings())) {
+                        throw new IllegalStateException("Market module changed during refresh: " + entry.getKey());
+                    }
+                }
                 tx.commit();
             }
-            refreshStats(member);
             cleaned++;
             Global.getLogger(Moci_FighterMarketGuard.class).info(LOG_PREFIX + "market=" + nameOf(market)
                     + " submarket=" + submarket.getSpecId()
@@ -283,14 +293,6 @@ public final class Moci_FighterMarketGuard implements ColonyInteractionListener 
     private static void warnOnce(String key, String message) {
         if (!reportedOnce.add(key)) return;
         warn(message, null);
-    }
-
-    /**
-     * 联队换回原型后刷新舰船数据（机库、OP、售价显示）。updateStats 会跑各 mod 船插的统计代码，没法事先验证；
-     * 它若抛异常由 sanitizeMarket 拦下，此时联队与退款都已生效，这艘船下次也不会再被当成待清理。
-     */
-    private static void refreshStats(FleetMemberAPI member) {
-        member.updateStats();
     }
 
     /** 这艘船的本体或任一模块是否装着定义仍在的自定义联队。 */

@@ -18,6 +18,7 @@
 /docs/*
 !/docs/yamato-main-gun.md
 !/docs/ms-squad-progress.md
+!/docs/ms-core-repair-plan.md
 
 # ---- 协作用脚本（依赖收集等）----
 !/scripts/
