@@ -146,43 +146,9 @@ public class Moci_CombatSquadManagerIntel extends BaseIntelPlugin {
         logUnformedSquadDiagnostics(ship, "open_by_officer");
     }
 
-    /**
-     * 获取指定等级所需的累计经验值
-     *
-     * 经验值阶梯：
-     * - 0级: 0经验
-     * - 1级: 100经验
-     * - 2级: 450经验（100+350）
-     * - 3级: 1200经验（450+750）
-     * - 4级: 2700经验（1200+1500）
-     * - 5级: 5700经验（2700+3000）
-     * - 6级: 10700经验（5700+5000）
-     * - 7级: 18700经验（10700+8000）
-     *
-     * @param level 目标等级（0-7）
-     * @return 该等级所需的累计经验值
-     */
+    /** 升到目标等级的本次费用。保留控制台及旧调用方使用的入口。 */
     public static float getExperienceForLevel(int level) {
-        switch (level) {
-            case 0:
-                return 0f;
-            case 1:
-                return 100f;
-            case 2:
-                return 450f; // 100 + 350
-            case 3:
-                return 1200f; // 450 + 750
-            case 4:
-                return 2700f; // 1200 + 1500
-            case 5:
-                return 5700f; // 2700 + 3000
-            case 6:
-                return 10700f; // 5700 + 5000
-            case 7:
-                return 18700f; // 10700 + 8000
-            default:
-                return 18700f; // 最高7级
-        }
+        return Moci_PilotTraining.costForLevel(level);
     }
 
     /**
@@ -780,15 +746,12 @@ public class Moci_CombatSquadManagerIntel extends BaseIntelPlugin {
 
             // 经验条显示
             float nextLevelExp = getExperienceForLevel(level + 1);
-            float currentLevelExp = getExperienceForLevel(level);
-            float progressRatio = Math.min(1.0f,
-                    Math.max(0.0f, (experience - currentLevelExp) / (nextLevelExp - currentLevelExp)));
-
             // 检查是否可以升级
-            boolean canLevelUp = experience >= nextLevelExp && level < 7;
+            boolean canLevelUp = experience >= nextLevelExp && level < Moci_PilotTraining.MAX_LEVEL;
             Color expColor = canLevelUp ? Misc.getHighlightColor() : Misc.getGrayColor();
 
-            infoColumn.addPara(csFormat("pilot_label_exp", "经验: {current} / {next}",
+            infoColumn.addPara(level >= Moci_PilotTraining.MAX_LEVEL ? csText("dialog_exp_max", "经验值：已满级")
+                    : csFormat("pilot_label_exp", "经验: {current} / {next}",
                     "current", String.format("%.0f", experience), "next", String.format("%.0f", nextLevelExp)),
                     expColor, 2f);
 
@@ -909,7 +872,7 @@ public class Moci_CombatSquadManagerIntel extends BaseIntelPlugin {
 
             // 升级按钮 - 放在与换头像按钮的同一行（第三行）
             // 重新检查升级条件
-            boolean canUpgrade = experience >= nextLevelExp && level < 7;
+            boolean canUpgrade = experience >= nextLevelExp && level < Moci_PilotTraining.MAX_LEVEL;
             if (canUpgrade) {
                 TooltipMakerAPI upgradeBtnHolder = itemPanel.createUIElement(buttonWidth, 20, false);
                 List<Object> upgradeParams = new ArrayList<>();
@@ -1599,31 +1562,7 @@ public class Moci_CombatSquadManagerIntel extends BaseIntelPlugin {
      * 获取机师可学习的技能列表
      */
     public static List<String> getAvailableSkills(PersonAPI pilot) {
-        List<String> availableSkills = new ArrayList<>();
-        List<String> allSkills = new ArrayList<>();
-
-        // 参考骤雨wingcom的技能列表
-        allSkills.add(com.fs.starfarer.api.impl.campaign.ids.Skills.COMBAT_ENDURANCE);
-        allSkills.add(com.fs.starfarer.api.impl.campaign.ids.Skills.HELMSMANSHIP);
-        allSkills.add(com.fs.starfarer.api.impl.campaign.ids.Skills.ENERGY_WEAPON_MASTERY);
-        allSkills.add(com.fs.starfarer.api.impl.campaign.ids.Skills.BALLISTIC_MASTERY);
-        allSkills.add(com.fs.starfarer.api.impl.campaign.ids.Skills.FIELD_MODULATION);
-        allSkills.add(com.fs.starfarer.api.impl.campaign.ids.Skills.TARGET_ANALYSIS);
-        allSkills.add(com.fs.starfarer.api.impl.campaign.ids.Skills.IMPACT_MITIGATION);
-        allSkills.add(com.fs.starfarer.api.impl.campaign.ids.Skills.DAMAGE_CONTROL);
-        allSkills.add(com.fs.starfarer.api.impl.campaign.ids.Skills.POLARIZED_ARMOR);
-        allSkills.add(com.fs.starfarer.api.impl.campaign.ids.Skills.POINT_DEFENSE);
-        allSkills.add(com.fs.starfarer.api.impl.campaign.ids.Skills.MISSILE_SPECIALIZATION);
-        allSkills.add(com.fs.starfarer.api.impl.campaign.ids.Skills.SYSTEMS_EXPERTISE);
-
-        // 只返回机师还没有学习的技能
-        for (String skillId : allSkills) {
-            if (!pilot.getStats().hasSkill(skillId)) {
-                availableSkills.add(skillId);
-            }
-        }
-
-        return availableSkills;
+        return Moci_PilotTraining.availableSkills(pilot);
     }
 
     /**
@@ -2579,7 +2518,7 @@ public class Moci_CombatSquadManagerIntel extends BaseIntelPlugin {
     public boolean applyLearnSkill(String commanderId, int pilotIndex, String skillId) {
         PersonAPI pilot = Moci_PilotManager.getPilot(commanderId, pilotIndex, true);
         if (pilot == null || skillId == null) return false;
-        boolean success = upgradeAndLearnSkill(commanderId, pilotIndex, skillId);
+        boolean success = Moci_PilotTraining.upgrade(commanderId, pilotIndex, true, skillId);
         if (success) {
             postPilotSkillMessage("msg_learn_skill_success", "机师 {pilot} (呼号: {callsign}) 升级并学习了技能: {skill}",
                     pilot, commanderId, pilotIndex, skillId);
@@ -2839,45 +2778,6 @@ public class Moci_CombatSquadManagerIntel extends BaseIntelPlugin {
      */
     public static enum Tab {
         FLEET, SQUAD, AI_DETAIL, AIR_SQUADRON, HELP
-    }
-
-    /**
-     * 升级机师并学习指定技能
-     */
-    private boolean upgradeAndLearnSkill(String commanderId, int pilotIndex, String skillId) {
-        PersonAPI pilot = Moci_PilotManager.getPilot(commanderId, pilotIndex, true);
-        if (pilot == null) {
-            return false;
-        }
-
-        int currentLevel = pilot.getStats().getLevel();
-        if (currentLevel >= 7) {
-            return false;
-        }
-
-        float currentExp = Moci_PilotManager.getExperience(commanderId, pilotIndex, true);
-        float requiredExp = getExperienceForLevel(currentLevel + 1);
-        if (currentExp < requiredExp) {
-            return false;
-        }
-
-        // 已学习的技能不能再次消耗一次升级；精英化统一走独立按钮。
-        if (!getAvailableSkills(pilot).contains(skillId)) return false;
-
-        int newLevel = currentLevel + 1;
-        pilot.getStats().setLevel(newLevel);
-        pilot.getStats().setSkillLevel(skillId, 1);
-
-        float newExp = currentExp - requiredExp;
-        try {
-            Map<String, Object> storage = Global.getSector().getPersistentData();
-            String key = "moci_combatSquad_exp_" + pilotIndex + "_" + commanderId;
-            storage.put(key, newExp);
-        } catch (Exception e) {
-            // 保存失败
-        }
-
-        return true;
     }
 
     /**
