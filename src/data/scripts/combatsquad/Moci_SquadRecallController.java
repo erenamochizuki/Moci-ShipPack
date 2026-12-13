@@ -123,6 +123,9 @@ public final class Moci_SquadRecallController {
     public static boolean isRecallable(ShipAPI wingman) {
         CombatEngineAPI engine = Global.getCombatEngine();
         if (wingman == null || engine == null) return false;
+        Object commanderValue = wingman.getCustomData().get(COMMANDER_KEY);
+        if (!(commanderValue instanceof ShipAPI commander) || commander.getOwner() != wingman.getOwner()
+                || !commander.isAlive() || commander.isHulk() || !engine.isEntityInPlay(commander)) return false;
         if (!wingman.isAlive() || wingman.isHulk() || !engine.isEntityInPlay(wingman)) return false;
         if (wingman.isRetreating() || wingman.isDirectRetreat() || wingman.isLanding() || wingman.isFinishedLanding()
                 || wingman.isLiftingOff() || Moci_LaunchLifecycle.isLaunching(wingman)) return false;
@@ -244,6 +247,8 @@ public final class Moci_SquadRecallController {
         ShipAPI commander = entry.commander;
         if (!wingman.isAlive() || wingman.isHulk() || !engine.isEntityInPlay(wingman)) return "僚机阵亡或离场";
         if (!commander.isAlive() || commander.isHulk() || !engine.isEntityInPlay(commander)) return "队长机阵亡或离场";
+        if (commander.getOwner() != wingman.getOwner() || wingman.getCustomData().get(COMMANDER_KEY) != commander)
+            return "编队归属变化";
         if (wingman.isRetreating() || wingman.isDirectRetreat() || wingman.getCustomData().containsKey("Moci_ForcedRetreat")) return "僚机撤退";
         // 整备流程或玩家接管换掉了 AI：让位，不去抢。
         if (wingman.getShipAI() != entry.installedAI) return "AI 被接管";

@@ -22,6 +22,7 @@ import data.hullmods.combatsquad.Moci_CombatSquadOfficierManager;
 import data.hullmods.combatsquad.Moci_CombatSquadV2;
 import data.hullmods.combatsquad.Moci_PilotManager;
 import data.hullmods.combatsquad.Moci_CombatSquadPilotConfig;
+import data.hullmods.combatsquad.Moci_CombatSquadPilotIntegration;
 import data.hullmods.carrier.Moci_RefitSession;
 import data.scripts.combat.Moci_LaunchLifecycle;
 import data.hullmods.combatsquad.Moci_CustomWingmanManager;
@@ -49,6 +50,7 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
     // true: 队长死亡时切换到Moci_RetreatModule进行撤退（推荐）
     // false: 使用setRetreating()标志让默认AI处理撤退
     private static final boolean USE_RETREAT_MODULE = true;
+    private static final String RETREAT_OWNED = "Moci_SquadIssuedRetreat";
 
     // 实验性功能：控制僚机部署方式
     // true: 使用createFXDrone部署（不会在部署界面显示，实验性）
@@ -739,6 +741,16 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
         for (ShipAPI ship : engine.getShips()) {
             Object owner = ship.getCustomData().get(Moci_SquadRecallController.COMMANDER_KEY);
             if (!(owner instanceof ShipAPI commander) || !ship.isAlive() || ship.isHulk()) continue;
+            if (ship.getOwner() != commander.getOwner()) {
+                Moci_CombatSquadPilotIntegration.clearEffects(ship);
+                if (Boolean.TRUE.equals(ship.getCustomData().get(RETREAT_OWNED))) {
+                    ship.setRetreating(false, false);
+                    ship.removeCustomData(RETREAT_OWNED);
+                }
+                ship.removeCustomData("Moci_RetreatModule");
+                ship.removeCustomData("Moci_ForcedRetreat");
+                continue;
+            }
             if (!ship.getCustomData().containsKey("Moci_AutoFireConfirmed")) {
                 List<WeaponGroupAPI> groups = ship.getWeaponGroupsCopy();
                 for (int i = 0; i < groups.size(); i++) {
@@ -747,8 +759,9 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
                 ship.setCustomData("Moci_AutoFireConfirmed", true);
             }
             boolean forced = Boolean.TRUE.equals(ship.getCustomData().get("Moci_ForcedRetreat"));
-            if (!forced && commander.isAlive() && !commander.isHulk() && engine.isEntityInPlay(commander)
-                    && ship.getCurrentCR() >= Moci_CombatSquadV2.CR_RETREAT_THRESHOLD) continue;
+            boolean commanderActive = commander.isAlive() && !commander.isHulk() && engine.isEntityInPlay(commander);
+            if (!commanderActive) Moci_CombatSquadPilotIntegration.clearCommanderEffectsFor(ship);
+            if (!forced && commanderActive && ship.getCurrentCR() >= Moci_CombatSquadV2.CR_RETREAT_THRESHOLD) continue;
             if (!forced) ship.setCustomData("Moci_ForcedRetreat", true);
             Moci_RefitSession session = Moci_RefitSession.get(ship);
             if (session != null) {
@@ -756,6 +769,7 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
                 if (session.isActive()) continue;
             }
             if (Moci_LaunchLifecycle.isLaunching(ship) || ship.isLiftingOff() || ship.isLanding()) continue;
+            if (!ship.isRetreating() && !ship.isDirectRetreat()) ship.setCustomData(RETREAT_OWNED, true);
             ship.setRetreating(true, ship.isDirectRetreat());
             if (USE_RETREAT_MODULE) {
                 if (getRetreatModule(ship) == null) activateRetreatModule(ship, commander);
