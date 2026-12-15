@@ -11,6 +11,12 @@
 !/.editorconfig
 !/pom.xml
 !/CONTRIBUTING.md
+!/README.md
+!/LICENSE
+!/NOTICE.md
+!/ASSET-LICENSE.md
+!/CREDITS.md
+!/THIRD-PARTY-NOTICES.md
 !/AGENTS.md
 
 # 随本体维护的交接文档
