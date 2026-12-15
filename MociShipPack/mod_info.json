@@ -7,6 +7,11 @@
   "gameVersion": "0.98",
   "dependencies": [
     {
+      "id": "moci_mechlib",
+      "name": "MechLib",
+      "version": "1.0.0"
+    },
+    {
       "id": "moci_filmshield",
       "name": "Moci的贴膜盾前置",
       "version": "1.0.0"

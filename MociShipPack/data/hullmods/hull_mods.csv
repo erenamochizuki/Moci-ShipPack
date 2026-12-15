@@ -77,15 +77,6 @@ CR值流失速度提升{%s}，但该舰峰值时间增加{%s}；舰船装配小�
 将舰船的幅能容量提高至{%s}。
 将舰船的幅能耗散提高至{%s}。",,,graphics/hullmods/Moci_Ymato_ET_hullmods2.png
 ,,,,,,,,,,,,,,,,,,,
-着陆程序,Moci_LandingSequence,,,独行轻骑兵,,特殊,,,TRUE,,0,0,0,0,data.hullmods.carrier.Moci_LandingSequence,允许在具有特定设施的友军航母上降落修整。,,,graphics/hullmods/Moci_LandingSequence.png
-炮塔模式,Moci_MechTurretMode,,,独行轻骑兵,no_build_in,特殊,,TRUE,,,10,10,10,10,data.hullmods.mechturret.Moci_MechTurretMode,允许机动兵器自动停靠至友军舰船的大型空炮塔槽位并作为临时炮塔运作。停靠完成后会根据宿主体型提升实弹与能量武器射程。,允许机动兵器停靠友军大型空炮塔槽位并作为临时炮塔作战。,,graphics/hullmods/Moci_LandingSequence.png
-炮塔AI：高主动,Moci_mechturret_ai_high,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.mechturret.Moci_MechTurretAIModeMark,炮塔模式AI处于高主动状态。只要机体当前不需要进入整备流程，AI就会持续尝试停靠到可搭载的友军舰船上。,高主动炮塔AI,,graphics/hullmods/Moci_mechturret_ai_high.png
-炮塔AI：中主动,Moci_mechturret_ai_medium,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.mechturret.Moci_MechTurretAIModeMark,炮塔模式AI处于中主动状态。AI仅会在接敌且1500范围内存在可搭载友军时尝试停靠；若周围2000内持续无敌人，或敌人过载/残血，则会主动脱离进行追击。,中主动炮塔AI,,graphics/hullmods/Moci_mechturret_ai_medium.png
-炮塔AI：低主动,Moci_mechturret_ai_low,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.mechturret.Moci_MechTurretAIModeMark,炮塔模式AI处于低主动状态。只有当机体船体低于整备血量阈值且战场上没有可用整备舰船时，AI才会主动进入炮塔模式继续战斗；若后续出现可整备目标，则会优先脱离炮塔去整备。,低主动炮塔AI,,graphics/hullmods/Moci_mechturret_ai_low.png
-炮塔AI：手动,Moci_mechturret_ai_manual,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.mechturret.Moci_MechTurretAIModeMark,炮塔模式AI处于纯手操状态。AI不会自行寻找可停靠宿主；只有在玩家手动锁定友军、用鼠标指定槽位偏好并按U进入自动导航后，才会进入炮塔模式。,纯手操炮塔模式,,graphics/hullmods/Moci_hullmod_disable.png
-整备湾,Moci_LandingBay,,,独行轻骑兵,,特殊,,,TRUE,,5,10,15,20,data.hullmods.carrier.Moci_RepairBayHullModEffect,"允许持有{%s}的{%s}在舰船上降落进行{%s}。
-集成了维护，检修专向为适应MS的高性能设备，为友军MS提供补给、维修服务，以维持这些高性能装备的持续作战。",,,graphics/hullmods/Moci_LandingBay.png
-机动兵器专用整备库,Moci_ms_repair_bay,,,独行轻骑兵,,特殊,,,TRUE,,0,0,0,0,data.hullmods.carrier.Moci_MSRepairBay,这艘舰船安装有专为机动战士设计的整备库，因此当机动战士在这艘舰船上进行整备时整备速度将提高 %s 。此外，机动战士的舰载机搭载在这艘舰船上时也在损失的时候进行快速增员，但这个效果需要等待舰载机整备时间的 %s 才能再次触发。,提高机动战士在这艘舰船上的整备速度。,,graphics/hullmods/Moci_ms_repair_bay.png
 重力波天线,Moci_GravityAntenna,,,独行轻骑兵,,,,,TRUE,,3,7,10,15,data.hullmods.Moci_GravityAntenna,抚子号上的相转移引擎可以产生重力波，并由重力波天线以不可见辐射波的形式，远程传输至安装有重力波接收器的机体，因此只要与母舰的连接不被中断，机体就能获得持续的能量供应，避免了频繁返航整备的麻烦。此外，高度集成化的系统让这艘舰船的船员需求降低了 %s 。,在抚子号身边，安装有重力波接收器的机体峰值与CR不会衰减，同时可以持续不断的恢复备弹。,,graphics/hullmods/Moci_GravityAntenna.png
 重力波炮控制器,Moci_GravityCannonMount,,,尼尔加重工,,,,,TRUE,TRUE,0,0,0,0,data.hullmods.ships.nadesico.Moci_GravityCannonRefit,根据本舰改装配置选择舰首重力波炮。,重力波炮控制器,,
 引力奔流炮组,Moci_GravityStreamRefit,,,尼尔加重工,no_build_in,,,TRUE,,,0,0,0,0,data.hullmods.ships.nadesico.Moci_GravityCannonRefit,为抚子(B)换装重力波炮·引力奔流，射程与耗能沿用标准炮组。五束平行的引力子流汇成一道光束：充能时炮口形成吸积奇点，命中时能量在目标表面堆积；收炮时残余引力场在最后的命中点坍缩爆开。拆除即可换回重力冲击。,切换舰首重力波炮的聚束程序。,,graphics/hullmods/Moci_GravityAntenna.png
@@ -122,7 +113,7 @@ CR值流失速度提升{%s}，但该舰峰值时间增加{%s}；舰船装配小�
 禁用米诺夫斯基粒子AI,Moci_minovsky_ai_disabled,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_minovsky_ai_mark,禁用米诺夫斯基粒子的AI，这个状态下，AI将不会主动使用这个战术系统。,禁用战术系统AI,,graphics/hullmods/Moci_hullmod_disable.png
 ,,,,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,
-人形机动兵器,Moci_MobileSuits,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_MobileSuitsIDcard,<Tooltip created in script>,机动兵器作为独特的舰船类型，不受大多数殉爆和撞击伤害。,,graphics/hullmods/Moci_MobileSuits.png
+人形机动兵器,Moci_MobileSuits,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.adapter.Moci_MobileSuitsIDcard,<Tooltip created in script>,机动兵器作为独特的舰船类型，不受大多数殉爆和撞击伤害。,,graphics/hullmods/Moci_MobileSuits.png
 可变式框架,Moci_VariableFrame,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_VariableFrame,<Tooltip created in script>,支持MS/WR形态切换的可变式骨架。,,graphics/hullmods/Moci_VariableFrame.png
 机动装甲,Moci_MobileArmour,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_MobileArmour,<Tooltip created in script>,机动装甲作为独特的舰船类型，战场表现与通常舰船有所不同。,,graphics/hullmods/Moci_MobileArmor.png
 喷气背包子系统,Moci_MobilitySubsystemHullmod,,,,,,,,TRUE,TRUE,0,0,0,0,xi.arsenal.SmoothMobilityHullmod,短时大幅提高速度。,短时大幅提高速度。,,
@@ -132,7 +123,6 @@ NTD,Moci_NTDSubsystemHullmod,,,,,,,,TRUE,,0,0,0,0,xi.arsenal.UnicornSharedNtdHul
 舰船受到的光束武器伤害降低 %s 。",降低舰船受到的光束伤害。,,graphics/hullmods/Moci_antibeamcoating.png
 抗光束涂层（护盾）,Moci_antibeamcoating_shield,,,,,,,,TRUE,,0,0,0,0,data.hullmods.module.Moci_AntiBeamCoating_Module,降低舰船受到的光束伤害。,,,graphics/hullmods/Moci_antibeamcoating.png
 护盾AI插件,Moci_shield_module_controller,,,,,,,,TRUE,TRUE,0,0,0,0,data.hullmods.module.Moci_ShieldModuleController,你不应该看到这个船插,你不应该看到这个船插,,
-模块碰撞插件,Moci_module_collision_controller,,,,,,,,TRUE,TRUE,0,0,0,0,data.hullmods.module.Moci_ModuleCollisionSync,你不应该看到这个船插,你不应该看到这个船插,,
 浮游炮模块,Moci_Module_Drone,,,,,,,,TRUE,TRUE,0,0,0,0,data.hullmods.module.Moci_Module_Drone,你不应该看到这个船插,你不应该看到这个船插,,
 临界核反应堆,Moci_UnstableReactor,,,,,,,,TRUE,,0,0,0,0,data.hullmods.Moci_UnstableReactor,这个舰船搭载了功率庞大的核熔炉，但并未设置有效的安全机制。,这个舰船搭载了功率庞大的核熔炉，但并未设置有效的安全机制，因此当这个舰船被摧毁时，他会产生巨大的爆炸。,,graphics/hullmods/Moci_UnstableReactor.png
 ,,,,,,,,,,,,,,,,,,,
@@ -205,8 +195,6 @@ NTD,Moci_NTDSubsystemHullmod,,,,,,,,TRUE,,0,0,0,0,xi.arsenal.UnicornSharedNtdHul
 HWS装备,Moci_RX93v2HWS,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_RX93_HWS,"加装了额外的装甲和武器，极大地提高了舰船的战斗能力。
 降低 %s 武器受到的伤害和 %s 的EMP伤害，过重的装备也将降低舰船 %s 的最高速度 和%s 的机动性。能量系统也得到了强化，幅能上限提升 %s 并且护盾受到的伤害降低 %s ，但也令舰船的武器和引擎在战斗中 修复所需要的时间延长了 %s ，但部署消耗也增加了 %s 。
 此外，当胸部装甲存在时，内置的小型导弹工厂会源源不断地为该部位的导弹武器回复备弹。",加装额外的装甲和武器。,,graphics/hullmods/Moci_RX93v2_HWS.png
-队长机,Moci_CaptainMachine,,,,,,,,TRUE,,0,0,0,0,data.hullmods.combatsquad.Moci_CaptainMachine,这台MS是一台队长机，借由加装的电台，可以指挥一支小队作战。,协同作战时获得战斗能力加成。,,graphics/hullmods/Moci_CaptainMachine.png
-作战小队,Moci_CombatSquad,,,独行轻骑兵,"req_spaceport, no_build_in",特殊,,TRUE,,,10,15,20,25,data.hullmods.combatsquad.Moci_CombatSquadV2,,召唤专属编队支援作战,,graphics/hullmods/Moci_CombatSquad.png
 赤色彗星,Moci_RedComet,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_RedComet,高超的驾驶技术允许驾驶员解锁引擎的最大限制，始终保持在最大战速。,提高最大速度和机动性并获得零幅能加速。,,graphics/hullmods/Moci_SMS.png
 黑色三连星,Moci_BTS,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_BTS,经由王牌驾驶员之间的协同作战，这台机体擅长找到更大机体的弱点，并一击毙命。,对舰船级别更高的舰船造成额外伤害。,,graphics/hullmods/Moci_SMS.png
 真红闪电,Moci_CrimsonLightning,,,,,,,,TRUE,,0,0,0,0,data.hullmods.Moci_CrimsonLightning,经由王牌驾驶员的改装，抛弃了无用的防御，全部的配置都用来提供更强力的火力。,提高伤害增加受伤。,,graphics/hullmods/Moci_SMS.png
@@ -239,12 +227,6 @@ Grok 舰载AI系统,Moci_GrokAISystem,,,独行轻骑兵,special,特殊,,TRUE,,,0
 ,,,,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,
-航空中队管理,Moci_air_squadron_manager,,,MOCI武库,no_build_in,战机,,TRUE,,,0,0,0,0,data.hullmods.carrier.Moci_AirSquadronManager,允许在情报界面的航空中队管理中逐机库调整适用联队的武器装配。无需军官；自动化舰船无法安装；卸下后于退出改装及市场界面时安全恢复原型并返还额外武器。,在情报界面按母舰管理航空中队装配。,,graphics/hullmods/Moci_fighter_expand.png
-强化护盾,moci_tactical_hardened_shield,0,,,"moci_tactical,moci_tactical_defense",,,,TRUE,TRUE,0,0,0,0,data.hullmods.tactical.Moci_TacticalHardenedShieldEmitter,护盾所受伤害降低 %s ，被 EMP 电弧击穿的概率降低 %s ；战机的幅能耗散降低 %s 。,护盾更坚固，但幅能耗散较慢。,,graphics/hullmods/hardened_shields.png
-扩展弹仓,moci_tactical_expanded_magazines,0,,,"moci_tactical,moci_tactical_offense",,,,TRUE,TRUE,0,0,0,0,data.hullmods.tactical.Moci_TacticalExpandedMagazines,实弹和能量武器的备弹量提高 %s ，转动速度降低 %s ，后坐力增加 %s 。,实弹和能量武器载弹更多但转动较慢、后坐力更高。,,graphics/hullmods/expanded_magazines2.png
-扩展发射架,moci_tactical_expanded_missile_racks,0,,,"moci_tactical,moci_tactical_offense",,,,TRUE,TRUE,0,0,0,0,data.hullmods.tactical.Moci_TacticalExpandedMissileRacks,导弹备弹量提高 %s ，战机的最大结构值降低 %s 。,导弹载量更大，但战机结构更脆弱。,,graphics/hullmods/expanded_missile_racks.png
-先进光学器件,moci_tactical_advanced_optics,0,,,"moci_tactical,moci_tactical_offense",,,,TRUE,TRUE,0,0,0,0,data.hullmods.tactical.Moci_TacticalAdvancedOptics,提高 %s 光束武器射程，降低 %s 光束转动速度。,提高光束武器射程。,,graphics/hullmods/advanced_optics.png
-重型装甲,moci_tactical_heavy_armor,0,,,"moci_tactical,moci_tactical_defense",,,,TRUE,TRUE,0,0,0,0,data.hullmods.tactical.Moci_TacticalHeavyArmor,装甲值增加 %s ；战机的最高速度、加速度、减速度、最大转向速率和转向加速度均降低 %s 。,装甲更厚，但战机速度和机动性下降。,,graphics/hullmods/heavy_armor.png
 精神力高速机动,Moci_fw_xi_high_mobility,5,,精神力试制武装,restricted,机动,0,,true,,0,0,0,0,xi.arsenal.XiAgilityHullmod,本型基础航速220、加速度260、减速度360、转速80度每秒、转向加速度240；装配点120、框架船坞散热口与电容上限各40。米飞开启后航速增加220至440、转速增加95；加速3.2倍、减速3.6倍、转向加速度3.6倍。原有船插与技能继续生效。,高速横移与快速起停回转。,,graphics/hullmods/auxilliary_thrusters.png
 重装直线机动,Moci_fw_penelope_high_mobility,5,,精神力试制武装,restricted,机动,0,,true,,0,0,0,0,xi.arsenal.PenelopeAgilityHullmod,本型基础航速220、加速度200、减速度110、转速40度每秒、转向加速度100；米飞开启后航速增加170至390、转速增加15；加速1.5倍、减速1.08倍、转向加速度1.2倍。原生照射与离散光束弹伤害额外降低35%；双臂米加粒子炮与64枚导弹三波齐射侧重持续火力；回转与急停弱于柯西。原有船插与技能继续生效。,重装火力试验机：双臂米加炮及光束抗性。,,graphics/hullmods/auxilliary_thrusters.png
 全周天驾驶舱,moci_panoramic_cockpit,,,,,,,,TRUE,TRUE,0,0,0,0,data.hullmods.mobilesuit.Moci_PanoramicCockpit,全周天座舱告警：敌对舰载机进入接近距离、或来袭导弹锁定本舰时会给出本地座舱提示音；只有装了本船插的舰船有该音频、没有写死的舰船名单。,全周天驾驶舱座舱告警.,,

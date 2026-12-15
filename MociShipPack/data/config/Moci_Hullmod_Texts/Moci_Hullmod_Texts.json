@@ -849,7 +849,7 @@
       "unapplicable_ship_null": "舰船为空",
       "unapplicable_variant_null": "舰船配置为空",
       "unapplicable_only_frigate": "仅限护卫舰级机动兵器安装",
-      "unapplicable_only_ms": "仅限安装了「机动兵器ID卡」的机体",
+      "unapplicable_only_ms": "仅限安装了“机动兵器”的机体",
       "unapplicable_advanced_hullmod": "安装了高级机动兵器船插的机体无法使用",
       "effect_heading": "炮塔模式效果",
       "effect_intro": "%s 能够停靠在友军舰船空置的 %s 上，作为临时炮塔协同作战。",
@@ -1207,7 +1207,7 @@
       ],
       "error": "注意：动态计算出现异常，已回退至固定惩罚。",
       "detail_fail": "计算详情生成失败：{message}",
-      "details_line": "僚机{index}：{dp}DP → +{contribution}% "
+      "details_line": "僚机{index}：{dp}DP +{contribution}% "
     }
   },
   "Moci_RepairBayHullModEffect": {

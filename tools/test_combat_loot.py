@@ -203,7 +203,7 @@ public class CombatLootRegression {
     }
     static void experienceRegistration(Class<? extends CampaignEventListener> type, String method) throws Exception {
         Moci_bounty_plugin plugin = new Moci_bounty_plugin();
-        Method register = Moci_bounty_plugin.class.getDeclaredMethod(method);
+        Method register = (method.equals("installSquadListener") ? org.moci.mechlib.core.MechLibPlugin.class : Moci_bounty_plugin.class).getDeclaredMethod(method);
         register.setAccessible(true);
         int other = Global.getSector().getAllListeners().size();
         var old = type.getConstructor().newInstance();
@@ -378,7 +378,7 @@ public class CombatLootRegression {
         }));
         sector();
         registration();
-        experienceRegistration(data.scripts.combatsquad.Moci_CombatSquadBattleListener.class, "registerCombatSquadBattleListener");
+        experienceRegistration(data.scripts.combatsquad.Moci_CombatSquadBattleListener.class, "installSquadListener");
         experienceRegistration(data.scripts.shipboardai.Moci_ShipboardAIBattleListener.class, "registerShipboardAIBattleListener");
         pursuitExperience();
         battleRewards();
@@ -395,7 +395,7 @@ def main():
     config = json.loads(config_path.read_text(encoding="utf-8-sig"))
     # The production build uses the same bound JDK; dependencies remain local and read-only.
     java_home = Path(config.get("jdkHome", "C:/Program Files/Java/jdk-17"))
-    dependencies = [ROOT / "target/classes", *sorted((ROOT / "lib").glob("*.jar")),
+    dependencies = [ROOT / "target/classes", ROOT.parent / "MechLib/jars/MechLib.jar", *sorted((ROOT / "lib").glob("*.jar")),
                     *sorted((ROOT / "lib97").glob("*.jar"))]
     with tempfile.TemporaryDirectory(prefix="moci-loot-") as folder:
         work = Path(folder)
