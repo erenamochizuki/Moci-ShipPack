@@ -1,5 +1,6 @@
 package data.scripts.weapons.misc;
 
+import data.scripts.combat.Moci_CollisionStateManager;
 import data.scripts.weapons.mech.Moci_MechProjDecoWeaponEffect;
 import data.scripts.weapons.mech.Moci_MechSystemFollowerAnimationWeapon;
 
@@ -105,13 +106,18 @@ public class Moci_Weapon2Effect implements EveryFrameWeaponEffectPlugin {
     public static class Moci_EffectScript implements AdvanceableListener {
         final ShipAPI ship;
         final WeaponAPI weapon;
-    CollisionClass collision; // 存储原始碰撞类型，应初始化为null以避免潜在问题
+        private static final String CHARGE_COLLISION = "moci.alteisen.pile";
+        // Above the MS baseline (100), below disabled, launching and refitting states.
+        private static final int CHARGE_PRIORITY = 150;
+        private final Vector2f previousTip = new Vector2f();
+        private final Vector2f hitPoint = new Vector2f();
+        private EmbeddedPile contact;
+        private int owner;
     int chargeUP = 6; // 充能动画帧数
     int fire = 10; // 发射动画帧数
         float timer = 0;
         boolean fired = false;
-        ShipAPI target = null;
-    private static final float ENGINE_GLOW_MULT = 2f; // 引擎发光倍数
+        private static final float ENGINE_GLOW_MULT = 2f; // 引擎发光倍数
         private Moci_MechSystemFollowerAnimationWeapon wingPlugin = null;
     private punchAnimController controller = null;
     // 缓存所有武器以避免重复获取
@@ -123,8 +129,7 @@ public class Moci_Weapon2Effect implements EveryFrameWeaponEffectPlugin {
     private static final float AUTO_AIM_SEARCH_CONE_ANGLE = 10f; // 索敌锥角 (度)
     private static final float AUTO_AIM_SEARCH_RANGE = 500f;     // 索敌范围
     private static final float AUTO_AIM_WEIGHT_BALANCE_DISTANCE = 350f; // 权重平衡距离
-    private static final float AUTO_AIM_ROTATION_DEGREES_PER_SECOND = 5f; // 每秒转向度数 (60fps下每帧1度)
-    private ShipAPI autoAimTarget = null; // 当前自动瞄准的目标
+    private static final float AUTO_AIM_ROTATION_DEGREES_PER_SECOND = 5f; // 每秒最大辅助转角
 
 
     /**
@@ -134,7 +139,6 @@ public class Moci_Weapon2Effect implements EveryFrameWeaponEffectPlugin {
         private Moci_EffectScript(WeaponAPI weapon) {
             this.ship = weapon.getShip();
             this.weapon = weapon;
-            this.collision = ship.getCollisionClass();
       
       // 缓存所有武器
       this.cachedWeapons = ship.getAllWeapons();
@@ -180,7 +184,7 @@ public class Moci_Weapon2Effect implements EveryFrameWeaponEffectPlugin {
      */
         public enum State {
       IDLE(0),      // 空闲状态
-      CHARGE_UP(2), // 充能状态，持续5秒
+      CHARGE_UP(2), // 冲刺时限（秒）
       PUNCH(0),     // 打击状态
       REBOUND(1),   // 反弹状态，持续1秒
       DE_CHARGE(0); // 放电状态
@@ -215,238 +219,202 @@ public class Moci_Weapon2Effect implements EveryFrameWeaponEffectPlugin {
      * 只有在IDLE状态下才能触发
          */
         public void setFire() {
-            if (state == State.IDLE) {
-                state = State.CHARGE_UP;
-                timer = 0;
-                fired = false;
-                target = null;
-                autoAimTarget = null; // 重置自动瞄准目标
-        if (wingPlugin != null) {
-                    wingPlugin.setExtraActive(true);
-                }
-        if (controller != null) {
-          controller.setTarget(20, 0.3f, 10.0f, State.CHARGE_UP);
-        }
-            }
+            CombatEngineAPI engine = Global.getCombatEngine();
+            if (state != State.IDLE || engine == null || !activeShip(engine, ship) || ship.isLanding()
+                    || ship.isLiftingOff() || weapon.isDisabled() || !finite(weapon.getFirePoint(0))) return;
+            state = State.CHARGE_UP;
+            timer = 0f;
+            fired = false;
+            owner = ship.getOwner();
+            previousTip.set(weapon.getFirePoint(0));
+            Moci_CollisionStateManager.getInstance().setCollisionModifier(ship, CHARGE_COLLISION,
+                    CHARGE_PRIORITY, CollisionClass.FIGHTER);
+            if (wingPlugin != null) wingPlugin.setExtraActive(true);
+            controller.setTarget(20, .3f, 10f, State.CHARGE_UP);
         }
 
-    /**
-     * 每帧更新方法，实现武器效果的状态机逻辑
-     * @param amount 时间增量
-     */
         @Override
         public void advance(float amount) {
             CombatEngineAPI engine = Global.getCombatEngine();
-            if (engine == null || engine.isPaused()) {
-                return;
-            }
-            if (weapon.getAnimation() != null) {
-                weapon.getAnimation().pause();
-            }
-      // 只在充能状态时禁用其他武器，而不是所有非空闲状态
-      if ((state == State.CHARGE_UP || state == State.PUNCH) && otherWeapon != null) {
-        otherWeapon.setForceNoFireOneFrame(true);
-      }
-      
-      // 充能状态处理
-            if (state == State.CHARGE_UP) {
-        // 修改碰撞类以便穿过敌舰
-                if (collision == null) {
-                    collision = ship.getCollisionClass();
-                    ship.setCollisionClass(CollisionClass.FIGHTER);
+            if (engine == null || engine.isPaused() || amount <= 0f || !Float.isFinite(amount)) return;
+            if (weapon.getAnimation() != null) weapon.getAnimation().pause();
+            if (state == State.CHARGE_UP || state == State.PUNCH) {
+                if (!activeShip(engine, ship) || ship.getOwner() != owner || ship.isLanding() || ship.isLiftingOff()
+                        || weapon.isDisabled() || ship.getCollisionClass() != CollisionClass.FIGHTER) {
+                    finish(false);
+                    return;
                 }
-        // 阻止减速和后退
+                if (otherWeapon != null) otherWeapon.setForceNoFireOneFrame(true);
+            }
+            if (state == State.CHARGE_UP) {
+                // Keep the original dash speed, turn limit and recovery window.
                 ship.blockCommandForOneFrame(ShipCommand.DECELERATE);
                 ship.blockCommandForOneFrame(ShipCommand.ACCELERATE_BACKWARDS);
-                // 禁止手动转向
                 ship.blockCommandForOneFrame(ShipCommand.TURN_LEFT);
                 ship.blockCommandForOneFrame(ShipCommand.TURN_RIGHT);
-
                 ship.blockCommandForOneFrame(ShipCommand.STRAFE_LEFT);
                 ship.blockCommandForOneFrame(ShipCommand.STRAFE_RIGHT);
                 timer += amount;
-        // 增加速度和加速度以实现冲刺效果
-                    ship.getMutableStats().getMaxSpeed().modifyFlat("Moci_Weapon2", 350);
-                    ship.getMutableStats().getAcceleration().modifyFlat("Moci_Weapon2", 10000);
-                    ship.giveCommand(ShipCommand.ACCELERATE, null, 0);
-        ship.getEngineController()
-            .extendFlame(this, ENGINE_GLOW_MULT, ENGINE_GLOW_MULT, ENGINE_GLOW_MULT);
-        // 播放充能动画
-        if (weapon.getAnimation().getFrame() < chargeUP) {
-          weapon.getAnimation().play();
-        }
-
-        // ---- 自动瞄准逻辑 ----
-        float bestWeight = -Float.MAX_VALUE;
-        ShipAPI currentBestTarget = null;
-        List<ShipAPI> potentialTargets = AIUtils.getNearbyEnemies(ship, AUTO_AIM_SEARCH_RANGE);
-        for (ShipAPI pTarget : potentialTargets) {
-            if (pTarget.isFighter() || !pTarget.isAlive() || pTarget.isPhased() || pTarget == ship) {
-                continue;
-            }
-            float angleToPTarget = VectorUtils.getAngle(ship.getLocation(), pTarget.getLocation());
-            float angleDiff = Math.abs(Misc.getAngleDiff(ship.getFacing(), angleToPTarget));
-            if (angleDiff <= AUTO_AIM_SEARCH_CONE_ANGLE / 2f) { // 在锥形范围内
-                float weight = calculateTargetWeight(pTarget, ship);
-                if (weight > bestWeight) {
-                    bestWeight = weight;
-                    currentBestTarget = pTarget;
-                }
-            }
-        }
-        autoAimTarget = currentBestTarget;
-
-        // ---- 自动转向逻辑 ----
-        if (autoAimTarget != null) {
-            float angleToAimTarget = VectorUtils.getAngle(ship.getLocation(), autoAimTarget.getLocation());
-            float shipFacing = ship.getFacing();
-            float signedAngleDiff = Misc.getAngleDiff(shipFacing, angleToAimTarget); // 带符号的角度差
-            float maxRotationThisFrame = AUTO_AIM_ROTATION_DEGREES_PER_SECOND * amount;
-
-            if (Math.abs(signedAngleDiff) > 0.1f) { // 避免抖动
-                if (Math.abs(signedAngleDiff) <= maxRotationThisFrame) {
-                    ship.setFacing(angleToAimTarget); // 如果足够近，直接对准
-                } else {
-                    if (signedAngleDiff > 0) { // 目标在右边
-                        ship.setFacing(shipFacing + maxRotationThisFrame);
-                    } else { // 目标在左边
-                        ship.setFacing(shipFacing - maxRotationThisFrame);
-                    }
-                }
-            }
-        }
-        
-        // ---- 碰撞与打桩逻辑 ----
-        ShipAPI hitTargetForPunch = null;
-        // 优先检查自动瞄准的目标
-        if (autoAimTarget != null && !autoAimTarget.isFighter() && autoAimTarget.isAlive() && !autoAimTarget.isPhased()) {
-            if (CollisionUtils.isPointWithinBounds(weapon.getFirePoint(0), autoAimTarget)) {
-                hitTargetForPunch = autoAimTarget;
-            }
-        }
-        // 如果自动瞄准目标未命中或不适用，检查其他附近非战机目标
-        if (hitTargetForPunch == null) {
-            // 使用一个合理的范围来获取附近的敌人进行碰撞检测
-            List<ShipAPI> nearbyEnemiesForCollision = AIUtils.getNearbyEnemies(ship, ship.getCollisionRadius() + 100f);
-            ShipAPI closestHitNonFighter = null;
-            float minDistanceSqToClosestHit = Float.MAX_VALUE;
-
-            for (ShipAPI enemy : nearbyEnemiesForCollision) {
-                if (enemy.isFighter() || !enemy.isAlive() || enemy.isPhased() || enemy == ship) {
-                    continue;
-                }
-                // 如果这个敌人就是自动瞄准的目标，但上面没选上，这里也跳过 (避免重复逻辑或选已排除的)
-                if (enemy == autoAimTarget) continue;
-
-                if (CollisionUtils.isPointWithinBounds(weapon.getFirePoint(0), enemy)) {
-                    float dist = MathUtils.getDistance(weapon.getFirePoint(0), enemy.getLocation());
-                    float distSq = dist * dist;
-                    if (distSq < minDistanceSqToClosestHit) {
-                        minDistanceSqToClosestHit = distSq;
-                        closestHitNonFighter = enemy;
-                    }
-                }
-            }
-            if (closestHitNonFighter != null) {
-                hitTargetForPunch = closestHitNonFighter;
-            }
-        }
-
-        if (hitTargetForPunch != null) { // 找到有效打击目标
-          this.target = hitTargetForPunch;
-          weapon.getAnimation().setFrame(fire);
-          ship.getMutableStats().getMaxSpeed().unmodify("Moci_Weapon2");
-          ship.getMutableStats().getAcceleration().unmodify("Moci_Weapon2");
-          normalizeShipSpeed();
-          if (collision != null) {
-              ship.setCollisionClass(collision);
-              collision = null;
-          }
-          state = State.PUNCH;
-          if (controller != null) {
-            controller.setTarget(-30, 0.15f, 0.1f, State.PUNCH);
-          }
-          executePunchEffect(engine, this.target);
-          autoAimTarget = null; // 重置自动瞄准目标
-        } else if (timer > State.CHARGE_UP.duration) { // 充能时间结束，未命中
-                    ship.getMutableStats().getMaxSpeed().unmodify("Moci_Weapon2");
-                    ship.getMutableStats().getAcceleration().unmodify("Moci_Weapon2");
-          normalizeShipSpeed();
-                    if (collision != null) {
-                        ship.setCollisionClass(collision);
-                        collision = null;
-                    }
-                    state = State.DE_CHARGE;
-                    timer = 0;
-          if (wingPlugin != null) {
-                        wingPlugin.setExtraActive(false);
-                    }
-          if (controller != null) {
-            controller.setTarget(0, 0.2f, 0f, State.DE_CHARGE);
-          }
-          autoAimTarget = null; // 重置自动瞄准目标
-        }
-      } 
-      // 打击状态处理
-      else if (state == State.PUNCH) {
-        weapon.getAnimation().play();
+                ship.getMutableStats().getMaxSpeed().modifyFlat("Moci_Weapon2", 350);
+                ship.getMutableStats().getAcceleration().modifyFlat("Moci_Weapon2", 10000);
+                ship.giveCommand(ShipCommand.ACCELERATE, null, 0);
+                ship.getEngineController().extendFlame(this, ENGINE_GLOW_MULT, ENGINE_GLOW_MULT, ENGINE_GLOW_MULT);
+                if (weapon.getAnimation().getFrame() < chargeUP) weapon.getAnimation().play();
+                advanceCharge(engine, amount);
+            } else if (state == State.PUNCH) {
+                advanceContact(engine, amount);
+            } else if (state == State.REBOUND) {
+                timer += amount;
+                if (timer > State.REBOUND.duration) recover();
+            } else if (state == State.DE_CHARGE) {
                 int current = weapon.getAnimation().getFrame();
-        if (current == fire && !fired) {
-          fired = true;
-        }
-        // 动画结束后转为反弹状态
-        if (current == weapon.getAnimation().getNumFrames() - 1 || current < chargeUP) {
-          weapon.getAnimation().setFrame(0);
-          state = State.REBOUND;
-          timer = 0;
-          if (controller != null) {
-            controller.setTarget(20, 0.2f, 0.1f, State.REBOUND);
-          }
-        }
-      } 
-      // 反弹状态处理
-      else if (state == State.REBOUND) {
-        timer += amount;
-        // 反弹时间结束后转为放电状态
-        if (timer > State.REBOUND.duration) {
-          state = State.DE_CHARGE;
-          timer = 0;
-          if (controller != null) {
-            controller.setTarget(0, 0.2f, 0f, State.DE_CHARGE);
-          }
-        }
-      } 
-      // 放电状态处理
-      else if (state == State.DE_CHARGE) {
-        int current = weapon.getAnimation().getFrame();
-        // 动画回到初始帧时转为空闲状态
                 if (current == 0) {
                     state = State.IDLE;
-          if (wingPlugin != null) {
-            wingPlugin.setExtraActive(false);
-          }
                 } else {
-          // 逐帧回退动画
                     timer += amount * weapon.getAnimation().getFrameRate();
-                    while (timer >= 1) {
-                        timer -= 1;
-                        current -= 1;
-                        if (current == 0) {
-                            break;
-                        }
-                    }
-                    weapon.getAnimation().setFrame(current);
+                    int frames = (int)timer;
+                    timer -= frames;
+                    weapon.getAnimation().setFrame(Math.max(0, current - frames));
                 }
-        // 恢复正常速度和碰撞类
-        ship.getMutableStats().getMaxSpeed().unmodify("Moci_Weapon2");
-                ship.getMutableStats().getAcceleration().unmodify("Moci_Weapon2");
-        normalizeShipSpeed();
-        if (collision != null) {
-          ship.setCollisionClass(collision);
-          collision = null;
+            }
         }
-      }
-    }
+
+        private void recover() {
+            timer = 0f;
+            state = State.DE_CHARGE;
+            if (wingPlugin != null) wingPlugin.setExtraActive(false);
+            controller.setTarget(0f, .2f, 0f, State.DE_CHARGE);
+        }
+
+        private void advanceCharge(CombatEngineAPI engine, float amount) {
+            Vector2f tip = weapon.getFirePoint(0);
+            if (!finite(tip) || !Float.isFinite(weapon.getCurrAngle())) {
+                finish(false);
+                return;
+            }
+            // Steering never grants a hit. Resolve the first physical contact, even for an unlocked ship.
+            ShipAPI touched = firstContact(engine, tip);
+            if (touched != null) {
+                clearBoost();
+                normalizeShipSpeed();
+                contact = new EmbeddedPile(ship, touched, hitPoint, weapon.getCurrAngle());
+                state = State.PUNCH;
+                timer = 0f;
+                weapon.getAnimation().setFrame(chargeUP);
+                controller.setTarget(-30f, .15f, .1f, State.PUNCH);
+                CombatEntityAPI host = engine.addLayeredRenderingPlugin(contact);
+                if (host != null) host.getLocation().set(hitPoint);
+                contact.follow();
+                return;
+            }
+            if (timer > State.CHARGE_UP.duration) {
+                finish(false);
+                normalizeShipSpeed();
+                return;
+            }
+            previousTip.set(tip);
+            steer(engine, amount);
+        }
+
+        private ShipAPI firstContact(CombatEngineAPI engine, Vector2f tip) {
+            ShipAPI closest = null;
+            float best = Float.POSITIVE_INFINITY;
+            float stepSq = MathUtils.getDistanceSquared(previousTip, tip);
+            // Never sweep a teleport through intervening ships.
+            if (!Float.isFinite(stepSq) || stepSq > 120f * 120f) {
+                previousTip.set(tip);
+                stepSq = 0f;
+            }
+            for (ShipAPI enemy : AIUtils.getNearbyEnemies(ship, ship.getCollisionRadius() + 100f)) {
+                if (!enemyShip(engine, enemy)) continue;
+                Vector2f point = null;
+                if (CollisionUtils.isPointWithinBounds(previousTip, enemy)) point = previousTip;
+                else if (enemy.getExactBounds() != null && stepSq > .0001f)
+                    point = CollisionUtils.getCollisionPoint(previousTip, tip, enemy);
+                if (point == null && CollisionUtils.isPointWithinBounds(tip, enemy)) point = tip;
+                if (point == null) continue;
+                float distance = MathUtils.getDistanceSquared(previousTip, point);
+                if (distance < best) {
+                    closest = enemy;
+                    best = distance;
+                    hitPoint.set(point);
+                }
+            }
+            return closest;
+        }
+
+        private boolean enemyShip(CombatEngineAPI engine, ShipAPI other) {
+            return other != ship && !other.isFighter() && other.getOwner() != owner
+                    && activeShip(engine, other);
+        }
+
+        private void steer(CombatEngineAPI engine, float amount) {
+            boolean player = engine.getPlayerShip() == ship && ship.getShipAI() == null;
+            ShipAPI lock = player ? ship.getShipTarget() : null;
+            ShipAPI chosen = null;
+            float best = -Float.MAX_VALUE;
+            for (ShipAPI enemy : AIUtils.getNearbyEnemies(ship, AUTO_AIM_SEARCH_RANGE)) {
+                if (!enemyShip(engine, enemy)) continue;
+                float angle = VectorUtils.getAngle(ship.getLocation(), enemy.getLocation());
+                float error = Math.abs(MathUtils.getShortestRotation(ship.getFacing(), angle));
+                if (error > AUTO_AIM_SEARCH_CONE_ANGLE * .5f) continue;
+                if (enemy == lock) {
+                    chosen = enemy;
+                    break;
+                }
+                float score = calculateTargetWeight(enemy, ship);
+                if (score > best) {
+                    chosen = enemy;
+                    best = score;
+                }
+            }
+            if (chosen == null) return;
+            // Let the pilot line up a particular part of the hull without steering back to its centre.
+            Vector2f cursor = player ? ship.getMouseTarget() : null;
+            if (finite(cursor) && CollisionUtils.isPointWithinBounds(cursor, chosen)) return;
+            float angle = VectorUtils.getAngle(ship.getLocation(), chosen.getLocation());
+            float error = MathUtils.getShortestRotation(ship.getFacing(), angle);
+            float limit = AUTO_AIM_ROTATION_DEGREES_PER_SECOND * amount;
+            if (Math.abs(error) > .1f) ship.setFacing(ship.getFacing() + Math.max(-limit, Math.min(limit, error)));
+        }
+
+        private void advanceContact(CombatEngineAPI engine, float amount) {
+            if (!contact.update(engine, amount)) {
+                finish(false);
+                return;
+            }
+            contact.follow();
+            if (!fired && contact.elapsed >= EmbeddedPile.IMPACT) {
+                fired = true;
+                executePunchEffect(engine, contact.victim, new Vector2f(contact.point), contact.heading);
+            }
+            if (fired) weapon.getAnimation().setFrame(Math.min(weapon.getAnimation().getNumFrames() - 1,
+                    fire + (int)((contact.elapsed - EmbeddedPile.IMPACT) * weapon.getAnimation().getFrameRate())));
+            if (contact.elapsed >= EmbeddedPile.RELEASE) {
+                if (contact.valid(engine)) contact.recoil();
+                finish(true);
+            }
+        }
+
+        private void clearBoost() {
+            ship.getMutableStats().getMaxSpeed().unmodify("Moci_Weapon2");
+            ship.getMutableStats().getAcceleration().unmodify("Moci_Weapon2");
+        }
+
+        private void finish(boolean completed) {
+            if (state == State.CHARGE_UP) clearBoost();
+            Moci_CollisionStateManager.getInstance().removeCollisionModifier(ship, CHARGE_COLLISION);
+            if (contact != null) contact.ended = true;
+            contact = null;
+            timer = 0f;
+            if (completed) {
+                weapon.getAnimation().setFrame(0);
+                state = State.REBOUND;
+                controller.setTarget(20f, .2f, .1f, State.REBOUND);
+            } else {
+                recover();
+            }
+        }
 
     /**
      * 计算潜在目标的权重，用于自动瞄准
@@ -501,13 +469,8 @@ public class Moci_Weapon2Effect implements EveryFrameWeaponEffectPlugin {
     /**
      * 执行打桩效果，包括伤害应用和视觉效果
      */
-    private void executePunchEffect(CombatEngineAPI engine, ShipAPI target) {
-      if (target == null || target.isFighter() || !target.isAlive() || target.isPhased()) { // 增加对战机和无效状态的过滤
-          return;
-      }
-      float angle = 180 + weapon.getCurrAngle();
-      Vector2f point = weapon.getFirePoint(0);
-      
+    private void executePunchEffect(CombatEngineAPI engine, ShipAPI target, Vector2f point, float heading) {
+      float angle = 180 + heading;
       // 获取触发武器的伤害值
       float damage = 0;
       for (WeaponAPI w : ship.getAllWeapons()) {
@@ -520,14 +483,8 @@ public class Moci_Weapon2Effect implements EveryFrameWeaponEffectPlugin {
       // 应用伤害（打桩机）
       engine.applyDamage(target, point, damage, DamageType.KINETIC, damage, true, false, ship);
       
-      // 调整舰船速度，避免与目标碰撞
-      adjustVelocityToAvoidCollision(ship, target, point);
-      
-      // 添加打桩视觉效果
-      Global.getCombatEngine()
-          .addLayeredRenderingPlugin(
-              new anchorEffect(target, point, weapon.getCurrAngle(), ship, weapon));
-      
+      engine.addLayeredRenderingPlugin(new DelayedImpact(target, point, heading, ship, damage));
+
       // 播放音效
       Global.getSoundPlayer().playSound("moci_wpn_weapon_02", 1f, 1f, point, new Vector2f());
       
@@ -589,44 +546,6 @@ public class Moci_Weapon2Effect implements EveryFrameWeaponEffectPlugin {
       engine.addSmoothParticle(point, vel, 50, 1, 0.05f, hitColor4);
     }
     
-    /**
-     * 调整舰船速度，避免与目标碰撞
-     */
-    private void adjustVelocityToAvoidCollision(ShipAPI ship, ShipAPI target, Vector2f impactPoint) {
-        // 获取两艘舰船的速度
-        Vector2f shipVel = ship.getVelocity();
-        Vector2f targetVel = target.getVelocity();
-        
-        // 计算相对速度
-        Vector2f relativeVel = new Vector2f(shipVel.x - targetVel.x, shipVel.y - targetVel.y);
-        
-        // 获取从舰船指向目标的方向向量
-        Vector2f dirToTarget = Vector2f.sub(target.getLocation(), ship.getLocation(), null);
-        float distToTarget = dirToTarget.length();
-        
-        // 将方向向量标准化
-        if (distToTarget > 0) {
-            dirToTarget.scale(1f / distToTarget);
-            
-            // 计算相对速度在船到目标方向上的投影（点积）
-            float velAlongDirToTarget = relativeVel.x * dirToTarget.x + relativeVel.y * dirToTarget.y;
-            
-            // 如果相对速度沿着从船到目标的方向（即船正在靠近目标）
-            if (velAlongDirToTarget > 0) {
-                // 计算需要抵消的速度分量
-                float cancelX = velAlongDirToTarget * dirToTarget.x;
-                float cancelY = velAlongDirToTarget * dirToTarget.y;
-                
-                // 更新船速，抵消相对速度分量
-                ship.getVelocity().x = targetVel.x + (relativeVel.x - cancelX);
-                ship.getVelocity().y = targetVel.y + (relativeVel.y - cancelY);
-                
-                // 添加一个小的远离目标的速度分量，防止立即再次碰撞
-                ship.getVelocity().x -= dirToTarget.x * 20f;
-                ship.getVelocity().y -= dirToTarget.y * 20f;
-            }
-        }
-    }
   }
 
   /**
@@ -934,150 +853,157 @@ public class Moci_Weapon2Effect implements EveryFrameWeaponEffectPlugin {
     }
   }
 
-  /**
-   * 打桩锚点效果类
-   * 实现打桩后在目标上留下的视觉效果和延迟爆炸
-   */
-    private static class anchorEffect extends BaseCombatLayeredRenderingPlugin {
-        final ShipAPI ship;
-        final Vector2f offset;
-        final SpriteAPI sprite;
-        final float facing;
-        Vector2f location;
-        final ShipAPI source;
-        final WeaponAPI weapon;
-    private int explosionCount = 0;
-    private float nextExplosionTime = 0f;
-    private float lastBeepTime = 0f;
-    private static final float BEEP_INTERVAL = 1f;
-    
-    // 缓存颜色对象，避免重复创建
-    private Color flashColor = new Color(1f, 1f, 1f, 1f);
-    // 缓存爆炸颜色
-    private final Color explosionColor1 = new Color(255, 79, 15, 255);
-    private final Color explosionColor2 = new Color(255, 227, 185, 100);
-    // 缓存零向量，用于音效位置偏移
-    private final Vector2f zeroVector = new Vector2f(0f, 0f);
+    private static boolean finite(Vector2f point) {
+        return point != null && Float.isFinite(point.x) && Float.isFinite(point.y);
+    }
 
-    /**
-     * 构造函数
-     * @param ship 目标舰船
-     * @param location 锚点位置
-     * @param facing 朝向角度
-     * @param source 来源舰船
-     * @param weapon 来源武器
-     */
-    private anchorEffect(
-        ShipAPI ship, Vector2f location, float facing, ShipAPI source, WeaponAPI weapon) {
+    private static boolean activeShip(CombatEngineAPI engine, ShipAPI ship) {
+        return engine != null && ship != null && engine.isEntityInPlay(ship) && ship.isAlive() && !ship.isHulk()
+                && !ship.isPhased() && ship.getCollisionClass() != CollisionClass.NONE
+                && finite(ship.getLocation()) && finite(ship.getVelocity()) && Float.isFinite(ship.getFacing());
+    }
+
+    /** Only the sprite penetrates the hull. The pilot never inherits a position change. */
+    private static final class EmbeddedPile extends BaseCombatLayeredRenderingPlugin {
+        static final float IMPACT = .24f, RELEASE = .56f;
+        private final ShipAPI pilot, victim;
+        private final int pilotSide, targetSide;
+        private final Vector2f local, point, lastPilot, offset;
+        private final float relativeAngle;
+        private final SpriteAPI sprite;
+        private float heading, elapsed;
+        private boolean ended;
+
+        EmbeddedPile(ShipAPI pilot, ShipAPI victim, Vector2f hit, float angle) {
+            super(CombatEngineLayers.BELOW_SHIPS_LAYER);
+            this.pilot = pilot;
+            this.victim = victim;
+            pilotSide = pilot.getOwner();
+            targetSide = victim.getOwner();
+            point = new Vector2f(hit);
+            lastPilot = new Vector2f(pilot.getLocation());
+            offset = Vector2f.sub(hit, lastPilot, null);
+            local = LocationToOffSet(victim, hit);
+            heading = angle;
+            relativeAngle = angle - victim.getFacing();
+            sprite = Global.getSettings().getSprite("graphics/missiles/Moci_pile.png");
+        }
+
+        boolean valid(CombatEngineAPI engine) {
+            return !ended && activeShip(engine, pilot) && activeShip(engine, victim)
+                    && pilot.getOwner() == pilotSide && victim.getOwner() == targetSide && pilotSide != targetSide;
+        }
+
+        boolean update(CombatEngineAPI engine, float dt) {
+            if (!valid(engine)) return false;
+            Vector2f next = OffSetToLocation(victim, local);
+            float step = Math.min(48f, 8f + 650f * dt);
+            if (!finite(next) || MathUtils.getDistanceSquared(next, point) > step * step
+                    || MathUtils.getDistanceSquared(pilot.getLocation(), lastPilot) > step * step) return false;
+            float dx = next.x - pilot.getLocation().x - offset.x;
+            float dy = next.y - pilot.getLocation().y - offset.y;
+            if (dx*dx + dy*dy > 32f*32f) return false;
+            lastPilot.set(pilot.getLocation());
+            point.set(next);
+            heading = victim.getFacing() + relativeAngle;
+            elapsed += dt;
+            return true;
+        }
+
+        void follow() {
+            // Bound both the correction and inherited speed. A fast dash must not tow the pilot.
+            float dx = point.x - pilot.getLocation().x - offset.x;
+            float dy = point.y - pilot.getLocation().y - offset.y;
+            float ease = Math.min(6f, 40f / Math.max(1f, (float)Math.hypot(dx, dy)));
+            Vector2f velocity = victim.getVelocity();
+            float vx = velocity.x + dx*ease, vy = velocity.y + dy*ease;
+            float scale = 1f;
+            if (vx*vx + vy*vy > 400f*400f) scale = 400f / (float)Math.hypot(vx, vy);
+            pilot.getVelocity().set(vx*scale, vy*scale);
+        }
+
+        void recoil() {
+            double radians = Math.toRadians(heading);
+            pilot.getVelocity().translate(-90f * (float)Math.cos(radians), -90f * (float)Math.sin(radians));
+        }
+
+        @Override public boolean isExpired() { return !valid(Global.getCombatEngine()); }
+        @Override public float getRenderRadius() { return 150f; }
+        @Override public void advance(float amount) {
+            if (!ended) entity.getLocation().set(point);
+        }
+
+        @Override public void render(CombatEngineLayers layer, ViewportAPI viewport) {
+            if (layer != this.layer || isExpired() || pilot.isDoNotRender() || victim.isDoNotRender()
+                    || !Global.getCombatEngine().isAwareOf(0, victim)) return;
+            float depth = elapsed < IMPACT ? 9f * Math.min(1f, elapsed * 8.333333f)
+                    : 19f - 35f * Math.min(1f, Math.max(0f, (elapsed - .34f) * 4.5454545f));
+            float shift = depth - sprite.getHeight() * .5f;
+            double angle = Math.toRadians(heading);
+            sprite.setColor(Color.WHITE);
+            sprite.setAlphaMult(Math.min(pilot.getCombinedAlphaMult(), victim.getCombinedAlphaMult()));
+            sprite.setAngle(heading - 90f);
+            sprite.renderAtCenter(point.x + shift*(float)Math.cos(angle), point.y + shift*(float)Math.sin(angle));
+        }
+    }
+
+    // A committed hit keeps its own target-local anchor and damage after the arm withdraws.
+    private static final class DelayedImpact extends BaseCombatLayeredRenderingPlugin {
+        private final ShipAPI ship, source;
+        private final int targetSide, sourceSide;
+        private final Vector2f offset, location;
+        private final float facing, damage;
+        private int explosionCount;
+        private float nextExplosionTime = EXPLODE_DELAY, lastBeepTime, timer;
+        private static final float BEEP_INTERVAL = 1f;
+        private final Color explosionColor1 = new Color(255, 79, 15, 255);
+        private final Color explosionColor2 = new Color(255, 227, 185, 100);
+        private final Vector2f zeroVector = new Vector2f();
+
+        DelayedImpact(ShipAPI ship, Vector2f location, float facing, ShipAPI source, float damage) {
             this.ship = ship;
             this.source = source;
-            this.weapon = weapon;
-      // 将世界坐标转换为相对于目标舰船的偏移量
+            this.damage = damage;
+            targetSide = ship.getOwner();
+            sourceSide = source.getOwner();
             this.offset = LocationToOffSet(ship, location);
-      // 加载打桩精灵
-            this.sprite = Global.getSettings().getSprite("graphics/missiles/Moci_pile.png");
             this.facing = normalizeAngle(facing - ship.getFacing());
             this.location = new Vector2f(location);
-            this.layer = CombatEngineLayers.ABOVE_SHIPS_LAYER;
-      this.nextExplosionTime = EXPLODE_DELAY;
         }
 
-        @Override
-        public float getRenderRadius() {
-      return 30;
-        }
-
-        float timer = 0;
-
-    /**
-     * 渲染方法，绘制打桩锚点
-     */
-        @Override
-        public void render(CombatEngineLayers layer, ViewportAPI viewport) {
-            if (layer == this.layer) {
-                sprite.setAngle(facing + ship.getFacing() - 90);
-        // 在爆炸前闪烁效果
-                if (timer < EXPLODE_DELAY) {
-          float flashIntensity = (float) Math.sin(timer * 10f) * 0.5f + 0.5f;
-          flashColor = new Color(1f, 1f - flashIntensity, 1f - flashIntensity, 1f);
-          sprite.setColor(flashColor);
-                } else {
-                    sprite.setColor(Color.WHITE);
-                }
-                sprite.renderAtCenter(location.x, location.y);
-            }
-        }
-
-    /**
-     * 每帧更新方法，处理锚点效果逻辑
-     */
-        @Override
-        public void advance(float amount) {
-            if (isExpired) {
+        @Override public void advance(float amount) {
+            CombatEngineAPI engine = Global.getCombatEngine();
+            if (isExpired || engine.isPaused() || amount <= 0f || !Float.isFinite(amount)) return;
+            if (!activeShip(engine, ship) || ship.getOwner() != targetSide || source.getOwner() != sourceSide
+                    || ship.getOwner() == source.getOwner()) {
+                isExpired = true;
                 return;
             }
-      // 更新锚点位置，跟随目标舰船移动
-            this.location.set(OffSetToLocation(ship, offset));
-            this.entity.getLocation().set(location);
+            location.set(OffSetToLocation(ship, offset));
+            entity.getLocation().set(location);
             timer += amount;
 
-      // 爆炸前播放警告音效
-            if (timer < EXPLODE_DELAY) {
-                if (timer - lastBeepTime >= BEEP_INTERVAL) {
-          Global.getSoundPlayer().playSound("moci_wpn_beep", 1f, 0.7f, location, zeroVector);
-                    lastBeepTime = timer;
-                }
+            if (timer < EXPLODE_DELAY && timer - lastBeepTime >= BEEP_INTERVAL) {
+                Global.getSoundPlayer().playSound("moci_wpn_beep", 1f, .7f, location, zeroVector);
+                lastBeepTime = timer;
             }
-
-      // 延迟爆炸效果
-            if (timer >= nextExplosionTime && explosionCount < 6) {
+            if (timer >= nextExplosionTime) {
                 float f = normalizeAngle(facing + ship.getFacing());
-                // 获取触发武器的伤害值
-                float damage = 0;
-                for (WeaponAPI w : source.getAllWeapons()) {
-                    if (w.getId().equals("Moci_Weapon2")) {
-                        damage = w.getDamage().getDamage();
-                        break;
-                    }
-                }
-                
-                // 创建爆炸效果
-                DamagingExplosionSpec spec =
-                    new DamagingExplosionSpec(
-                        0.25f,
-                        75,
-                        50,
-                        damage * 0.2f,
-                        damage * 0.1f,
-                        CollisionClass.MISSILE_FF,
-                        CollisionClass.MISSILE_FF,
-                        3,
-                        5,
-                        1f,
-                        55,
-                        explosionColor1,
-                        explosionColor2);
-                Global.getCombatEngine().spawnDamagingExplosion(spec, source, location);
-
+                DamagingExplosionSpec spec = new DamagingExplosionSpec(
+                        .25f, 75, 50, damage * .2f, damage * .1f,
+                        CollisionClass.MISSILE_FF, CollisionClass.MISSILE_FF,
+                        3, 5, 1f, 55, explosionColor1, explosionColor2);
                 spec.setUseDetailedExplosion(false);
-        // 施加旋转力
-        float force = 45f;
-                forceRotate(1, f, force, null, location, ship, true, 10);
+                engine.spawnDamagingExplosion(spec, source, location);
+                forceRotate(1, f, 45f, null, location, ship, true, 10);
                 explosionCount++;
-        nextExplosionTime += 0.25f;
-        // 完成所有爆炸后标记为过期
-                if (explosionCount >= 6) {
-                    isExpired = true;
-                }
+                nextExplosionTime += .25f;
+                if (explosionCount >= 6) isExpired = true;
             }
         }
 
-        private boolean isExpired = false;
-
-        @Override
-        public boolean isExpired() {
-            return isExpired;
-        }
+        private boolean isExpired;
+        @Override public boolean isExpired() { return isExpired; }
     }
 
   /**
