@@ -7,7 +7,6 @@ import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.util.Misc;
 import java.util.List;
 import java.util.ArrayList;
-import data.scripts.combat.Moci_DrivingView;
 import data.scripts.weapons.units.Moci_NZ666FullBodyAnimationController;
 import wolf.KshatriyaMeleeAssist;
 import org.lwjgl.util.vector.Vector2f;
@@ -536,7 +535,6 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
                 aiControlled = false;
                 singleHand = !(leftOk && rightOk);
                 singleLeft = leftOk && !rightOk;
-                updateCamera();
                 target = null;
                 aimRate = 0f;
                 previousPosition.set(ship.getLocation());
@@ -602,12 +600,6 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
         WeaponAPI ref = singleHand ? (singleLeft ? leftSaber : rightSaber)
                 : (rightSaber != null ? rightSaber : leftSaber);
         return ref != null ? ref.getSpec().getMaxRange() : 220f;
-    }
-
-    private void updateCamera() {
-        if (ship != engine.getPlayerShip()) return;
-        boolean holdHeading = (active() && !isBackgroundAutofire()) || returnTime >= 0f;
-        Moci_DrivingView.updatePose(ship, holdHeading, false, holdHeading);
     }
 
     private boolean validTarget(ShipAPI candidate) {
@@ -697,7 +689,6 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
                 for (KshatriyaWingSaber wing : wings) if (wing.powered()) playBladeLoop(wing.cover, level);
             }
         }
-        updateCamera();
     }
 
     private void playBladeLoop(WeaponAPI mount, float level) {
