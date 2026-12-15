@@ -160,7 +160,13 @@ public class Moci_CombatSquadPilotIntegration {
         }
     }
 
-    private static void clearEffects(ShipAPI wingman) {
+    public static void clearCommanderEffectsFor(ShipAPI wingman) {
+        if (!(wingman.getCustomData().get(EFFECTS_KEY) instanceof AppliedEffects effects) || effects.commander == null) return;
+        Moci_CommanderEffects.removeCommanderEffects(wingman, MOD_ID);
+        wingman.setCustomData(EFFECTS_KEY, new AppliedEffects(null, effects.pilot));
+    }
+
+    public static void clearEffects(ShipAPI wingman) {
         if (!wingman.getCustomData().containsKey(EFFECTS_KEY)) return;
         Moci_CommanderEffects.removeCommanderEffects(wingman, MOD_ID);
         String id = MOD_ID + "_pilot_level";

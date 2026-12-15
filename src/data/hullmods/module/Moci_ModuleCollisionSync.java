@@ -101,6 +101,10 @@ public class Moci_ModuleCollisionSync extends BaseHullMod {
     public static void syncAttachedCollision(ShipAPI module, CollisionClass inherited) {
         CollisionClass current = module.getCollisionClass();
         if (inherited == null) return;
+        if (module.isPhased()) {
+            if (current != CollisionClass.NONE) module.setCollisionClass(CollisionClass.NONE);
+            return;
+        }
         if (inherited != CollisionClass.NONE) {
             if (module.getCustomData().containsKey(BEFORE_PARENT_NONE)) module.removeCustomData(BEFORE_PARENT_NONE);
         } else if (current != null && current != CollisionClass.NONE) {

@@ -114,6 +114,7 @@ public final class Moci_LaunchLifecycle extends BaseEveryFrameCombatPlugin {
             if (reservation.remaining <= 0f) {
                 reservation.release();
             } else {
+                Moci_CollisionStateManager.getInstance().refresh(ship);
                 ship.setCustomData(Moci_MSLaunchTravelDrive.LAUNCH_TIMER_KEY, reservation.remaining);
             }
         }
