@@ -11,6 +11,10 @@ public class WolfExhaustRibbon {
     private static final int SIZE=54;
     private final float[] x=new float[SIZE],y=new float[SIZE],dir=new float[SIZE],power=new float[SIZE],boosts=new float[SIZE];
     private final float[] cx=new float[SIZE+1],cy=new float[SIZE+1],level=new float[SIZE+1],ages=new float[SIZE+1],foreground=new float[SIZE+1],jet=new float[SIZE+1];
+    // One normal and two widths per section, shared by both strokes and both hull layers.
+    private final float[] normalX = new float[SIZE+1], normalY = new float[SIZE+1], uv = new float[SIZE+1];
+    private final float[] outerWidth = new float[SIZE+1], innerWidth = new float[SIZE+1];
+    private final float[] outerFade = new float[SIZE+1], innerFade = new float[SIZE+1];
     private final Vector2f previous=new Vector2f();
     private float lipOffsetX,lipOffsetY;
     private float previousDir,previousPower,previousBoost,remainder;
@@ -64,7 +68,14 @@ public class WolfExhaustRibbon {
     private void drawWorld(ShipAPI ship, SpriteAPI tex, Vector2f mouth, float angle,
                           boolean articulated, boolean nozzlePass, boolean underOnly, float widthScale,float opacity,
                           float maxLength) {
-        if(count<2)return;
+        int points = prepare(ship, mouth, angle, articulated, underOnly, widthScale, maxLength);
+        drawPrepared(points, tex, ship.getCombinedAlphaMult()*opacity, nozzlePass);
+    }
+
+    /** Geometry is owned by this ribbon and remains valid until its next prepare call. */
+    final int prepare(ShipAPI ship, Vector2f mouth, float angle, boolean articulated, boolean underOnly,
+                      float widthScale, float maxLength) {
+        if(count<2)return 0;
         cx[0]=mouth.x; cy[0]=mouth.y; level[0]=previousPower;
         ages[0]=0;jet[0]=previousBoost;
         double facing=Math.toRadians(ship.getFacing());
@@ -102,7 +113,7 @@ public class WolfExhaustRibbon {
             ages[n++]=age;
             hullX=x[k]; hullY=y[k];
         }
-        if(n<3)return;
+        if(n<3)return 0;
         if(lipOffsetX!=0f || lipOffsetY!=0f){
             // Blend across a section of the jet. A discrete pixel step never enters the downstream history.
             for(int i=0;i<n;i++){
@@ -145,34 +156,48 @@ public class WolfExhaustRibbon {
             }
             foreground[i]=1f-Math.max(0,Math.min(1,outside/5f));
         }
-        float alpha=ship.getCombinedAlphaMult()*opacity;
-        stroke(n,tex,alpha,false,nozzlePass,widthScale);
-        stroke(n,tex,alpha,true,nozzlePass,widthScale);
-    }
-    private void stroke(int n,SpriteAPI tex,float alpha,boolean core,boolean nozzlePass,float widthScale){
-        glBegin(GL_QUAD_STRIP);
         for(int i=0;i<n;i++){
             int prev=Math.max(0,i-1),next=Math.min(n-1,i+1);
             float dx=cx[next]-cx[prev],dy=cy[next]-cy[prev];
             float inv=1f/Math.max(.001f,(float)Math.hypot(dx,dy));
             float age=ages[i];
             float u=Math.min(1,age/LIFE);
-            float width=widthScale*(core?2.05f:5.2f)*(.46f+.54f*level[i])*(1-.70f*u);
-            // Round the leading cross-section at the lip before opening into the plume.
-            float root=Math.min(1f,age/.038f);
-            root=root*root*(3f-2f*root);
-            width*=.34f+.66f*root;
-            // The faster exhaust opens downstream of the lip, then tapers into a blue jet.
-            float opening=1f-(float)Math.exp(-age/.045f);
-            width*=1f+jet[i]*opening*(core?1.45f:1.85f)*(1f-.55f*u);
-            float fade=(1-u)*(core?1-u:1)*root;
-            fade*=nozzlePass?foreground[i]:1f-foreground[i];
+            normalX[i] = -dy*inv;
+            normalY[i] = dx*inv;
+            uv[i] = .50f+.48f*u;
+            float root = Math.min(1f, age/.038f);
+            root = root*root*(3f-2f*root);
+            float size = .46f+.54f*level[i];
+            float taper = 1-.70f*u;
+            float lip = .34f+.66f*root;
+            float boost = jet[i]*(1f-(float)Math.exp(-age/.045f));
+            outerWidth[i] = widthScale*5.2f*size*taper*lip*(1f+boost*1.85f*(1f-.55f*u));
+            innerWidth[i] = widthScale*2.05f*size*taper*lip*(1f+boost*1.45f*(1f-.55f*u));
+            outerFade[i] = (1-u)*root;
+            innerFade[i] = (1-u)*(1-u)*root;
+        }
+        return n;
+    }
+
+    final void drawPrepared(int n, SpriteAPI tex, float alpha, boolean nozzlePass) {
+        if (n < 3) return;
+        stroke(n, tex, alpha, false, nozzlePass);
+        stroke(n, tex, alpha, true, nozzlePass);
+    }
+
+    private void stroke(int n, SpriteAPI tex, float alpha, boolean core, boolean nozzlePass) {
+        float[] widths = core ? innerWidth : outerWidth;
+        float[] fades = core ? innerFade : outerFade;
+        float tw = tex.getTexWidth(), th = tex.getTexHeight();
+        glBegin(GL_QUAD_STRIP);
+        for(int i=0;i<n;i++){
+            float fade = fades[i]*(nozzlePass ? foreground[i] : 1f-foreground[i]);
             if(core)glColor4f(.62f,.89f,1f,alpha*level[i]*fade);
             else glColor4f(.16f,.54f,1f,alpha*level[i]*fade);
-            float nx=-dy*inv*width,ny=dx*inv*width;
-            float tx=(.50f+.48f*u)*tex.getTexWidth();
-            glTexCoord2f(tx,.012f*tex.getTexHeight());glVertex2f(cx[i]-nx,cy[i]-ny);
-            glTexCoord2f(tx,.988f*tex.getTexHeight());glVertex2f(cx[i]+nx,cy[i]+ny);
+            float nx=normalX[i]*widths[i], ny=normalY[i]*widths[i];
+            float tx=uv[i]*tw;
+            glTexCoord2f(tx,.012f*th);glVertex2f(cx[i]-nx,cy[i]-ny);
+            glTexCoord2f(tx,.988f*th);glVertex2f(cx[i]+nx,cy[i]+ny);
         }
         glEnd();
     }
