@@ -197,39 +197,8 @@ public class Moci_MSLaunchTravelDrive extends BaseShipSystemScript {
         return circularPos;
     }
 
-    /**
-     * 设置舰船位置的辅助方法
-     * 参考骤雨mod的安全实现，避免0向量问题
-     * 
-     * @param ship     目标舰船
-     * @param location 新位置
-     */
-    private void setShipLocation(ShipAPI ship, Vector2f location) {
-        // 位置有效性检查，防止0向量或无效坐标
-        if (location == null || (Math.abs(location.x) < 1f && Math.abs(location.y) < 1f)) {
-            Global.getLogger(this.getClass()).warn("检测到无效起飞位置: " + location + 
-                ", 舰船: " + ship.getHullSpec().getHullId() + ", 使用载机位置作为fallback");
-            
-            // 使用载机位置加随机偏移作为安全fallback
-            if (carrier != null) {
-                Vector2f safePos = new Vector2f(carrier.getLocation());
-                // 添加随机偏移避免重叠
-                float angle = (float) Math.random() * 360f;
-                float distance = carrier.getCollisionRadius() + ship.getCollisionRadius() + 50f;
-                Vector2f offset = Misc.getUnitVectorAtDegreeAngle(angle);
-                offset.scale(distance);
-                Vector2f.add(safePos, offset, safePos);
-                location = safePos;
-            } else {
-                Global.getLogger(this.getClass()).error("无法设置舰船位置：载机为null且位置无效");
-                return;
-            }
-        }
-        
-        // 使用骤雨mod的安全位置设置方法
-        Vector2f dif = new Vector2f(location);                    // 创建新向量作为差值
-        Vector2f.sub(location, ship.getLocation(), dif);         // 计算位置差
-        Vector2f.add(ship.getLocation(), dif, ship.getLocation()); // 将差值加到实体位置
+    private static boolean finitePosition(Vector2f location) {
+        return location != null && Float.isFinite(location.x) && Float.isFinite(location.y);
     }
 
     /**
@@ -316,7 +285,9 @@ public class Moci_MSLaunchTravelDrive extends BaseShipSystemScript {
         if (slot.getWeaponType() != WeaponType.LAUNCH_BAY) {
             return null;
         }
-        if (!reservation.claimSlot(slot.getId())) return null;
+        Vector2f location = slot.computePosition(carrier);
+        float facing = carrier.getFacing() + slot.getAngle();
+        if (!finitePosition(location) || !Float.isFinite(facing) || !reservation.claimSlot(slot.getId())) return null;
 
         if (Global.getCombatEngine().getPlayerShip() == ship) {
             Global.getSoundPlayer().playSound("ui_noise_static",
@@ -325,13 +296,8 @@ public class Moci_MSLaunchTravelDrive extends BaseShipSystemScript {
             carrier.getFluxTracker().showOverloadFloatyIfNeeded(Moci_TextLoader.getText("code_Moci_MSLaunchTravelDrive", "t002", "祝你好运！"), Color.white, 2f, true);
         }
 
-        ship.setFacing(carrier.getFacing() + slot.getAngle());
-        Vector2f location = slot.computePosition(carrier);
-        if (location != null) {
-            location = new Vector2f(location);
-        }
-
-        return new LaunchSlotResult(slot, location);
+        ship.setFacing(facing);
+        return new LaunchSlotResult(slot, new Vector2f(location));
     }
 
     private void rememberLaunchPoint(ShipAPI ship, ShipAPI carrier, WeaponSlotAPI slot, Vector2f takeOffLoc) {
@@ -344,7 +310,7 @@ public class Moci_MSLaunchTravelDrive extends BaseShipSystemScript {
         }
         if (slot != null) {
             ship.setCustomData(MEMORY_SLOT_KEY, slot.getId());
-        }
+        } else ship.removeCustomData(MEMORY_SLOT_KEY);
         if (takeOffLoc != null) {
             ship.setCustomData(MEMORY_POSITION_KEY, new Vector2f(takeOffLoc));
         }
@@ -383,18 +349,18 @@ public class Moci_MSLaunchTravelDrive extends BaseShipSystemScript {
                 usedSlot = slotResult.slot;
             }
             if (takeOffLoc == null) {
-                if (carrier.getLocation() == null) return false;
+                if (!finitePosition(carrier.getLocation())) return false;
                 takeOffLoc = new Vector2f(carrier.getLocation());
             }
             if (ENABLE_SAFE_LAUNCH_POSITION) {
                 takeOffLoc = calculateSafeLaunchPosition(ship, carrier, takeOffLoc);
             }
-            rememberLaunchPoint(ship, carrier, usedSlot, takeOffLoc);
+            if (!finitePosition(takeOffLoc)) return false;
             logLaunchEvent(ship, "起飞点确定。carrier=" + carrier.getName()
                     + ", slot=" + (usedSlot != null ? usedSlot.getId() : "fallback_center")
                     + ", location=" + takeOffLoc);
             ship.setLaunchingShip(carrier);
-            setShipLocation(ship, takeOffLoc);
+            ship.getLocation().set(takeOffLoc);
             ship.setAnimatedLaunch();
             List<ShipAPI> modules = ship.getChildModulesCopy();
             if (modules != null) {
@@ -411,6 +377,7 @@ public class Moci_MSLaunchTravelDrive extends BaseShipSystemScript {
             Moci_TravelDriveControl.stopTravelDrive(ship);
             ship.setCustomData(LAUNCHED_KEY, true);
             Global.getCombatEngine().getCustomData().put("moci_carrierDeployDone_" + ship.getId(), true);
+            rememberLaunchPoint(ship, carrier, usedSlot, ship.getLocation());
             completed = true;
             return true;
         } finally {

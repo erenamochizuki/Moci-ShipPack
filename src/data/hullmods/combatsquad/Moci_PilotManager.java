@@ -403,6 +403,13 @@ public class Moci_PilotManager {
         return exp instanceof Float ? (Float) exp : 0f;
     }
     
+    static void saveExperience(String commanderId, int index, float experience, boolean persistent) {
+        Map<String, Object> storage = persistent ? Global.getSector().getPersistentData() : Global.getCombatEngine().getCustomData();
+        String key = EXPERIENCE_KEY + index + "_" + commanderId;
+        storage.put(key, experience);
+        if (!Float.valueOf(experience).equals(storage.get(key))) throw new IllegalStateException("Pilot experience was not saved");
+    }
+
     /**
      * 获取当前编队规模
      */

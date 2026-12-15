@@ -1,7 +1,7 @@
 package data.hullmods.combatsquad;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
+import com.fs.starfarer.api.impl.campaign.ids.Skills;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.characters.PersonAPI;
@@ -36,21 +36,25 @@ public class Moci_PilotTraining {
         }
     }
     
-    // 等级提升所需经验 (最高7级)
-    private static final Map<Integer, Float> LEVEL_THRESHOLDS = new HashMap<>();
-    static {
-        LEVEL_THRESHOLDS.put(1, 100f);     // 1级需要100经验
-        LEVEL_THRESHOLDS.put(2, 300f);     // 2级需要300经验（累计）
-        LEVEL_THRESHOLDS.put(3, 600f);     // 3级需要600经验（累计）
-        LEVEL_THRESHOLDS.put(4, 1200f);    // 4级需要1200经验（累计）
-        LEVEL_THRESHOLDS.put(5, 2500f);    // 5级需要2500经验（累计）
-        LEVEL_THRESHOLDS.put(6, 4500f);    // 6级需要4500经验（累计）
-        LEVEL_THRESHOLDS.put(7, 8000f);    // 7级需要8000经验（累计）
+    // 余额制。表的索引为目标等级，升级只扣本次费用，剩余经验留到下一级。
+    private static final int[] LEVEL_COST = {0, 100, 450, 1200, 2700, 5700, 10700, 18700};
+    public static final int MAX_LEVEL = LEVEL_COST.length - 1;
+    private static final List<String> TRAINABLE = List.of(Skills.COMBAT_ENDURANCE, Skills.HELMSMANSHIP,
+            Skills.ENERGY_WEAPON_MASTERY, Skills.BALLISTIC_MASTERY, Skills.FIELD_MODULATION, Skills.TARGET_ANALYSIS,
+            Skills.IMPACT_MITIGATION, Skills.DAMAGE_CONTROL, Skills.POLARIZED_ARMOR, Skills.POINT_DEFENSE,
+            Skills.MISSILE_SPECIALIZATION, Skills.SYSTEMS_EXPERTISE);
+
+    public static int costForLevel(int targetLevel) {
+        return LEVEL_COST[Math.max(0, Math.min(MAX_LEVEL, targetLevel))];
     }
-    
-    // 最大等级
-    private static final int MAX_LEVEL = 7;
-    
+
+    public static List<String> availableSkills(PersonAPI pilot) {
+        // 控制台会打乱可选技能顺序，不能返回共享或不可变的列表。
+        List<String> result = new java.util.ArrayList<>();
+        for (String id : TRAINABLE) if (!pilot.getStats().hasSkill(id)) result.add(id);
+        return result;
+    }
+
     private static final float MAX_EXPERIENCE = 30000f;
     
     /**
@@ -81,63 +85,51 @@ public class Moci_PilotTraining {
         float newExp = Math.min(currentExp + expGain, MAX_EXPERIENCE); // 限制最大经验值
         
         // 保存新经验值
-        saveExperience(commanderId, pilotIndex, newExp, persistent);
+        Moci_PilotManager.saveExperience(commanderId, pilotIndex, newExp, persistent);
         
     }
     
-    /**
-     * 根据经验计算等级（修复HashMap迭代顺序问题）
-     */
-    private static int calculateLevel(float experience) {
-        int level = 0;
-        // 修复：使用确定的顺序遍历，从高到低检查
-        for (int checkLevel = MAX_LEVEL; checkLevel >= 1; checkLevel--) {
-            Float threshold = LEVEL_THRESHOLDS.get(checkLevel);
-            if (threshold != null && experience >= threshold) {
-                level = checkLevel;
-                break; // 找到最高满足条件的等级就退出
-            }
-        }
-        return level;
-    }
-    
-    /**
-     * 手动升级机师（用于界面升级按钮）
-     */
     public static boolean manualLevelUpPilot(String commanderId, int pilotIndex, boolean persistent) {
-        PersonAPI pilot = Moci_PilotManager.getPilot(commanderId, pilotIndex, persistent);
-        if (pilot == null) {
-            return false;
-        }
-        
-        int currentLevel = pilot.getStats().getLevel();
-        if (currentLevel >= MAX_LEVEL) {
-            return false;
-        }
-        
-        // 检查是否有足够经验升级
-        float currentExp = Moci_PilotManager.getExperience(commanderId, pilotIndex, persistent);
-        Float requiredExp = LEVEL_THRESHOLDS.get(currentLevel + 1);
-        if (requiredExp == null || currentExp < requiredExp) {
-            return false;
-        }
-        
-        // 计算技能上限
-        com.fs.starfarer.api.characters.MutableCharacterStatsAPI playerStats = Global.getSector().getPlayerFleet().getFleetData().getCommander().getStats();
-        int maxLevel = (int)playerStats.getDynamic().getMod(com.fs.starfarer.api.impl.campaign.ids.Stats.OFFICER_MAX_LEVEL_MOD).computeEffective(0) + (int)com.fs.starfarer.api.util.Misc.MAX_OFFICER_LEVEL;
-        int maxElite = calculatePilotMaxEliteSkills(pilot); // 使用机师专用的精英技能上限计算
-        int currentEliteSkills = com.fs.starfarer.api.util.Misc.getNumEliteSkills(pilot);
-        
-        // 升级到下一级
-        int newLevel = currentLevel + 1;
-        pilot.getStats().setLevel(newLevel);
-        
-        // 手动升级不消耗经验，保留当前累计
-        saveExperience(commanderId, pilotIndex, currentExp, persistent);
-        
-        return true;
+        return upgrade(commanderId, pilotIndex, persistent, null);
     }
-    
+
+    /** 同时提交等级、选择的技能和扣费。旧的纯升级入口沿用相同的费用和上限。 */
+    public static boolean upgrade(String commanderId, int index, boolean persistent, String skillId) {
+        PersonAPI pilot = Moci_PilotManager.getPilot(commanderId, index, persistent);
+        if (pilot == null) return false;
+        var stats = pilot.getStats();
+        int level = stats.getLevel();
+        if (level < 0 || level >= MAX_LEVEL || (skillId != null && (!TRAINABLE.contains(skillId) || stats.hasSkill(skillId)))) return false;
+        float balance = Moci_PilotManager.getExperience(commanderId, index, persistent);
+        int cost = costForLevel(level + 1);
+        if (!Float.isFinite(balance) || balance < cost) return false;
+        try {
+            stats.setLevel(level + 1);
+            if (skillId != null) stats.setSkillLevel(skillId, 1f);
+            if (stats.getLevel() != level + 1 || (skillId != null && stats.getSkillLevel(skillId) != 1f)) {
+                throw new IllegalStateException("Pilot upgrade was not applied");
+            }
+            Moci_PilotManager.saveExperience(commanderId, index, balance - cost, persistent);
+            return true;
+        } catch (RuntimeException ex) {
+            // 游戏或第三方回调可能在实际修改以后才报错，只恢复本次操作改变的字段。
+            try {
+                if (skillId != null && stats.getSkillLevel(skillId) != 0f) stats.setSkillLevel(skillId, 0f);
+            } finally {
+                try {
+                    if (stats.getLevel() != level) stats.setLevel(level);
+                } finally {
+                    if (Moci_PilotManager.getExperience(commanderId, index, persistent) != balance)
+                        Moci_PilotManager.saveExperience(commanderId, index, balance, persistent);
+                }
+            }
+            if (stats.getLevel() != level || (skillId != null && stats.getSkillLevel(skillId) != 0f))
+                throw new IllegalStateException("Pilot upgrade rollback failed", ex);
+            Global.getLogger(Moci_PilotTraining.class).warn("[MOCI-SQUAD] 机师升级失败，已撤销本次变更", ex);
+            return false;
+        }
+    }
+
     /**
      * 获取机师等级加成系数 (最高7级)
      */
@@ -158,41 +150,18 @@ public class Moci_PilotTraining {
         }
     }
     
-    /**
-     * 保存经验值
-     */
-    private static void saveExperience(String commanderId, int pilotIndex, float experience, boolean persistent) {
-        try {
-            Map<String, Object> storage = getStorage(persistent);
-            String key = "moci_combatSquad_exp_" + pilotIndex + "_" + commanderId;
-            storage.put(key, experience);
-        } catch (Exception e) {
-            // 静默处理保存失败
+    /** 旧扩展传入的是从 1 级开始的总经验。新界面传实际等级与余额。 */
+    @Deprecated
+    public static String getLevelProgressInfo(float totalExperience) {
+        int level = 1;
+        while (level < MAX_LEVEL && totalExperience >= costForLevel(level + 1)) {
+            totalExperience -= costForLevel(++level);
         }
+        return getLevelProgressInfo(level, totalExperience);
     }
-    
-    /**
-     * 获取存储对象
-     */
-    private static Map<String, Object> getStorage(boolean persistent) {
-        try {
-            if (persistent && Global.getSector() != null) {
-                return Global.getSector().getPersistentData();
-            } else if (Global.getCombatEngine() != null) {
-                return Global.getCombatEngine().getCustomData();
-            } else {
-                return new HashMap<>();
-            }
-        } catch (Exception e) {
-            return new HashMap<>();
-        }
-    }
-    
-    /**
-     * 获取等级进度信息
-     */
-    public static String getLevelProgressInfo(float experience) {
-        int currentLevel = calculateLevel(experience);
+
+    /** 仅凭经验余额无法反推实际等级。 */
+    public static String getLevelProgressInfo(int currentLevel, float experience) {
         if (currentLevel >= MAX_LEVEL) {
             return Moci_CombatSquadTextRegistry.format(
                     "pilot_training_level_max",
@@ -200,8 +169,8 @@ public class Moci_PilotTraining {
                     "level", String.valueOf(currentLevel));
         }
         
-        float nextLevelExp = LEVEL_THRESHOLDS.get(currentLevel + 1);
-        float progress = (experience / nextLevelExp) * 100f;
+        float nextLevelExp = costForLevel(currentLevel + 1);
+        float progress = Math.min(1f, Math.max(0f, experience / nextLevelExp)) * 100f;
         
         return Moci_CombatSquadTextRegistry.format(
                 "pilot_training_level_progress",
@@ -215,25 +184,10 @@ public class Moci_PilotTraining {
      */
     public static void processSquadExperienceEvent(String commanderId, ExperienceEvent event, 
                                                  float multiplier, boolean persistent) {
-        try {
-            int squadSize = Moci_PilotManager.getCurrentSquadSize(commanderId, persistent);
-            
-            if (squadSize <= 0) {
-                return;
-            }
-            
-            for (int i = 0; i < squadSize; i++) {
-                try {
-                    addExperience(commanderId, i, event, multiplier, persistent);
-                } catch (Exception e) {
-                    // 静默处理失败
-                }
-            }
-        } catch (Exception e) {
-            // 静默处理失败
-        }
+        int size = Moci_PilotManager.getCurrentSquadSize(commanderId, persistent);
+        for (int i = 0; i < size; i++) addExperience(commanderId, i, event, multiplier, persistent);
     }
-    
+
     /**
      * 计算机师的精英技能上限
      * 机师等级越高，可用的精英技能越多

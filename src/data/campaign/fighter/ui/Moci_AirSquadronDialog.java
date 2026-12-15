@@ -1052,7 +1052,7 @@ public final class Moci_AirSquadronDialog {
                 registerWeaponButton(remove, removeAction);
                 // Inventory/source enumeration is cached for this UI build, never repeated per frame.
                 List<WeaponAvailability> weapons = fittingWeapons.computeIfAbsent(slotId,
-                        key -> Moci_FighterLoadoutService.listAvailableFittingWeapons(slot));
+                        key -> Moci_FighterLoadoutService.listAvailableFittingWeapons(slot, selected.wingId(), draft));
                 if (weapons.isEmpty()) {
                     list.addPara(Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t055", "当前货舱、仓库和市场没有匹配武器。"), DIM, 8f);
                 } else {
@@ -1243,7 +1243,7 @@ public final class Moci_AirSquadronDialog {
         // 货舱里的同型号武器才是真正会被装配消耗的那份，因此必须最先判定；
         // 否则玩家看到的是市场/黑市的底色，会误以为买的是市场货。
         // 货舱来源保持透明底色（与周围扫描网格一致），其余三种给各自的提示色。
-        if (availability.cargo() > 0) return new Color(0, 0, 0, 0);
+        if (availability.cargo() > 0 || availability.prototype() > 0 || availability.reusable() > 0) return new Color(0, 0, 0, 0);
         if (availability.storage() > 0) return STORAGE;
         if (availability.market() > 0) return MARKET;
         if (availability.blackMarket() > 0) return BLACK_MARKET;
@@ -1432,7 +1432,10 @@ public final class Moci_AirSquadronDialog {
             para(tip, Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t081", "本槽改造值 "), Moci_FighterRefitBudget.weaponPoints(spec, original));
             para(tip, Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t082", "货舱 "), availability.cargo(), Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t083", "仓库 "), availability.storage(),
                     Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t084", "市场 "), availability.market(), Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t085", "黑市 "), availability.blackMarket());
-            if (availability.market() > 0 || availability.blackMarket() > 0) {
+            if (availability.prototype() > 0 || availability.reusable() > 0) {
+                para(tip, Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "stock_pool", "原型额度 "), availability.prototype(),
+                        Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "reuse_pool", "本联队可复用 "), availability.reusable());
+            } else if (availability.market() > 0 || availability.blackMarket() > 0) {
                 // 价格保持蓝色：这是买入成本提示，和「数量/性能」类数字的金色高亮区分开。
                 paraAccent(tip, Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t086", "市场单价："), Moci_FighterLoadoutService.bestMarketUnitPrice(spec), 5f);
                 tip.addPara(Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t087", "应用装配时自动购买。"), DIM, 5f);

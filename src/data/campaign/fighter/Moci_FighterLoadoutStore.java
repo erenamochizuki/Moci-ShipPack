@@ -29,11 +29,14 @@ public final class Moci_FighterLoadoutStore {
     private static String failure;
     /** 事务级失败：上一次落库或回滚失败；只用于提示，下一次成功写盘或读档即清空。 */
     private static String lastCommitFailure;
+    // 仅记住本进程已尝试写入、尚未提交的新定义。不得把其它实例新增的定义当成可覆盖项。
+    private static final Map<String, Moci_FighterLoadoutSpec> interrupted = new LinkedHashMap<>();
+    private static boolean interruptedMainWrite;
     private static boolean loaded;
     private Moci_FighterLoadoutStore() {}
 
     static synchronized void initialize() {
-        definitions.clear(); loaded = true; failure = null; lastCommitFailure = null;
+        definitions.clear(); interrupted.clear(); interruptedMainWrite = false; loaded = true; failure = null; lastCommitFailure = null;
         SettingsAPI settings = Global.getSettings();
         if (settings == null) { failure = Moci_TextLoader.getText("code_Moci_FighterLoadoutStore", "t001", "游戏配置尚未初始化"); return; }
         // 三份副本都参与恢复：main 优先，其余只补缺失条目；单份损坏不拖累其余副本。
@@ -245,19 +248,32 @@ public final class Moci_FighterLoadoutStore {
         String previous = null;
         Map<String, Moci_FighterLoadoutSpec> disk = Map.of();
         boolean mainWriteAttempted = false;
+        boolean pendingAttempted = false;
         try {
             if (settings.fileExistsInCommon(FILE_NAME)) {
                 previous = settings.readTextFileFromCommon(FILE_NAME);
-                disk = parse(previous);
+                try {
+                    disk = parse(previous);
+                } catch (JSONException | IllegalArgumentException damaged) {
+                    if (!interruptedMainWrite) throw damaged;
+                    // 上次写主文件被截断。重试前必须有可读且完整的恢复点。
+                    Map<String, Moci_FighterLoadoutSpec> backup = readCopy(BACKUP_FILE);
+                    if (backup == null) throw damaged;
+                    verify(backup, definitions);
+                    disk = backup;
+                    previous = serialize(backup);
+                }
             }
-            Map<String, Moci_FighterLoadoutSpec> next = new LinkedHashMap<>(definitions);
+            Map<String, Moci_FighterLoadoutSpec> known = new LinkedHashMap<>(definitions);
+            known.putAll(interrupted);
+            Map<String, Moci_FighterLoadoutSpec> next = new LinkedHashMap<>(known);
             next.put(spec.getWingId(), spec);
             // 中断后重试同一装配时，pending 可能已含本次定义。这条记录会原样保留。
-            if (!canReplace(disk, definitions) || !canRewriteCopies(definitions, BACKUP_FILE)
-                    || !canRewriteCopies(next, PENDING_FILE)) return false;
+            if (!canReplace(disk, known) || !canRewriteCopies(known, BACKUP_FILE, PENDING_FILE)) return false;
             String text = serialize(next);
             String oversize = oversizeReason(text);
             if (oversize != null) return commitFailed(oversize, null);
+            pendingAttempted = true;
             writeAndVerify(settings, PENDING_FILE, text, next);
             // 写主文件前，backup 先保存内存里的完整旧库：它包含主文件的全部定义，是可靠的恢复点。
             writeAndVerify(settings, BACKUP_FILE, serialize(definitions), definitions);
@@ -266,12 +282,14 @@ public final class Moci_FighterLoadoutStore {
             // Both durable copies contain every committed definition before any asset changes.
             // Pending remains a third recovery source if a failed write damages either copy.
             writeAndVerify(settings, BACKUP_FILE, text, next);
-            definitions.clear(); definitions.putAll(next);
+            definitions.clear(); definitions.putAll(next); interrupted.clear(); interruptedMainWrite = false;
             lastCommitFailure = null;
             return true;
         } catch (IOException | JSONException | RuntimeException ex) {
             // 事务回滚：文件 IO/JSON 解析只能在读写时发现，RuntimeException 包括读回校验失败和引擎内部的累计写入上限。
             // 失败后把主文件还原成写入前的内容，再返回失败；内存保持旧库。
+            if (pendingAttempted) interrupted.put(spec.getWingId(), spec);
+            if (mainWriteAttempted) interruptedMainWrite = true;
             if (mainWriteAttempted && previous != null) restoreMain(settings, previous, disk);
             return commitFailed(ex.getMessage(), ex);
         }
@@ -310,8 +328,13 @@ public final class Moci_FighterLoadoutStore {
     }
     private static void restoreMain(SettingsAPI settings, String previous, Map<String, Moci_FighterLoadoutSpec> disk) {
         try {
+            // 回滚也要复核当前主文件，不能覆盖写入期间由其他运行加入的新定义。
+            Map<String, Moci_FighterLoadoutSpec> known = new LinkedHashMap<>(definitions);
+            known.putAll(interrupted);
+            if (!canRewriteCopies(known, FILE_NAME)) return;
             settings.writeTextFileToCommon(FILE_NAME, previous);
             verify(parse(settings.readTextFileFromCommon(FILE_NAME)), disk);
+            interruptedMainWrite = false;
         } catch (IOException | JSONException | RuntimeException restoreFailure) {
             // 事务回滚本身的写盘也可能失败；backup 与 pending 仍保留完整内容，下次启动由 initialize 合并。
             Global.getLogger(Moci_FighterLoadoutStore.class).error("Fighter catalog restore failed; retain backup", restoreFailure);

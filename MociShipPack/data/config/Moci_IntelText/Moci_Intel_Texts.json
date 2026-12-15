@@ -314,7 +314,7 @@
     "help_ops_3": "- 点击 {assign_ship} 为机师选择自定义舰船",
     "help_ops_4": "- 点击 {change_portrait} 为机师选择新头像",
     "help_ops_5": "- 使用输入框和按钮修改机师 {name} 和 {callsign}",
-    "help_ops_6": "- 当机师经验足够时，点击 {upgrade} 学习新技能",
+    "help_ops_6": "- 当机师经验足够时，点击 {upgrade} 学习新技能，扣除本级所需经验，余额保留",
     "help_ops_7": "- 当有精英化点数时，点击 {elite} 提升技能等级",
     "help_section_notes": "注意事项",
     "help_notes_1": "- 编队数据会 {autosave} ，无需手动操作",

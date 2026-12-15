@@ -278,11 +278,16 @@ public class Moci_RepairBayScript implements AdvanceableListener {
         void emergencyRelease() {
             if (!isOccupied || rs == null) return;
             Moci_MobileSuitRepairTracker.getOrCreate(rs).markEmergencyRelease();
-            forceFinishRepair();
+            launchFromBay();
         }
 
         /** 通过接近阶段使用的同一个整备会话，统一解除整备保护。 */
         public void forceFinishRepair() {
+            if (bay.getShip().isPhased() && hasValidHost(rs)) return;
+            launchFromBay();
+        }
+
+        private void launchFromBay() {
             if (!isOccupied || rs == null) {
                 return;
             }

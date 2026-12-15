@@ -18,6 +18,7 @@ import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
 import data.ai.Moci_ReturnToCarrierModule;
+import data.shipsystems.scripts.travel.Moci_MSLaunchTravelDrive;
 import data.scripts.ships.ai.Moci_MechTurretAI;
 import data.scripts.util.Moci_TextLoader;
 
@@ -547,6 +548,7 @@ public class Moci_LandingSequence extends BaseHullMod {
             return null;
         }
         Object value = ship.getCustomData().get(LAST_LANDING_CARRIER_ID_KEY);
+        if (!(value instanceof String)) value = ship.getCustomData().get(Moci_MSLaunchTravelDrive.MEMORY_CARRIER_KEY);
         return value instanceof String ? (String) value : null;
     }
 
@@ -554,7 +556,10 @@ public class Moci_LandingSequence extends BaseHullMod {
         if (ship == null) {
             return null;
         }
-        Object value = ship.getCustomData().get(LAST_LANDING_BAY_SLOT_ID_KEY);
+        // 母舰和槽位必须来自同一次记录。不能给没有槽位的整备舱套用最初弹射槽。
+        String key = ship.getCustomData().get(LAST_LANDING_CARRIER_ID_KEY) instanceof String
+                ? LAST_LANDING_BAY_SLOT_ID_KEY : Moci_MSLaunchTravelDrive.MEMORY_SLOT_KEY;
+        Object value = ship.getCustomData().get(key);
         return value instanceof String ? (String) value : null;
     }
 

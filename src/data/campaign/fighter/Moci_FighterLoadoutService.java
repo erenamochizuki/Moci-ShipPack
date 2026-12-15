@@ -69,11 +69,15 @@ public final class Moci_FighterLoadoutService {
     }
     /** A fitting weapon that is present in at least one visible player-accessible source. */
     public record WeaponAvailability(WeaponSpecAPI spec, int cargo, int storage,
-            int market, int blackMarket) {
-        public int total() {
-            return Math.addExact(Math.addExact(cargo, storage), Math.addExact(market, blackMarket));
+            int market, int blackMarket, int prototype, int reusable) {
+        public WeaponAvailability(WeaponSpecAPI spec, int cargo, int storage, int market, int blackMarket) {
+            this(spec, cargo, storage, market, blackMarket, 0, 0);
         }
-        public boolean isAvailable() { return cargo > 0 || storage > 0 || market > 0 || blackMarket > 0; }
+        public int total() {
+            return Math.addExact(Math.addExact(Math.addExact(cargo, storage), Math.addExact(market, blackMarket)),
+                    Math.addExact(prototype, reusable));
+        }
+        public boolean isAvailable() { return cargo > 0 || storage > 0 || market > 0 || blackMarket > 0 || prototype > 0 || reusable > 0; }
     }
     private enum WeaponSource { CARGO, STORAGE, MARKET, BLACK_MARKET }
     private record DisplayCargo(CargoAPI cargo, WeaponSource source, SubmarketAPI submarket) {}
@@ -494,14 +498,23 @@ public final class Moci_FighterLoadoutService {
         return result;
     }
 
-    /**
-     * Returns only fitting weapons that can currently be seen in the player's
-     * cargo, accessible storage, or the market at the current interaction.
-     * Market entries are display-only; the existing refit transaction still
-     * consumes cargo/storage and will report a shortage before mutating anything.
-     */
+    /** 保留不含联队上下文的库存查询。 */
     public static List<WeaponAvailability> listAvailableFittingWeapons(WeaponSlotAPI slot) {
+        return listAvailableFittingWeapons(slot, null, Map.of());
+    }
+
+    /** 草稿只占用本机库的免费额度和已付费装备。候选槽自身不消耗第二份。 */
+    public static List<WeaponAvailability> listAvailableFittingWeapons(WeaponSlotAPI slot, String wingId,
+                                                                      Map<String, String> draft) {
         if (slot == null || Global.getSettings() == null) return List.of();
+        Moci_FighterLoadoutSpec saved = wingId == null ? null : Moci_FighterLoadoutStore.get(wingId);
+        Map<String, String> baseline = saved != null ? saved.getBaseline()
+                : wingId == null ? Map.of() : readPrototypeLoadout(wingId);
+        Map<String, Integer> allowance = countWeapons(baseline);
+        Map<String, Integer> installed = saved == null ? Map.of() : paid(saved.getLoadout(), baseline);
+        Map<String, String> otherSlots = new LinkedHashMap<>(draft);
+        otherSlots.remove(slot.getId());
+        Map<String, Integer> used = countWeapons(otherSlots);
         List<DisplayCargo> sources = displaySources();
         if (sources.isEmpty()) return List.of();
         List<WeaponAvailability> result = new ArrayList<>();
@@ -520,8 +533,11 @@ public final class Moci_FighterLoadoutService {
                     case BLACK_MARKET -> blackMarket = Math.addExact(blackMarket, count);
                 }
             }
-            if (cargo > 0 || storage > 0 || market > 0 || blackMarket > 0) {
-                result.add(new WeaponAvailability(spec, cargo, storage, market, blackMarket));
+            String id = spec.getWeaponId();
+            int free = allowance.getOrDefault(id, 0) - used.getOrDefault(id, 0);
+            int reusable = Math.max(0, installed.getOrDefault(id, 0) + Math.min(0, free));
+            if (cargo > 0 || storage > 0 || market > 0 || blackMarket > 0 || free > 0 || reusable > 0) {
+                result.add(new WeaponAvailability(spec, cargo, storage, market, blackMarket, Math.max(0, free), reusable));
             }
         }
         result.sort(Comparator.comparing((WeaponAvailability w) -> Objects.toString(w.spec().getType(), ""))
@@ -928,6 +944,10 @@ public final class Moci_FighterLoadoutService {
             return Moci_FighterLoadoutStore.describeFailure();
         }
         ShipVariantAPI before = member.getVariant();
+        if (findMember(plan.memberId) != member || !Objects.equals(before.getWingId(plan.bayIndex), plan.sourceWingId)
+                || !before.hasHullMod(HULLMOD_ID)) {
+            return Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t051", "母舰装配已改变，请重新确认");
+        }
         ShipVariantAPI next = isolatedVariant(before, member.getId());
         next.setWingId(plan.bayIndex, plan.targetWingId);
         if (!plan.targetWingId.equals(next.getWingId(plan.bayIndex))) return Moci_TextLoader.getText("code_Moci_FighterLoadoutService", "t038", "该机库拒绝替换联队");
@@ -1283,8 +1303,8 @@ public final class Moci_FighterLoadoutService {
             // 都按快照把母舰和每个来源库存恢复原样；恢复不完整时进入只读保护。
             boolean restored = true;
             if (mutationsStarted) {
-                if (member.getVariant() != before) try {
-                    member.setVariant(before, false, true);
+                try {
+                    if (member.getVariant() != before) member.setVariant(before, false, true);
                 } catch (RuntimeException rollbackFailure) {
                     // 回滚中的回滚：写回旧变体失败也要继续恢复库存，最后按实际状态判断是否恢复。
                     Global.getLogger(Moci_FighterLoadoutService.class).warn(LOG_PREFIX + "装配回滚回调异常", rollbackFailure);

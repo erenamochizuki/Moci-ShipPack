@@ -85,7 +85,7 @@ public final class Moci_CombatSquadDialog {
     private static final int AI_GRID_COLS = 4;
     /** 图标网格里格子之间的间距。 */
     private static final float AI_GRID_GAP = 6f;
-    private static final int MAX_LEVEL = 7;
+    private static final int MAX_LEVEL = Moci_PilotTraining.MAX_LEVEL;
     private static final String FIELD_FONT = "graphics/fonts/insignia21LTaa.fnt";
 
     private static final Color C_CARD = new Color(10, 20, 28, 210);
