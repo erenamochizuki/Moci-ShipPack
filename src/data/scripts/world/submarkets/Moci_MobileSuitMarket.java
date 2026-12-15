@@ -116,7 +116,7 @@ public class Moci_MobileSuitMarket extends BaseSubmarketPlugin {
                 boolean isFrigate = spec.getHullSize() == ShipAPI.HullSize.FRIGATE;
                 String manufacturer = spec.getManufacturer();
                 boolean hasManufacturer = manufacturer != null && !manufacturer.isEmpty();
-                boolean isAllowedManufacturer = hasManufacturer && Moci_CombatSquadConfigLoader.isManufacturerAllowed(manufacturer);
+                boolean isAllowedManufacturer = hasManufacturer && Moci_CombatSquadConfigLoader.getManufacturers("moci_shippack").contains(manufacturer);
                 boolean hasNoSellTag = spec.hasTag("no_dealer") || spec.hasTag("no_sell");
                 
                 // 记录失败原因
@@ -210,7 +210,7 @@ public class Moci_MobileSuitMarket extends BaseSubmarketPlugin {
             return false;
         }
         
-        if (!Moci_CombatSquadConfigLoader.isManufacturerAllowed(manufacturer)) {
+        if (!Moci_CombatSquadConfigLoader.getManufacturers("moci_shippack").contains(manufacturer)) {
             return false;
         }
         
@@ -227,7 +227,7 @@ public class Moci_MobileSuitMarket extends BaseSubmarketPlugin {
      */
     private void logAllowedManufacturers() {
         log.info("允许的制造商列表:");
-        for (String manufacturer : Moci_CombatSquadConfigLoader.getAllowedManufacturers()) {
+        for (String manufacturer : Moci_CombatSquadConfigLoader.getManufacturers("moci_shippack")) {
             log.info("  - " + manufacturer);
         }
     }

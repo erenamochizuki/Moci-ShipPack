@@ -7,7 +7,6 @@ import org.lwjgl.util.vector.Vector2f;
 import org.moci.filmshield.api.FilmShield;
 import org.moci.filmshield.core.FilmShieldController;
 import data.scripts.gn.Moci_FilmShieldIntegration;
-import data.scripts.ships.ai.Moci_GNShieldAI;
 /** Legacy hullmod/listener name retained for existing content and saves. */
 public class Moci_GNShield_Script extends FilmShieldController {
     public static final String KEY="Moci_GNShield_Absorb";
@@ -31,7 +30,7 @@ public class Moci_GNShield_Script extends FilmShieldController {
     }
     public static boolean hasShield(ShipAPI ship) { return FilmShield.find(ship) instanceof Moci_GNShield_Script; }
     public static String getKey() { return KEY; }
-    /** 保留本体 GN 盾的关盾装甲快照，并按显式实验开关安装全向盾感知 AI。 */
+    /** 保留本体 GN 盾的原生关盾装甲快照。 */
     @Override public void advance(float amount) {
         super.advance(amount);
         ShipAPI ship=getShip();
@@ -41,8 +40,6 @@ public class Moci_GNShield_Script extends FilmShieldController {
             // 本体非模块舰关盾时也刷新基准，避免下一次开盾恢复关盾期间的装甲损失。
             if(shield!=null&&!shield.isOn()) saveArmor();
         }
-        if(!Moci_FilmShieldIntegration.omniPerceptionAIEnabled()) return;
-        if(FilmShield.find(getShip())==this) Moci_GNShieldAI.ensureInstalled(getShip());
     }
     @Override protected void attachModules() {
         if(getShip().isShipWithModules()) for(ShipAPI module:getShip().getChildModulesCopy())

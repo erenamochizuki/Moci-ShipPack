@@ -1,6 +1,5 @@
 package data.scripts;
 
-import data.scripts.combatsquad.Moci_CombatSquadBattleListener;
 import data.scripts.shipboardai.Moci_ShipboardAIBattleListener;
 
 import com.fs.starfarer.api.BaseModPlugin;
@@ -26,19 +25,14 @@ import data.scripts.impl.Moci_NergalHeavyIndustriesColonyManager;
 import data.scripts.impl.Moci_TulipColonyManager;
 import data.scripts.impl.Moci_YurikaStoryManager;
 import data.scripts.impl.Moci_CampaignTime;
-import data.scripts.ships.ai.Moci_MechTurretAI;
 import data.scripts.weapons.render.Moci_GNShieldRendering_Shader;
 
 import data.scripts.weapons.ai.Moci_Weapon1AI;
 import data.scripts.weapons.ai.Moci_Aestivalis_Weapon1AI;
 import data.scripts.weapons.ai.Moci_Weapon2AI;
 
-import data.campaign.intel.Moci_CombatSquadManagerIntel;
 import data.campaign.intel.Moci_ShipboardAIManagerIntel;
 import data.campaign.MociRecoverableShipCampaignPlugin;
-import data.campaign.Moci_AirSquadronCoordinator;
-import data.campaign.fighter.Moci_FighterLoadoutLifecycle;
-import data.campaign.fighter.Moci_FighterLoadoutService;
 import org.apache.log4j.Logger;
 import org.dark.shaders.light.LightData;
 import org.dark.shaders.util.ShaderLib;
@@ -275,14 +269,6 @@ public class Moci_bounty_plugin extends BaseModPlugin {
         }
     }
     @Override
-    public PluginPick<ShipAIPlugin> pickShipAI(FleetMemberAPI member, ShipAPI ship) {
-        if (Moci_MechTurretAI.shouldAssignTurretAI(ship)) {
-            return new PluginPick<>(new Moci_MechTurretAI(ship), CampaignPlugin.PickPriority.HIGHEST);
-        }
-        return null;
-    }
-
-    @Override
     public PluginPick<AutofireAIPlugin> pickWeaponAutofireAI(WeaponAPI weapon) {
         switch (weapon.getId()) {
             case "Moci_Weapon1":
@@ -345,17 +331,12 @@ public class Moci_bounty_plugin extends BaseModPlugin {
                     
     @Override
     public void onApplicationLoad() throws Exception {
-        // Dynamic fighter specs must exist before the game starts deserializing saved variants.
-        Moci_FighterLoadoutService.initializeApplication();
-        initShaderLib();
-        Moci_MechTurretAI.loadSettings();
-
-        // 初始化MagicLib子系统管理器（可选依赖，失败不影响主功能）
-        try {
-            org.magiclib.subsystems.MagicSubsystemsManager.initialize();
-        } catch (Exception e) {
-            // MagicLib未安装，跳过
+        for (String key : new String[]{"Moci_NewtypeActivationKey", "Moci_ZetaReloadKey", "Moci_ZetaCeaseFireKey",
+                "Moci_ZetaBiosensorJamKey", "Moci_UnicornEwKey"}) {
+            data.subsystems.Moci_HotkeySubsystem.registerKey(key, "moci_shippack");
         }
+        org.moci.mechlib.api.MechLibAPI.registerPage(new Moci_ShipboardAIManagerIntel());
+        initShaderLib();
 
         // 初始化动态部署点系统配置
         initializeDynamicDeploymentSystem();
@@ -407,18 +388,7 @@ public class Moci_bounty_plugin extends BaseModPlugin {
     }
 
     @Override
-    public void beforeGameSave() {
-        // 自定义联队的定义必须跟着存档走：只写在 saves/common 的注册库里的话，换机器或清理
-        // common 目录后存档里的联队就找不到定义。这里把整份注册库写进 persistent data。
-        Moci_FighterLoadoutLifecycle.beforeGameSave();
-        super.beforeGameSave();
-    }
-
-    @Override
     public void onGameLoad(boolean newGame) {
-        // 读档顺序固定：内嵌副本回灌 → 注册定义 → 安装市场守卫。
-        Moci_FighterLoadoutLifecycle.onGameLoad(newGame);
-        Moci_AirSquadronCoordinator.register();
         // 初始化Tulip殖民地（支持中途加入mod）
         Moci_TulipColonyManager.initializeTulipColony();
         // 尼尔加星系仅在缺失时创建，已存在时保留当前归属及市场状态。
@@ -428,8 +398,6 @@ public class Moci_bounty_plugin extends BaseModPlugin {
         }
         Moci_YurikaStoryManager.ensureLoaded();
         
-        // 加载CombatSquad配置文件
-        data.hullmods.combatsquad.Moci_CombatSquadConfigLoader.loadAllConfigs();
         // 加载舰载AI配置文件
         data.hullmods.shipboardai.Moci_ShipboardAIConfigLoader.loadAllConfigs();
         
@@ -454,13 +422,7 @@ public class Moci_bounty_plugin extends BaseModPlugin {
         // 初始化维护舱门管理器
         initializeMaintenanceGantryManager();
 
-        // 初始化CombatSquad Intel管理
-        initializeCombatSquadIntel();
-        // 初始化舰载AI Intel管理
-        initializeShipboardAIIntel();
 
-        // 注册CombatSquad机师经验系统
-        registerCombatSquadBattleListener();
         // 注册舰载AI经验系统
         registerShipboardAIBattleListener();
     }
@@ -525,45 +487,6 @@ public class Moci_bounty_plugin extends BaseModPlugin {
         manager.updateFleetEffects();
     }
 
-    /**
-     * 初始化CombatSquad Intel管理
-     */
-    private void initializeCombatSquadIntel() {
-        log.info("=== CombatSquad Intel管理系统初始化开始 ===");
-
-        // 检查是否已存在
-        boolean hasIntel = Global.getSector().getIntelManager().hasIntelOfClass(Moci_CombatSquadManagerIntel.class);
-        log.info("Intel存在检查结果: " + hasIntel);
-
-        if (hasIntel) {
-            int refreshed = 0;
-            for (Object intelObj : Global.getSector().getIntelManager().getIntel()) {
-                if (intelObj instanceof Moci_CombatSquadManagerIntel) {
-                    ((Moci_CombatSquadManagerIntel) intelObj).setImportant(true);
-                    refreshed++;
-                }
-            }
-            log.info("CombatSquad机师管理Intel已存在，已刷新重要标记，数量: " + refreshed);
-            log.info("CombatSquad机师管理Intel已存在，跳过创建");
-            log.info("=== CombatSquad Intel管理系统初始化完成 ===");
-            return;
-        }
-
-        // 创建新Intel
-        log.info("正在创建新的CombatSquad Intel...");
-        Moci_CombatSquadManagerIntel intel = new Moci_CombatSquadManagerIntel();
-        log.info("CombatSquad Intel实例创建成功: " + intel.getClass().getName());
-
-        // 验证是否成功添加
-        boolean hasAfterCreation = Global.getSector().getIntelManager()
-                .hasIntelOfClass(Moci_CombatSquadManagerIntel.class);
-        log.info("Intel添加验证: " + hasAfterCreation);
-        log.info("当前Intel总数: " + Global.getSector().getIntelManager().getIntel().size());
-
-        log.info("CombatSquad机师管理Intel创建完成");
-        log.info("=== CombatSquad Intel管理系统初始化完成 ===");
-    }
-
     @Override
     public void onNewGame() {
         // 初始化Tulip殖民地
@@ -574,7 +497,6 @@ public class Moci_bounty_plugin extends BaseModPlugin {
         
         // 新游戏时也注册战斗监听器
         registerCombatLootListener();
-        registerCombatSquadBattleListener();
         registerShipboardAIBattleListener();
     }
 
@@ -600,36 +522,6 @@ public class Moci_bounty_plugin extends BaseModPlugin {
 
         Global.getSector().addTransientListener(new Moci_CombatLootListener());
         log.info("Moci战斗掉落监听器已注册");
-    }
-
-    /**
-     * 注册CombatSquad战斗监听器
-     */
-    private void registerCombatSquadBattleListener() {
-        removeBattleListeners(Moci_CombatSquadBattleListener.class);
-        Global.getSector().addTransientListener(new Moci_CombatSquadBattleListener());
-        log.info("CombatSquad战斗监听器已注册");
-    }
-
-    /**
-     * 初始化舰载AI Intel管理
-     */
-    private void initializeShipboardAIIntel() {
-        log.info("=== 舰载AI Intel管理系统初始化开始 ===");
-
-        boolean hasIntel = Global.getSector().getIntelManager().hasIntelOfClass(Moci_ShipboardAIManagerIntel.class);
-        log.info("舰载AI Intel存在检查结果: " + hasIntel);
-
-        if (hasIntel) {
-            log.info("舰载AI管理Intel已存在，跳过创建");
-            log.info("=== 舰载AI Intel管理系统初始化完成 ===");
-            return;
-        }
-
-        log.info("正在创建新的舰载AI Intel...");
-        Moci_ShipboardAIManagerIntel intel = new Moci_ShipboardAIManagerIntel();
-        log.info("舰载AI Intel实例创建成功: " + intel.getClass().getName());
-        log.info("=== 舰载AI Intel管理系统初始化完成 ===");
     }
 
     /**

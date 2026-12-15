@@ -121,8 +121,8 @@
     "code_Moci_HotkeySubsystem": {
         "t001": "未绑定",
         "t002": "未分配键，去 LunaLib 设置",
-        "t003": "没有分到按键，请在 LunaLib → Moci 里给「",
-        "t004": "」设置按键",
+        "t003": "没有分到按键，请在 LunaLib 中为“",
+        "t004": "”设置按键",
         "t005": "这台机体没有挂载对应的按键"
     },
     "code_Moci_LandingAI": {

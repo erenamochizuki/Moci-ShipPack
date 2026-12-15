@@ -1,0 +1,54 @@
+{
+  "squadDirectory": "data/config/MociCombatSquad/",
+  "wingTags": [
+    "moci_ms_fighter"
+  ],
+  "textFiles": [
+    "data/config/Moci_Hullmod_Texts/Moci_Hullmod_Texts.json",
+    "data/config/Moci_IntelText/Moci_Intel_Texts.json",
+    "data/config/Moci_CampaignText/Moci_Campaign_Texts.json",
+    "data/config/Moci_CodeText/Moci_Code_Texts_Campaign.json",
+    "data/config/Moci_CodeText/Moci_Code_Texts_Dialog.json",
+    "data/config/Moci_CodeText/Moci_Code_Texts_Combat.json"
+  ],
+  "supportClasses": {
+    "Moci_RX_78_2": [
+      "Moci_RGM_79",
+      "Moci_RMS_179",
+      "Moci_RGM_86",
+      "Moci_RGM_79P",
+      "Moci_RGM_79SP"
+    ],
+    "Moci_RX_78_1": [
+      "Moci_RGM_79",
+      "Moci_RMS_179",
+      "Moci_RGM_86",
+      "Moci_RGM_79P",
+      "Moci_RGM_79SP"
+    ],
+    "Moci_RX_78_3": [
+      "Moci_RGM_79",
+      "Moci_RMS_179",
+      "Moci_RGM_86",
+      "Moci_RGM_79P",
+      "Moci_RGM_79SP"
+    ],
+    "Moci_FA_78_3": [
+      "Moci_RGM_79",
+      "Moci_RMS_179",
+      "Moci_RGM_86",
+      "Moci_RGM_79P",
+      "Moci_RGM_79SP"
+    ],
+    "Moci_RGM_79SP": [
+      "Moci_RGM_79",
+      "Moci_RMS_179",
+      "Moci_RGM_86"
+    ],
+    "Moci_RGM_79P": [
+      "Moci_RGM_79",
+      "Moci_RMS_179",
+      "Moci_RGM_86"
+    ]
+  }
+}

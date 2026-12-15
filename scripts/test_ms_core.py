@@ -16,7 +16,8 @@ def main():
     compiler = shutil.which(str(Path(home) / 'bin/javac') if home else 'javac')
     if not compiler:
         raise SystemExit('Set JAVA_HOME to JDK 17.')
-    libraries = [jar, ROOT / 'lib/starfarer.api.jar', ROOT / 'lib/starfarer_obf.jar',
+    mechlib = ROOT.parent / 'MechLib/jars/MechLib.jar'
+    libraries = [jar, mechlib, ROOT / 'lib/starfarer.api.jar', ROOT / 'lib/starfarer_obf.jar',
                  ROOT / 'lib/*', ROOT / 'lib97/*', ROOT / 'Moci的贴膜盾前置/jars/FilmShield.jar']
     with tempfile.TemporaryDirectory(prefix='moci-ms-core-') as temp:
         cp = os.pathsep.join(map(str, [temp, *libraries]))

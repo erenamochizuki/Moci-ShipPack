@@ -18,11 +18,6 @@ public final class Moci_FilmShieldIntegration {
         .colors(new Color(55,145,255),new Color(255,20,45)).build();
     private Moci_FilmShieldIntegration() {}
     public static ShieldProfile profile() { return PROFILE; }
-    /**
-     * AI 全向盾感知（实验）总开关，对应 LunaSettings 的 Moci_gnShieldOmniPerceptionAI，缺省 false。
-     * 关闭时不会替换舰船 AI、也不会改写原生护盾弧度，GN 贴膜盾行为与未加该功能时完全一致。
-     */
-    public static boolean omniPerceptionAIEnabled() { return bool("Moci_gnShieldOmniPerceptionAI",false); }
     public static boolean shouldRender(ShipAPI ship,int fighters) {
         if(ship.isDoNotRender() || data.shipsystems.scripts.travel.Moci_MassDrive.hidesArrivalHull(ship)) return false;
         if(!ship.isFighter()) return true;

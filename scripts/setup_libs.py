@@ -4,7 +4,7 @@
     python scripts/setup_libs.py "D:/Games/Starsector"
 
 游戏目录里需要已安装并能找到这些前置 mod 的 jar：LazyLib、MagicLib、LunaLib、
-GraphicsLib、BoxUtil、Nexerelin、Moci的贴膜盾前置（1.4.0 及以上）。
+GraphicsLib、BoxUtil、Nexerelin、MechLib、Moci的贴膜盾前置（1.4.0 及以上）。
 mod 文件夹名不限，按 jar 文件名在 mods/*/jars/ 下查找。
 """
 import shutil
@@ -20,7 +20,7 @@ CORE = [
     "jaxb-api-2.4.0-b180830.0359.jar", "txw2-3.0.2.jar", "webp-imageio-0.1.6.jar",
 ]
 # 前置 mod 的 jar → lib/
-MOD_LIB = ["ExerelinCore.jar", "BoxUtilMod.jar", "Graphics.jar", "FilmShield.jar"]
+MOD_LIB = ["ExerelinCore.jar", "BoxUtilMod.jar", "Graphics.jar", "FilmShield.jar", "MechLib.jar"]
 # 前置 mod 的 jar → lib97/
 MOD_LIB97 = ["LazyLib.jar", "LazyLib-Kotlin.jar", "LunaLib.jar", "Lunalib-Kotlin.jar",
              "MagicLib.jar", "MagicLib-Kotlin.jar"]

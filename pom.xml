@@ -19,9 +19,17 @@
         <moci.lib97>${project.basedir}/lib97</moci.lib97>
         <!-- 贴膜盾前置：优先用同级独立仓库 Moci的贴膜盾前置/ 的产物，没有时见下方 profile 改用 lib/FilmShield.jar -->
         <moci.filmshield.jar>${project.basedir}/Moci的贴膜盾前置/jars/FilmShield.jar</moci.filmshield.jar>
+        <moci.mechlib.jar>${project.basedir}/../MechLib/jars/MechLib.jar</moci.mechlib.jar>
     </properties>
 
     <dependencies>
+        <dependency>
+            <groupId>org.moci</groupId>
+            <artifactId>mechlib</artifactId>
+            <version>1.0.0</version>
+            <scope>system</scope>
+            <systemPath>${moci.mechlib.jar}</systemPath>
+        </dependency>
         <!-- Compile against the standalone library; never compile its sources into this module. -->
         <dependency>
             <groupId>org.moci</groupId>
@@ -272,6 +280,11 @@
     </build>
 
     <profiles>
+        <profile>
+            <id>mechlib-from-lib</id>
+            <activation><file><missing>${basedir}/../MechLib/jars/MechLib.jar</missing></file></activation>
+            <properties><moci.mechlib.jar>${moci.lib}/MechLib.jar</moci.mechlib.jar></properties>
+        </profile>
         <profile>
             <id>filmshield-from-lib</id>
             <activation>
