@@ -14,7 +14,7 @@ import org.lwjgl.util.vector.Vector2f;
 import org.magiclib.util.MagicIncompatibleHullmods;
 
 import com.fs.starfarer.api.Global;
-import com.fs.starfarer.api.characters.PersonAPI;
+import com.fs.starfarer.api.combat.BeamAPI;
 import com.fs.starfarer.api.combat.CollisionClass;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
@@ -152,7 +152,7 @@ public class Moci_MobileSuitsIDcard extends BaseLogisticsHullMod {
 		return ship != null && Boolean.TRUE.equals(ship.getCustomData().get(ENGINE_RENDER_SUPPRESSED_KEY));
 	}
 
-	private HullSize getOriginalHullSize(MutableShipStatsAPI stats) {
+	private static HullSize getOriginalHullSize(MutableShipStatsAPI stats) {
 		if (stats == null || stats.getVariant() == null) {
 			return null;
 		}
@@ -162,7 +162,7 @@ public class Moci_MobileSuitsIDcard extends BaseLogisticsHullMod {
 	/**
 	 * 检查是否应该禁用所有功能
 	 */
-	private boolean shouldDisableAllEffects(MutableShipStatsAPI stats) {
+	private static boolean shouldDisableAllEffects(MutableShipStatsAPI stats) {
 		if (getOriginalHullSize(stats) == HullSize.FIGHTER) {
 			return true;
 		}
@@ -180,7 +180,7 @@ public class Moci_MobileSuitsIDcard extends BaseLogisticsHullMod {
 	/**
 	 * 检查是否应该应用护卫舰特殊规则
 	 */
-	private boolean shouldApplyFrigateRules(MutableShipStatsAPI stats) {
+	private static boolean shouldApplyFrigateRules(MutableShipStatsAPI stats) {
 		// 检查船体尺寸是否为护卫舰
 		if (getOriginalHullSize(stats) != HullSize.FRIGATE) {
 			return false;
@@ -605,6 +605,39 @@ public class Moci_MobileSuitsIDcard extends BaseLogisticsHullMod {
 		}
 	}
 
+	/** 模块也按原始舰体尺寸判断，作战小队出击后会临时改成战机。 */
+	public static boolean inheritsFrigateRules(ShipAPI parent) {
+		return parent != null && parent.getVariant() != null && parent.getVariant().hasHullMod("Moci_MobileSuits")
+				&& !shouldDisableAllEffects(parent.getMutableStats()) && shouldApplyFrigateRules(parent.getMutableStats());
+	}
+
+	/** 0.98a 的原生殉爆没有武器和弹体 ID，核心半径是来源船体的碰撞半径。 */
+	public static boolean isShipExplosion(Object param, DamageAPI damage) {
+		if (!(param instanceof DamagingProjectileAPI projectile) || damage.getType() != DamageType.HIGH_EXPLOSIVE
+				|| projectile.getWeapon() != null || projectile.getProjectileSpecId() != null) return false;
+		DamagingExplosionSpec spec = projectile.getExplosionSpecIfExplosion();
+		ShipAPI source = projectile.getSource();
+		return spec != null && source != null && (!source.isAlive() || source.isHulk())
+				&& spec.getCollisionClass() == CollisionClass.HITS_SHIPS_AND_ASTEROIDS
+				&& Math.abs(spec.getCoreRadius() - source.getCollisionRadius()) < 0.01f
+				&& Math.abs(spec.getRadius() - DamagingExplosionSpec.getShipExplosionRadius(source)) < 0.01f;
+	}
+
+	public static boolean isPointDefenseHit(Object param) {
+		WeaponAPI weapon;
+		ShipAPI source;
+		if (param instanceof DamagingProjectileAPI projectile) {
+			weapon = projectile.getWeapon();
+			source = projectile.getSource();
+		} else if (param instanceof BeamAPI beam) {
+			weapon = beam.getWeapon();
+			source = beam.getSource();
+		} else return false;
+		return (weapon != null && weapon.hasAIHint(WeaponAPI.AIHints.PD))
+				|| (source != null && source.getCaptain() != null
+				&& source.getCaptain().getStats().getSkillLevel("point_defense") > 0f);
+	}
+
 	public static class ExplosionDamageListener implements DamageTakenModifier {
 		@Override
 		public String modifyDamageTaken(Object param, CombatEntityAPI target, DamageAPI damage, Vector2f point,
@@ -628,64 +661,13 @@ public class Moci_MobileSuitsIDcard extends BaseLogisticsHullMod {
 				return null;
 			}
 
-			// 检查是否是护卫舰且启用了特殊规则
-			boolean hasFrigateRules = (targetShip.getCustomData().get(FRIGATE_RULES_KEY) != null);
-
-			if (hasFrigateRules) {
-				// 检查点防武器攻击
-				if (param instanceof DamagingProjectileAPI) {
-					DamagingProjectileAPI projectile = (DamagingProjectileAPI) param;
-					WeaponAPI weapon = projectile.getWeapon();
-
-					// 检查武器是否有PD提示或者发射源舰船的军官有点防专精
-					boolean isPDAttack = false;
-
-					// 检查武器是否有PD提示
-					if (weapon != null && weapon.hasAIHint(WeaponAPI.AIHints.PD)) {
-						isPDAttack = true;
-					}
-
-					// 检查发射源舰船的军官是否有点防专精
-					if (projectile.getSource() != null && projectile.getSource().getCaptain() != null) {
-						PersonAPI captain = projectile.getSource().getCaptain();
-						if (captain.getStats().getSkillLevel("point_defense") > 0) {
-							isPDAttack = true;
-						}
-					}
-
-					// 如果是点防攻击，增加50%伤害
-					if (isPDAttack) {
-						damage.getModifier().modifyMult(this.getClass().getName() + "_pd", FRIGATE_PD_DAMAGE_MULT);
-						return Moci_TextLoader.getText("Moci_MobileSuitsIDcard", "combat.frigate_pd_damage");
-					}
-				}
-
-				// 检查是否有军官驾驶，如果没有则应用CR惩罚
-				if (targetShip.getCaptain() == null || targetShip.getCaptain().isDefault()) {
-					// 这里可以添加额外的无军官惩罚逻辑
-					// 主要的CR惩罚已经在applyEffectsBeforeShipCreation中应用
-				}
+			if (ENABLE_EXPLOSION_IMMUNITY && isShipExplosion(param, damage)) {
+				damage.getModifier().modifyMult(getClass().getName() + "_explosion", 0f);
+				return Moci_TextLoader.getText("Moci_MobileSuitsIDcard", "combat.explosion_immunity");
 			}
-
-			// 处理殉爆伤害
-			if (ENABLE_EXPLOSION_IMMUNITY && param instanceof DamagingProjectileAPI) {
-				DamagingProjectileAPI projectile = (DamagingProjectileAPI) param;
-
-				// 检查是否是高爆伤害&伤害来源不是弹丸&源船已经死亡
-				// if ((projectile.getDamageType() == DamageType.HIGH_EXPLOSIVE)
-				// && (projectile.getProjectileSpecId() == null)
-				// && !projectile.getSource().isAlive())
-				// {
-				ShipAPI source = projectile.getSource();
-				if (source != null) {
-					float explosionRadius = DamagingExplosionSpec.getShipExplosionRadius(source);
-					if ((projectile.getCollisionRadius() - explosionRadius) == 0) {
-						// 殉爆伤害减免
-						damage.getModifier().modifyMult(this.getClass().getName() + "_explosion", 0f);
-						return Moci_TextLoader.getText("Moci_MobileSuitsIDcard", "combat.explosion_immunity");
-					}
-				}
-				// }
+			if (Boolean.TRUE.equals(targetShip.getCustomData().get(FRIGATE_RULES_KEY)) && isPointDefenseHit(param)) {
+				damage.getModifier().modifyMult(getClass().getName() + "_pd", FRIGATE_PD_DAMAGE_MULT);
+				return Moci_TextLoader.getText("Moci_MobileSuitsIDcard", "combat.frigate_pd_damage");
 			}
 
 			// 处理碰撞伤害 - 动能伤害且param为null才是碰撞伤害

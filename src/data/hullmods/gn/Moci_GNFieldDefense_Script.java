@@ -656,7 +656,7 @@ public class Moci_GNFieldDefense_Script implements DamageTakenModifier, Advancea
         }
         
         // 护盾容量大于80%时，如果没有安装机动兵器船插且未过载，给予激进AI行为
-        if (shield.getShieldLevel() >= 0.75f && !ship.getVariant().hasHullMod("Moci_MobileSuitsIDcard")
+        if (shield.getShieldLevel() >= 0.75f && !ship.getVariant().hasHullMod("Moci_MobileSuits")
                 && !ship.getFluxTracker().isOverloadedOrVenting()) {
             ShipwideAIFlags flags = ship.getAIFlags();
             if (flags != null) {

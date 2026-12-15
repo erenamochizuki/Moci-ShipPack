@@ -1120,6 +1120,13 @@ public final class Moci_AirSquadronDialog {
             if (!Moci_FighterLoadoutService.isAvailable()) summary.addPara(Moci_FighterLoadoutService.getUnavailableReason(), BAD, 4f);
             else if (plan.blockReason != null) summary.addPara(plan.blockReason, BAD, 4f);
             // 战术改装结算：只报最终生效值。字体不含「→」这类符号，也不写前后关系/未改动说明。
+            var op = plan.carrierOp;
+            if (op != null) {
+                summary.addPara(Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "carrier_op", "母舰剩余 OP：%s 至 %s"),
+                        4f, op.after() < 0 ? BAD : DIM, Integer.toString(op.before()), Integer.toString(op.after()));
+                if (op.after() < 0) summary.addPara(Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "carrier_over",
+                        "应用后母舰超出 %s OP，仍可应用。请复核母舰装配。"), 4f, BAD, Long.toString(-(long) op.after()));
+            }
             List<String> targetTactical = plan.tacticalHullmods;
             if (!targetTactical.isEmpty()) summary.addPara(Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t057", "战术改装：") + tacticalNames(targetTactical), ACCENT, 4f);
             else summary.addPara(Moci_TextLoader.getText("code_Moci_AirSquadronDialog", "t058", "战术改装：未选择"), DIM, 4f);
