@@ -45,16 +45,20 @@
     0
   ],
   "barrelMode": "ALTERNATING",
-  "animationType": "MUZZLE_FLASH",
+  "animationType": "SMOKE",
   "autocharge": true,
-  "muzzleFlashSpec": {
-    "length": 100,
-    "spread": 25,
-    "particleSizeMin": 20,
-    "particleSizeRange": 20,
-    "particleDuration": 0.5,
-    "particleCount": 30,
-	"particleColor":[255,185,215,215]},
+  "smokeSpec": {
+    "particleSizeMin": 10,
+    "particleSizeRange": 12,
+    "cloudParticleCount": 3,
+    "cloudDuration": 1.15,
+    "cloudRadius": 6,
+    "blowbackParticleCount": 2,
+    "blowbackDuration": 1.08,
+    "blowbackLength": 22,
+    "blowbackSpread": 18,
+    "particleColor": [60, 54, 48, 110]
+  },
   #"fireSoundTwo": "moci_wpn_yamato_maingun_02"
   #"fireSoundTwo": "moci_wpn_heavy_energy_05"
 }

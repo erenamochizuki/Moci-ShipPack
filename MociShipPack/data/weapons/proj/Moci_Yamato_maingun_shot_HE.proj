@@ -4,32 +4,28 @@
 	"spawnType":"BALLISTIC_AS_BEAM",
 	"collisionClass":"RAY",
 	"collisionClassByFighter":"RAY_FIGHTER",
-	"length":5.0,
-	"width":13.0,
+	"length":20.0,
+	"width":3.5,
 	"fadeTime":0.3,
-	"fringeColor":[255,116,32,230],
-	"coreColor":[255,226,155,255],
-	"glowColor":[255,139,49,100],
-	"glowRadius":32,
-	"hitGlowRadius":50,
+	"fringeColor":[255,155,45,200],
+	"coreColor":[255,255,255,255],
+	"glowColor":[255,55,0,75],
+	"glowRadius":12,
+	"hitGlowRadius":6,
 	"textureScrollSpeed":64.0,
 	"pixelsPerTexel":5.0,
-	"bulletSprite":"graphics/missiles/shell_hellbore.png",
-	"behaviorSpec":{"behavior":"PROXIMITY_FUSE",
-					"range":85,
-					#"vsMissileRange":100,
-					"explosionSpec":{"duration":0.1f,
-									 "radius":200,
-									 "coreRadius":125, # full damage within core radius - also equal to proximity fuse range
-									 "collisionClass":PROJECTILE_NO_FF,
-									 "collisionClassByFighter":PROJECTILE_NO_FF,
-									 "particleSizeMin":0,
-									 "particleSizeRange":0,
-									 "particleDuration":0.1,
-									 "particleCount":0,
-									 "particleColor":[200,55,55,0],
-									 "sound":"hit_heavy_energy"},
-					"onExplosionEffect":"data.scripts.weapons.onhit.Moci_YamatoHEExplosionEffect",
-					}
-					
+	#"bulletSprite":"",
+    "onHitEffect":"data.scripts.weapons.render.Moci_YamatoType3",
+    "behaviorSpec":{
+        "behavior":"PROXIMITY_FUSE",
+        "range":0,
+        "vsMissileRange":48,
+        "onExplosionEffect":"data.scripts.weapons.render.Moci_YamatoType3",
+        "explosionSpec":{
+            "duration":0.001, "radius":1, "coreRadius":0,
+            "collisionClass":"NONE", "collisionClassByFighter":"NONE",
+            "particleCount":0, "particleDuration":0.1, "particleSizeMin":0, "particleSizeRange":0,
+            "particleColor":[0,0,0,0], "explosionColor":[0,0,0,0]
+        }
+    }
 }

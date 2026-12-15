@@ -94,6 +94,8 @@ public class Moci_Yamato_hullmod4 extends BaseHullMod {
         public float getWeaponBaseRangeFlatMod(ShipAPI ship, WeaponAPI weapon) {
             // 获取武器基础射程
             float baseRange = weapon.getSpec().getMaxRange();
+            if ("Moci_Yamato_maingun".equals(weapon.getId())
+                    && baseRange == weapon.getOriginalSpec().getMaxRange()) return 0f;
             
             // 如果基础射程低于1000，返回差值
             if (baseRange < MIN_WEAPON_RANGE) {

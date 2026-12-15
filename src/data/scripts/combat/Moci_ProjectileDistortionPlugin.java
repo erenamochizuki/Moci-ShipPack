@@ -172,7 +172,6 @@ public class Moci_ProjectileDistortionPlugin extends BaseEveryFrameCombatPlugin 
         // 检查是否是支持的弹丸
         if (projId != null && 
             (projId.equals("Moci_mjolnir_shot") || 
-             projId.equals("Moci_Yamato_maingun_shot") || 
              projId.equals("Moci_Yamato_ET_maingun_shot"))) {
             
             // 创建扭曲效果（与 GraphicsLib 的 mjolnir_shot 相同参数）

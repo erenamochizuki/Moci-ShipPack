@@ -19,6 +19,9 @@
 		},
 		
 	"graphics":{
+        "mociYamatoImpact": {
+            "smoothFringe": "graphics/fx/beamfringeb.png"
+        },
         "mociBurst": {
             "core": "graphics/fx/Moci_burst_core.png",
             "glow": "graphics/fx/Moci_burst_glow.png",
