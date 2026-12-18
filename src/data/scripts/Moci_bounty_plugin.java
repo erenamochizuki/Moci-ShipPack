@@ -280,9 +280,9 @@ public class Moci_bounty_plugin extends BaseModPlugin {
             case "Moci_MS_06R_ammo_left":
             case "Moci_MS_06R_ammo_right":
                 return new PluginPick<AutofireAIPlugin>(null, PickPriority.HIGHEST);
-            case "Moci_fw_xi_beam_rifle":
-            case "Moci_fw_xi_rifle_charge":
-            case "Moci_fw_penelope_rifle_charge":
+            case "Moci_RX_105_beam_rifle":
+            case "Moci_RX_105_rifle_charge":
+            case "Moci_RX_104FF_rifle_charge":
                 return pickBeamRifleAutofire(weapon);
             case "Moci_NZ_666_beam_saber":
                 return new PluginPick<AutofireAIPlugin>(new xi.arsenal.KshatriyaSaberAutofireAI(weapon),

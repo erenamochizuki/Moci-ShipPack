@@ -8,7 +8,7 @@ import org.lwjgl.util.vector.Vector2f;
 
 /** One original Magnum visual callback,with an independent hold glow and real source-muzzle mapping. */
 public final class UnicornMagnumChargeEffect extends Moci_Magnum_EveryFrame implements EveryFrameWeaponEffectPluginWithAdvanceAfter,WeaponEffectPluginWithInit,AutoCloseable {
-    public static final String WEAPON_ID="Moci_fw_unicorn_magnum_charge";
+    public static final String WEAPON_ID="Moci_RX_0_magnum_charge";
     private WeaponAPI bound,source;private CombatEngineAPI engine;private boolean installed,closed;private float visualClock;
     @Override public void init(WeaponAPI weapon){
         if(bound!=null&&bound!=weapon)throw new IllegalStateException("Magnum charge callback reused");

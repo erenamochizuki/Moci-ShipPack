@@ -56,20 +56,20 @@ public enum PsychoSalvoProfile {
         if (spec == null) return false;
         String hullId = spec.isDHull() ? spec.getDParentHullId() : spec.getHullId();
         // A skin may share the ordinary hull and the same launchers (e.g. DS Xi).
-        return "Moci_RX_105".equals(hullId) || "Moci_RX_105_framework_arsenal".equals(hullId);
+        return "Moci_RX_105".equals(hullId) || "Moci_RX_105_arsenal".equals(hullId);
     }
 
     private static PsychoSalvoProfile ownedId(String id) {
-        if ("Moci_RX_105_framework_arsenal".equals(id)) return XI;
-        if ("Moci_RX_104FF_framework_arsenal".equals(id)) return PENELOPE;
+        if ("Moci_RX_105_arsenal".equals(id)) return XI;
+        if ("Moci_RX_104FF_arsenal".equals(id)) return PENELOPE;
         return null;
     }
 
     static boolean ownsWeapon(String id) {
-        return "Moci_fw_xi_psycho_missile".equals(id) || "Moci_fw_psycho_missile_5".equals(id)
-                || "Moci_fw_psycho_missile_6".equals(id)
-                || "Moci_fw_penelope_psycho_missile_5".equals(id)
-                || "Moci_fw_penelope_psycho_missile_6".equals(id)
-                || "Moci_fw_penelope_psycho_missile_8".equals(id);
+        return "Moci_RX_105_psycho_missile".equals(id) || "Moci_RX_105_psycho_missile_5".equals(id)
+                || "Moci_RX_105_psycho_missile_6".equals(id)
+                || "Moci_RX_104FF_psycho_missile_5".equals(id)
+                || "Moci_RX_104FF_psycho_missile_6".equals(id)
+                || "Moci_RX_104FF_psycho_missile_8".equals(id);
     }
 }

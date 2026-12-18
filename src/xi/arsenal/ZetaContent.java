@@ -7,10 +7,10 @@ import java.util.*;
 
 /** Application-load content mapping, using the original body's existing empty hidden SYSTEM slot. */
 public final class ZetaContent {
-    public static final String SYSTEM="Moci_fw_zeta_biosensor_overload",RAM="Moci_fw_zeta_shield_ram",SLOT="SPWP";
-    private static final Map<String,String> ARMAMENT=Map.of("ARM_R_SOURCE","Moci_fw_zeta_rifle_burst","ZETA_RIFLE_SNIPER","Moci_fw_zeta_rifle_sniper",
-            "ZETA_WRIST_L","Moci_fw_zeta_wrist_grenade","ZETA_WRIST_R","Moci_fw_zeta_wrist_grenade",
-            "WR_MAINGUN","Moci_fw_zeta_rifle_burst","WR_RIFLE_SNIPER","Moci_fw_zeta_rifle_sniper",ZetaDeflectionWeapon.SLOT,ZetaDeflectionWeapon.ID);
+    public static final String SYSTEM="Moci_MSZ_006_biosensor_overload",RAM="Moci_MSZ_006_shield_ram",SLOT="SPWP";
+    private static final Map<String,String> ARMAMENT=Map.of("ARM_R_SOURCE","Moci_MSZ_006_rifle_burst","ZETA_RIFLE_SNIPER","Moci_MSZ_006_rifle_sniper",
+            "ZETA_WRIST_L","Moci_MSZ_006_wrist_grenade","ZETA_WRIST_R","Moci_MSZ_006_wrist_grenade",
+            "WR_MAINGUN","Moci_MSZ_006_rifle_burst","WR_RIFLE_SNIPER","Moci_MSZ_006_rifle_sniper",ZetaDeflectionWeapon.SLOT,ZetaDeflectionWeapon.ID);
     private static final Map<String,String> replaced=new LinkedHashMap<>();
     private static boolean installed;
     private static int patchedVariants;

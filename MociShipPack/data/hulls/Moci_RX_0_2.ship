@@ -26,7 +26,7 @@
     "Moci_GNShield"
   ],
   "builtInWeapons": {
-    "UNICORN_MAGNUM_CHARGE": "Moci_fw_unicorn_magnum_charge",
+    "UNICORN_MAGNUM_CHARGE": "Moci_RX_0_magnum_charge",
     "ARM_L": "Moci_RX_0_2_arm_left",
     "ARM_L_SOURCE": "Moci_RX_0_1_arm_left_weapon_machinegun",
     "ARM_R": "Moci_RX_0_2_arm_right",

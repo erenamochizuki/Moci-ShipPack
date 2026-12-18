@@ -1,7 +1,7 @@
 {
   "id": "Moci_MSN_04_2_arm_right_rifle",
   "specClass": "projectile",
-  "projectileSpecId": "Moci_fw_night_rifle_shot",
+  "projectileSpecId": "Moci_MSN_04_2_rifle_shot",
   "type": "ENERGY",
   "size": "MEDIUM",
   "everyFrameEffect": "xi.arsenal.NightRifleChargeEffect",

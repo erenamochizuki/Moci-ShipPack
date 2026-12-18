@@ -12,8 +12,8 @@ import org.lwjgl.util.vector.Vector2f;
 /** One held-charge clock and magazine follow the same rifle through MS/WR changes.
  * All damaging shots remain real installed native weapons. Callbacks only gate and align them. */
 public final class ZetaRifleModes implements AutoCloseable {
-    public static final String KEY="xi.arsenal.zeta.rifle",BURST="Moci_fw_zeta_rifle_burst",SNIPER="Moci_fw_zeta_rifle_sniper",
-            SOURCE_SLOT="ARM_R_SOURCE",SNIPER_SLOT="ZETA_RIFLE_SNIPER",WR_SOURCE_SLOT="WR_MAINGUN",WR_SNIPER_SLOT="WR_RIFLE_SNIPER",WRIST="Moci_fw_zeta_wrist_grenade";
+    public static final String KEY="xi.arsenal.zeta.rifle",BURST="Moci_MSZ_006_rifle_burst",SNIPER="Moci_MSZ_006_rifle_sniper",
+            SOURCE_SLOT="ARM_R_SOURCE",SNIPER_SLOT="ZETA_RIFLE_SNIPER",WR_SOURCE_SLOT="WR_MAINGUN",WR_SNIPER_SLOT="WR_RIFLE_SNIPER",WRIST="Moci_MSZ_006_wrist_grenade";
     /** 照射时长固定 1.5 秒（用户 2026-12-05 定）：蓄力只涨伤害倍率 1～2.5×，不再拉长照射。 */
     public static final float MIN_HOLD=.2f,FULL_HOLD=3f,MIN_DURATION=1.5f,MAX_DURATION=1.5f,MAX_DAMAGE=2.5f,MIN_WIDTH=34f,BASE_WIDTH=48f,COOLDOWN=2.4f;
     public enum Mode{BURST,SNIPER}
@@ -264,7 +264,7 @@ public final class ZetaRifleModes implements AutoCloseable {
         ZetaRifleWeaponEffect.reconcile(msBurst);ZetaRifleWeaponEffect.reconcile(wrBurst);
         ZetaRifleMount.synchronize(msBeam,msBurst);ZetaRifleMount.synchronize(wrBeam,wrBurst);}
     // 控制器缺失时的裁决：Moci_MSZ_006 的 ARM_R_SOURCE（TURRET、arc 95、BUILT_IN、非隐藏）挂着
-    // Moci_fw_zeta_rifle_burst（projectileSpecId Moci_fw_zeta_rifle_burst_shot，真实伤害），AI 可原生开火，
+    // Moci_MSZ_006_rifle_burst（projectileSpecId Moci_MSZ_006_rifle_burst_shot，真实伤害），AI 可原生开火，
     // 无条件禁火 = 永久哑火（P1 缺陷类别）；而 sniper 光束（ZETA_RIFLE_SNIPER / WR_RIFLE_SNIPER）与
     // WR 形态的 burst（WR_MAINGUN）全在 HIDDEN 槽，AI 无法原生开火、只能由控制器触发，继续禁火无害。
     // 判据见 XiWeaponControlOwnership。

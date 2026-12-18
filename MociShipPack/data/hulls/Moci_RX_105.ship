@@ -26,9 +26,9 @@
     "Moci_GNShield"
   ],
   "builtInWeapons": {
-    "ARM_L": "Moci_fw_xi_salvo_arm_left",
-    "ARM_R": "Moci_fw_xi_salvo_arm_right",
-    "ARM_R_SOURCE": "Moci_fw_xi_beam_rifle",
+    "ARM_L": "Moci_RX_105_salvo_arm_left",
+    "ARM_R": "Moci_RX_105_salvo_arm_right",
+    "ARM_R_SOURCE": "Moci_RX_105_beam_rifle",
     "BODY": "Moci_RX_105_body",
     "HEAD": "Moci_RX_105_head",
     "HEAD_SOURCE": "Moci_RX_105_head_vulcan",
@@ -38,16 +38,16 @@
     "SHOULDER_R": "Moci_RX_105_shoulder_right",
     "SHOULDER_R_UNDER": "Moci_RX_105_shoulder_right_under",
     "SHIELD_L_COVER": "Moci_RX_105_SHIELD_COVER",
-    "ARSENAL_RIFLE_CHARGE": "Moci_fw_xi_rifle_charge",
-    "WS0002": "Moci_fw_xi_mega_particle",
-    "WS0001": "Moci_fw_psycho_missile_6",
-    "WS0004": "Moci_fw_psycho_missile_6",
-    "WS0005": "Moci_fw_psycho_missile_5",
-    "WS0006": "Moci_fw_psycho_missile_5",
-    "WS0007": "Moci_fw_psycho_missile_6",
-    "WS0008": "Moci_fw_psycho_missile_6",
-    "WS0009": "Moci_fw_psycho_missile_5",
-    "WS0010": "Moci_fw_psycho_missile_5"
+    "ARSENAL_RIFLE_CHARGE": "Moci_RX_105_rifle_charge",
+    "WS0002": "Moci_RX_105_mega_particle",
+    "WS0001": "Moci_RX_105_psycho_missile_6",
+    "WS0004": "Moci_RX_105_psycho_missile_6",
+    "WS0005": "Moci_RX_105_psycho_missile_5",
+    "WS0006": "Moci_RX_105_psycho_missile_5",
+    "WS0007": "Moci_RX_105_psycho_missile_6",
+    "WS0008": "Moci_RX_105_psycho_missile_6",
+    "WS0009": "Moci_RX_105_psycho_missile_5",
+    "WS0010": "Moci_RX_105_psycho_missile_5"
   },
   "weaponSlots": [
     {

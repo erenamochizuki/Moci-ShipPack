@@ -11,7 +11,7 @@ import java.util.function.DoubleSupplier;
 
 /** Owned stat overlay for the shared native F system. Never advances a Moci callback or moves a drone. */
 public final class PsychoframeEnhancement implements AutoCloseable {
-    public static final String KEY="xi.arsenal.psychoframe", SYSTEM_ID="Moci_fw_psychoframe";
+    public static final String KEY="xi.arsenal.psychoframe", SYSTEM_ID="Moci_psychoframe";
     public static final String MODIFIER=KEY+".stats", ORIGINAL_PSYCOMMU="Moci_PsycommuSystem";
     public static final float SPEED=1.2f, ACCEL=1.8f, BRAKE=1.8f, TURN=1.65f, TURN_ACCEL=2.1f,
             GUN_TURN=1.8f, COOLDOWN_MULT=1.25f, DRONE_SPEED=1.35f, DRONE_ACCEL=1.5f,

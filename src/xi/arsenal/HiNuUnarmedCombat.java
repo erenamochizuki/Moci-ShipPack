@@ -5,7 +5,7 @@ import org.lwjgl.util.vector.Vector2f;
 
 /** Mirrored rigid punches and contact-gated left grab/right strike. */
 public final class HiNuUnarmedCombat implements AutoCloseable {
- public static final String WEAPON_ID="Moci_fw_hinu_unarmed",SLOT="SHOULDER_R_SOURCE";
+ public static final String WEAPON_ID="Moci_RX_93_v2_unarmed",SLOT="SHOULDER_R_SOURCE";
  private static final String BOOST="xi.arsenal.hinu.unarmed.boost";
  public static final float CONTACT_RADIUS=24,BASE_DAMAGE=450,HIT_HOLD=.065f;
  private final CombatEngineAPI engine;private final ShipAPI ship;private final WeaponAPI arm,oldGun;

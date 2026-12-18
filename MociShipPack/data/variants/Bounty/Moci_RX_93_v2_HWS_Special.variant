@@ -76,7 +76,7 @@
             "autofire": true,
             "mode": "LINKED",
             "weapons": {
-                "ARM_L_MAIN": "Moci_fw_hinu_shield_cannon_link",
+                "ARM_L_MAIN": "Moci_RX_93_v2_shield_cannon_link",
             }
         },
     ],

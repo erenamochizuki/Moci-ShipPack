@@ -26,7 +26,7 @@ import xi.arsenal.AdaptiveShieldGuard;
  */
 public final class Moci_HiNuShieldCannon implements AutoCloseable, Moci_CombatSink {
     public static final String KEY = "moci.hinu.shieldCannon";
-    public static final String HULL = "Moci_RX_93_v2_HWS", LINK_ID = "Moci_fw_hinu_shield_cannon_link", LINK_SLOT = "ARM_L_MAIN",
+    public static final String HULL = "Moci_RX_93_v2_HWS", LINK_ID = "Moci_RX_93_v2_shield_cannon_link", LINK_SLOT = "ARM_L_MAIN",
             SHIELD_HULL = "Moci_RX_93_v2_shield_hws", CANNON_ID = "Moci_RX_93_v2_shield_cannon";
     /** 举盾转速（度/秒）、判定已对准的角度误差（盾炮射界 5°，取一半）、AI 重新选目标的间隔。 */
     private static final float TURN_SPEED = 300f, AIM_TOLERANCE = 2.5f, RETARGET_SECONDS = .25f, AI_MAX_FLUX = .8f;

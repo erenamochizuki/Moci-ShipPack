@@ -30,7 +30,7 @@ public final class ThrownHandWeapon implements AutoCloseable {
         SpriteAPI sprite=HiNuGripAnchors.nativePart(held);
         Vector2f center=HiNuGripAnchors.pixelToWorld(sprite,52,260,x,y,gunPivot,spriteAngle);
         pivotOffset=BimanualRifleKinematics.rotate(Vector2f.sub(center,gunPivot,null),-facing);
-        String hull=rifle?"Moci_fw_thrown_hinu_rifle":"Moci_fw_thrown_hinu_bazooka";
+        String hull=rifle?"Moci_RX_93_v2_thrown_rifle":"Moci_RX_93_v2_thrown_bazooka";
         ShipVariantAPI variant=Global.getSettings().createEmptyVariant(hull+"_accessory",Global.getSettings().getHullSpec(hull));
         // Existing Moci discarded-launcher/funnel accessory factory, not a deployed fleet member.
         entity=Objects.requireNonNull(engine.createFXDrone(variant),"Native thrown weapon factory failed");

@@ -25,7 +25,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
     public static final Map<String, hullModComfig> HULL_MOD_CONFIGS = new HashMap<>();
 
     /** Hi-ν 右臂展开炮试装型的皮肤 id。它的甩枪/拾枪只量过步枪和火箭炮的握点，所以单独一组轮换，不走普通海牛带光束军刀的三段轮换。 */
-    private static final String HINU_HAND_SKIN = "Moci_fw_hinu_hand";
+    private static final String HINU_HAND_SKIN = "Moci_RX_93_v2_hand";
 
     static {
         /*
@@ -257,25 +257,25 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
 
         // Hi-ν 右臂展开炮试装型：只在光束步枪和高能火箭炮之间轮换
         // 光束步枪模式（默认武器）
-        config = new hullModComfig("Moci_fw_hinu_hand_WeaponSwap_rifle");
-        HULL_MOD_CONFIGS.put("Moci_fw_hinu_hand_WeaponSwap_rifle", config);
+        config = new hullModComfig("Moci_RX_93_v2_hand_WeaponSwap_rifle");
+        HULL_MOD_CONFIGS.put("Moci_RX_93_v2_hand_WeaponSwap_rifle", config);
         config.hulls.add("Moci_RX_93_v2");
         config.skins.add(HINU_HAND_SKIN);
         config.replaceSlots.put("ARM_R_SOURCE", "Moci_RX_93_v2_arm_right_gun_rifle");
-        config.nextHullMod = "Moci_fw_hinu_hand_WeaponSwap_bazooka";
-        config.sourceHullMod = "Moci_fw_hinu_hand_WeaponSwap_rifle";
+        config.nextHullMod = "Moci_RX_93_v2_hand_WeaponSwap_bazooka";
+        config.sourceHullMod = "Moci_RX_93_v2_hand_WeaponSwap_rifle";
         config.displaySortOrder = 3410;
         config.displayCategoryIndex = 2; // 舰船系统类
         config.managedWeaponPrefixes.add("RX_93_v2_arm_right");
 
         // 高能火箭炮模式
-        config = new hullModComfig("Moci_fw_hinu_hand_WeaponSwap_bazooka");
-        HULL_MOD_CONFIGS.put("Moci_fw_hinu_hand_WeaponSwap_bazooka", config);
+        config = new hullModComfig("Moci_RX_93_v2_hand_WeaponSwap_bazooka");
+        HULL_MOD_CONFIGS.put("Moci_RX_93_v2_hand_WeaponSwap_bazooka", config);
         config.hulls.add("Moci_RX_93_v2");
         config.skins.add(HINU_HAND_SKIN);
         config.replaceSlots.put("ARM_R_SOURCE", "Moci_RX_93_v2_arm_right_gun_bazooka");
-        config.nextHullMod = "Moci_fw_hinu_hand_WeaponSwap_rifle";
-        config.sourceHullMod = "Moci_fw_hinu_hand_WeaponSwap_rifle";
+        config.nextHullMod = "Moci_RX_93_v2_hand_WeaponSwap_rifle";
+        config.sourceHullMod = "Moci_RX_93_v2_hand_WeaponSwap_rifle";
         config.displaySortOrder = 3411;
         config.displayCategoryIndex = 2; // 舰船系统类
         config.managedWeaponPrefixes.add("RX_93_v2_arm_right");

@@ -7,7 +7,7 @@ import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.listeners.ApplyDamageResultAPI;
 import org.lwjgl.util.vector.Vector2f;
 
-/** 夜莺米加粒子步枪弹丸（Moci_fw_night_rifle_shot）的开火 / 命中特效入口：通用开火环 + {@link Moci_NightingaleOptics}。 */
+/** 夜莺米加粒子步枪弹丸（Moci_MSN_04_2_rifle_shot）的开火 / 命中特效入口：通用开火环 + {@link Moci_NightingaleOptics}。 */
 public final class Moci_NightRifleShotFx implements OnFireEffectPlugin, OnHitEffectPlugin {
     private static final String HIT_KEY = "xi.arsenal.nightRifle.hitFx";
 

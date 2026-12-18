@@ -15,7 +15,7 @@ import org.lwjgl.util.vector.Vector2f;
  * Native damage listeners, real installed shield launchers and original rifle magazine are used.
  * Original body/transform/weapon callbacks and foreign stats/listeners are never replayed/cleared. */
 public final class ZetaDefensiveMechanisms implements AutoCloseable,DamageTakenModifier,DamageListener,DamageDealtModifier {
-    public static final String KEY="xi.arsenal.zeta.defenses",COUNTER="Moci_fw_zeta_shield_counter",SHIELD_HULL="Moci_MSZ_006_SHIELD_L";
+    public static final String KEY="xi.arsenal.zeta.defenses",COUNTER="Moci_MSZ_006_shield_counter",SHIELD_HULL="Moci_MSZ_006_SHIELD_L";
     public static final String COUNTER_A="ZETA_SHIELD_COUNTER_A",COUNTER_B="ZETA_SHIELD_COUNTER_B";
     public static final float WR_DAMAGE_MULT=.75f,RELOAD_HOLD_SECONDS=.6f,COUNTER_COOLDOWN=1f;
     public static final int DEFAULT_ECAPS=6;
@@ -146,7 +146,7 @@ public final class ZetaDefensiveMechanisms implements AutoCloseable,DamageTakenM
         ShipAPI parent=root.getParentStation();if(parent==root)break;root=parent;
     }return null;}
     /** Invoked by this NEW launcher's one native every-frame callback; never advances this owner. */
-    // 控制器缺失时走统一判据：Moci_fw_zeta_shield_counter 的两门槽（ZETA_SHIELD_COUNTER_A/B）在
+    // 控制器缺失时走统一判据：Moci_MSZ_006_shield_counter 的两门槽（ZETA_SHIELD_COUNTER_A/B）在
     // hulls/Moci_MSZ_006_SHIELD_L.ship 里都是 mount HIDDEN，AI 无法原生开火，唯一开火路径就是本类
     // 在 reportDamageApplied 之后用 setForceFireOneFrame 触发，所以判据结论仍是「保留禁火」。
     // 判据见 XiWeaponControlOwnership。

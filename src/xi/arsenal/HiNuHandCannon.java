@@ -14,8 +14,8 @@ import org.lwjgl.util.vector.Vector2f;
  * A dropped gun has an independent world pose and remains unavailable until an actual close pickup.
  */
 public final class HiNuHandCannon implements AutoCloseable {
-    public static final String KEY="xi.arsenal.hinu.hand", ARM_ID="Moci_fw_hinu_hand_arm",
-            CANNON_ID="Moci_fw_hinu_hand_cannon", CANNON_SLOT="ARM_R_MAIN";
+    public static final String KEY="xi.arsenal.hinu.hand", ARM_ID="Moci_RX_93_v2_hand_arm",
+            CANNON_ID="Moci_RX_93_v2_hand_cannon", CANNON_SLOT="ARM_R_MAIN";
     public static final float PICKUP_RANGE=HiNuPickupPose.CONTACT_TOLERANCE, THROW_SECONDS=.55f, DEPLOY_SECONDS=1.4f,
             RETRACT_SECONDS=1.2f, PICKUP_SECONDS=1.25f, ACTIVE_SECONDS=60f,
             CHARGE_SECONDS=3f, BEAM_SECONDS=2.2f;
@@ -421,7 +421,7 @@ public final class HiNuHandCannon implements AutoCloseable {
     private static void setOffsets(List<Vector2f> offsets,float x,float y){if(offsets!=null)for(Vector2f p:offsets)p.set(x,y);}
     private static void detachOffsets(List<Vector2f> offsets){if(offsets!=null)for(int i=0;i<offsets.size();i++)offsets.set(i,new Vector2f(offsets.get(i)));}
     /** Native beam callback is the only producer of forced native firing; no projectile/damage emulation. */
-    // 控制器缺失时走统一判据：Moci_fw_hinu_hand_cannon 在 skins/Moci_fw_hinu_hand.skin 里被
+    // 控制器缺失时走统一判据：Moci_RX_93_v2_hand_cannon 在 skins/Moci_RX_93_v2_hand.skin 里被
     // weaponSlotChanges 改成 mount HIDDEN（ARM_R_MAIN），AI 无法原生开火、唯一触发源是本控制器，
     // 因此判据结论仍是「保留禁火」——这条路径不会让任何真实武器哑火，只是把无害安全网写明来由。
     // 判据见 XiWeaponControlOwnership。

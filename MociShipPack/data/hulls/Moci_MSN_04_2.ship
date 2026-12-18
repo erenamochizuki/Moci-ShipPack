@@ -22,7 +22,7 @@
     "Moci_MSN_04_2_WeaponSwap"
   ],
   "builtInWeapons": {
-    "MS_RIFLE_CHARGE": "Moci_fw_night_rifle_charge",
+    "MS_RIFLE_CHARGE": "Moci_MSN_04_2_rifle_charge",
     "ARM_L": "Moci_MSN_04_2_arm_left",
     "ARM_L_SOURCE": "Moci_MSN_04_2_arm_right_Sabre",
     "ARM_R": "Moci_MSN_04_2_arm_right",

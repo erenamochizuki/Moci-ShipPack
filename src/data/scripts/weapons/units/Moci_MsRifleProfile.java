@@ -17,17 +17,17 @@ import org.lwjgl.util.vector.Vector2f;
 public enum Moci_MsRifleProfile {
     /** 普通海牛：双手托枪 + 蓄力站稳 + 处决甩枪，全套沿用柯西的姿态骨架（右臂与步枪同一张 52×260 画布）。
      *  照射用 Z 同款（用户 2026-12-05）：Z 的光束宽度 34～48、Z 的品红光学层、Z 的首亮音效。 */
-    HINU("Moci_RX_93_v2", "Moci_RX_93_v2_arm_right_gun_rifle", "Moci_fw_hinu_rifle_charge", "Hi-v光束步枪",
+    HINU("Moci_RX_93_v2", "Moci_RX_93_v2_arm_right_gun_rifle", "Moci_RX_93_v2_rifle_charge", "Hi-v光束步枪",
             4, true, true,
             new Color(255, 48, 174), new Color(255, 190, 232), new Color(221, 105, 255),
             34f, 48f, "moci_wpn_magnum_03", .25f),
     /** 夜莺：两肩相距 107 像素、手臂只有 40 像素，够不到双手托枪；船体底图又是腿，不能借用会隐藏底图的姿态。
      *  所以单手持枪，处决时整机转向目标后照射，不甩枪。
      *  照射用柯西同款（用户 2026-12-05）：柯西的光束宽度 42～60、柯西的光学层与首亮音效，颜色取点射弹丸同款黄绿。 */
-    NIGHTINGALE("Moci_MSN_04_2", "Moci_MSN_04_2_arm_right_rifle", "Moci_fw_night_rifle_charge", "夜莺米加粒子步枪",
+    NIGHTINGALE("Moci_MSN_04_2", "Moci_MSN_04_2_arm_right_rifle", "Moci_MSN_04_2_rifle_charge", "夜莺米加粒子步枪",
             0, false, false,
             new Color(196, 255, 70), new Color(232, 255, 175), new Color(160, 255, 110),
-            42f, 60f, "Moci_fw_arsenal_beam_rifle_shot", .9f);
+            42f, 60f, "moci_wpn_rx105_beam_rifle_shot", .9f);
 
     /** 两台机体共用的隐藏照射槽名，位置与 ARM_R_SOURCE 重合。 */
     public static final String BEAM_SLOT = "MS_RIFLE_CHARGE";

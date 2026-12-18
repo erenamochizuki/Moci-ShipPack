@@ -15,7 +15,7 @@ import java.util.Locale;
  * ship's two owned cannons share a ten ship-local-second empty-magazine cooldown.
  */
 public final class PenaMegaMagazine implements EveryFrameWeaponEffectPluginWithAdvanceAfter, WeaponEffectPluginWithInit {
-    public static final String WEAPON_ID = "Moci_fw_penelope_mega_particle";
+    public static final String WEAPON_ID = "Moci_RX_104FF_mega_particle";
     public static final String KEY = "xi.arsenal.penelopeMega";
     public static final int MAGAZINE_SIZE = 5;
     public static final float GROUP_COOLDOWN = 10f;

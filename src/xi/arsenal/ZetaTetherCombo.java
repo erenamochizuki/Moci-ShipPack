@@ -9,7 +9,7 @@ import org.lwjgl.util.vector.Vector2f;
 /** One native-onHit-confirmed cable combination. The outer Zeta actor alone advances this clock.
  * Native launcher, native rifle reservation/first light and native wrist burst pay their own costs. */
 public final class ZetaTetherCombo implements AutoCloseable {
-    public static final String KEY="xi.arsenal.zeta.tether",COMMAND="Moci_fw_zeta_tether_command",LAUNCHER="Moci_fw_zeta_tether_launcher",PROJECTILE="Moci_fw_zeta_tether_dart",
+    public static final String KEY="xi.arsenal.zeta.tether",COMMAND="Moci_MSZ_006_tether_command",LAUNCHER="Moci_MSZ_006_tether_launcher",PROJECTILE="Moci_MSZ_006_tether_dart",
             COMMAND_SLOT="ZETA_TETHER_COMMAND",LAUNCHER_SLOT="ZETA_TETHER_LAUNCHER";
     public enum Phase{IDLE,LEFT_PRESENT,LAUNCH,WAIT_HIT,RETURNING,RIGHT_PRESENT,TRACTOR_FIRE,SABER_FOLLOWUP,RECOVER,COOLDOWN,CLOSED}
     public record Request(boolean accepted,String reason){}
