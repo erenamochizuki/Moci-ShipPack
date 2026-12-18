@@ -24,11 +24,11 @@
   "builtInWeapons": {
     "MS_RIFLE_CHARGE": "Moci_fw_hinu_rifle_charge",
     "ARM_L": "Moci_RX_93_v2_arm_left",
-    "ARM_L_SOURCE": "RX_93_v2_arm_left_gun_Sabre",
+    "ARM_L_SOURCE": "Moci_RX_93_v2_arm_left_gun_Sabre",
     "ARM_R": "Moci_RX_93_v2_arm_right",
     "BODY": "Moci_RX_93_v2_body",
     "HEAD": "Moci_RX_93_v2_head",
-    "HEAD_SOURCE": "RX_93_v2_head_vulcan",
+    "HEAD_SOURCE": "Moci_RX_93_v2_head_vulcan",
     "LEGS": "Moci_RX_93_v2_legs",
     "SHOULDER_L": "Moci_RX_93_v2_shoulder_left",
     "SHOULDER_R": "Moci_RX_93_v2_shoulder_right",

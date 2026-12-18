@@ -26,7 +26,7 @@
     "Moci_module_collision_controller"
   ],
   "builtInWeapons": {
-    "WS0001": "RX_93_v2_shield_missile"
+    "WS0001": "Moci_RX_93_v2_shield_missile"
   },
   "weaponSlots": [
     {

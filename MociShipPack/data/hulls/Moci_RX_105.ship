@@ -31,7 +31,7 @@
     "ARM_R_SOURCE": "Moci_fw_xi_beam_rifle",
     "BODY": "Moci_RX_105_body",
     "HEAD": "Moci_RX_105_head",
-    "HEAD_SOURCE": "RX_105_head_vulcan",
+    "HEAD_SOURCE": "Moci_RX_105_head_vulcan",
     "LEGS": "Moci_RX_105_legs",
     "SHOULDER_L": "Moci_RX_105_shoulder_left",
     "SHOULDER_L_UNDER": "Moci_RX_105_shoulder_left_under",

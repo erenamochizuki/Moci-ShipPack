@@ -71,7 +71,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 限制只能安装在MSN-04-2舰船上
         config.hulls.add("Moci_MSN_04_2");
         // 武器槽配置：米加粒子枪模式（仅管理手臂武器）
-        config.replaceSlots.put("ARM_R_SOURCE", "MSN_04_2_arm_right_rifle"); // 右臂装备米加粒子枪
+        config.replaceSlots.put("ARM_R_SOURCE", "Moci_MSN_04_2_arm_right_rifle"); // 右臂装备米加粒子枪
         // 轮替设置
         config.nextHullMod = "Moci_MSN_04_2_right_mode_axe";
         config.sourceHullMod = "Moci_MSN_04_2_right_mode_rilfe";
@@ -87,7 +87,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 限制只能安装在MSN-04-2舰船上
         config.hulls.add("Moci_MSN_04_2");
         // 武器槽配置：光束战斧模式（仅管理手臂武器）
-        config.replaceSlots.put("ARM_R_SOURCE", "MSN_04_2_arm_right_Axe"); // 右臂装备光束战斧
+        config.replaceSlots.put("ARM_R_SOURCE", "Moci_MSN_04_2_arm_right_Axe"); // 右臂装备光束战斧
         // 轮替设置
         config.nextHullMod = "Moci_MSN_04_2_right_mode_rilfe";
         config.sourceHullMod = "Moci_MSN_04_2_right_mode_rilfe";
@@ -104,7 +104,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 限制只能安装在MSN-04-2舰船上
         config.hulls.add("Moci_MSN_04_2");
         // 武器槽配置：扩散式米加粒子炮（仅管理身体武器）
-        config.replaceSlots.put("BODY_WEAPON", "MSN_04_2_body_beam"); // 身体装备扩散式米加粒子炮
+        config.replaceSlots.put("BODY_WEAPON", "Moci_MSN_04_2_body_beam"); // 身体装备扩散式米加粒子炮
         // 轮替设置
         config.nextHullMod = "Moci_MSN_04_2_right_mode_warpbeam";
         config.sourceHullMod = "Moci_MSN_04_2_right_mode_megacannon";
@@ -120,7 +120,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 限制只能安装在MSN-04-2舰船上
         config.hulls.add("Moci_MSN_04_2");
         // 武器槽配置：接近战用牵引光束（仅管理身体武器）
-        config.replaceSlots.put("BODY_WEAPON", "MSN_04_2_body_beam_improved"); // 身体装备接近战用牵引光束
+        config.replaceSlots.put("BODY_WEAPON", "Moci_MSN_04_2_body_beam_improved"); // 身体装备接近战用牵引光束
         // 轮替设置
         config.nextHullMod = "Moci_MSN_04_2_right_mode_megacannon";
         config.sourceHullMod = "Moci_MSN_04_2_right_mode_megacannon";
@@ -211,7 +211,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         config.hulls.add("Moci_RX_93_v2");
         config.excludedSkins.add(HINU_HAND_SKIN);
         // 武器槽配置：光束步枪模式
-        config.replaceSlots.put("ARM_R_SOURCE", "RX_93_v2_arm_right_gun_rifle");
+        config.replaceSlots.put("ARM_R_SOURCE", "Moci_RX_93_v2_arm_right_gun_rifle");
         // 轮替设置
         config.nextHullMod = "Moci_RX_93_v2_WeaponSwap_bazooka";
         config.sourceHullMod = "Moci_RX_93_v2_WeaponSwap_rifle";
@@ -228,7 +228,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         config.hulls.add("Moci_RX_93_v2");
         config.excludedSkins.add(HINU_HAND_SKIN);
         // 武器槽配置：高能火箭炮模式
-        config.replaceSlots.put("ARM_R_SOURCE", "RX_93_v2_arm_right_gun_bazooka");
+        config.replaceSlots.put("ARM_R_SOURCE", "Moci_RX_93_v2_arm_right_gun_bazooka");
         // 轮替设置
         config.nextHullMod = "Moci_RX_93_v2_WeaponSwap_Sabre";
         config.sourceHullMod = "Moci_RX_93_v2_WeaponSwap_rifle";
@@ -245,7 +245,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         config.hulls.add("Moci_RX_93_v2");
         config.excludedSkins.add(HINU_HAND_SKIN);
         // 武器槽配置：光束军刀模式
-        config.replaceSlots.put("ARM_R_SOURCE", "RX_93_v2_arm_right_gun_Sabre");
+        config.replaceSlots.put("ARM_R_SOURCE", "Moci_RX_93_v2_arm_right_gun_Sabre");
         // 轮替设置
         config.nextHullMod = "Moci_RX_93_v2_WeaponSwap_rifle";
         config.sourceHullMod = "Moci_RX_93_v2_WeaponSwap_rifle";
@@ -261,7 +261,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         HULL_MOD_CONFIGS.put("Moci_fw_hinu_hand_WeaponSwap_rifle", config);
         config.hulls.add("Moci_RX_93_v2");
         config.skins.add(HINU_HAND_SKIN);
-        config.replaceSlots.put("ARM_R_SOURCE", "RX_93_v2_arm_right_gun_rifle");
+        config.replaceSlots.put("ARM_R_SOURCE", "Moci_RX_93_v2_arm_right_gun_rifle");
         config.nextHullMod = "Moci_fw_hinu_hand_WeaponSwap_bazooka";
         config.sourceHullMod = "Moci_fw_hinu_hand_WeaponSwap_rifle";
         config.displaySortOrder = 3410;
@@ -273,7 +273,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         HULL_MOD_CONFIGS.put("Moci_fw_hinu_hand_WeaponSwap_bazooka", config);
         config.hulls.add("Moci_RX_93_v2");
         config.skins.add(HINU_HAND_SKIN);
-        config.replaceSlots.put("ARM_R_SOURCE", "RX_93_v2_arm_right_gun_bazooka");
+        config.replaceSlots.put("ARM_R_SOURCE", "Moci_RX_93_v2_arm_right_gun_bazooka");
         config.nextHullMod = "Moci_fw_hinu_hand_WeaponSwap_rifle";
         config.sourceHullMod = "Moci_fw_hinu_hand_WeaponSwap_rifle";
         config.displaySortOrder = 3411;
@@ -288,7 +288,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 限制只能安装在RX-78-2系列舰船上
         config.hulls.add("Moci_RX_78_2");
         // 武器槽配置：右手光束步枪模式
-        config.replaceSlots.put("ARM_R_SOURCE", "RX_78_2_arm_right_gun_rifle");
+        config.replaceSlots.put("ARM_R_SOURCE", "Moci_RX_78_2_arm_right_gun_rifle");
         // 轮替设置
         config.nextHullMod = "Moci_RX_78_2_WeaponSwap_right_bazooka";
         config.sourceHullMod = "Moci_RX_78_2_WeaponSwap_right_rifle";
@@ -304,7 +304,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 限制只能安装在RX-78-2系列舰船上
         config.hulls.add("Moci_RX_78_2");
         // 武器槽配置：右手高能火箭炮模式
-        config.replaceSlots.put("ARM_R_SOURCE", "RX_78_2_arm_right_gun_bazooka");
+        config.replaceSlots.put("ARM_R_SOURCE", "Moci_RX_78_2_arm_right_gun_bazooka");
         // 轮替设置
         config.nextHullMod = "Moci_RX_78_2_WeaponSwap_right_Sabre";
         config.sourceHullMod = "Moci_RX_78_2_WeaponSwap_right_rifle";
@@ -320,7 +320,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 限制只能安装在RX-78-2系列舰船上
         config.hulls.add("Moci_RX_78_2");
         // 武器槽配置：右手光束军刀模式
-        config.replaceSlots.put("ARM_R_SOURCE", "RX_78_2_arm_right_gun_Sabre");
+        config.replaceSlots.put("ARM_R_SOURCE", "Moci_RX_78_2_arm_right_gun_Sabre");
         // 轮替设置
         config.nextHullMod = "Moci_RX_78_2_WeaponSwap_right_rifle";
         config.sourceHullMod = "Moci_RX_78_2_WeaponSwap_right_rifle";
@@ -337,7 +337,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 限制只能安装在RX-78-2系列舰船上
         config.hulls.add("Moci_RX_78_2");
         // 武器槽配置：左手高能火箭炮模式
-        config.replaceSlots.put("ARM_L_SOURCE", "RX_78_2_arm_left_gun_bazooka");
+        config.replaceSlots.put("ARM_L_SOURCE", "Moci_RX_78_2_arm_left_gun_bazooka");
         // 轮替设置
         config.nextHullMod = "Moci_RX_78_2_WeaponSwap_left_Sabre";
         config.sourceHullMod = "Moci_RX_78_2_WeaponSwap_left_bazooka";
@@ -353,7 +353,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 限制只能安装在RX-78-2系列舰船上
         config.hulls.add("Moci_RX_78_2");
         // 武器槽配置：左手光束军刀模式
-        config.replaceSlots.put("ARM_L_SOURCE", "RX_78_2_arm_left_gun_Sabre");
+        config.replaceSlots.put("ARM_L_SOURCE", "Moci_RX_78_2_arm_left_gun_Sabre");
         // 轮替设置
         config.nextHullMod = "Moci_RX_78_2_WeaponSwap_left_bazooka";
         config.sourceHullMod = "Moci_RX_78_2_WeaponSwap_left_bazooka";
@@ -370,7 +370,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 限制只能安装在RGM-89系列舰船上
         config.hulls.add("Moci_RGM_89");
         // 武器槽配置：光束步枪模式
-        config.replaceSlots.put("ARM_R_SOURCE", "RGM_89_arm_right_gun_rifle");
+        config.replaceSlots.put("ARM_R_SOURCE", "Moci_RGM_89_arm_right_gun_rifle");
         // 轮替设置
         config.nextHullMod = "Moci_RGM_89_leader_WeaponSwap_right_bazooka";
         config.sourceHullMod = "Moci_RGM_89_leader_WeaponSwap_right_rifle";
@@ -386,7 +386,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 限制只能安装在RGM-89系列舰船上
         config.hulls.add("Moci_RGM_89");
         // 武器槽配置：高能火箭炮模式
-        config.replaceSlots.put("ARM_R_SOURCE", "RGM_89_arm_right_gun_bazooka");
+        config.replaceSlots.put("ARM_R_SOURCE", "Moci_RGM_89_arm_right_gun_bazooka");
         // 轮替设置
         config.nextHullMod = "Moci_RGM_89_leader_WeaponSwap_right_Sabre";
         config.sourceHullMod = "Moci_RGM_89_leader_WeaponSwap_right_rifle";
@@ -402,7 +402,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 限制只能安装在RGM-89系列舰船上
         config.hulls.add("Moci_RGM_89");
         // 武器槽配置：光束军刀模式
-        config.replaceSlots.put("ARM_R_SOURCE", "RGM_89_arm_right_gun_Sabre");
+        config.replaceSlots.put("ARM_R_SOURCE", "Moci_RGM_89_arm_right_gun_Sabre");
         // 轮替设置
         config.nextHullMod = "Moci_RGM_89_leader_WeaponSwap_right_rifle";
         config.sourceHullMod = "Moci_RGM_89_leader_WeaponSwap_right_rifle";
@@ -419,7 +419,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 限制只能安装在RX-93系列舰船上
         config.hulls.add("Moci_RX_93");
         // 武器槽配置：光束步枪模式
-        config.replaceSlots.put("ARM_R_SOURCE", "RX_93_arm_right_gun_rifle");
+        config.replaceSlots.put("ARM_R_SOURCE", "Moci_RX_93_arm_right_gun_rifle");
         // 轮替设置
         config.nextHullMod = "Moci_RX_93_WeaponSwap_bazooka";
         config.sourceHullMod = "Moci_RX_93_WeaponSwap_rifle";
@@ -435,7 +435,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 限制只能安装在RX-93系列舰船上
         config.hulls.add("Moci_RX_93");
         // 武器槽配置：高能火箭炮模式
-        config.replaceSlots.put("ARM_R_SOURCE", "RX_93_arm_right_gun_bazooka");
+        config.replaceSlots.put("ARM_R_SOURCE", "Moci_RX_93_arm_right_gun_bazooka");
         // 轮替设置
         config.nextHullMod = "Moci_RX_93_WeaponSwap_Sabre";
         config.sourceHullMod = "Moci_RX_93_WeaponSwap_rifle";
@@ -451,7 +451,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 限制只能安装在RX-93系列舰船上
         config.hulls.add("Moci_RX_93");
         // 武器槽配置：光束军刀模式
-        config.replaceSlots.put("ARM_R_SOURCE", "RX_93_v2_arm_right_gun_Sabre");
+        config.replaceSlots.put("ARM_R_SOURCE", "Moci_RX_93_v2_arm_right_gun_Sabre");
         // 轮替设置
         config.nextHullMod = "Moci_RX_93_WeaponSwap_rifle";
         config.sourceHullMod = "Moci_RX_93_WeaponSwap_rifle";

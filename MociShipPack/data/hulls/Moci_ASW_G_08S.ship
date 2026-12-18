@@ -18,10 +18,10 @@
     "Moci_GNShield"
   ],
   "builtInWeapons": {
-    "ARM_L_SOURCE": "ASW_G_08S_arm_left_gun",
-    "ARM_R_SOURCE": "ASW_G_08S_arm_right_super",
+    "ARM_L_SOURCE": "Moci_ASW_G_08S_arm_left_gun",
+    "ARM_R_SOURCE": "Moci_ASW_G_08S_arm_right_super",
     "HEAD_SOURCE": "Moci_heavry_vulcan_builtin",
-    "WS0001": "ASW_G_08S_bit_launcher"
+    "WS0001": "Moci_ASW_G_08S_bit_launcher"
   },
   "weaponSlots": [
     {

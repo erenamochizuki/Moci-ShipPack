@@ -26,7 +26,7 @@
   ],
   "builtInWeapons": {
     "ARM_L": "Moci_RGM_89_arm_left",
-    "ARM_L_SOURCE": "RGM_89_arm_left_gun_Sabre",
+    "ARM_L_SOURCE": "Moci_RGM_89_arm_left_gun_Sabre",
     "ARM_R": "Moci_RGM_89_arm_right",
     "ARM_R_TYPE": "Moci_RGM_89_WEAPON_R_TYPE",
     "BACKPACK": "Moci_RGM_89_backpack",

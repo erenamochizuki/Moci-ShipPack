@@ -21,15 +21,15 @@
             "autofire": false,
             "mode": "LINKED",
             "weapons": {
-                "WS 001": "RX_75_shoulderweapon",
+                "WS 001": "Moci_RX_75_shoulder_cannon",
             }
         },
         {
             "autofire": true,
             "mode": "LINKED",
             "weapons": {
-                "ARM_L": "RX_75_handcannon_left",
-                "ARM_R": "RX_75_handcannon_right",
+                "ARM_L": "Moci_RX_75_handcannon_left",
+                "ARM_R": "Moci_RX_75_handcannon_right",
             }
         },
     ],

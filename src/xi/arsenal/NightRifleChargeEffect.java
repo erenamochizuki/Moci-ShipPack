@@ -13,7 +13,7 @@ import com.fs.starfarer.api.combat.WeaponAPI;
  * 2026-12-05 起同时是夜莺“点射 / 蓄力照射”控制器 {@link Moci_MsRifleModes} 的入口：惰性登记并在原生 advance 前后放行 / 对齐。
  */
 public final class NightRifleChargeEffect implements EveryFrameWeaponEffectPluginWithAdvanceAfter {
-    public static final String WEAPON_ID="MSN_04_2_arm_right_rifle";
+    public static final String WEAPON_ID="Moci_MSN_04_2_arm_right_rifle";
     private WeaponAPI boundWeapon;
     private CombatEngineAPI boundEngine;
     private float lastCharge;

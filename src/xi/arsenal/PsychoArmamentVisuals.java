@@ -267,19 +267,19 @@ public final class PsychoArmamentVisuals implements AutoCloseable, data.scripts.
         if(weapon==null)return null;String id=weapon.getId();if(id==null)return null;
         String family;Color color;float width;boolean blade=false;
         switch(id){
-            case "RX_93_arm_right_gun_rifle" -> {family="nu";color=PINK;width=32;}
-            case "RX_93_v2_arm_right_gun_rifle" -> {family="hinu";color=PINK;width=32;}
-            case "RX_93_v2_arm_right_gun_hws_rifle" -> {family="hws";color=PINK;width=100;}
-            case "MSN_04_2_arm_right_rifle" -> {family="night";color=GREEN;width=100;}
-            case "MSN_04_2_body_beam" -> {family="night";color=GREEN;width=20;}
-            case "MSN_04_2_body_beam_improved" -> {family="night";color=CYAN;width=30;}
+            case "Moci_RX_93_arm_right_gun_rifle" -> {family="nu";color=PINK;width=32;}
+            case "Moci_RX_93_v2_arm_right_gun_rifle" -> {family="hinu";color=PINK;width=32;}
+            case "Moci_RX_93_v2_arm_right_gun_hws_rifle" -> {family="hws";color=PINK;width=100;}
+            case "Moci_MSN_04_2_arm_right_rifle" -> {family="night";color=GREEN;width=100;}
+            case "Moci_MSN_04_2_body_beam" -> {family="night";color=GREEN;width=20;}
+            case "Moci_MSN_04_2_body_beam_improved" -> {family="night";color=CYAN;width=30;}
             case "Moci_MSN_04_2_bit_beam","Moci_MSN_04_2_bit_blaster" -> {family="night";color=GOLD;width=25;}
             case "Moci_RX_93_v2_bit_shot" -> {family=bitFamily(weapon.getShip());color=PINK;width=24;}
             case "Moci_RX_93_v2_bit_shortbeam","Moci_RX_93_v2_bit_beam" -> {family=bitFamily(weapon.getShip());color=PURPLE;width=20;}
-            case "RX_93_v2_shield_cannon","RX_93_v2_superweapon_inarm" -> {family="hws";color=PURPLE;width=60;}
-            case "RX_93_arm_left_gun_Sabre" -> {family="nu";color=PURPLE;width=30;blade=true;}
-            case "RX_93_v2_arm_left_gun_Sabre","RX_93_v2_arm_right_gun_Sabre" -> {family="hinu";color=PURPLE;width=30;blade=true;}
-            case "MSN_04_2_arm_right_Sabre","MSN_04_2_arm_right_Axe","MSN_04_2_leg_left_Sabre","MSN_04_2_leg_right_Sabre" -> {family="night";color=GOLD;width=30;blade=true;}
+            case "Moci_RX_93_v2_shield_cannon","Moci_RX_93_v2_superweapon_inarm" -> {family="hws";color=PURPLE;width=60;}
+            case "Moci_RX_93_arm_left_gun_Sabre" -> {family="nu";color=PURPLE;width=30;blade=true;}
+            case "Moci_RX_93_v2_arm_left_gun_Sabre","Moci_RX_93_v2_arm_right_gun_Sabre" -> {family="hinu";color=PURPLE;width=30;blade=true;}
+            case "Moci_MSN_04_2_arm_right_Sabre","Moci_MSN_04_2_arm_right_Axe","Moci_MSN_04_2_leg_left_Sabre","Moci_MSN_04_2_leg_right_Sabre" -> {family="night";color=GOLD;width=30;blade=true;}
             default -> {return null;}
         }
         return new Style(family,color,inner(color),width,blade);

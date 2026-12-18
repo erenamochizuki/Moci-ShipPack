@@ -52,7 +52,7 @@ public class Moci_DualModeCombineWeaponEffect implements EveryFrameWeaponEffectP
     private float reloadTimer = 0f;
     private int currentAnimFrame = RIFLE_FRAME;
     private boolean initialized = false;
-    private String rocketProjectileId = "RX_93_v2_arm_right_gun_bazooka";  // 默认火箭弹武器ID
+    private String rocketProjectileId = "Moci_RX_93_v2_arm_right_gun_bazooka";  // 默认火箭弹武器ID
     private String rocketSoundId = "hammer_fire"; // 默认火箭发射音效
 
     // 存储原始贴图尺寸

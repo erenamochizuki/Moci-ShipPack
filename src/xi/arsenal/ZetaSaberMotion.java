@@ -19,7 +19,7 @@ import wolf.KshatriyaMeleeAssist;
  * 保留与 ZetaTetherCombo、ZetaSaberBladeRenderer、ZetaHeadEffect、DszSaberCurve 的全部既有接缝。
  */
 public final class ZetaSaberMotion implements AutoCloseable, Moci_BladeMotion {
-    public static final String KEY = "xi.arsenal.zeta.saber", WEAPON = "MSZ_006_arm_left_gun_Sabre", SLOT = "ARM_L_SOURCE";
+    public static final String KEY = "xi.arsenal.zeta.saber", WEAPON = "Moci_MSZ_006_arm_left_gun_Sabre", SLOT = "ARM_L_SOURCE";
     private static final String SWING = "MOCI_BLADE_SWING_ACTIVE_LEFT", FLAG_OWNER = KEY + ".flagOwner";
     public static final float BODY_SIDE = 28f, MAX_SHOULDER_RELATIVE = 65f, RECOVERY_SECONDS = .30f;
     public static final float DRAW_FRACTION = .45f, DRAW_BODY = 20f, DRAW_BLADE = 35f;

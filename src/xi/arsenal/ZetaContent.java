@@ -36,7 +36,7 @@ public final class ZetaContent {
             for(var entry:ARMAMENT.entrySet()){
                 if(hull.getWeaponSlotAPI(entry.getKey())==null)throw new IllegalStateException("Zeta armament slot missing: "+hull.getHullId()+" / "+entry.getKey());
                 String previous=hull.getBuiltInWeapons().get(entry.getKey());
-                boolean originalRifle=entry.getKey().equals("ARM_R_SOURCE")&&"MSZ_006_arm_right_gun_rifle".equals(previous);
+                boolean originalRifle=entry.getKey().equals("ARM_R_SOURCE")&&"Moci_MSZ_006_arm_right_gun_rifle".equals(previous);
                 if(previous!=null&&!entry.getValue().equals(previous)&&!originalRifle)throw new IllegalStateException("Zeta armament slot belongs to another content: "+entry.getKey()+" / "+previous);
                 hull.addBuiltInWeapon(entry.getKey(),entry.getValue());
             }

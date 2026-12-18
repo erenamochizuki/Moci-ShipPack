@@ -19,7 +19,7 @@ public final class ZetaOverdriveStats implements AutoCloseable,DamageTakenModifi
     public static final String SYSTEM_ID="Moci_fw_zeta_biosensor_overload",KEY="xi.arsenal.zeta.overdrive",
             MODIFIER=KEY+".stats",BLADE_MODIFIER=KEY+".bladeDamage",RAY_RESISTANCE=KEY+".rayResistance",
             PHYSICAL_COMPENSATION=KEY+".physicalBioSensor";
-    public static final String HULL_ID="Moci_MSZ_006",SABRE_ID="MSZ_006_arm_left_gun_Sabre",RAM_ID="Moci_fw_zeta_shield_ram";
+    public static final String HULL_ID="Moci_MSZ_006",SABRE_ID="Moci_MSZ_006_arm_left_gun_Sabre",RAM_ID="Moci_fw_zeta_shield_ram";
     public static final float DAMAGE=1.35f,RANGE=1.5f,AIM_TURN=2f,SPREAD=.45f,VISUAL_WIDTH=1.7f,BEAM_TAKEN=.5f;
     private static final float SABER_RANGE_MULTIPLIER = 2.4f;
     private static final int MAX_WEAPONS=256,MAX_BEAMS=256,MAX_RAYS=64,MAX_PROJECTILES=4096;

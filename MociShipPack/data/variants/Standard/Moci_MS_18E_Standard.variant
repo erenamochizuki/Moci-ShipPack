@@ -44,15 +44,15 @@
             "autofire": true,
             "mode": "LINKED",
             "weapons": {
-                "MINIBAZOOKA_R": "MS_18E_minibazooka",
-                "MINIBAZOOKA_L": "MS_18E_minibazooka",
+                "MINIBAZOOKA_R": "Moci_MS_18E_minibazooka",
+                "MINIBAZOOKA_L": "Moci_MS_18E_minibazooka",
             }
         },
         {
             "autofire": true,
             "mode": "LINKED",
             "weapons": {
-                "HEAD_SOURCE": "MS_18E_head_vulcan",
+                "HEAD_SOURCE": "Moci_MS_18E_head_vulcan",
             }
         },
     ],

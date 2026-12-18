@@ -287,7 +287,7 @@ public class Moci_bounty_plugin extends BaseModPlugin {
             case "Moci_NZ_666_beam_saber":
                 return new PluginPick<AutofireAIPlugin>(new xi.arsenal.KshatriyaSaberAutofireAI(weapon),
                         CampaignPlugin.PickPriority.MOD_SPECIFIC);
-            case "MSZ_006_arm_left_gun_Sabre":
+            case "Moci_MSZ_006_arm_left_gun_Sabre":
                 return new PluginPick<AutofireAIPlugin>(new xi.arsenal.ZetaSaberAutofireAI(weapon),
                         CampaignPlugin.PickPriority.MOD_SPECIFIC);
             // case "Moci_Weapon2":

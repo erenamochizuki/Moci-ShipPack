@@ -21,9 +21,9 @@ public final class HiNuGripAnchors {
                           float visualGripX, float visualGripY) { }
 
     private static final String ART = "graphics/ships/Mobile_Suit/Moci_RX_93_v2/arms/";
-    public static final Profile RIFLE = new Profile("RX_93_v2_arm_right_gun_rifle",
+    public static final Profile RIFLE = new Profile("Moci_RX_93_v2_arm_right_gun_rifle",
             ART + "RX_93_v2_arm_right_gun_rifle.png", false, 52, 260, 38, 83, 39, 79);
-    public static final Profile BAZOOKA = new Profile("RX_93_v2_arm_right_gun_bazooka",
+    public static final Profile BAZOOKA = new Profile("Moci_RX_93_v2_arm_right_gun_bazooka",
             ART + "RX_93_v2_arm_right_gun_bazooka.png", false, 52, 260, 38, 83, 40, 79);
     /** Art-only palm reference, not a new location or a replacement native carry transform. */
     public static final float ORIGINAL_ART_PALM_X = 39, ORIGINAL_ART_PALM_Y = 85;

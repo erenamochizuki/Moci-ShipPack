@@ -26,13 +26,13 @@
   ],
   "builtInWeapons": {
     "ARM_L": "Moci_MSN_00100_arm_left",
-    "ARM_L_SOURCE": "MSN_00100_arm_left_gun_bazooka",
+    "ARM_L_SOURCE": "Moci_MSN_00100_arm_left_gun_bazooka",
     "ARM_R": "Moci_MSN_00100_arm_right",
-    "ARM_R_SOURCE": "MSN_00100_arm_right_gun_rifle",
+    "ARM_R_SOURCE": "Moci_MSN_00100_arm_right_gun_rifle",
     "BACKPACK": "Moci_MSN_00100_backpack",
     "BODY": "Moci_MSN_00100_body",
     "HEAD": "Moci_MSN_00100_head",
-    "HEAD_SOURCE": "RX_78_2_head_vulcan",
+    "HEAD_SOURCE": "Moci_RX_78_2_head_vulcan",
     "LEGS": "Moci_MSN_00100_legs",
     "SHOULDER_L": "Moci_MSN_00100_shoulder_left",
     "SHOULDER_R": "Moci_MSN_00100_shoulder_right"

@@ -24,7 +24,7 @@
             "autofire": true,
             "mode": "LINKED",
             "weapons": {
-                "ARM_L_SOURCE": "RGM_89_arm_left_gun_Sabre",
+                "ARM_L_SOURCE": "Moci_RGM_89_arm_left_gun_Sabre",
             }
         },
         {
