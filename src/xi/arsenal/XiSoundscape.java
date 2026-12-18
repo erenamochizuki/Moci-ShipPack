@@ -68,13 +68,7 @@ public final class XiSoundscape implements AutoCloseable, data.scripts.combat.Mo
     public static Map<String,Object> status(CombatEngineAPI engine){
         Object raw=engine==null?null:engine.getCustomData().get(KEY);
         if(!(raw instanceof Map<?,?> values))return Map.of();
-        Map<String,Object> copy=new LinkedHashMap<>();values.forEach((key,value)->copy.put(String.valueOf(key),diagnosticCopy(value)));
-        return Collections.unmodifiableMap(copy);
-    }
-    private static Object diagnosticCopy(Object value){
-        if(value instanceof Map<?,?> map){Map<String,Object> out=new LinkedHashMap<>();map.forEach((key,item)->out.put(String.valueOf(key),diagnosticCopy(item)));return Collections.unmodifiableMap(out);}
-        if(value instanceof List<?> list)return list.stream().map(XiSoundscape::diagnosticCopy).toList();
-        return value;
+        return DiagnosticSnapshot.copy(values);
     }
 
     void start(CombatEngineAPI engine) {

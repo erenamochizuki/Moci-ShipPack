@@ -13,6 +13,7 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -86,19 +87,23 @@ public class Moci_ShipboardAIConfigLoader {
             this.levelCap = levelCap;
             this.personality = personality;
             this.rankId = rankId;
-            this.skillPool = skillPool;
-            this.defaultSkills = defaultSkills;
+            this.skillPool = immutableCopy(skillPool);
+            this.defaultSkills = immutableCopy(defaultSkills);
             this.maxSkills = maxSkills;
-            this.defaultAuxEffects = defaultAuxEffects;
-            this.auxSkillPool = auxSkillPool;
+            this.defaultAuxEffects = immutableCopy(defaultAuxEffects);
+            this.auxSkillPool = immutableCopy(auxSkillPool);
             this.isEvolved = isEvolved;
             this.hasEvolutionRoute = hasEvolutionRoute;
             this.evolutionLevel = evolutionLevel;
             this.inheritLevel = inheritLevel;
             this.inheritSkills = inheritSkills;
             this.inheritAux = inheritAux;
-            this.evolvedAiIds = evolvedAiIds == null ? new ArrayList<String>() : evolvedAiIds;
+            this.evolvedAiIds = evolvedAiIds == null ? List.of() : immutableCopy(evolvedAiIds);
             this.evolvedAiId = this.evolvedAiIds.isEmpty() ? "" : this.evolvedAiIds.get(0);
+        }
+
+        private static List<String> immutableCopy(List<String> values) {
+            return values == null ? null : Collections.unmodifiableList(new ArrayList<>(values));
         }
     }
 

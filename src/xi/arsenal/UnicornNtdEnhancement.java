@@ -85,9 +85,10 @@ public final class UnicornNtdEnhancement implements AutoCloseable, data.scripts.
         Object value = engine == null ? null : engine.getCustomData().get(OWNER_KEY);
         return value instanceof UnicornNtdEnhancement overlay ? overlay : null;
     }
-    @SuppressWarnings("unchecked") public static Map<String, Object> status(CombatEngineAPI engine) {
+    /** Read-only snapshot including each actor's current diagnostics. */
+    public static Map<String, Object> status(CombatEngineAPI engine) {
         Object value = engine == null ? null : engine.getCustomData().get(KEY);
-        return value instanceof Map<?, ?> ? (Map<String, Object>) value : Map.of();
+        return value instanceof Map<?, ?> facts ? DiagnosticSnapshot.copy(facts) : Map.of();
     }
     public UnicornNtdOverloadSkill.Activation requestActivation(ShipAPI player) {
         if (closed || duplicate || electronicWarfare == null)

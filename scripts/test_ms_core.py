@@ -22,12 +22,13 @@ def main():
     with tempfile.TemporaryDirectory(prefix='moci-ms-core-') as temp:
         cp = os.pathsep.join(map(str, [temp, *libraries]))
         subprocess.run([compiler, '--release', '17', '-encoding', 'UTF-8', '-proc:none', '-cp', cp,
-                        '-d', temp, ROOT / 'scripts/tests/Moci_CoreRegression.java'], cwd=temp, check=True)
+                        '-d', temp, ROOT / 'scripts/tests/Moci_CoreRegression.java',
+                        ROOT / 'scripts/tests/MapExposureRegression.java'], cwd=temp, check=True)
         # The game uses disabled verification for its obfuscated engine classes.
         runtime = Path(compiler).resolve().with_name('java.exe' if os.name == 'nt' else 'java')
-        subprocess.run([runtime, '-Xverify:none', '-Djava.awt.headless=true',
-                        '-Dfile.encoding=UTF-8', '-cp', cp, 'data.campaign.fighter.Moci_CoreRegression'],
-                       cwd=temp, check=True)
+        for test in ('data.campaign.fighter.Moci_CoreRegression', 'xi.arsenal.MapExposureRegression'):
+            subprocess.run([runtime, '-Xverify:none', '-Djava.awt.headless=true',
+                            '-Dfile.encoding=UTF-8', '-cp', cp, test], cwd=temp, check=True)
 
 
 if __name__ == '__main__':
