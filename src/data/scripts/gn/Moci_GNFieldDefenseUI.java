@@ -131,7 +131,7 @@ public class Moci_GNFieldDefenseUI extends BaseEveryFrameCombatPlugin {
      * - 玩家艦船：始終顯示，小型模式（screenRadius *= 0.66）
      * - 玩家鎖定的目標：顯示，完整模式
      * - 鼠標懸停的艦船（距離 < 50 + collisionRadius）：顯示，小型模式
-     * - 友方艦船在視野內：顯示，小型模式
+     * - 友方艦船在視野内：顯示，小型模式
      * - 敵方艦船：如果是玩家目標則顯示
      * 
      * @return -1 表示不顯示，0 表示完整模式，1 表示小型模式
@@ -170,7 +170,7 @@ public class Moci_GNFieldDefenseUI extends BaseEveryFrameCombatPlugin {
         float threshold = 50f + ship.getCollisionRadius();
         if (dist < threshold) return 1;
         
-        // 友方艦船在視野內：小型模式
+        // 友方艦船在視野内：小型模式
         if (ship.getOwner() == playerShip.getOwner() && 
             vp.isNearViewport(ship.getLocation(), -(ship.getCollisionRadius() * 1.25f))) {
             return 1;
@@ -199,7 +199,7 @@ public class Moci_GNFieldDefenseUI extends BaseEveryFrameCombatPlugin {
         }
         boolean isSmallMode = (displayMode == 1);
         
-        // 檢查舰船是否在視野內
+        // 檢查舰船是否在視野内
         if (!viewport.isNearViewport(ship.getLocation(), ship.getCollisionRadius() + 500f)) {
             return;
         }

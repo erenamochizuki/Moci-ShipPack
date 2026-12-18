@@ -83,9 +83,9 @@ public class Moci_AugmentedHumanSkill {
 
         @Override
         public String getEffectDescription(float level) {
-            String fallback = "亲自驾驶时可以按子系统栏的「强化人 [键]」手动开启：消耗 {flux_cost} 软幅能，"
+            String fallback = "亲自驾驶时可以按子系统栏的“强化人 [键]”手动开启：消耗 {flux_cost} 软幅能，"
                     + "{active_duration} 秒内本舰时流 ×{ship_time_mult}、世界时流放慢（效果为新人类的 {strength}%）；"
-                    + "按键与新人类共用 LunaLib 设置「新人类主动键」。";
+                    + "按键与新人类共用 LunaLib 设置“新人类主动键”。";
             String template = Moci_TextLoader.getText(TEXT_ID, "description.level2", fallback);
             return template
                     .replace("{flux_cost}", String.valueOf(Math.round(Moci_NewtypeSubsystem.SOFT_FLUX_COST)))

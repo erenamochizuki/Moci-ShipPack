@@ -48,7 +48,7 @@ public class MociAI implements BaseCommand {
         }
         ShipboardAIData data = Moci_ShipboardAIManager.getOrCreateData(member);
         if (data == null) {
-            Console.showMessage("旗舰「" + member.getShipName() + "」没有舰载 AI。");
+            Console.showMessage("旗舰“" + member.getShipName() + "”没有舰载 AI。");
             return CommandResult.ERROR;
         }
 
@@ -57,8 +57,8 @@ public class MociAI implements BaseCommand {
                 Console.showMessage("旗舰舰载 AI 当前无法进化：等级未满足要求，或没有可用进化路线。");
                 return CommandResult.ERROR;
             }
-            Console.showMessage("旗舰「" + member.getShipName() + "」的舰载 AI 已进化为「"
-                    + data.aiPerson.getNameString() + "」，等级 "
+            Console.showMessage("旗舰“" + member.getShipName() + "”的舰载 AI 已进化为“"
+                    + data.aiPerson.getNameString() + "”，等级 "
                     + Moci_ShipboardAIManager.getCurrentLevel(data) + "/"
                     + Moci_ShipboardAIManager.getLevelCap(data) + "。");
             return CommandResult.SUCCESS;
@@ -74,8 +74,8 @@ public class MociAI implements BaseCommand {
         // Console leveling sets the requested level exactly, even when evolution retained excess XP.
         data.experience = Math.max(data.experience, Moci_ShipboardAIManager.getExperienceForLevel(target));
         data.aiPerson.getStats().setLevel(target);
-        Console.showMessage("旗舰「" + member.getShipName() + "」的舰载 AI："
-                + before + " → " + target + " 级（上限 " + cap + "）。");
+        Console.showMessage("旗舰“" + member.getShipName() + "”的舰载 AI："
+                + before + " 级升至 " + target + " 级（上限 " + cap + "）。");
         return CommandResult.SUCCESS;
     }
 

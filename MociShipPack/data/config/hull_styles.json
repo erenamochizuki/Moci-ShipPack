@@ -9,9 +9,9 @@
 		"weaponDisabledExplosionColor":[100,165,255,255], # 武器下线冒火花的颜色
 		"shieldRingColor":[255,255,255,255], # 护盾外圈颜色
 		"shieldInnerColor":[125,125,255,75], # 护盾内圈颜色
-		"fluxVentCoreColor":[150,50,255,120],# V排內圈颜色
+		"fluxVentCoreColor":[150,50,255,120],# V排内圈颜色
 		"fluxVentFringeColor":[155,200,255,255],# V排外圈颜色
-		#"fluxVentCoreColor":[255,255,255,255], # V排內圈颜色
+		#"fluxVentCoreColor":[255,255,255,255], # V排内圈颜色
 		#"fluxVentFringeColor":[125,0,155,255], # V排外圈颜色
 		"fluxVentTextureSheet":"graphics/fx/nebula_colorless.png", # V排外圈材质
 		"fluxVentRadialTexture":"graphics/fx/radial_fx.png", # V排内圈材质
@@ -89,7 +89,7 @@
 		"weaponDisabledExplosionColor":[100,165,255,255], # 武器下线冒火花的颜色
 		"shieldRingColor":[255,255,255,255], # 护盾外圈颜色
 		"shieldInnerColor":[125,125,255,75], # 护盾内圈颜色
-		"fluxVentCoreColor":[150,50,255,100],# V排內圈颜色
+		"fluxVentCoreColor":[150,50,255,100],# V排内圈颜色
 		"fluxVentFringeColor":[155,200,255,200],# V排外圈颜色
 		"fluxVentTextureSheet":"graphics/fx/nebula_colorless.png", # V排外圈材质
 		"fluxVentRadialTexture":"graphics/fx/radial_fx.png", # V排内圈材质
@@ -171,7 +171,7 @@
 		"weaponDisabledExplosionColor":[100,165,255,255], # 武器下线冒火花的颜色
 		"shieldRingColor":[255,255,255,255], # 护盾外圈颜色
 		"shieldInnerColor":[125,125,255,75], # 护盾内圈颜色
-		"fluxVentCoreColor":[214,255,223,185],# V排內圈颜色
+		"fluxVentCoreColor":[214,255,223,185],# V排内圈颜色
 		"fluxVentFringeColor":[116,209,154,255],# V排外圈颜色
 		"fluxVentTextureSheet":"graphics/fx/Moci_nebula_colorless.png", # V排外圈材质
 		"fluxVentRadialTexture":"graphics/fx/radial_fx.png", # V排内圈材质
@@ -212,7 +212,7 @@
 		"weaponDisabledExplosionColor":[100,165,255,255], # 武器下线冒火花的颜色
 		"shieldRingColor":[255,255,255,255], # 护盾外圈颜色
 		"shieldInnerColor":[125,125,255,75], # 护盾内圈颜色
-		"fluxVentCoreColor":[255,200,140,120],# V排內圈颜色
+		"fluxVentCoreColor":[255,200,140,120],# V排内圈颜色
 		"fluxVentFringeColor":[250,150,0,255],# V排外圈颜色
 		"fluxVentTextureSheet":"graphics/fx/nebula_colorless.png", # V排外圈材质
 		"fluxVentRadialTexture":"graphics/fx/radial_fx.png", # V排内圈材质
@@ -253,7 +253,7 @@
 		"weaponDisabledExplosionColor":[100,165,255,255], # 武器下线冒火花的颜色
 		"shieldRingColor":[255,255,255,255], # 护盾外圈颜色
 		"shieldInnerColor":[125,125,255,75], # 护盾内圈颜色
-		"fluxVentCoreColor":[150,50,255,120],# V排內圈颜色
+		"fluxVentCoreColor":[150,50,255,120],# V排内圈颜色
 		"fluxVentFringeColor":[155,200,255,255],# V排外圈颜色
 		"fluxVentTextureSheet":"graphics/fx/nebula_colorless.png", # V排外圈材质
 		"fluxVentRadialTexture":"graphics/fx/radial_fx.png", # V排内圈材质
@@ -335,7 +335,7 @@
 		"weaponDisabledExplosionColor":[100,165,255,255], # 武器下线冒火花的颜色
 		"shieldRingColor":[255,255,255,255], # 护盾外圈颜色
 		"shieldInnerColor":[125,125,255,75], # 护盾内圈颜色
-		"fluxVentCoreColor":[214,255,223,185],# V排內圈颜色
+		"fluxVentCoreColor":[214,255,223,185],# V排内圈颜色
 		"fluxVentFringeColor":[116,209,154,255],# V排外圈颜色
 		"fluxVentTextureSheet":"graphics/fx/Moci_nebula_colorless.png", # V排外圈材质
 		"fluxVentRadialTexture":"graphics/fx/radial_fx.png", # V排内圈材质
@@ -376,7 +376,7 @@
 		"weaponDisabledExplosionColor":[100,165,255,255], # 武器下线冒火花的颜色
 		"shieldRingColor":[255,255,255,255], # 护盾外圈颜色
 		"shieldInnerColor":[125,125,255,75], # 护盾内圈颜色
-		"fluxVentCoreColor":[214,255,223,185],# V排內圈颜色
+		"fluxVentCoreColor":[214,255,223,185],# V排内圈颜色
 		"fluxVentFringeColor":[116,209,154,255],# V排外圈颜色
 		"fluxVentTextureSheet":"graphics/fx/Moci_nebula_colorless.png", # V排外圈材质
 		"fluxVentRadialTexture":"graphics/fx/radial_fx.png", # V排内圈材质
