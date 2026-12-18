@@ -75,11 +75,10 @@ public final class PenaMegaMagazine implements EveryFrameWeaponEffectPluginWithA
         }
     }
 
-    /** Contains only bounded telemetry, no combat entities; do not mutate from an extension. */
-    @SuppressWarnings("unchecked")
+    /** Read-only snapshot including individual slots and their cycle histories. */
     public static Map<String, Object> status(ShipAPI ship) {
         Object value = ship == null ? null : ship.getCustomData().get(KEY);
-        return value instanceof Map<?, ?> ? (Map<String, Object>) value : Map.of();
+        return value instanceof Map<?, ?> facts ? DiagnosticSnapshot.copy(facts) : Map.of();
     }
 
     private static final class Mount {

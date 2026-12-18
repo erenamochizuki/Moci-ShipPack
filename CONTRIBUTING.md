@@ -56,6 +56,16 @@ mvn package
 - **音效 ID** 用 `sounds.json` 里的现行名字；新增音效用 `moci_<类别>_<名字>` 小写格式（类别如 `wpn`、`fx`、`sys`、`gacha`、`oth`）。
 - 不要往 `src/`、`MociShipPack/` 里放 `_old`、`_backup`、`- 副本`、`.bak`、PSD 等文件：`src/` 里的会被编进 jar，`MociShipPack/` 里的会随发布包发给玩家。旧版本靠 git 历史保留。
 
+### Map 的返回值与写入权限
+
+- 字段、参数和返回值优先声明为 `Map<K, V>`。创建对象时再按需要选择 `HashMap`、`LinkedHashMap` 等实现。需要保持遍历顺序时，在接口注释里写明。
+- 公开查询方法不要直接返回内部可写的 Map。声明成 `Map` 或给字段加 `final` 都无法阻止调用方执行 `put`、`remove` 或 `clear`。需要修改状态时提供注册、更新或移除方法。引擎接口要求共享可写数据时，注明由谁维护、允许谁写入。
+- 需要跟随内部变化时可返回只读视图 `Collections.unmodifiableMap(source)`。需要保留查询时的内容和顺序时可返回只读快照 `Collections.unmodifiableMap(new LinkedHashMap<>(source))`。允许调用方编辑草稿时，返回独立副本并说明修改如何生效。
+- 上述做法只保护外层。值中含有可变的 Map、List 或配置对象时，逐层复制或在构造时固定内容。需要共享战斗实体引用时，说明哪些对象仍然是实时实例。
+- 每帧逻辑复用内部数据。武器分组、固定方向等可在注册时缓存到所属舰船，保留后注册的入口。射程、朝向等动态值按需读取。参考 [雷达注册与查询](src/data/shipsystems/scripts/Moci_Lidararray.java)。
+
+更新工作区 JAR 后可运行 `python scripts/test_ms_core.py`，检查快照隔离、嵌套集合、内部写入和雷达注册顺序。
+
 ## 项目规则
 
 - **内置武器的 `hints` 必须包含 `SYSTEM`。** 新增或修改舰体、皮肤、内置槽装配方案或脚本注册的内置武器时，核对本 mod 的 `data/weapons/weapon_data.csv`，保留原有瞄准、点防御和开火提示。可自由拆装的预装武器使用普通武器 ID；同一火炮兼有内置和可拆装用途时，内置版单独注册 ID，可复用贴图和弹体。

@@ -74,7 +74,7 @@ public final class MociFunnelTargetRouter implements AutoCloseable {
                 Lease lease=leases.get(drones.get(i));if(lease==null)continue;
                 ShipAPI target=targets.get(i%targets.size());assign(lease,target);counts.merge(id(target),1,Integer::sum);
             }
-            distributions.add(Map.of("sourceId",id(source),"droneCount",drones.size(),"targetCounts",counts,"sourceLauncherRange",range));
+            distributions.add(Map.of("sourceId",id(source),"droneCount",drones.size(),"targetCounts",Collections.unmodifiableMap(counts),"sourceLauncherRange",range));
         }
         facts.put("distributions",List.copyOf(distributions));publish();
     }

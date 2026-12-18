@@ -9,6 +9,7 @@ import com.fs.starfarer.api.loading.WeaponSlotAPI;
 import com.fs.starfarer.api.util.IntervalUtil;
 import com.fs.starfarer.api.util.Misc;
 import data.scripts.weapons.mech.Moci_DecoLaserFacingController;
+import org.lazywizard.lazylib.FastTrig;
 import org.lazywizard.lazylib.MathUtils;
 import org.lazywizard.lazylib.VectorUtils;
 import org.lwjgl.util.vector.Vector2f;
@@ -34,6 +35,7 @@ public class Moci_Lidararray extends BaseShipSystemScript {
     }
 
     private static final float LASER_MAX_ARC_HALF = 2f; // 光束左右各偏转度数
+    private static final String DECO_WEAPONS_KEY = "Moci_Lidararray.decoWeapons";
     private static final int ADD_AMMO = 3; // 每次激活加3弹药
     private static final String MAIN_GUN_SLOT = "MAINGUN_";
     private static final String SMOKE_SLOT = "SMOKE_";
@@ -58,8 +60,8 @@ public class Moci_Lidararray extends BaseShipSystemScript {
     private static final Color VENTING_JITTER_COLOR = new Color(255, 255, 255, 45);// 抖动颜色
     private static final Color VENTING_JITTER_UNDER_COLOR = new Color(100, 165, 255, 155);// 抖动颜色2
     IntervalUtil smokeInterval = new IntervalUtil(0.1f, 0.1f); // 烟雾间隔0.1
-    boolean init = false;
-    Set<WeaponAPI> mainGuns = new HashSet<>();
+    private DecoWeapons lasers;
+    private final List<WeaponAPI> mainGuns = new ArrayList<>();
     boolean addedAmmo = true; // 默认true可以让飞船刚部署的时候执行的unapply去消除主炮的弹药
     boolean shouldVent = false; // 默认true可以让飞船刚部署的时候执行的unapply去消除主炮的弹药
     // ===== 状态提示配置 =====
@@ -72,7 +74,7 @@ public class Moci_Lidararray extends BaseShipSystemScript {
     public void apply(MutableShipStatsAPI stats, String id, State state, float effectLevel) {
         if (stats.getEntity() instanceof ShipAPI) {
             ShipAPI ship = (ShipAPI) stats.getEntity();
-            if (!init) {
+            if (lasers == null) {
                 init(ship);
             }
             if (state == State.ACTIVE) {
@@ -138,15 +140,15 @@ public class Moci_Lidararray extends BaseShipSystemScript {
 
     @Override
     public void unapply(MutableShipStatsAPI stats, String id) {
-        advance(stats, 0);
         if (addedAmmo) {
             addedAmmo = false;
         }
         if (stats.getEntity() instanceof ShipAPI) {
             ShipAPI ship = (ShipAPI) stats.getEntity();
-            if (!init) {
+            if (lasers == null) {
                 init(ship);
             }
+            advance(stats, 0);
             for (WeaponAPI weapon : mainGuns) {
                 if (weapon.getMaxAmmo() != Integer.MAX_VALUE) {
                     weapon.setAmmo(0);
@@ -170,7 +172,7 @@ public class Moci_Lidararray extends BaseShipSystemScript {
     }
 
     private void init(ShipAPI ship) {
-        init = true;
+        lasers = decoWeapons(ship);
         for (WeaponAPI weapon : ship.getAllWeapons()) {
             if (weapon.getSlot().getId().startsWith(MAIN_GUN_SLOT)) {
                 mainGuns.add(weapon);
@@ -201,49 +203,58 @@ public class Moci_Lidararray extends BaseShipSystemScript {
 
             // ==== 获取主武器最大射程 ====
             float maxRange = 0f;
-            for (WeaponAPI weapon : mainGuns) {
-                // 获取所有MAIN_GUN_SLOT武器的最大射程
-                if (weapon.getSlot().getId().startsWith(MAIN_GUN_SLOT)) {
-                    maxRange = Math.max(maxRange, weapon.getRange());
-                }
+            for (int i = 0; i < mainGuns.size(); i++) {
+                maxRange = Math.max(maxRange, mainGuns.get(i).getRange());
             }
 
             // ==== 同步装饰武器射程（通过PD标签） ====
             stats.getBeamPDWeaponRangeBonus().modifyFlat("Moci_Lidarrage_Lidar_Range", maxRange - 1000f);
 
             // ==== 控制激光偏转 ====
-            Map<String, List<Moci_DecoLaserFacingController>> map = getDecoWeapons(ship);
-            for (String key : map.keySet()) {
-                int i = 1;
-                for (Moci_DecoLaserFacingController weapon : map.get(key)) {
-                    weapon.run(effectLevel, ship.getFacing(), LASER_MAX_ARC_HALF * i);
-                    i *= -1;
-                }
+            lasers.update(effectLevel, ship.getFacing());
+        }
+    }
+
+    private record Laser(Moci_DecoLaserFacingController controller, float arc) { }
+
+    // Ship systems and weapon effects can initialize in either order. Both keep the same per-ship registry.
+    private static final class DecoWeapons {
+        private final Map<String, List<Moci_DecoLaserFacingController>> groups = new LinkedHashMap<>();
+        private final List<Laser> ordered = new ArrayList<>();
+
+        void register(String key, Moci_DecoLaserFacingController controller) {
+            List<Moci_DecoLaserFacingController> group = groups.computeIfAbsent(key, ignored -> new ArrayList<>());
+            float arc = group.size() % 2 == 0 ? LASER_MAX_ARC_HALF : -LASER_MAX_ARC_HALF;
+            group.add(controller);
+            ordered.add(new Laser(controller, arc));
+        }
+
+        void update(float effectLevel, float facing) {
+            float spread = (float) FastTrig.sin(Math.toRadians(effectLevel * 180f));
+            for (int i = 0; i < ordered.size(); i++) {
+                Laser laser = ordered.get(i);
+                laser.controller().applyDeflection(effectLevel > 0f, facing, spread * laser.arc());
             }
         }
     }
 
-    // Map<String, List<Moci_DecoLaserFacingController>> map = getDecoWeapons(ship);
-    // for (String key : map.keySet()) {
-    // int i = 1;
-    // for (Moci_DecoLaserFacingController weapon : map.get(key)) {
-    // weapon.run(effectLevel, ship.getFacing(), LASER_MAX_ARC_HALF * i);
-    // i *= -1;
-    // }
-    // }
-    // }
+    public static void registerDecoWeapon(ShipAPI ship, String key, Moci_DecoLaserFacingController controller) {
+        decoWeapons(ship).register(key, Objects.requireNonNull(controller, "controller"));
+    }
 
-    // }
-
+    /** 返回分组和成员列表的只读快照，控制器仍是战斗中的实例。 */
     public static Map<String, List<Moci_DecoLaserFacingController>> getDecoWeapons(ShipAPI ship) {
-        if (ship.getCustomData().containsKey("Moci_DragonlikeLaserWeapon")) {
-            return (Map<String, List<Moci_DecoLaserFacingController>>) ship.getCustomData()
-                    .get("Moci_DragonlikeLaserWeapon");
-        } else {
-            Map<String, List<Moci_DecoLaserFacingController>> map = new HashMap<>();
-            ship.setCustomData("Moci_DragonlikeLaserWeapon", map);
-            return map;
-        }
+        Map<String, List<Moci_DecoLaserFacingController>> snapshot = new LinkedHashMap<>();
+        decoWeapons(ship).groups.forEach((key, group) -> snapshot.put(key, List.copyOf(group)));
+        return Collections.unmodifiableMap(snapshot);
+    }
+
+    private static DecoWeapons decoWeapons(ShipAPI ship) {
+        Object stored = ship.getCustomData().get(DECO_WEAPONS_KEY);
+        if (stored instanceof DecoWeapons lasers) return lasers;
+        DecoWeapons lasers = new DecoWeapons();
+        ship.setCustomData(DECO_WEAPONS_KEY, lasers);
+        return lasers;
     }
 
     private static final String buffId = "Moci_Lidararray_ventBuff";
