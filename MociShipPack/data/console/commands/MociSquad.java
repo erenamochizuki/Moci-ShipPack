@@ -48,7 +48,7 @@ public class MociSquad implements BaseCommand {
             return CommandResult.ERROR;
         }
         if (flagship.getVariant() == null || !flagship.getVariant().getHullMods().contains("Moci_CombatSquad")) {
-            Console.showMessage("旗舰「" + flagship.getShipName() + "」没有作战小队系统。");
+            Console.showMessage("旗舰“" + flagship.getShipName() + "”没有作战小队系统。");
             return CommandResult.ERROR;
         }
         PersonAPI commander = flagship.getCaptain();

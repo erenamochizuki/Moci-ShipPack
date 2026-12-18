@@ -62,7 +62,7 @@ public final class ZetaTetherCombo implements AutoCloseable {
     private String startBlock(Vector2f point){if(closed||engine!=Global.getCombatEngine()||engine.getPlayerShip()!=ship||!validSource()||engine.isPaused())return "需要当前可操作的人形Z高达";if(phase!=Phase.IDLE||cooldown>0)return "钢索弹尚未冷却";
         if(ship.getCustomData().get(ZetaRifleModes.ARM_ACTION_KEY)!=null||ZetaBeamDeflection.isBlockingRifle(ship))return "其他动作正在占用双臂";
         if(point==null||!Float.isFinite(point.x)||!Float.isFinite(point.y)||Vector2f.sub(point,ship.getLocation(),null).lengthSquared()<1)return "请把准星移至机体前方";
-        if(Math.abs(shortest(angleTo(point)-ship.getFacing()))>45)return "准星超出左腕机械射界：机体前方±45度";
+        if(Math.abs(shortest(angleTo(point)-ship.getFacing()))>45)return "准星超出左腕射界，正前方左右各 45 度";
         if(launcher.isDisabled()||launcher.isForceDisabled()||launcher.getAmmo()<1||launcher.getCooldownRemaining()>0)return "钢索弹药或发射器尚未就绪";
         return "";}
     public void advance(float dt){

@@ -1,10 +1,10 @@
 id,type,text1,text2,text3,notes,
 Moci_WolfLimitRelease,SHIP_SYSTEM,平时双眼呈青绿色。启动时眼灯闪烁转红，红色电弧从双眼向外延伸。解除后巡航速度提高至380，冲刺速度提高至550，转向与急停能力大幅增强。连招攻速提高10%，击退与受击偏转增强8%，破甲打击强度提高8%。解除期间，近战可从舰体表面850距离内高速接敌。再次启动可恢复常态。,,,,
-Moci_AICore_ChatGPT,RESOURCE,呼号「和弦」。安装 ChatGPT 舰载AI系统后唤醒 ChatGPT Luna：可接管空缺的舰长席，也能为现任舰长协调火控。,,,,
-Moci_AICore_Claude,RESOURCE,呼号「守约」。安装 Claude 舰载AI系统后唤醒 Claude Haiku：擅长点防护卫与损管支援。,,,,
-Moci_AICore_DeepSeek,RESOURCE,呼号「潜标」。安装 DeepSeek 舰载AI系统后唤醒 DeepSeek Flash：擅长实弹射击与射程测绘，当前最终形态为 Pro。,,,,
-Moci_AICore_Gemini,RESOURCE,呼号「双子」。安装 Gemini 舰载AI系统后唤醒 Gemini Hydrogen：为导弹与舰载机协调攻击窗口。,,,,
-Moci_AICore_Grok,RESOURCE,呼号「逆火」。安装 Grok 舰载AI系统后唤醒 Grok Fast：擅长高速侧击与零幅机动。,,,,
+Moci_AICore_ChatGPT,RESOURCE,呼号“和弦”。安装 ChatGPT 舰载AI系统后唤醒 ChatGPT Luna：可接管空缺的舰长席，也能为现任舰长协调火控。,,,,
+Moci_AICore_Claude,RESOURCE,呼号“守约”。安装 Claude 舰载AI系统后唤醒 Claude Haiku：擅长点防护卫与损管支援。,,,,
+Moci_AICore_DeepSeek,RESOURCE,呼号“潜标”。安装 DeepSeek 舰载AI系统后唤醒 DeepSeek Flash：擅长实弹射击与射程测绘，当前最终形态为 Pro。,,,,
+Moci_AICore_Gemini,RESOURCE,呼号“双子”。安装 Gemini 舰载AI系统后唤醒 Gemini Hydrogen：为导弹与舰载机协调攻击窗口。,,,,
+Moci_AICore_Grok,RESOURCE,呼号“逆火”。安装 Grok 舰载AI系统后唤醒 Grok Fast：擅长高速侧击与零幅机动。,,,,
 moci_gacha_entity,CUSTOM,一个巨大的空间站，或者是某种飞船。,,,,
 moci_planet_tulip,CUSTOM,"Tulip是Elada的荒芜卫星，表面布满古代战争的轰炸痕迹。这里的考古队从广泛分布的遗迹中发掘出大量罕见的古代技术，并成功进行了技术复原。
 
@@ -198,7 +198,7 @@ Moci_Tsunami,SHIP,"海啸-级 是一艘高速且致命的重型巡洋舰，被�
 
 海啸-级 的获取比 以太-级 更容易，其武器系统和耗散晶核以外的备件都可以直接从损毁或退役的高新技术舰船上获取，这种通用性使得它在各种商业行动中的出场率比其他人预想的要更高，而其强悍的作战能力——尤其是对主力舰产生巨大威胁的能力——已经引发了霸主的注意。
 ",,,,
-Moci_Praesidium,SHIP,据传，这艘船从立项到设计全是由辛达强权的工程师独立完成，而其舾装的设备则被认为由速子科技提供。该舰船搭载了极其先进的护盾发生装置，足以弥补辛达强权舰队中缺少的防御型舰船定位。因此，这艘舰船也被荣耀地涂上了辛达强权的标志，并很快被编入至伟大最高执政官的狮心卫队中。,,,,
+Moci_Praesidium,SHIP,据传，这艘船从立项到设计全是由辛达强权的工程师独立完成，而该舰配备的设备则被认为由速子科技提供。该舰船搭载了极其先进的护盾发生装置，足以弥补辛达强权舰队中缺少的防御型舰船定位。因此，这艘舰船也被荣耀地涂上了辛达强权的标志，并很快被编入至伟大最高执政官的狮心卫队中。,,,,
 Moci_Minotaur,SHIP,该舰船是少见的由辛达强权舰船改装而来的中线技术舰船，据说是由 禁卫军-级 拆卸掉其先进的护盾装置对外销售的版本。英仙座联盟在此基础上将原本用于安装护盾系统的空间内安装了一台纳米工厂，由此，这艘能够释放大量守卫无人机和大量导弹的舰船立刻成为军用市场上炽手可热的产品。,,,,
 Moci_Thermalskeleton,SHIP,热骸级是一种罕见的实验型巡洋舰，据说是用于测试 边境-级 上搭载的 超频热脉冲加农炮 的实验平台。显然，这种成本高昂且性能低下的舰船不太可能是现在生产的，更有可能是从一些古旧的船坞中挖掘出的古董。,,,,
 ,,,,,,
