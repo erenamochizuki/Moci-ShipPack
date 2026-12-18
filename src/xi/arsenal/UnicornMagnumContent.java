@@ -7,7 +7,7 @@ import java.util.*;
 
 /** Startup-only exact three-family mapping; original structure,variants and module declarations remain. */
 public final class UnicornMagnumContent {
-    public static final String PULSE="Moci_fw_unicorn_magnum_pulse",CHARGE="Moci_fw_unicorn_magnum_charge",
+    public static final String PULSE="Moci_RX_0_magnum_pulse",CHARGE="Moci_RX_0_magnum_charge",
             SOURCE_SLOT="ARM_R_SOURCE",CHARGE_SLOT="UNICORN_MAGNUM_CHARGE";
     private static boolean installed;private static int hulls,variants;
     private UnicornMagnumContent(){}

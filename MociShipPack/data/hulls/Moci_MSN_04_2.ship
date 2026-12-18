@@ -22,9 +22,9 @@
     "Moci_MSN_04_2_WeaponSwap"
   ],
   "builtInWeapons": {
-    "MS_RIFLE_CHARGE": "Moci_fw_night_rifle_charge",
+    "MS_RIFLE_CHARGE": "Moci_MSN_04_2_rifle_charge",
     "ARM_L": "Moci_MSN_04_2_arm_left",
-    "ARM_L_SOURCE": "MSN_04_2_arm_right_Sabre",
+    "ARM_L_SOURCE": "Moci_MSN_04_2_arm_right_Sabre",
     "ARM_R": "Moci_MSN_04_2_arm_right",
     "BODY": "Moci_MSN_04_2_body",
     "HEAD": "Moci_MSN_04_2_head",
@@ -39,8 +39,8 @@
     "WING_R": "Moci_MSN_04_2_wing_right",
     "WING_S_L": "Moci_MSN_04_2_wing_left_s",
     "WING_S_R": "Moci_MSN_04_2_wing_right_s",
-    "WS0004": "MSN_04_2_leg_right_Sabre",
-    "WS0005": "MSN_04_2_leg_left_Sabre"
+    "WS0004": "Moci_MSN_04_2_leg_right_Sabre",
+    "WS0005": "Moci_MSN_04_2_leg_left_Sabre"
   },
   "weaponSlots": [
     {

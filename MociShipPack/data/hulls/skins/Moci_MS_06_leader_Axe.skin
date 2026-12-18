@@ -21,7 +21,7 @@
 ],
 	"builtInWeapons":{
     "ARM_L": "Moci_MS_06_leader_axe_arm_left",
-    "ARM_L_SOURCE": "MS_06_right_arm_Axe",
+    "ARM_L_SOURCE": "Moci_MS_06_right_arm_Axe",
     "HEAD": "Moci_MS_06_leader_head",
     "BACKPACK": "Moci_MS_06_acebackpack",
      },

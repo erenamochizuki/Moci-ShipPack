@@ -8,7 +8,7 @@
     "No inferred shield from a sprite, decorative weapon, energy shield or name"
   ],
   "normalCalibration": "Collision-bounds principal normal; native visual/physical interception acceptance still required",
-  "ownXiIntegration": "Moci_fw_xi_salvo_arm_left is not overridden; its owner invokes AdaptiveShieldGuard.applyAfter after the existing pose chain",
+  "ownXiIntegration": "Moci_RX_105_salvo_arm_left is not overridden; its owner invokes AdaptiveShieldGuard.applyAfter after the existing pose chain",
   "schema": 1,
   "jointRangePolicy": "Intersect finite merged HullSpec ARM_L/SOURCE/FOLLOW/SHIELD_L SHIP-relative traverse. All-360 Xi uses explicit owned BODY-neutral defensive range;not an original anatomy limit. Unreachable incoming directions are rejected,not clamped or pursued.",
   "scope": "Exact physical ARM_L / live SHIELD_L module families only",
@@ -642,7 +642,7 @@
     },
     {
       "mounts": [{
-        "hullId": "Moci_RX_105_framework_arsenal",
+        "hullId": "Moci_RX_105_arsenal",
         "guardJointMinimumDegrees": -30,
         "guardJointMaximumDegrees": 60,
         "guardJointEvidence": "User-reference-calibrated large-arm BODY-neutral ordinary guard limits: -30 inward to +60 outward,from directed BODY rear-spikes and physical shield thin-front-tip alignment in user images 6537479a and b62421f9 (2026-10-26);small screenshot sampling uncertain by a few degrees,no extra admission margin. Rifle/salvo poses remain separate higher-priority actions;not original anatomical data.",
@@ -651,12 +651,12 @@
         "name": "柯西高达·精神力武装",
         "normalDegrees": 76.032,
         "normalEvidence": "Principal axis of the exact source module bounds +90deg; visual/native calibration pending",
-        "variantEvidence": "Moci_fw_xi_arsenal_Standard"
+        "variantEvidence": "Moci_RX_105_arsenal_Standard"
       }],
       "originalEffect": "xi.arsenal.FullSalvoArmEffect",
-      "sourceFile": "D:\\DS\\远星拆卸\\宿主层\\content\\xi-arsenal\\data\\weapons\\Moci_fw_xi_salvo_arm_left.wpn",
+      "sourceFile": "D:\\DS\\远星拆卸\\宿主层\\content\\xi-arsenal\\data\\weapons\\Moci_RX_105_salvo_arm_left.wpn",
       "sourceSha256": "af95ae8c0b4c805fa687255e7e10214d1ccd2a6213b97e56b1a4dd3e08db3e83",
-      "weaponId": "Moci_fw_xi_salvo_arm_left",
+      "weaponId": "Moci_RX_105_salvo_arm_left",
       "wrapper": false
     }
   ]

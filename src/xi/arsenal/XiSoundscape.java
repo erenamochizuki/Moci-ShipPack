@@ -13,9 +13,9 @@ import org.lwjgl.util.vector.Vector2f;
 /** Two local cockpit warning channels plus a separately owned world-flight component. */
 public final class XiSoundscape implements AutoCloseable, data.scripts.combat.Moci_CombatSink {
     public static final String KEY = "xi.arsenal.soundscape";
-    public static final String FLIGHT_SOUND = "Moci_fw_xi_flight_loop";
-    public static final String NEAR_SOUND = "Moci_fw_xi_enemy_near_loop";
-    public static final String INCOMING_SOUND = "Moci_fw_xi_incoming_loop";
+    public static final String FLIGHT_SOUND = "moci_fx_rx105_flight_loop";
+    public static final String NEAR_SOUND = "moci_fx_rx105_enemy_near_loop";
+    public static final String INCOMING_SOUND = "moci_fx_rx105_incoming_loop";
     /** Gap between the two collision circles. A hostile ship becomes a contact inside ENTER and stays one until it is beyond EXIT. */
     public static final float ENEMY_ENTER = 1800f, ENEMY_EXIT = 2100f;
     /** World distance from the real current collision edge, not center or predicted impact. */
@@ -68,13 +68,7 @@ public final class XiSoundscape implements AutoCloseable, data.scripts.combat.Mo
     public static Map<String,Object> status(CombatEngineAPI engine){
         Object raw=engine==null?null:engine.getCustomData().get(KEY);
         if(!(raw instanceof Map<?,?> values))return Map.of();
-        Map<String,Object> copy=new LinkedHashMap<>();values.forEach((key,value)->copy.put(String.valueOf(key),diagnosticCopy(value)));
-        return Collections.unmodifiableMap(copy);
-    }
-    private static Object diagnosticCopy(Object value){
-        if(value instanceof Map<?,?> map){Map<String,Object> out=new LinkedHashMap<>();map.forEach((key,item)->out.put(String.valueOf(key),diagnosticCopy(item)));return Collections.unmodifiableMap(out);}
-        if(value instanceof List<?> list)return list.stream().map(XiSoundscape::diagnosticCopy).toList();
-        return value;
+        return DiagnosticSnapshot.copy(values);
     }
 
     void start(CombatEngineAPI engine) {
@@ -180,11 +174,11 @@ public final class XiSoundscape implements AutoCloseable, data.scripts.combat.Mo
 
 
     private static boolean penelopeId(String id) {
-        return "Moci_RX_104FF".equals(id) || "Moci_RX_104FF_framework_arsenal".equals(id);
+        return "Moci_RX_104FF".equals(id) || "Moci_RX_104FF_arsenal".equals(id);
     }
 
     private static boolean supportedId(String id) {
-        return "Moci_RX_105".equals(id) || "Moci_RX_105_framework_arsenal".equals(id)
+        return "Moci_RX_105".equals(id) || "Moci_RX_105_arsenal".equals(id)
                 || penelopeId(id);
     }
 

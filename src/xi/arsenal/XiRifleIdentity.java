@@ -9,6 +9,6 @@ public final class XiRifleIdentity {
     public static boolean isXi(ShipAPI ship) {
         if (ship == null || ship.getHullSpec() == null) return false;
         String hull = ship.getHullSpec().getHullId();
-        return "Moci_RX_105".equals(hull) || "Moci_RX_105_framework_arsenal".equals(hull);
+        return "Moci_RX_105".equals(hull) || "Moci_RX_105_arsenal".equals(hull);
     }
 }

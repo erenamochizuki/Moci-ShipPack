@@ -24,21 +24,21 @@
             "autofire": true,
             "mode": "LINKED",
             "weapons": {
-                "ARM_L_SOURCE": "MSN_00100_arm_left_gun_bazooka",
+                "ARM_L_SOURCE": "Moci_MSN_00100_arm_left_gun_bazooka",
             }
         },
         {
             "autofire": true,
             "mode": "LINKED",
             "weapons": {
-                "ARM_R_SOURCE": "MSN_00100_arm_right_gun_rifle",
+                "ARM_R_SOURCE": "Moci_MSN_00100_arm_right_gun_rifle",
             }
         },
         {
             "autofire": true,
             "mode": "LINKED",
             "weapons": {
-                "HEAD_SOURCE": "RX_78_2_head_vulcan",
+                "HEAD_SOURCE": "Moci_RX_78_2_head_vulcan",
             }
         },
     ],

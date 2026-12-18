@@ -27,7 +27,7 @@ public final class PsychoSalvoCoordinator {
     private String phase = "idle";
     private static final float TAP_GAP=.12f, TAP_GRACE=.62f;
     private int taps;
-    private float lastTap;
+    private float lastTap, lastFireLocalElapsed;
     private int sourceOwner, lastFrame = Integer.MIN_VALUE, emitted;
     private long round;
     private float localElapsed;
@@ -36,7 +36,7 @@ public final class PsychoSalvoCoordinator {
 
     private static final class Mount {
         final WeaponAPI weapon;
-        final Map<String, Object> observation = new LinkedHashMap<>();
+        Map<String, Object> observation = Map.of();
         boolean nativeStarted, complete;
         int budget;
         Mount(WeaponAPI weapon) { this.weapon = weapon; }
@@ -68,10 +68,10 @@ public final class PsychoSalvoCoordinator {
         return isActive(ship) || FullSalvoPose.isBlockingRifle(ship);
     }
 
-    /** Read-only observation map by convention; it contains no retained engine entities. */
+    /** Read-only snapshot of this salvo and its mounts. */
     public static Map<String, Object> status(ShipAPI ship) {
         Object value = ship.getCustomData().get(KEY);
-        return value instanceof PsychoSalvoCoordinator c ? c.observation : Map.of();
+        return value instanceof PsychoSalvoCoordinator c ? DiagnosticSnapshot.copy(c.observation) : Map.of();
     }
 
     long roundNumber() { return round; }
@@ -108,7 +108,7 @@ public final class PsychoSalvoCoordinator {
             if (invalid != null) cancel(invalid);
             else if (tapVolley() && !scanner.primaryLockAlive()) cancel("scan-contact-lost");
             else if (tapVolley() && "firing".equals(phase) && mounts.stream().allMatch(m->m.nativeStarted)
-                    && localElapsed-Math.max(lastTap,((Number)observation.get("lastFireLocalElapsed")).floatValue())>TAP_GRACE) {
+                    && localElapsed - Math.max(lastTap, lastFireLocalElapsed) > TAP_GRACE) {
                 for (Mount m : mounts) ((PsychoWeaponClock)m.weapon.getEffectPlugin()).finishTap(engine);
             }
             else if (localElapsed > nativeChargeBudget() && mounts.stream().anyMatch(m -> !m.nativeStarted))
@@ -248,6 +248,7 @@ public final class PsychoSalvoCoordinator {
         // that measured initial progress instead of pretending the charge began a frame later.
         float initialCharge = Math.max(0f, Math.min(1f, trigger.getChargeLevel())) * trigger.getSpec().getChargeTime();
         localElapsed = initialCharge;
+        lastFireLocalElapsed = 0f;
         observation = new LinkedHashMap<>();
         observation.put("state", phase); observation.put("shipId", ship.getId());
         observation.put("hullId", ship.getHullSpec().getHullId()); observation.put("round", round);
@@ -262,7 +263,9 @@ public final class PsychoSalvoCoordinator {
         int expected = 0; maximumNativeCharge = 0f;
         for (Mount mount : mounts) {
             boolean skipped=scanner!=null && mount.budget==0;
-            mount.nativeStarted = skipped; mount.complete = skipped; mount.observation.clear();
+            mount.nativeStarted = skipped; mount.complete = skipped;
+            // Previous rounds in shipSalvoHistoryByShip still reference their own slot observations.
+            mount.observation = new LinkedHashMap<>();
             int capacity = volleySize(mount.weapon); expected += capacity;
             mount.observation.put("capacity", capacity); mount.observation.put("roundShots", 0);
             mount.observation.put("remaining", capacity); mount.observation.put("nativeStarted", false);
@@ -329,9 +332,10 @@ public final class PsychoSalvoCoordinator {
     }
     private void shot() {
         emitted++;
+        lastFireLocalElapsed = localElapsed;
         observation.put("emittedShots", emitted);
         observation.put("lastFireEngineTime", (double) engine.getTotalElapsedTime(false));
-        observation.put("lastFireLocalElapsed", localElapsed);
+        observation.put("lastFireLocalElapsed", lastFireLocalElapsed);
     }
 
     void mountProgress(WeaponAPI weapon, int count, int remaining, boolean complete) {

@@ -31,35 +31,35 @@
             "autofire": false,
             "mode": "LINKED",
             "weapons": {
-                "ARM_L_SOURCE": "MSN_04_2_arm_right_Sabre",
+                "ARM_L_SOURCE": "Moci_MSN_04_2_arm_right_Sabre",
             }
         },
         {
             "autofire": false,
             "mode": "LINKED",
             "weapons": {
-                "WS0005": "MSN_04_2_leg_left_Sabre",
+                "WS0005": "Moci_MSN_04_2_leg_left_Sabre",
             }
         },
         {
             "autofire": false,
             "mode": "LINKED",
             "weapons": {
-                "WS0004": "MSN_04_2_leg_right_Sabre",
+                "WS0004": "Moci_MSN_04_2_leg_right_Sabre",
             }
         },
         {
             "autofire": false,
             "mode": "LINKED",
             "weapons": {
-                "ARM_R_SOURCE": "MSN_04_2_arm_right_rifle",
+                "ARM_R_SOURCE": "Moci_MSN_04_2_arm_right_rifle",
             }
         },
         {
             "autofire": false,
             "mode": "LINKED",
             "weapons": {
-                "BODY_WEAPON": "MSN_04_2_body_beam",
+                "BODY_WEAPON": "Moci_MSN_04_2_body_beam",
             }
         },
     ],

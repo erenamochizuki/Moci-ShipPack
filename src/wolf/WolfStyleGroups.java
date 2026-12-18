@@ -19,8 +19,8 @@ final class WolfStyleGroups {
         if (!(pilot instanceof Ship ship)) return null;
         WeaponAPI left = null, right = null;
         for (WeaponAPI w : ship.getAllWeapons()) {
-            if ("ASW_G_08_arm_left_gun".equals(w.getId())) left = w;
-            if ("ASW_G_08_arm_right_gun".equals(w.getId())) right = w;
+            if ("Moci_ASW_G_08_arm_left_gun".equals(w.getId())) left = w;
+            if ("Moci_ASW_G_08_arm_right_gun".equals(w.getId())) right = w;
         }
         if (left == null || right == null) return null;
         return new WolfStyleGroups(ship, left, right);

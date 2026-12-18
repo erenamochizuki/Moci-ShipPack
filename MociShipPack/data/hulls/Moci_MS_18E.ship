@@ -30,10 +30,10 @@
     "BACKPACK_WEAPON": "Moci_MS_18E_backcbazooka",
     "BODY": "Moci_MS_18E_body",
     "HEAD": "Moci_MS_18E_head",
-    "HEAD_SOURCE": "MS_18E_head_vulcan",
+    "HEAD_SOURCE": "Moci_MS_18E_head_vulcan",
     "LEGS": "Moci_MS_18E_legs",
-    "MINIBAZOOKA_L": "MS_18E_minibazooka",
-    "MINIBAZOOKA_R": "MS_18E_minibazooka",
+    "MINIBAZOOKA_L": "Moci_MS_18E_minibazooka",
+    "MINIBAZOOKA_R": "Moci_MS_18E_minibazooka",
     "SHOULDER_L": "Moci_MS_18E_shoulder_left",
     "SHOULDER_R": "Moci_MS_18E_shoulder_right"
   },

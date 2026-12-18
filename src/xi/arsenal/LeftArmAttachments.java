@@ -11,11 +11,11 @@ import java.util.function.Supplier;
 import org.lwjgl.util.vector.Vector2f;
 
 /** Explicit left-hand attachment adapter, not a second limb or a Mod clock.
- * Zeta SOURCE is the real48x206 MSZ_006_arm_left_gun_Sabre handle. Its turret
+ * Zeta SOURCE is the real48x206 Moci_MSZ_006_arm_left_gun_Sabre handle. Its turret
  * aperture(30,-3.5) is PNG(27.5,73), distinct from ARM's FOLLOW barrel and engines.
  * Original callbacks still run once; their wrappers call apply at the late boundary. */
 public final class LeftArmAttachments implements AutoCloseable {
-    public static final String KEY="xi.arsenal.pose.leftAttachments",ZETA_SOURCE="MSZ_006_arm_left_gun_Sabre";
+    public static final String KEY="xi.arsenal.pose.leftAttachments",ZETA_SOURCE="Moci_MSZ_006_arm_left_gun_Sabre";
     private enum Role{SOURCE,FOLLOW}
     private final ShipAPI ship;private final WeaponAPI arm;private final Thread thread=Thread.currentThread();
     private final Supplier<Float> angle;private final Supplier<Vector2f> translation;private final BooleanSupplier valid;
@@ -27,7 +27,7 @@ public final class LeftArmAttachments implements AutoCloseable {
         this.ship=Objects.requireNonNull(ship);this.angle=Objects.requireNonNull(angle);this.translation=Objects.requireNonNull(translation);this.valid=Objects.requireNonNull(valid);
         arm=ZetaRifleMount.slot(ship,"ARM_L");WeaponAPI source=ZetaRifleMount.slot(ship,"ARM_L_SOURCE");
         // Explicit HiNu source declaration; other ships retain the Zeta-only policy.
-        hiNu=Moci_MsRifleProfile.hiNuRig(ship)&&source!=null&&"RX_93_v2_arm_left_gun_Sabre".equals(source.getId());
+        hiNu=Moci_MsRifleProfile.hiNuRig(ship)&&source!=null&&"Moci_RX_93_v2_arm_left_gun_Sabre".equals(source.getId());
         this.stableCentres=stableCentres||hiNu;
         if(arm==null||source==null||(!hiNu&&(!ZetaMobility.supports(ship)||!ZETA_SOURCE.equals(source.getId())))||!source.isBeam()||source.isDecorative())return;
         if(ship.getCustomData().containsKey(KEY))throw new IllegalStateException("A left attachment pose lease is already active");

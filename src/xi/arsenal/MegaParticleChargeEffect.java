@@ -72,7 +72,7 @@ public final class MegaParticleChargeEffect implements EveryFrameWeaponEffectPlu
 
         // Spatialized original sound, once per real fully charged firing cycle.
         if (peak && !soundPlayed) {
-            float volume = "Moci_fw_penelope_mega_particle".equals(weapon.getId())
+            float volume = "Moci_RX_104FF_mega_particle".equals(weapon.getId())
                     ? PENELOPE_FIRE_VOLUME : XI_FIRE_VOLUME;
             Global.getSoundPlayer().playSound("moci_wpn_magnum_03", 1f, volume,
                     weapon.getLocation(), ship.getVelocity());

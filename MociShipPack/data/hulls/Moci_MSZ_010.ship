@@ -21,18 +21,18 @@
   ],
   "builtInWeapons": {
     "ARM_L": "Moci_MSZ_010_arm_left",
-    "ARM_L_SOURCE": "MSZ_010_arm_left_gun_Sabre",
+    "ARM_L_SOURCE": "Moci_MSZ_010_arm_left_gun_Sabre",
     "ARM_R": "Moci_MSZ_010_arm_right",
-    "ARM_R_SOURCE": "MSZ_010_arm_right_gun_rifle",
+    "ARM_R_SOURCE": "Moci_MSZ_010_arm_right_gun_rifle",
     "BACKPACK": "Moci_MSZ_010_backpack",
     "BODY": "Moci_MSZ_010_body",
     "HEAD": "Moci_MSZ_010_head",
-    "HEAD_BEAM": "MSZ_010_head_beam",
-    "HEAD_SOURCE": "MSZ_010_head_vulcan",
+    "HEAD_BEAM": "Moci_MSZ_010_head_beam",
+    "HEAD_SOURCE": "Moci_MSZ_010_head_vulcan",
     "LEGS": "Moci_MSZ_010_legs",
     "SHOULDER_L": "Moci_MSZ_010_shoulder_left",
     "SHOULDER_R": "Moci_MSZ_010_shoulder_right",
-    "WR_MAINGUN": "MSZ_010_WR_MAINGUN"
+    "WR_MAINGUN": "Moci_MSZ_010_WR_MAINGUN"
   },
   "weaponSlots": [
     {

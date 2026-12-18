@@ -11,8 +11,13 @@ public final class BeamRifleVisuals {
     public static final String KEY = "xi.arsenal.rifle";
     private BeamRifleVisuals() { }
 
-    @SuppressWarnings("unchecked")
+    /** Read-only snapshot for observers. Internal callbacks update the live data directly. */
     public static Map<String, Object> state(CombatEngineAPI engine) {
+        return DiagnosticSnapshot.copy(mutableState(engine));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> mutableState(CombatEngineAPI engine) {
         Object existing = engine.getCustomData().get(KEY);
         if (existing instanceof Map<?, ?>) return (Map<String, Object>) existing;
         Map<String, Object> result = new LinkedHashMap<>();
@@ -25,13 +30,13 @@ public final class BeamRifleVisuals {
     }
 
     static void increment(CombatEngineAPI engine, String key) {
-        Map<String, Object> state = state(engine);
+        Map<String, Object> state = mutableState(engine);
         state.put(key, ((Number) state.getOrDefault(key, 0L)).longValue() + 1);
     }
 
     @SuppressWarnings("unchecked")
     static void event(CombatEngineAPI engine, String collection, Map<String, Object> event) {
-        List<Map<String, Object>> rows = (List<Map<String, Object>>) state(engine).get(collection);
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) mutableState(engine).get(collection);
         if (rows.size() < 64) rows.add(event);
     }
 }

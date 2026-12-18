@@ -24,7 +24,7 @@ public final class UnicornNtdStats implements AutoCloseable {
     public static final String ORIGINAL_NTD_MODIFIER = "moci_ntd_subsystem";
     public static final String HULL_ID = "Moci_RX_0_1";
     public static final Set<String> HULL_IDS = Set.of(HULL_ID,"Moci_RX_0_2","Moci_RX_0_3");
-    public static final String MAGNUM_ID = "RX_0_1_arm_right_weapon_magnum";
+    public static final String MAGNUM_ID = "Moci_RX_0_1_arm_right_weapon_magnum";
     public static final float ACCELERATION_MULT = 30f, DECELERATION_MULT = 30f,
             TURN_RATE_MULT = 10f, TURN_ACCELERATION_MULT = 80f;
     public static final float MAGNUM_RANGE_MULT = 1.5f, MAGNUM_TURN_MULT = 5f;

@@ -18,8 +18,8 @@
     "no_weapon_flux"
   ],
   "builtInWeapons": {
-    #"ARM_L": "RX_75_handcannon_left",
-    #"ARM_R": "RX_75_handcannon_right",
+    #"ARM_L": "Moci_RX_75_handcannon_left",
+    #"ARM_R": "Moci_RX_75_handcannon_right",
     "BACKPACK": "Moci_RX_75_backpack",
     "BODY": "Moci_RX_75_body",
     "HEAD": "Moci_RX_75_head",

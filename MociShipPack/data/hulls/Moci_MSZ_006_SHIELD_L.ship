@@ -73,7 +73,7 @@
     3.5
   ],
   "builtInWeapons": {
-    "ZETA_SHIELD_COUNTER_A": "Moci_fw_zeta_shield_counter",
-    "ZETA_SHIELD_COUNTER_B": "Moci_fw_zeta_shield_counter"
+    "ZETA_SHIELD_COUNTER_A": "Moci_MSZ_006_shield_counter",
+    "ZETA_SHIELD_COUNTER_B": "Moci_MSZ_006_shield_counter"
   }
 }

@@ -9,7 +9,7 @@ import org.lwjgl.util.vector.Vector2f;
 
 /** Real native, rear-facing WR rocket launcher. No scripted projectile, ammo refill or original callback replay. */
 public final class ZetaRearRocketEffect implements EveryFrameWeaponEffectPluginWithAdvanceAfter,WeaponEffectPluginWithInit {
-    public static final String WEAPON_ID="Moci_fw_zeta_rear_rocket",SLOT_ID="WR_REAR_ROCKET";
+    public static final String WEAPON_ID="Moci_MSZ_006_rear_rocket",SLOT_ID="WR_REAR_ROCKET";
     private WeaponAPI bound;private long samples;private String reason="等待WR形态";
     @Override public void init(WeaponAPI weapon){
         if(bound!=null&&bound!=weapon)throw new IllegalStateException("Rear launcher callback shared by different weapons");

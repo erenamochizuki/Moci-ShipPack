@@ -11,7 +11,7 @@ import org.lwjgl.util.vector.Vector2f;
 /** Authoritative semantic actions separated from the local mapped-input adapter.
  * Native mode groups and actual native first-light own firing/ammunition/flux. */
 public final class BeamRifleModes implements AutoCloseable {
-    public static final String KEY="xi.arsenal.rifle.modes",CHARGE_SLOT="ARSENAL_RIFLE_CHARGE",XI_CHARGE="Moci_fw_xi_rifle_charge",PENELOPE_CHARGE="Moci_fw_penelope_rifle_charge";
+    public static final String KEY="xi.arsenal.rifle.modes",CHARGE_SLOT="ARSENAL_RIFLE_CHARGE",XI_CHARGE="Moci_RX_105_rifle_charge",PENELOPE_CHARGE="Moci_RX_104FF_rifle_charge";
     /** 远程接管标记：xi 语义所有权的唯一外部写入点，为将来的机魂/多单位接管预留。
      *  当前全仓无写入方，因此等价于「只有本地驾驶机体拥有 xi 语义」。 */
     public static final String REMOTE_CONTROL=KEY+".remoteControl";
@@ -860,7 +860,7 @@ public final class BeamRifleModes implements AutoCloseable {
         if(executionPose!=null){executionPose.onNativeFirstLight();executionShots++;}
         align();
         reason=executionPose!=null?"处决照射中 · 同一发弹药":whipRelease||bracePose!=null?"端枪照射中":"单手照射中";
-        if(Global.getSoundPlayer()!=null)Global.getSoundPlayer().playSound("Moci_fw_arsenal_beam_rifle_shot",1f,.9f,pulse.getFirePoint(0),ship.getVelocity());
+        if(Global.getSoundPlayer()!=null)Global.getSoundPlayer().playSound("moci_wpn_rx105_beam_rifle_shot",1f,.9f,pulse.getFirePoint(0),ship.getVelocity());
         publish();
     }
     private void advanceBrace(float dt){

@@ -7,7 +7,7 @@
 
 | 目录 / 文件 | 内容 |
 |---|---|
-| `src/` | 全部 Java 源码（Maven 工程的 `sourceDirectory`） |
+| `src/` | Maven 编译的 Java 源码。`MociShipPack/data/` 下另有游戏运行时加载的 Java 脚本 |
 | `MociShipPack/` | 中文版发布包：`mod_info.json`、`data/`、`graphics/`、`sounds/`。**`jars/` 不进 git**，由构建产物生成 |
 | `pom.xml` | Maven 构建（依赖路径可配置，见下文） |
 | `scripts/setup_libs.py` | 从游戏目录收集编译依赖 |
@@ -55,6 +55,16 @@ mvn package
 - **全限定类名写在数据里。** `.wpn`、`.ship`、`.system`、`hull_mods.csv`、`settings.json` 等引用的是完整类名，挪包或改名时要同步改数据，并用编译结果核对。
 - **音效 ID** 用 `sounds.json` 里的现行名字；新增音效用 `moci_<类别>_<名字>` 小写格式（类别如 `wpn`、`fx`、`sys`、`gacha`、`oth`）。
 - 不要往 `src/`、`MociShipPack/` 里放 `_old`、`_backup`、`- 副本`、`.bak`、PSD 等文件：`src/` 里的会被编进 jar，`MociShipPack/` 里的会随发布包发给玩家。旧版本靠 git 历史保留。
+
+### Map 的返回值与写入权限
+
+- 字段、参数和返回值优先声明为 `Map<K, V>`。创建对象时再按需要选择 `HashMap`、`LinkedHashMap` 等实现。需要保持遍历顺序时，在接口注释里写明。
+- 公开查询方法不要直接返回内部可写的 Map。声明成 `Map` 或给字段加 `final` 都无法阻止调用方执行 `put`、`remove` 或 `clear`。需要修改状态时提供注册、更新或移除方法。引擎接口要求共享可写数据时，注明由谁维护、允许谁写入。
+- 需要跟随内部变化时可返回只读视图 `Collections.unmodifiableMap(source)`。需要保留查询时的内容和顺序时可返回只读快照 `Collections.unmodifiableMap(new LinkedHashMap<>(source))`。允许调用方编辑草稿时，返回独立副本并说明修改如何生效。
+- 上述做法只保护外层。值中含有可变的 Map、List 或配置对象时，逐层复制或在构造时固定内容。需要共享战斗实体引用时，说明哪些对象仍然是实时实例。
+- 每帧逻辑复用内部数据。武器分组、固定方向等可在注册时缓存到所属舰船，保留后注册的入口。射程、朝向等动态值按需读取。参考 [雷达注册与查询](src/data/shipsystems/scripts/Moci_Lidararray.java)。
+
+更新工作区 JAR 后可运行 `python scripts/test_ms_core.py`，检查快照隔离、嵌套集合、内部写入和雷达注册顺序。
 
 ## 项目规则
 

@@ -25,7 +25,7 @@ import org.lwjgl.util.vector.Vector2f;
  */
 public final class Moci_NightingaleOptics extends BaseCombatLayeredRenderingPlugin {
     public static final String KEY = "xi.arsenal.nightingaleOptics";
-    public static final String RIFLE_ID = "MSN_04_2_arm_right_rifle", CHEST_ID = "MSN_04_2_body_beam";
+    public static final String RIFLE_ID = "Moci_MSN_04_2_arm_right_rifle", CHEST_ID = "Moci_MSN_04_2_body_beam";
     /** 米加粒子主色（黄绿）、亮色、白芯。 */
     static final float[] LIME = rgb(196, 255, 70), PALE = rgb(228, 255, 160), WHITE = rgb(255, 255, 255);
     private static final int MAX_EFFECTS = 256, MAX_COMETS = 96, FAN = 28, ARC = 24;

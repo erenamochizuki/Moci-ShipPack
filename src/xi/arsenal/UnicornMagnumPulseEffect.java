@@ -10,7 +10,7 @@ import org.lwjgl.util.vector.Vector2f;
 
 /** Exact native short-ray observer. Original Magnum textures/width; no generated attack or fake beam. */
 public final class UnicornMagnumPulseEffect implements EveryFrameWeaponEffectPluginWithAdvanceAfter,WeaponEffectPluginWithInit,AutoCloseable {
-    public static final String WEAPON_ID="Moci_fw_unicorn_magnum_pulse",PROJECTILE_ID="Moci_fw_unicorn_magnum_pulse_shot";
+    public static final String WEAPON_ID="Moci_RX_0_magnum_pulse",PROJECTILE_ID="Moci_RX_0_magnum_pulse_shot";
     private WeaponAPI bound;private CombatEngineAPI engine;private boolean installed,closed;
     private float flashAge=1f;
     @Override public void init(WeaponAPI weapon){

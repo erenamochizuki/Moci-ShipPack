@@ -20,9 +20,9 @@
     "Moci_module_collision_controller"
   ],
   "builtInWeapons": {
-    "WS0001": "MSN_03_shield_rifle",
-    "WS0002": "MSN_03_shield_rifle",
-    "WS0003": "MSN_03_shield_rifle"
+    "WS0001": "Moci_MSN_03_shield_rifle",
+    "WS0002": "Moci_MSN_03_shield_rifle",
+    "WS0003": "Moci_MSN_03_shield_rifle"
   },
   "weaponSlots": [
     {

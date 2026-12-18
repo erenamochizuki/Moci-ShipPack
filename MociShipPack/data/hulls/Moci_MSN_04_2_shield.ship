@@ -26,7 +26,7 @@
     "Moci_module_collision_controller"
   ],
   "builtInWeapons": {
-    "WS0001": "MSN_04_2_shield_missile"
+    "WS0001": "Moci_MSN_04_2_shield_missile"
   },
   "weaponSlots": [
     {

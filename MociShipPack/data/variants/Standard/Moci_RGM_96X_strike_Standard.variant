@@ -40,7 +40,7 @@
             "autofire": false,
             "mode": "LINKED",
             "weapons": {
-                "HEAD_SOURCE": "MS_18E_head_vulcan",
+                "HEAD_SOURCE": "Moci_MS_18E_head_vulcan",
             }
         },
     ],

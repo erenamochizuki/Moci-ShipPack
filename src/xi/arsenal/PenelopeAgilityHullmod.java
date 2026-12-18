@@ -47,5 +47,5 @@ public final class PenelopeAgilityHullmod extends BaseHullMod {
         }
         return false;
     }
-    private static boolean id(String id) { return "Moci_RX_104FF".equals(id) || "Moci_RX_104FF_framework_arsenal".equals(id); }
+    private static boolean id(String id) { return "Moci_RX_104FF".equals(id) || "Moci_RX_104FF_arsenal".equals(id); }
 }

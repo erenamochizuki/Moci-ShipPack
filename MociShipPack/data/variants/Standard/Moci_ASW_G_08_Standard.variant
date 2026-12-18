@@ -9,7 +9,7 @@
     "permaMods": [],
     "sMods": [],
     "weaponGroups": [
-        {"mode":"LINKED","autofire":false,"weapons":{"ARM_L_SOURCE":"ASW_G_08_arm_left_gun","ARM_R_SOURCE":"ASW_G_08_arm_right_gun"}}
+        {"mode":"LINKED","autofire":false,"weapons":{"ARM_L_SOURCE":"Moci_ASW_G_08_arm_left_gun","ARM_R_SOURCE":"Moci_ASW_G_08_arm_right_gun"}}
     ],
     "wings": []
 }

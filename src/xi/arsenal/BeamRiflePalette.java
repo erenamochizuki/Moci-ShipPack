@@ -4,10 +4,10 @@ import java.awt.Color;
 
 /** Colours belong only to the two own right-hand rifles; torso mega cannons never use this palette. */
 public final class BeamRiflePalette {
-    public static final String XI_WEAPON = "Moci_fw_xi_beam_rifle";
-    public static final String PENELOPE_WEAPON = "Moci_fw_penelope_beam_rifle";
-    public static final String XI_PROJECTILE = "Moci_fw_xi_beam_rifle_shot";
-    public static final String PENELOPE_PROJECTILE = "Moci_fw_penelope_beam_rifle_shot";
+    public static final String XI_WEAPON = "Moci_RX_105_beam_rifle";
+    public static final String PENELOPE_WEAPON = "Moci_RX_104FF_beam_rifle";
+    public static final String XI_PROJECTILE = "Moci_RX_105_beam_rifle_shot";
+    public static final String PENELOPE_PROJECTILE = "Moci_RX_104FF_beam_rifle_shot";
     public static final BeamRiflePalette GREEN = new BeamRiflePalette(XI_PROJECTILE,
             new Color(72, 255, 116), new Color(190, 255, 218), new Color(95, 255, 190));
     public static final BeamRiflePalette MAGENTA = new BeamRiflePalette(PENELOPE_PROJECTILE,

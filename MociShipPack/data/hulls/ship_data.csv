@@ -86,6 +86,7 @@ name,id,designation,tech/manufacturer,system id,fleet pts,hitpoints,armor rating
 幻光,Moci_illusion_bomber,超重型无人轰炸机,余辉,temporalshell,,1000,100,1000,,150,0,,160,100,80,25,60,100,OMNI,,360,0,0.5,,,0,0,,,,,,,,,,,,,,,,,,,,,,0,,,,116.001
 光棱,Moci_lumaprism_fighter,超重型无人战机,余辉,temporalshell,,2000,150,2500,,100,0,,100,80,60,20,25,100,FRONT,,360,0,0.5,,,0,0,,,,,,,,,,,,,,,,,,,,,,0,,,,116.002
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+海音号,Moci_Deepseek_Ship,驱逐舰,未知,temporalshell,12,1350,200,8000,2813,450,160,,125,100,100,60,180,2000,FRONT,,360,1,0.8,,,0,15,1000,1000,1,20,12,800000,10,10,260,0.25,25,25,,,,,,,,,,0.5,2,2,,206.001
 武器试验舰,Moci_apogee,武器试验舰,未知,Moci_supertimporal,200,50000,5000,50000,14000,5000,5000,,150,100,100,60,50,5000,PHASE,Moci_phasecloak,,,,0.1,0.1,0,450,400,200,2,100,8,140000000,3,0,,,1,1,,,,,,,"PHASE, HIDE_IN_CODEX",restricted,,0.6,2,3,,403.9991
 边境(早期型),Moci_Limarch_EP,无畏舰,低端技术,maneuveringjets,50,23000,1850,29000,15000,950,350,,40,25,15,8,8,5000,OMNI,,220,0.4,1,,,2200,4000,800,800,18,27,7,1000000,3,12,810,0.25,65,65,,,,,,,,ungp_onslaught,,0.4,2,4,,500.002
 边境(LG),Moci_Limarch_LG,无畏舰,狮心卫队,highenergyfocus,50,30000,2000,22000,15000,550,300,,24,14,10,5,5,6000,PHASE,Moci_lidararray,360,0.7,0.6,,,2000,4000,400,2000,18,27,7,1750000,3,12,800,0.35,65,65,,,,,,,,ungp_onslaught,,0.4,2,4,,500.003
@@ -285,7 +286,7 @@ ZZ高达,Moci_MSZ_010,重型可变MS,奥古,plasmajets,28,5200,850,7600,114514,7
 独角兽高达(3号机),Moci_RX_0_3,NT专用MS,阿纳海姆电子(特装),plasmajets,28,5500,800,8000,114514,650,80,,100,80,80,45,45,1400,FRONT,,360,0.6,0.7,,,1,2,50,50,1,15,12,1000000,4,12,350,0.25,27,27,,,,,,,SHIP_WITH_MODULES,"no_dealer, no_sell, moci_ms",,0,,,Moci_MSLaunchTravelDrive,114514.1922
 ,Moci_RX_0_3_backpack_shield_left,RX0背部盾牌,,,1,3000,1800,8000,,500,0,,,,,,,200,NONE,,75,0.4,1.1,,,,,,,,,,,,,,,,,,,,,,,"UNBOARDABLE,HIDE_IN_CODEX","module_unselectable,no_autofit,restricted",,1,2,4,,303.004
 ,Moci_RX_0_3_backpack_shield_right,RX0背部盾牌,,,1,3000,1800,8000,,500,0,,,,,,,200,NONE,,75,0.4,1.1,,,,,,,,,,,,,,,,,,,,,,,"UNBOARDABLE,HIDE_IN_CODEX","module_unselectable,no_autofit,restricted",,1,2,4,,303.005
-光束步枪,Moci_fw_thrown_hinu_rifle,投掷诱饵,海牛右手武装,,0,250,5,1500,,2000,0,0,1000,0,0,0,0,5,NONE,,120,1,0,,,0,0,0,0,0,,12,,,,100000,0,0,0,,,,,,,"UNBOARDABLE, HIDE_IN_CODEX","restricted, no_drop",0,0,0,0,,103.001
-巴祖卡,Moci_fw_thrown_hinu_bazooka,投掷诱饵,海牛右手武装,,0,350,5,1500,,2000,0,0,1000,0,0,0,0,5,NONE,,120,1,0,,,0,0,0,0,0,,12,,,,100000,0,0,0,,,,,,,"UNBOARDABLE, HIDE_IN_CODEX","restricted, no_drop",0,0,0,0,,103.001
-海牛盾牌,Moci_fw_thrown_hinu_shield,投掷盾,海牛右手武装,,0,3000,1800,1500,,2000,0,0,1000,0,0,0,0,200,NONE,,120,1,0,,,0,0,0,0,0,,12,,,,100000,0,0,0,,,,,,,"UNBOARDABLE, HIDE_IN_CODEX","restricted, no_drop",0,0,0,0,,103.001
+光束步枪,Moci_RX_93_v2_thrown_rifle,投掷诱饵,海牛右手武装,,0,250,5,1500,,2000,0,0,1000,0,0,0,0,5,NONE,,120,1,0,,,0,0,0,0,0,,12,,,,100000,0,0,0,,,,,,,"UNBOARDABLE, HIDE_IN_CODEX","restricted, no_drop",0,0,0,0,,103.001
+巴祖卡,Moci_RX_93_v2_thrown_bazooka,投掷诱饵,海牛右手武装,,0,350,5,1500,,2000,0,0,1000,0,0,0,0,5,NONE,,120,1,0,,,0,0,0,0,0,,12,,,,100000,0,0,0,,,,,,,"UNBOARDABLE, HIDE_IN_CODEX","restricted, no_drop",0,0,0,0,,103.001
+海牛盾牌,Moci_RX_93_v2_thrown_shield,投掷盾,海牛右手武装,,0,3000,1800,1500,,2000,0,0,1000,0,0,0,0,200,NONE,,120,1,0,,,0,0,0,0,0,,12,,,,100000,0,0,0,,,,,,,"UNBOARDABLE, HIDE_IN_CODEX","restricted, no_drop",0,0,0,0,,103.001
 刹帝利浮游炮,Moci_NZ_666_funnel,浮游炮,浮游炮,,0,100,0,1500,,2000,0,,1300,750,750,720,720,1,NONE,,120,1,0,,,0,0,0,0,0,,12,,,,,,0,0,,,,,,,"UNBOARDABLE, HIDE_IN_CODEX","restricted,no_sell,no_bp_drop,no_drop,no_drop_salvage",,0,,,,

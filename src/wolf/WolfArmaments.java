@@ -118,7 +118,7 @@ public final class WolfArmaments extends BaseHullMod {
             // Older saved loadouts can still contain the pre-rename gun and its HUD group.
             if ("Moci_heavry_vulcan".equals(v.getWeaponId("HEAD_SOURCE"))) {
                 ((com.fs.starfarer.loading.specs.HullVariantSpec)v).addWeapon("HEAD_SOURCE",
-                        com.fs.starfarer.loading.Q.String("ASW_G_08_head"),true);
+                        com.fs.starfarer.loading.Q.String("Moci_ASW_G_08_head"),true);
             }
             v.getWeaponGroups().removeIf(group -> group.getSlots().remove("HEAD_SOURCE") && group.getSlots().isEmpty());
             boolean normal = v.hasHullMod(VARIABLE), heavy = v.hasHullMod(GIANT);

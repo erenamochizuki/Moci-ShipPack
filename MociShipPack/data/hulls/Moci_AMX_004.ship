@@ -20,9 +20,9 @@
   ],
   "builtInWeapons": {
     "ARM_L": "Moci_AMX_004_arm_left",
-    "ARM_L_SOURCE": "AMX_004_arm_left_Sabre",
+    "ARM_L_SOURCE": "Moci_AMX_004_arm_left_Sabre",
     "ARM_R": "Moci_AMX_004_arm_right",
-    "ARM_R_SOURCE": "AMX_004_arm_right_Sabre",
+    "ARM_R_SOURCE": "Moci_AMX_004_arm_right_Sabre",
     "BACKPACK": "Moci_AMX_004_backpack",
     "BODY": "Moci_AMX_004_body",
     "BitBackPack": "Moci_AMX_004_bitbackpack",

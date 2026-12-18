@@ -241,7 +241,7 @@ public class Moci_Blade_BeamEffect implements BeamEffectPlugin {
             }
 
             // ========== 拖尾效果 ==========
-            boolean zetaSweep = visualSwing >= 0 && "MSZ_006_arm_left_gun_Sabre".equals(weapon.getId());
+            boolean zetaSweep = visualSwing >= 0 && "Moci_MSZ_006_arm_left_gun_Sabre".equals(weapon.getId());
             if (!zetaSweep) {
                 trailInterval.advance(amount);
             }

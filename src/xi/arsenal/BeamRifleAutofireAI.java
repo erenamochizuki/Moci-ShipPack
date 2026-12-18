@@ -23,9 +23,9 @@ import org.lwjgl.util.vector.Vector2f;
  * 「追击 / 机动作战用点射，与人拉锯、尤其会被打的时候用照射（照射会举盾，利于防御）」。
  * 于是本类先做一个 {@link AiMode} 决策：
  * <ul>
- *   <li>{@link AiMode#SKIRMISH} —— 点射臂炮（可见的 {@code Moci_fw_xi_beam_rifle}），
+ *   <li>{@link AiMode#SKIRMISH} —— 点射臂炮（可见的 {@code Moci_RX_105_beam_rifle}），
  *       沿用 {@link Cadence WINDUP → FIRE → COOLDOWN} 节奏机，只有 {@code FIRE} 段扣扳机。</li>
- *   <li>{@link AiMode#DUEL} —— 蓄力光束（隐藏的 {@code Moci_fw_xi_rifle_charge}）＋ 举盾。
+ *   <li>{@link AiMode#DUEL} —— 蓄力光束（隐藏的 {@code Moci_RX_105_rifle_charge}）＋ 举盾。
  *       举盾不属于本类：本类只把「期望照射」通过
  *       {@link BeamRifleModes#requestAiMode} 下发给控制器，由
  *       {@link RifleBracedPose} 去做护盾模块位移。</li>
@@ -64,7 +64,7 @@ public final class BeamRifleAutofireAI implements AutofireAIPlugin {
     /** 照射段时长：与玩家 1.0s 蓄力档的 duration（≈1.0s）同量级，取短一些避免贴脸无限烧。 */
     private static final float FIRE_SECONDS = 0.55f;
 
-    /** 冷却下限：蓄力枪的真实 chargedown 只有 0.15s（CSV 第 1296 行 Moci_fw_xi_rifle_charge；1.35s 是
+    /** 冷却下限：蓄力枪的真实 chargedown 只有 0.15s（CSV 第 1296 行 Moci_RX_105_rifle_charge；1.35s 是
      *  第 1278 行臂炮的值，不是抄错数据）。原生 chargedown 0.15s 不足以构成节奏，故以 1.0s 为下限，
      *  给 AI 一个可读的呼吸窗口。 */
     private static final float MIN_COOLDOWN_SECONDS = 1.0f;
