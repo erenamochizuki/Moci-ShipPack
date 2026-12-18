@@ -25,7 +25,7 @@
   ],
   "builtInWeapons": {
     "ARM_L": "Moci_RGM_79_arm_left",
-    "ARM_L_SOURCE": "RX_78_2_arm_left_gun_Sabre",
+    "ARM_L_SOURCE": "Moci_RX_78_2_arm_left_gun_Sabre",
     "ARM_R": "Moci_RGM_79_arm_right",
     "ARM_R_TYPE": "Moci_RGM_79_WEAPON_R_TYPE",
     "BACKPACK": "Moci_RGM_79_backpack",

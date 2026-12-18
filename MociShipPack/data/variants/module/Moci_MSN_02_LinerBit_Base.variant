@@ -13,7 +13,7 @@
       "autofire": true,
       "mode": "LINKED",
       "weapons": {
-        "WS0002": "NZ_333_linerbit_beam",
+        "WS0002": "Moci_NZ_333_linerbit_beam",
       }
     }
   ],

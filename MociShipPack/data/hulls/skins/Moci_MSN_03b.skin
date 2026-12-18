@@ -21,7 +21,7 @@
 	"builtInWeapons":{
     "ARM_L": "Moci_MSN_03b_arm_left",
     "ARM_R": "Moci_MSN_03b_arm_right",
-    "ARM_R_SOURCE": "MSN_03_arm_right_rifle",
+    "ARM_R_SOURCE": "Moci_MSN_03_arm_right_rifle",
     "BODY": "Moci_MSN_03b_body",
     "HEAD": "Moci_MSN_03b_head",
     "LEGS": "Moci_MSN_03b_legs",

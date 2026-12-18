@@ -1,0 +1,12 @@
+{
+  "id": "Moci_RX_104FF_minovsky_flight",
+  "type": "ENGINE_MOD",
+  "aiType": "NONE",
+  "statsScript": "xi.arsenal.MinovskyFlightStats",
+  "runScriptWhileIdle": true,
+  "flameoutOnImpactChance": 0,
+  "clampTurnRateAfter": true,
+  "clampMaxSpeedAfter": false,
+  "useSound": "moci_sys_minovsky_start_penelope",
+  "fadeActivationSoundOnChargedown": true
+}

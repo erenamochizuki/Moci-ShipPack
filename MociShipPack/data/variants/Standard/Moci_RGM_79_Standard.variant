@@ -19,7 +19,7 @@
             "autofire": true,
             "mode": "LINKED",
             "weapons": {
-                "ARM_L_SOURCE": "RX_78_2_arm_left_gun_Sabre",
+                "ARM_L_SOURCE": "Moci_RX_78_2_arm_left_gun_Sabre",
             }
         },
         {

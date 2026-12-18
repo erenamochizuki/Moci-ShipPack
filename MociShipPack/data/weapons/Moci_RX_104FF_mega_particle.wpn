@@ -1,0 +1,32 @@
+{
+  "id": "Moci_RX_104FF_mega_particle",
+  "specClass": "beam",
+  "type": "ENERGY",
+  "mountTypeOverride": "MISSILE",
+  "size": "SMALL",
+  "turretSprite": "",
+  "hardpointSprite": "",
+  "everyFrameEffect": "xi.arsenal.KshatriyaChestCannon",
+  "beamEffect": "xi.arsenal.KshatriyaChestCannon$RayEffect",
+  "collisionClass": "RAY",
+  "collisionClassByFighter": "RAY_FIGHTER",
+  "beamFireOnlyOnFullCharge": true,
+  "fringeColor": [165, 100, 255, 0],
+  "coreColor": [240, 228, 255, 0],
+  "glowColor": [165, 100, 255, 160],
+  "hitGlowRadius": 42,
+  "width": 16,
+  "textureType": "SMOOTH",
+  "textureScrollSpeed": 140,
+  "pixelsPerTexel": 5,
+  "pierceSet": [
+    "PROJECTILE_FF", "PROJECTILE_NO_FF", "PROJECTILE_FIGHTER",
+    "MISSILE_FF", "MISSILE_NO_FF"
+  ],
+  "fireSoundTwo": "tachyon_lance_fire",
+  "convergeOnPoint": false,
+  "turretOffsets": [0, 0, 0, 0, 0, 0, 0, 0],
+  "turretAngleOffsets": [0, 0, 0, 0],
+  "hardpointOffsets": [0, 0, 0, 0, 0, 0, 0, 0],
+  "hardpointAngleOffsets": [0, 0, 0, 0]
+}

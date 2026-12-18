@@ -20,9 +20,9 @@
   ],
   "builtInWeapons": {
     "ARM_L": "Moci_ZGMF_X20A_arm_left",
-    "ARM_L_SOURCE": "ZGMF_X20A_arm_left_gun",
+    "ARM_L_SOURCE": "Moci_ZGMF_X20A_arm_left_gun",
     "ARM_R": "Moci_ZGMF_X20A_arm_right",
-    "ARM_R_SOURCE": "ZGMF_X20A_arm_right_gun",
+    "ARM_R_SOURCE": "Moci_ZGMF_X20A_arm_right_gun",
     "BODY": "Moci_ZGMF_X20A_body",
     "HEAD": "Moci_ZGMF_X20A_head",
     "LEGS": "Moci_ZGMF_X20A_legs",
@@ -30,8 +30,8 @@
     "SHOULDER_R": "Moci_ZGMF_X20A_shoulder_right",
     "WING_L": "Moci_ZGMF_X20A_wing_left",
     "WING_R": "Moci_ZGMF_X20A_wing_right",
-    "WS0001": "ZGMF_X20A_wingman_left",
-    "WS0002": "ZGMF_X20A_wingman_right"
+    "WS0001": "Moci_ZGMF_X20A_wingman_left",
+    "WS0002": "Moci_ZGMF_X20A_wingman_right"
   },
   "weaponSlots": [
     {

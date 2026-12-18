@@ -23,7 +23,7 @@ import org.lwjgl.util.vector.Vector2f;
  * velocity course changes and samples target motion less often; neither path teleports to aim.
  */
 public final class PsychoMissileAI implements MissileAIPlugin, GuidedMissileAI {
-    public static final String PROJECTILE_ID = "Moci_fw_xi_psycho_missile_shot";
+    public static final String PROJECTILE_ID = "Moci_RX_105_psycho_missile_shot";
     private static final float SEARCH_RADIUS = 6200f;
     private static final float AVOID_RADIUS = 240f;
     private static final int MAX_AVOID_OBJECTS = 64;

@@ -1,0 +1,68 @@
+{
+  "baseHullId": "Moci_RX_104FF",
+  "skinHullId": "Moci_RX_104FF_arsenal",
+  "hullName": "佩涅罗佩·精神力武装",
+  "descriptionId": "Moci_RX_104FF",
+  "systemId": "Moci_RX_104FF_minovsky_flight",
+  "incompatibleWithBaseHull": true,
+  "tags": [
+    "moci_ms",
+    "no_dealer",
+    "no_sell"
+  ],
+  "builtInMods": [
+    "Moci_RX_104FF_high_mobility",
+    "moci_panoramic_cockpit"
+  ],
+  "builtInWeapons": {
+    "ARM_L": "Moci_RX_104FF_salvo_arm_left",
+    "ARM_R": "Moci_RX_104FF_salvo_arm_right",
+    "ARM_R_SOURCE": "Moci_RX_104FF_beam_rifle",
+    "WS0005": "Moci_RX_104FF_mega_particle",
+    "WS0001": "Moci_RX_104FF_psycho_missile_8",
+    "WS0002": "Moci_RX_104FF_psycho_missile_8",
+    "WS0003": "Moci_RX_104FF_psycho_missile_8",
+    "WS0004": "Moci_RX_104FF_psycho_missile_8",
+    "WS0007": "Moci_RX_104FF_psycho_missile_8",
+    "WS0008": "Moci_RX_104FF_psycho_missile_8",
+    "WS0009": "Moci_RX_104FF_psycho_missile_8",
+    "WS0010": "Moci_RX_104FF_psycho_missile_8",
+    "ARSENAL_RIFLE_CHARGE": "Moci_RX_104FF_rifle_charge"
+  },
+  "removeWeaponSlots": [
+    "WS0006"
+  ],
+  "weaponSlotChanges": {
+    "WS0005": {
+      "type": "BUILT_IN",
+      "arc": 8
+    },
+    "WS0001": {
+      "type": "BUILT_IN"
+    },
+    "WS0002": {
+      "type": "BUILT_IN"
+    },
+    "WS0003": {
+      "type": "BUILT_IN"
+    },
+    "WS0004": {
+      "type": "BUILT_IN"
+    },
+    "WS0007": {
+      "type": "BUILT_IN"
+    },
+    "WS0008": {
+      "type": "BUILT_IN"
+    },
+    "WS0009": {
+      "type": "BUILT_IN"
+    },
+    "WS0010": {
+      "type": "BUILT_IN"
+    },
+    "ARSENAL_RIFLE_CHARGE": {
+      "type": "BUILT_IN"
+    }
+  }
+}

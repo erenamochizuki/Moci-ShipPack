@@ -16,7 +16,7 @@ import org.lwjgl.util.vector.Vector2f;
 public final class GundamFlightControls extends BaseEveryFrameCombatPlugin {
     static final String ID = "moci.gundam.flightControls";
     private static final String MOUSE_AIM = ID + ".mouseAim";
-    private static final String XI = "Moci_RX_105_framework_arsenal";
+    private static final String XI = "Moci_RX_105_arsenal";
     private static final float TAP_WINDOW = .26f;
     private static final float DODGE_TIME = .17f;
     private static final float DODGE_COOLDOWN = .8f;

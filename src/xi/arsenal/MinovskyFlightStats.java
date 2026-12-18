@@ -12,9 +12,9 @@ import java.util.List;
 
 /** Native toggle; narrowly preserves an existing activation across native vent flux refusal. */
 public final class MinovskyFlightStats extends BaseShipSystemScript {
-    public static final String SYSTEM_ID = "Moci_fw_xi_minovsky_flight";
+    public static final String SYSTEM_ID = "Moci_RX_105_minovsky_flight";
     /** Penelope uses a separate .system definition (different useSound) but shares every guard here. */
-    public static final String PENELOPE_SYSTEM_ID = "Moci_fw_xi_minovsky_flight_penelope";
+    public static final String PENELOPE_SYSTEM_ID = "Moci_RX_104FF_minovsky_flight";
     public static final String MODIFIER_SUFFIX = ":xi_minovsky_flight";
     static final String VENT_CONTINUITY_KEY = "xi.arsenal.minovsky.ventContinuity";
     private static final class Continuity {

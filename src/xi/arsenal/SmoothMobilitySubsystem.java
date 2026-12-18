@@ -14,7 +14,7 @@ public final class SmoothMobilitySubsystem extends Moci_MobilitySubsystem {
     private static final Set<String> GUNDAM_FAMILIES=Set.of(
             "Moci_RX_105","Moci_RX_104FF","Moci_MSN_04_2","Moci_RX_93","Moci_RX_93_v2","Moci_RX_94",
             "Moci_MSZ_006","Moci_MSZ_010","Moci_RX_0_1","Moci_RX_0_2","Moci_RX_0_3",
-            "Moci_RX_105_framework_arsenal","Moci_RX_104FF_framework_arsenal",
+            "Moci_RX_105_arsenal","Moci_RX_104FF_arsenal",
             "Moci_RX_78_2","Moci_FA_78_3","Moci_FA_00100S","Moci_MSN_00100","Moci_MSN_02","Moci_MSN_03","Moci_MSN_06S",
             "Moci_MS_06","Moci_MS_06_luna2","Moci_MS_06R","Moci_MS_07","Moci_MS_14","Moci_MS_18E",
             "Moci_AMS_119","Moci_AMX_004","Moci_NZ_333","Moci_NZ_666",
@@ -53,7 +53,7 @@ public final class SmoothMobilitySubsystem extends Moci_MobilitySubsystem {
         ArrayDeque<ShipHullSpecAPI> queue=new ArrayDeque<>();queue.add(spec);
         for(int i=0;i<8&&!queue.isEmpty();i++){
             ShipHullSpecAPI current=queue.removeFirst();if(!seen.add(current))continue;
-            if(current.hasTag("fw_emergency_maneuver")||family(current.getHullId())||family(current.getBaseHullId())||family(current.getDParentHullId()))return true;
+            if(current.hasTag("moci_emergency_maneuver")||family(current.getHullId())||family(current.getBaseHullId())||family(current.getDParentHullId()))return true;
             ShipHullSpecAPI base=current.getBaseHull(),parent=current.getDParentHull();
             if(base!=null&&!seen.contains(base))queue.addLast(base);
             if(parent!=null&&!seen.contains(parent))queue.addLast(parent);

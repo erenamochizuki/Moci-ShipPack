@@ -7,7 +7,7 @@ import org.lwjgl.util.vector.Vector2f;
 
 /** Two native wrist launchers share their aim with the visible arms and fire from the animated apertures. */
 public final class ZetaWristMount implements EveryFrameWeaponEffectPluginWithAdvanceAfter, WeaponEffectPluginWithInit {
-    public static final String WEAPON_ID = "Moci_fw_zeta_wrist_grenade";
+    public static final String WEAPON_ID = "Moci_MSZ_006_wrist_grenade";
     public static final String LEFT_SLOT = "ZETA_WRIST_L", RIGHT_SLOT = "ZETA_WRIST_R";
     public static final String KEY = "xi.arsenal.zeta.wrist";
     public static final float IMAGE_WIDTH = 48f, IMAGE_HEIGHT = 206f;

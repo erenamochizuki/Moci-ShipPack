@@ -82,7 +82,7 @@ public final class MociWeaponTargetBindings implements AutoCloseable {
                 if(conflict){conflicts++;continue;}
                 aliases.putAll(family);added=true;
                 LinkedHashMap<String,Object> description=new LinkedHashMap<>(caps.getOrDefault(canonical,Map.of()));
-                boolean defenseLimited=kind==3||body.getEffectPlugin() instanceof AdaptiveShieldArmEffects||"Moci_fw_xi_salvo_arm_left".equals(body.getId());
+                boolean defenseLimited=kind==3||body.getEffectPlugin() instanceof AdaptiveShieldArmEffects||"Moci_RX_105_salvo_arm_left".equals(body.getId());
                 description.putAll(Map.of("defenseLimited",defenseLimited,
                         "sourceEffect",body.getEffectPlugin().getClass().getName(),"sourceWeaponId",Objects.toString(source.getId(),""),
                         "bodySlot",base,"reason",defenseLimited?"Physical shield defense may override SOURCE aiming; defensive pose remains authoritative":kind==4?"Owned Zeta arm uses the actual independent optical driver for aiming, native range and autofire eligibility; the original parent does not angle-control its sniper slot":"Original Moci callback synchronizes SOURCE/FOLLOW aiming and muzzle geometry"));

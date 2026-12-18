@@ -20,15 +20,15 @@
             "autofire": true,
             "mode": "LINKED",
             "weapons": {
-                "SHOULDERWEAPON_R_SOURCE": "RX_77_shoulderweapon",
-                "SHOULDERWEAPON_L_SOURCE": "RX_77_shoulderweapon",
+                "SHOULDERWEAPON_R_SOURCE": "Moci_RX_77_shoulder_cannon",
+                "SHOULDERWEAPON_L_SOURCE": "Moci_RX_77_shoulder_cannon",
             }
         },
         {
             "autofire": true,
             "mode": "LINKED",
             "weapons": {
-                "ARM_R_SOURCE": "RX_77_arm_right_rifle",
+                "ARM_R_SOURCE": "Moci_RX_77_arm_right_rifle",
             }
         },
         {

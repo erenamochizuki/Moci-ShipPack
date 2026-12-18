@@ -25,12 +25,12 @@
     "insulatedengine"
   ],
   "builtInWeapons": {
-    "WS0001": "NZ_333_linerbit_beam",
-    "WS0002": "NZ_333_linerbit_beam",
-    "WS0003": "NZ_333_linerbit_beam",
-    "WS0004": "NZ_333_linerbit_beam",
-    "WS0005": "NZ_333_linerbit_body",
-    "WS0006": "NZ_333_linerbit_beam"
+    "WS0001": "Moci_NZ_333_linerbit_beam",
+    "WS0002": "Moci_NZ_333_linerbit_beam",
+    "WS0003": "Moci_NZ_333_linerbit_beam",
+    "WS0004": "Moci_NZ_333_linerbit_beam",
+    "WS0005": "Moci_NZ_333_linerbit_body",
+    "WS0006": "Moci_NZ_333_linerbit_beam"
   },
   "weaponSlots": [
     {

@@ -23,7 +23,7 @@
             "autofire": true,
             "mode": "LINKED",
             "weapons": {
-                "ARM_L_SOURCE": "MSN_03_arm_left_Sabre",
+                "ARM_L_SOURCE": "Moci_MSN_03_arm_left_Sabre",
             }
         },
         {

@@ -98,7 +98,7 @@ public final class UnicornMagnumModes implements AutoCloseable {
     /** Native callbacks call only this guard/pose seam;no clocks,group edits or original callback replay. */
     // 控制器缺失时不再无条件禁火：magnum 脉冲炮在 Moci_RX_0_*/Moci_RX_93 系列的 ARM_R_SOURCE
     // （mount TURRET、type BUILT_IN、非隐藏）上，是 AI 能原生开火的真实武器（projectileSpecId
-    // Moci_fw_unicorn_magnum_pulse_shot），无条件禁火 = 永久哑火（P1 缺陷类别）；
+    // Moci_RX_0_magnum_pulse_shot），无条件禁火 = 永久哑火（P1 缺陷类别）；
     // 只有 HIDDEN 槽的 charge 光束（UNICORN_MAGNUM_CHARGE）属于控制器独占，继续禁火无害。
     // 判据见 XiWeaponControlOwnership。
     public static void beforeWeapon(WeaponAPI weapon){UnicornMagnumModes own=instance(weapon.getShip());if(own==null){XiWeaponControlOwnership.settleWithoutController(weapon);return;}own.guardCalls++;own.align();own.guard(weapon);}

@@ -1549,7 +1549,7 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
     private WolfAim aimAttack(Style style, float projectileSpeed, Button button) {
         if (projectileSpeed < 0f) {
             for (WeaponAPI weapon : pilot.getAllWeapons()) {
-                if ("ASW_G_08_arm_left_gun".equals(weapon.getId()) || "ASW_G_08_arm_right_gun".equals(weapon.getId())) {
+                if ("Moci_ASW_G_08_arm_left_gun".equals(weapon.getId()) || "Moci_ASW_G_08_arm_right_gun".equals(weapon.getId())) {
                     projectileSpeed = weapon.getProjectileSpeed();
                     break;
                 }
@@ -1576,7 +1576,7 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
             if (direction == Direction.NEUTRAL) {
                 pose.cannonGesture();
                 for (WeaponAPI weapon : pilot.getAllWeapons()) {
-                    if (!"ASW_G_08_arm_left_gun".equals(weapon.getId()) && !"ASW_G_08_arm_right_gun".equals(weapon.getId())) continue;
+                    if (!"Moci_ASW_G_08_arm_left_gun".equals(weapon.getId()) && !"Moci_ASW_G_08_arm_right_gun".equals(weapon.getId())) continue;
                     if (weapon.isDisabled() || weapon.getCooldownRemaining() > 0f) continue;
                     pilot.setHoldFireOneFrame(false);
                     weapon.setForceNoFireOneFrame(false);

@@ -100,7 +100,7 @@ public final class AdaptiveShieldGuard {
         Configuration declarations = config(engine);
         Declaration declared = declarations.byWeapon.get(arm.getId());
         // Both the base Xi and its DS skin mount the salvo arm on the original shield joint.
-        if ("Moci_fw_xi_salvo_arm_left".equals(arm.getId()) && matchesHull(ship, "Moci_RX_105")
+        if ("Moci_RX_105_salvo_arm_left".equals(arm.getId()) && matchesHull(ship, "Moci_RX_105")
                 && (declared == null || declared.mount(ship) == null)) {
             return declarations.byWeapon.get("Moci_RX_105_arm_left");
         }

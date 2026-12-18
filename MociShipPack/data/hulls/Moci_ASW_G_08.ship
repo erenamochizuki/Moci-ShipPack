@@ -19,9 +19,9 @@
     "Moci_MobileSuits"
   ],
   "builtInWeapons": {
-    "ARM_L_SOURCE": "ASW_G_08_arm_left_gun",
-    "ARM_R_SOURCE": "ASW_G_08_arm_right_gun",
-    "HEAD_SOURCE": "ASW_G_08_head"
+    "ARM_L_SOURCE": "Moci_ASW_G_08_arm_left_gun",
+    "ARM_R_SOURCE": "Moci_ASW_G_08_arm_right_gun",
+    "HEAD_SOURCE": "Moci_ASW_G_08_head"
   },
   "weaponSlots": [
     {

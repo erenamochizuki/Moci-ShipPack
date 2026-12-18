@@ -118,7 +118,7 @@ public final class WolfImpactResponse implements AdvanceableListener {
                                                    Vector2f point, boolean shieldHit) {
             if (source instanceof DamagingProjectileAPI shell && victim instanceof ShipAPI ship && shell.getWeapon()!=null) {
                 String id=shell.getWeapon().getId();
-                if ("ASW_G_08_arm_left_gun".equals(id) || "ASW_G_08_arm_right_gun".equals(id))
+                if ("Moci_ASW_G_08_arm_left_gun".equals(id) || "Moci_ASW_G_08_arm_right_gun".equals(id))
                 {
                     damage.getModifier().modifyMult("moci.wolf.armCannonDamage", CANNON_DAMAGE_MULT);
                     shellHit(shell.getSource(),ship,point,WolfGrip.rotate(1f,0f,shell.getFacing()),damage.getDamage());

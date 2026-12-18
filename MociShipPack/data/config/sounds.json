@@ -542,19 +542,19 @@
         {"file":"sounds/sfx_impacts/collision_asteroid_vs_asteroid_03.ogg","pitch":1.00,"volume":0.45},
         {"file":"sounds/sfx_impacts/collision_asteroid_vs_asteroid_03.ogg","pitch":1.00,"volume":0.4},
     ],
-    "Moci_fw_xi_flight_loop":
+    "moci_fx_rx105_flight_loop":
     [
         {"file":"sounds/fx/Moci_xi_flight_loop.wav","pitch":1.00,"volume":1.0},
     ],
-    "Moci_fw_xi_enemy_near_loop":
+    "moci_fx_rx105_enemy_near_loop":
     [
         {"file":"sounds/fx/Moci_xi_enemy_near_loop_slow.wav","pitch":1.00,"volume":1.0},
     ],
-    "Moci_fw_xi_incoming_loop":
+    "moci_fx_rx105_incoming_loop":
     [
         {"file":"sounds/fx/Moci_xi_incoming_loop.wav","pitch":1.00,"volume":1.0},
     ],
-    "Moci_fw_arsenal_beam_rifle_shot":
+    "moci_wpn_rx105_beam_rifle_shot":
     [
         {"file":"sounds/fx/Moci_xi_rifle_shot_01.wav","pitch":1.00,"volume":1.0},
     ],

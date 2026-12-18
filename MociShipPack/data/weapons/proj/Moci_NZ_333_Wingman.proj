@@ -22,7 +22,7 @@
 									 },
 					"onExplosionEffect":"data.scripts.weapons.wingman.Moci_MSN03Wingman_Effect",
 					"droneId":"Moci_NZ_333_bit",
-					"weaponId":"NZ_333_bit_beam",
+					"weaponId":"Moci_NZ_333_bit_beam",
 					"maxDrones":20,
 	},
 	"sprite":"graphics/ships/Mobile_Suit/Moci_NZ_333/bit/NZ_333_legs_bit.png",
