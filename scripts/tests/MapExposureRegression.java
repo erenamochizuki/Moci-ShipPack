@@ -4,9 +4,11 @@ import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipEngineControllerAPI;
+import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.StatBonus;
 import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.loading.WeaponSlotAPI;
+import com.fs.starfarer.api.loading.WeaponSpecAPI;
 import com.fs.starfarer.api.plugins.ShipSystemStatsScript.State;
 import data.hullmods.shipboardai.Moci_ShipboardAIConfigLoader.AITypeDefinition;
 import data.scripts.weapons.mech.Moci_DecoLaserFacingController;
@@ -30,7 +32,6 @@ public final class MapExposureRegression {
                 (proxy, method, args) -> switch (method.getName()) {
                     case "getCustomData" -> data;
                     case "setCustomData" -> data.put((String) args[0], args[1]);
-                    case "getHullSpec" -> null;
                     default -> {
                         if (!replies.containsKey(method.getName())) throw new AssertionError(method);
                         yield replies.get(method.getName());
@@ -78,9 +79,6 @@ public final class MapExposureRegression {
     }
 
     private static void status(CombatEngineAPI engine, ShipAPI ship) {
-        PsychoSalvoCoordinator.get(engine, ship);
-        readOnly(() -> PsychoSalvoCoordinator.status(ship).put("lastFireLocalElapsed", 0f), "salvo");
-
         Map<String, Object> mount = new HashMap<>(Map.of("ammo", 5));
         ship.setCustomData(PenaMegaMagazine.KEY, new HashMap<>(Map.of("slots", Map.of("A", mount))));
         var magazine = PenaMegaMagazine.status(ship);
@@ -98,6 +96,33 @@ public final class MapExposureRegression {
         readOnly(((Map<?, ?>) actors.get(0))::clear, "actor");
         actor.put("phase", "ntd");
         check(Map.of("phase", "normal").equals(actors.get(0)), "actor snapshot");
+    }
+
+    private static void salvoHistory() {
+        var slot = stub(WeaponSlotAPI.class, Map.of("getId", "A"));
+        var spec = stub(WeaponSpecAPI.class, Map.of("getChargeTime", 1f));
+        var weapon = stub(WeaponAPI.class, Map.of("getSlot", slot, "getSpec", spec,
+                "getId", "Moci_fw_psycho_missile_5", "getEffectPlugin", new PsychoWeaponClock(),
+                "getChargeLevel", 0f, "getMaxAmmo", 5, "setForceFireOneFrame", true, "setForceNoFireOneFrame", true));
+        var hull = stub(ShipHullSpecAPI.class, Map.of("isDHull", false, "getHullId", "Moci_RX_104FF_framework_arsenal"));
+        // Skip the visual pose so this test needs no combat renderer.
+        var ship = stub(ShipAPI.class, Map.of("getAllWeapons", List.of(weapon), "getId", "ship",
+                "getOwner", 0, "getHullSpec", hull, "isAlive", false));
+        var engine = stub(CombatEngineAPI.class, Map.of("getTotalElapsedTime", 0f));
+        var controller = PsychoSalvoCoordinator.get(engine, ship);
+        for (int shots : new int[]{5, 2}) {
+            check(controller.nativeFirstShot(weapon), "native shot");
+            readOnly(() -> PsychoSalvoCoordinator.status(ship).remove("lastFireLocalElapsed"), "salvo");
+            controller.mountProgress(weapon, shots, 5 - shots, true);
+        }
+        var byShip = (Map<?, ?>) PsychoTelemetry.state(engine).get("shipSalvoHistoryByShip");
+        var rounds = (List<?>) byShip.get("ship");
+        List<Object> counts = new ArrayList<>();
+        for (Object round : rounds) {
+            var slots = (Map<?, ?>) ((Map<?, ?>) round).get("slots");
+            counts.add(((Map<?, ?>) slots.get("A")).get("roundShots"));
+        }
+        check(counts.equals(List.of(5, 2)), "salvo history reused a mount's live map");
     }
 
     private static final class Laser extends Moci_DecoLaserFacingController {
@@ -189,6 +214,7 @@ public final class MapExposureRegression {
         var ship = stub(ShipAPI.class);
         telemetry(engine);
         status(engine, ship);
+        salvoHistory();
         lidar();
         weaponBeforeSystem();
         aiDefinition();
