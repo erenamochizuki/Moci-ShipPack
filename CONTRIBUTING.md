@@ -7,7 +7,7 @@
 
 | 目录 / 文件 | 内容 |
 |---|---|
-| `src/` | 全部 Java 源码（Maven 工程的 `sourceDirectory`） |
+| `src/` | Maven 编译的 Java 源码。`MociShipPack/data/` 下另有游戏运行时加载的 Java 脚本 |
 | `MociShipPack/` | 中文版发布包：`mod_info.json`、`data/`、`graphics/`、`sounds/`。**`jars/` 不进 git**，由构建产物生成 |
 | `pom.xml` | Maven 构建（依赖路径可配置，见下文） |
 | `scripts/setup_libs.py` | 从游戏目录收集编译依赖 |

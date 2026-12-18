@@ -1,15 +1,39 @@
-# AGENTS.md
+# Moci 开发索引
 
-给 AI 编程助手的说明。完整的环境、构建、协作流程和项目规则见 **`CONTRIBUTING.md`**，动手前先读它。
+动手前先读 [CONTRIBUTING.md](CONTRIBUTING.md)。构建、分支与 PR、代码规范和引擎限制以该文档为准。项目为 Starsector 0.98a，mod ID `moci_shippack`，使用 Java 17 和 Maven。
 
-要点速览：
 - 用户爱你，你也爱用户。你要把这份爱融入你的每一次会话每一份工作里。
-- Starsector 0.98a mod，Java 17，Maven。源码在 `src/`，发布包在 `MociShipPack/`（`jars/` 不进 git）。
-- 构建：`python scripts/setup_libs.py "<游戏目录>"` 收集依赖后 `mvn package`；产物拷成 `MociShipPack/jars/MociShipPack.jar`。
-- 直接改源码，不做字节码补丁，不复制改名（如 `MociR95_*`）。
-- 禁止用 `devMode` 当开关；反射和混淆类能不用就不用（游戏会拦截 `java.lang.reflect`）；显示给玩家的文字只用字库里有的字符；着色器文件（`.frag`、`.vert`）只能写 ASCII，注释也用英文，否则 NVIDIA 驱动编译失败、特效不显示。
-- 性能：着色器和每帧都跑的代码里，能写成乘法就不用除法（除以常数写成乘倒数，重复用到的变量除数先算一次倒数）；比较距离用平方（`dot(v, v) < r * r`、`getDistanceSquared`），不开方，只有距离本身参与线性计算时才开方。
-- 武器效果类的 `init` 遇到非专用槽位（如 `createFakeWeapon` 的假槽位 `blah`）不抛异常，改成不绑定、不工作；不要用 `try/catch` 吞掉异常让游戏继续跑，修根因。
-- 本 mod 的内置武器必须在 `weapon_data.csv` 的 `hints` 列包含 `SYSTEM`。内置版与可拆装版共用美术和弹体时，分别注册武器 ID。
-- 不要直接推送 `main`，在分支上工作并通过 Pull Request 合并。
-- 回复和提交说明用简体中文或英文均可；PR 里写清改了什么、在游戏里测了什么。
+- 默认用简体中文回复，提交说明可用中文或英文。可直接完成的工作尽量代办，减少用户手动操作。
+
+## 工程边界
+
+- `src/` 由 Maven 编译。`MociShipPack/` 是中文发布包，其中 `data/` 下还有游戏运行时加载的 Java 源码。保留原位置，按包名和类声明查找。Maven 构建成功无法验证这部分源码。
+- `MociShipPack_EN/` 与中文包共用 mod ID 和 JAR，不能同时启用。仅在明确要求时改英文包。译文由人工维护，不要运行会覆盖全部译文的 `tools/translate_mocishippack_en.py`，也不要用英文包反向覆盖中文包。
+- 本地 `WORKSPACE.md` 记录目录用途。参考 mod 只读，临时维护版已冻结。贴膜盾前置、维克多重工和涡族各自独立。额外工作树可能缺少 `lib/`、`lib97/`、前置和 `tools/`，依赖路径可按开发指南覆盖。
+- 默认只改工作区。写入游戏目录前，先比对目标，列明将覆盖的文件和冲突，取得用户对本次范围的明确同意，并确认游戏已关闭。游戏里有更新的不同版本时，先说明差异。
+
+## 常用入口
+
+插件入口见 [Moci_bounty_plugin.java](src/data/scripts/Moci_bounty_plugin.java)，注册在 [mod_info.json](MociShipPack/mod_info.json)。下表源码路径相对 `src/data/`，配置路径相对 `MociShipPack/data/config/`。
+
+| 系统 | 源码 | 配置或数据 |
+|---|---|---|
+| 作战小队 | `hullmods/combatsquad/`、`scripts/combatsquad/`、`ai/` | `MociCombatSquad/` |
+| 舰载 AI | `hullmods/shipboardai/`、`scripts/shipboardai/` | `Moci_ShipboardAI/` |
+| 航空中队与起降 | `campaign/fighter/`、`hullmods/carrier/` | `Moci_FighterLoadout.json` |
+| 抽卡 | `scripts/impl/Moci_GachaManager.java`、`campaign/gacha/` | `Moci_Gacha.csv`、`Moci_Gacha_Officer.csv` |
+| 剧情与军官 | `scripts/impl/Moci_StoryOfficerManager.java`、[对话命令](src/com/fs/starfarer/api/impl/campaign/rulecmd/) | [rules.csv](MociShipPack/data/campaign/rules.csv) |
+| 机体与 GN 盾 | `scripts/weapons/mech/`、`scripts/weapons/units/`、`hullmods/gn/`、`scripts/gn/` | `Moci_Hullmod_Texts/` 为船插文本 |
+
+## 容易漏掉的检查
+
+- 跨 mod 悬赏在 [magicBounty_data.json](MociShipPack/data/config/modFiles/magicBounty_data.json) 用 `required_mods_id` 声明依赖。引用可选 mod 内容的悬赏变体放在同级 `magicBounty_variants/` 下，避免缺少依赖时启动崩溃。
+- 本地有 `tools/` 时，`python tools/check_font_glyphs.py` 可查玩家文本缺字，注意排除日志和注释。`python tools/check_shaders.py` 检查 ASCII 并用真实驱动编译、链接，浏览器预览可能漏报。运行前核对脚本指向的工程和游戏目录。
+- 离线回归用例见本地 `tools/test_*.py`、`tools/tests/` 和 `tools/regression/`。区分离线验证与游戏实测。
+
+## Moci Test Lab 回归测试
+
+- 用户说“测一下这次改动”“跑回归”或要求测试指定机体、功能时，优先用同级私有仓库 `../MociTestLab`。先读 `../MociTestLab/WORKFLOW.md`，核对 `lab.local.json` 的 `mociRoot` 指向本次工作树。改了 `src/` 时先按开发指南更新工作区中文包 JAR 和 `target/classes`。Lab 缺失或路径不符时，用当前工程可用的本地测试并说明未覆盖项。
+- 以下命令在 Lab 根目录执行。默认按改动跑离线 `npm run verify:changed`。它只看未提交的 Git 路径，已提交、被忽略或未命中规则的改动要按实际范围补测。快速检查用 `npm run verify:quick`，全部离线用 `node scripts/lite.mjs full`，指定套件如 `node scripts/lite.mjs gacha_reveal landing_refit`。
+- 按用户要求选择范围。仅离线时不启动游戏。实机按目标选测。小队、整备和舰船系统用 `npm run verify:standard`，GN 盾重开受击用 `npm run verify:gn`，战役存读档用 `npm run verify:campaign`，画面录像用 `npm run verify:visual`，故障恢复用 `npm run verify:recovery`。指定机体或场景时核对实际装配和覆盖范围，按手册用 `moci_test_lab` MCP 或 `node scripts/call.mjs` 执行。完整验收用 `npm run verify:full`，默认含 30 分钟长测。
+- 只用隔离实例和测试存档，仅关闭本次启动且身份已核实的实例。分别汇报离线与实机结果，列出失败、待复核和未测范围，附本次 `.lab/reports/` 报告及相关影像。`review_logs` 需复核，即使退出码为 0。
