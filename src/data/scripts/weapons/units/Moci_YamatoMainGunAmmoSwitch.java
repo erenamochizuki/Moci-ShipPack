@@ -6,6 +6,7 @@ import data.scripts.weapons.render.Moci_YamatoPositronVolley;
 import data.scripts.weapons.render.Moci_YamatoType3;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.util.Misc;
+import com.fs.starfarer.api.loading.ProjectileWeaponSpecAPI;
 import org.lwjgl.input.Keyboard;
 
 /**
@@ -25,7 +26,6 @@ public class Moci_YamatoMainGunAmmoSwitch implements EveryFrameWeaponEffectPlugi
     private int currentBarrel = 0; // 当前炮管索引
     private Moci_YamatoPositronVolley.BarrelPose chargingPose;
     private Boolean firingHE;
-    private float recovery;
     private int remainingTriggers;
     private boolean spawningVolley;
 
@@ -117,31 +117,25 @@ public class Moci_YamatoMainGunAmmoSwitch implements EveryFrameWeaponEffectPlugi
             }
         }
 
-        // Move the saved time between barrels to the interval between volleys.
-        if (recovery > 0f) {
-            if (!weapon.isInBurst()) {
-                weapon.setRemainingCooldownTo(Math.max(weapon.getCooldownRemaining(), recovery));
-                recovery = 0f;
-            } else {
-                recovery = Math.max(0f, recovery - amount);
-            }
-        }
         if (!weapon.isInBurst()) {
             remainingTriggers = 0;
         }
-        // Latch the ammo type for all three shots of one burst.
-        if (firingHE == null || !weapon.isInBurst()) firingHE = useHE;
+        // 同轮三管共用一种弹药。只修改本炮的副本，射速与弹速加成由引擎计算。
+        if (firingHE == null || (!weapon.isInBurst() && firingHE != useHE)) {
+            firingHE = useHE;
+            ProjectileWeaponSpecAPI mode = (ProjectileWeaponSpecAPI) (useHE
+                    ? Global.getSettings().getWeaponSpec(weapon.getId() + "_HE")
+                    : weapon.getOriginalSpec());
+            weapon.ensureClonedSpec();
+            weapon.getSpec().setMaxRange(mode.getMaxRange());
+            weapon.getSpec().setProjectileSpeed(mode.getProjectileSpeed(null, null));
+            chargingPose = null;
+        }
         if (!Boolean.TRUE.equals(firingHE) && weapon.getChargeLevel() > 0f
                 && weapon.getChargeLevel() < 1f && remainingTriggers == 0) {
             if (chargingPose == null) chargingPose = new Moci_YamatoPositronVolley.BarrelPose(weapon);
             else chargingPose.sample(weapon);
         }
-        float baseRange = Boolean.TRUE.equals(firingHE) ? 700f : weapon.getOriginalSpec().getMaxRange();
-        if (weapon.getSpec().getMaxRange() != baseRange) {
-            weapon.ensureClonedSpec();
-            weapon.getSpec().setMaxRange(baseRange);
-        }
-
         // 显示当前弹药类型（仅玩家舰船）
         if (isPlayerShip) {
             String ammoType = useHE ? Moci_TextLoader.getText("code_Moci_YamatoMainGunAmmoSwitch", "t001", "三式防空弹") : Moci_TextLoader.getText("code_Moci_YamatoMainGunAmmoSwitch", "t002", "阳电子冲击炮");
@@ -215,6 +209,7 @@ public class Moci_YamatoMainGunAmmoSwitch implements EveryFrameWeaponEffectPlugi
                     spawningVolley = false;
                 }
             }
+            // weapon_data.csv 把原两段 0.45 秒拆为两段 0.012 秒和轮间冷却 0.876 秒。
             remainingTriggers = 2;
         } else {
             // The engine accounts for each barrel's ammo, flux and recoil. Its remaining
@@ -222,13 +217,6 @@ public class Moci_YamatoMainGunAmmoSwitch implements EveryFrameWeaponEffectPlugi
             engine.removeEntity(projectile);
             remainingTriggers--;
         }
-        if (remainingTriggers > 0) {
-            weapon.setRefireDelay(.012f);
-        } else {
-            float rate = weapon.getShip().getMutableStats().getBallisticRoFMult().getModifiedValue();
-            recovery = Math.max(0f, weapon.getSpec().getBurstDuration()-.024f)/Math.max(.01f,rate);
-        }
-
         // 更新炮管索引（用于多管武器）
         updateBarrelIndex(weapon);
     }

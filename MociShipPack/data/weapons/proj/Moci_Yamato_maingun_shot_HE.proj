@@ -20,6 +20,7 @@
         "behavior":"PROXIMITY_FUSE",
         "range":0,
         "vsMissileRange":48,
+        "vsFighterRange":85,
         "onExplosionEffect":"data.scripts.weapons.render.Moci_YamatoType3",
         "explosionSpec":{
             "duration":0.001, "radius":1, "coreRadius":0,

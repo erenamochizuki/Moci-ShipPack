@@ -23,7 +23,6 @@ public final class Moci_YamatoPositronVolley extends BaseEveryFrameCombatPlugin 
     private static final int BARRELS = 3, SAMPLES = 105;
     private static final float BORE = 4f; // Measured on the 1:1 turret sprite.
     private static final float HEAD_LENGTH = 7.75f*BORE;
-    private static final float MAX_REACH = 1200f;
     private static final float TAIL_FADE_LENGTH = 140f;
     private static final Color BLUE = new Color(55, 143, 255);
     private static final Color ICE = new Color(223, 244, 255);
@@ -103,6 +102,8 @@ public final class Moci_YamatoPositronVolley extends BaseEveryFrameCombatPlugin 
     private final float[] speed = new float[BARRELS];
     private final SegmentEntity[] cores = new SegmentEntity[BARRELS];
     private final SegmentEntity[] halos = new SegmentEntity[BARRELS];
+    private final Vector2f viewCenter = new Vector2f();
+    private final boolean[] culled = new boolean[BARRELS];
     private final Vector2f[] contacts = new Vector2f[BARRELS];
     private final CombatEntityAPI[] struck = new CombatEntityAPI[BARRELS];
     private final Vector2f[] rangeEnds = new Vector2f[BARRELS];
@@ -125,7 +126,8 @@ public final class Moci_YamatoPositronVolley extends BaseEveryFrameCombatPlugin 
     public Moci_YamatoPositronVolley(CombatEngineAPI engine, WeaponAPI gun, BarrelPose beforeRecoil) {
         this.engine = engine;
         this.gun = gun;
-        reach = Math.min(MAX_REACH, gun.getRange());
+        // Capture all bonuses before a later ammo switch changes the weapon spec.
+        reach = gun.getRange();
         barrelPose = new BarrelPose(gun);
         launchVelocity = new Vector2f(gun.getShip().getVelocity());
         angle = gun.getCurrAngle();
@@ -297,6 +299,7 @@ public final class Moci_YamatoPositronVolley extends BaseEveryFrameCombatPlugin 
     }
 
     private void lightMuzzle(int barrel, float feed) {
+        if (!engine.getViewport().isNearViewport(getMuzzle(barrel), 100f)) return;
         float flash = 1f-ease(0f, .115f, age);
         float facing = gun.getCurrAngle();
         Vector2f glow = getMuzzle(barrel);
@@ -515,7 +518,13 @@ public final class Moci_YamatoPositronVolley extends BaseEveryFrameCombatPlugin 
     }
 
     @Override public void advance(float dt, List<InputEventAPI> events) {
-        if (dt <= 0f || engine.isPaused()) return;
+        if (dt <= 0f || engine.isPaused()) {
+            // A paused camera can pan back to a pulse whose last update was culled.
+            for (int i=0; i<BARRELS; i++) {
+                if (culled[i] && cores[i] != null) drawStrand(i);
+            }
+            return;
+        }
         age += dt;
         barrelPose.sample(gun);
         origin.translate(launchVelocity.x*dt, launchVelocity.y*dt);
@@ -588,9 +597,28 @@ public final class Moci_YamatoPositronVolley extends BaseEveryFrameCombatPlugin 
     private void drawStrand(int barrel) {
         SegmentEntity strip = cores[barrel];
         SegmentEntity halo = halos[barrel];
-        halo.setLocation(origin);
         Vector2f muzzle = getMuzzle(barrel);
         Vector2f tip = tip(barrel);
+        // Enclose the entire straight pulse, including the drifting tail and recoiling muzzle.
+        // Either end can be off screen even when the middle crosses the viewport.
+        Vector2f initial = launchPoints[barrel];
+        float minX = Math.min(Math.min(initial.x, origin.x), Math.min(muzzle.x, tip.x));
+        float maxX = Math.max(Math.max(initial.x, origin.x), Math.max(muzzle.x, tip.x));
+        float minY = Math.min(Math.min(initial.y, origin.y), Math.min(muzzle.y, tip.y));
+        float maxY = Math.max(Math.max(initial.y, origin.y), Math.max(muzzle.y, tip.y));
+        viewCenter.set((minX+maxX)*.5f, (minY+maxY)*.5f);
+        if (!engine.getViewport().isNearViewport(viewCenter, Math.max(maxX-minX, maxY-minY)*.5f + 100f)) {
+            // Keep flight history, hit detection and penetration running. Hide stale geometry
+            // until submitNodes restores the full strip on the next visible update.
+            if (!culled[barrel]) {
+                strip.setSegmentsRenderingCount(0);
+                halo.setSegmentsRenderingCount(0);
+                culled[barrel] = true;
+            }
+            return;
+        }
+        culled[barrel] = false;
+        halo.setLocation(origin);
         float front = along(tip);
         boolean pinned = contacts[barrel] != null;
         float roundTail = tailDistance(barrel,front);

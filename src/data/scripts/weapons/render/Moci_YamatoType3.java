@@ -4,9 +4,7 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.listeners.ApplyDamageResultAPI;
 import com.fs.starfarer.api.combat.listeners.DamageDealtModifier;
-import com.fs.starfarer.combat.entities.Ship;
 import com.fs.starfarer.api.loading.DamagingExplosionSpec;
-import org.lazywizard.lazylib.combat.CombatUtils;
 import org.lazywizard.lazylib.MathUtils;
 import org.lazywizard.lazylib.VectorUtils;
 import org.lwjgl.util.vector.Vector2f;
@@ -18,7 +16,7 @@ import com.fs.starfarer.renderers.fx.DetailedSmokeParticle;
 import com.fs.starfarer.api.util.Misc;
 import org.lwjgl.opengl.GL11;
 
-/** Type 3 muzzle plume, direct armour impacts and anti-missile flak. */
+/** Type 3 muzzle plume, direct armour impacts and anti-air flak. */
 public final class Moci_YamatoType3 implements OnHitEffectPlugin, ProximityExplosionEffect {
     private static final float IMPACT_FX_RADIUS = 100f;
     private static final Color IMPACT_DUST = new Color(106, 99, 91, 133);
@@ -218,19 +216,9 @@ public final class Moci_YamatoType3 implements OnHitEffectPlugin, ProximityExplo
     private static final class ColdArmour implements DamageDealtModifier {
         @Override public String modifyDamageDealt(Object param, CombatEntityAPI target, DamageAPI damage,
                 Vector2f point, boolean shield) {
-            if (shield || !(target instanceof Ship hull) || !(param instanceof DamagingProjectileAPI shot)
+            if (shield || !(target instanceof ShipAPI hull) || !(param instanceof DamagingProjectileAPI shot)
                     || !PROJECTILE_ID.equals(shot.getProjectileSpecId())) return null;
-            var grid = hull.getArmorGrid();
-            var decals = hull.getDecalRenderer();
-            if (decals != null && grid.getListener() == decals) {
-                // Vanilla uses lost armour for the hot layer and the remaining cell fraction for the scar.
-                // The grid has already applied damage when it notifies this renderer.
-                grid.setListener((x, y, hit, loss, primary, a, b, c) -> {
-                    boolean cold = hull.getParamAboutToApplyDamage() instanceof DamagingProjectileAPI round
-                            && PROJECTILE_ID.equals(round.getProjectileSpecId());
-                    decals.o00000(x, y, hit, cold ? 0f : loss, primary, a, b, c);
-                });
-            }
+            // Suppress only this hit's stock flash. Leave the target's armour renderer intact.
             if (!hull.isSkipNextDamagedExplosion()) {
                 hull.setSkipNextDamagedExplosion(true);
                 shot.setCustomData(SKIP_FLASH, hull);
@@ -250,8 +238,9 @@ public final class Moci_YamatoType3 implements OnHitEffectPlugin, ProximityExplo
     @Override public void onHit(DamagingProjectileAPI shot, CombatEntityAPI target, Vector2f point,
             boolean shields, ApplyDamageResultAPI result, CombatEngineAPI engine) {
         if (shields || !(target instanceof ShipAPI ship)) return;
-        if (shot.getCustomData().remove(SKIP_FLASH) == ship && ship.isSkipNextDamagedExplosion()) {
-            ship.setSkipNextDamagedExplosion(false);
+        if (shot.getCustomData().get(SKIP_FLASH) == ship) {
+            shot.removeCustomData(SKIP_FLASH);
+            if (ship.isSkipNextDamagedExplosion()) ship.setSkipNextDamagedExplosion(false);
         }
         pushHull(ship, point, shot.getFacing());
         if (!engine.getViewport().isNearViewport(point, 200f)) return;
@@ -288,21 +277,16 @@ public final class Moci_YamatoType3 implements OnHitEffectPlugin, ProximityExplo
     }
 
     @Override public void onExplosion(DamagingProjectileAPI sensor, DamagingProjectileAPI shot) {
-        // Vanilla also invokes the fuse on contact and at the end of flight.
-        if (shot.didDamage() || shot.getDamageTarget() != null || shot.isFading()) return;
-        Vector2f point = sensor.getLocation();
-        for (MissileAPI missile : CombatUtils.getMissilesWithinRange(point, 100f)) {
-            if (missile.getOwner() == shot.getOwner() || missile.isFading() || missile.didDamage()) continue;
-            if (MathUtils.getDistance(point, missile.getLocation()) > 48f + missile.getCollisionRadius()) continue;
-            float damage = shot.getBaseDamageAmount();
-            DamagingExplosionSpec flak = new DamagingExplosionSpec(.1f, 200f, 125f, damage, damage * .5f,
-                    CollisionClass.PROJECTILE_NO_FF, CollisionClass.PROJECTILE_NO_FF, 2.2f, 2.8f, .48f, 32,
-                    new Color(255, 191, 89), new Color(255, 126, 37));
-            flak.setDamageType(DamageType.HIGH_EXPLOSIVE);
-            flak.setSoundSetId("explosion_flak");
-            Global.getCombatEngine().spawnDamagingExplosion(flak, shot.getSource(), point);
-            break;
-        }
+        // 0.98a's fuse selects an enemy using the .proj ranges and also fires on expiry.
+        // Its sensor has collision class NONE. Only a live proximity burst deals splash damage.
+        if (shot.didDamage() || shot.getDamageTarget() != null || shot.isFading() || shot.getSource() == null) return;
+        float damage = shot.getBaseDamageAmount();
+        DamagingExplosionSpec flak = new DamagingExplosionSpec(.1f, 200f, 125f, damage, damage * .5f,
+                CollisionClass.PROJECTILE_NO_FF, CollisionClass.PROJECTILE_NO_FF, 2.2f, 2.8f, .48f, 32,
+                new Color(255, 191, 89), new Color(255, 126, 37));
+        flak.setDamageType(DamageType.HIGH_EXPLOSIVE);
+        flak.setSoundSetId("explosion_flak");
+        Global.getCombatEngine().spawnDamagingExplosion(flak, shot.getSource(), sensor.getLocation());
     }
 
     private static void pushHull(ShipAPI ship, Vector2f point, float angle) {
