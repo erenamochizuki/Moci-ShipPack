@@ -1,0 +1,26 @@
+{
+  "id": "Moci_excelsiormg",
+  "specClass": "projectile",
+  "projectileSpecId": "Moci_excelsiormg_shot",
+  "type": "ENERGY",
+  "size": "MEDIUM",
+  "turretSprite": "graphics/weapons/Moci_excelsior/Moci_excelsior_railcannon_blank.png",
+  "hardpointSprite": "graphics/weapons/Moci_excelsior/Moci_excelsior_railcannon_blank.png",
+  "turretOffsets": [
+    19.18,
+    0.46
+  ],
+  "turretAngleOffsets": [
+    0
+  ],
+  "hardpointOffsets": [
+    19.18,
+    0.46
+  ],
+  "hardpointAngleOffsets": [
+    0
+  ],
+  "everyFrameEffect": "data.scripts.weapons.misc.Moci_ExcelsiorSight",
+  "barrelMode": "LINKED",
+  "animationType": "NONE"
+}

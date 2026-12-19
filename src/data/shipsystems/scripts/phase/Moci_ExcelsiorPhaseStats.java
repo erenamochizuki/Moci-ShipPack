@@ -2,25 +2,32 @@ package data.shipsystems.scripts.phase;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.ArmorGridAPI;
+import com.fs.starfarer.api.combat.BaseEveryFrameCombatPlugin;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
-import com.fs.starfarer.api.combat.ShipCommand;
 import com.fs.starfarer.api.combat.ShipSystemAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.impl.combat.BaseShipSystemScript;
+import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.plugins.ShipSystemStatsScript;
 import com.fs.starfarer.api.util.IntervalUtil;
 import data.scripts.util.Moci_ExcelsiorUtil;
+import data.subsystems.excelsior.Moci_ExcelsiorManeuvers;
 import java.awt.Color;
+import java.util.List;
 import java.util.Random;
 import org.apache.log4j.Logger;
 import org.lazywizard.lazylib.MathUtils;
 import org.lwjgl.util.vector.Vector2f;
 
+/** Based on the authorized SWP Excelsior drive. Flux is fuel, never a native cloak expense. */
 public class Moci_ExcelsiorPhaseStats extends BaseShipSystemScript {
+    public static final float START_FUEL = 125f;
+    public static final float STOP_FUEL = 100f;
+    private static final float DRAIN_PER_LOCAL_SECOND = .25f;
 
-    /** 常驻排查日志开关（禁止挂到 devMode 上）。 */
+    /** 时间倍率排查日志开关。 */
     public static final boolean TRACE = true;
 
     private static final String LOG_PREFIX = "[MOCI-TIME] ";
@@ -64,7 +71,44 @@ public class Moci_ExcelsiorPhaseStats extends BaseShipSystemScript {
     private final IntervalUtil afterimageInterval = new IntervalUtil(0.033f, 0.033f);
     private final Random rand = new Random();
 
-    private float killTimer = 0f;
+    private boolean applied;
+    private float lastPayment = -1f;
+    private int displayedTenths = -1;
+    private String durationText;
+
+    // A ship removed directly from play (e.g. scripted withdrawal) receives no more
+    // system callbacks, not even unapply(). Keep a battle-local owner for its world clock.
+    private static final class PhaseClock extends BaseEveryFrameCombatPlugin {
+        private static final String KEY = "moci.excelsior.phase.clock";
+        private final CombatEngineAPI engine;
+        private ShipAPI owner;
+        private String key;
+
+        private PhaseClock(CombatEngineAPI engine) { this.engine = engine; }
+
+        static void set(CombatEngineAPI engine, ShipAPI owner, String id, float factor) {
+            PhaseClock clock = (PhaseClock) engine.getCustomData().get(KEY);
+            if (clock == null) {
+                clock = new PhaseClock(engine);
+                engine.getCustomData().put(KEY, clock);
+                engine.addPlugin(clock);
+            }
+            if (clock.owner != null && clock.owner != owner) engine.getTimeMult().unmodify(clock.key);
+            clock.owner = owner;
+            clock.key = id;
+            engine.getTimeMult().modifyMult(id, factor);
+        }
+
+        @Override
+        public void advance(float amount, List<InputEventAPI> events) {
+            if (owner == null) return;
+            if (owner != engine.getPlayerShip() || !owner.isAlive() || !engine.isEntityInPlay(owner)
+                    || owner.getPhaseCloak() == null || !owner.getPhaseCloak().isActive()) {
+                engine.getTimeMult().unmodify(key);
+                owner = null;
+            }
+        }
+    }
 
     @Override
     public void apply(MutableShipStatsAPI stats, String id, State state, float effectLevel) {
@@ -91,27 +135,33 @@ public class Moci_ExcelsiorPhaseStats extends BaseShipSystemScript {
             return;
         }
 
-        if (state == State.COOLDOWN || state == State.IDLE) {
-            unapply(stats, actualId);
+        if (state == State.COOLDOWN || state == State.IDLE || !ship.isAlive() || !engine.isEntityInPlay(ship)) {
+            if (applied) unapply(stats, actualId);
             return;
         }
+        applied = true;
 
         float speedPercentMod = stats.getDynamic().getMod(Stats.PHASE_CLOAK_SPEED_MOD).computeEffective(0f);
 
-        float fluxLevel = ship.getFluxTracker().getCurrFlux() / stats.getFluxCapacity().getBaseValue();
+        float fluxLevel = Math.max(0f, ship.getCurrFlux()) / Math.max(1f, stats.getFluxCapacity().getBaseValue());
 
         if (ship == engine.getPlayerShip()) {
+            int tenths = (int) (remaining(ship) * 10f);
+            if (tenths != displayedTenths) {
+                durationText = "预计剩余 " + tenths / 10 + "." + tenths % 10 + " 秒（舰内）";
+                displayedTenths = tenths;
+            }
             engine.maintainStatusForPlayerShip(STATUSKEY1, "graphics/icons/hullsys/phase_cloak.png",
-                    "Phase Drive", "Draining flux", true);
+                    "相位驱动", state == State.OUT ? "正在退出相位" : durationText, true);
 
             boolean display3 = false;
-            String displayStr3 = "Repairing ";
+            String displayStr3 = "正在修复";
             ArmorGridAPI armorGrid = ship.getArmorGrid();
             OUT:
             for (int x = armorGrid.getGrid().length - 1; x >= 0; x--) {
                 for (int y = armorGrid.getGrid()[x].length - 1; y >= 0; y--) {
                     if (armorGrid.getArmorValue(x, y) < armorGrid.getMaxArmorInCell()) {
-                        displayStr3 += "armor";
+                        displayStr3 += "装甲";
                         display3 = true;
                         break OUT;
                     }
@@ -122,13 +172,13 @@ public class Moci_ExcelsiorPhaseStats extends BaseShipSystemScript {
                 if (display3) {
                     displayStr3 += "/";
                 }
-                displayStr3 += "hull";
+                displayStr3 += "结构";
                 display3 = true;
             }
 
             if (display3) {
                 engine.maintainStatusForPlayerShip(STATUSKEY3, "graphics/icons/hullsys/phase_cloak.png",
-                        "Phase Drive", displayStr3, false);
+                        "相位驱动", displayStr3, false);
             }
         }
 
@@ -141,13 +191,25 @@ public class Moci_ExcelsiorPhaseStats extends BaseShipSystemScript {
         float shipTimeMult = Math.min(Math.max(1f + ((getMaxTimeMult(stats) - 1f) * effectLevel * Math.max(0f, fluxLevel)), 1f), getMaxTimeMult(stats));
         stats.getTimeMult().modifyMult(actualId, shipTimeMult);
         if (player) {
-            engine.getTimeMult().modifyMult(actualId, 1f / shipTimeMult);
+            PhaseClock.set(engine, ship, actualId, 1f / shipTimeMult);
         } else {
             engine.getTimeMult().unmodify(actualId);
         }
 
-        interval.advance(engine.getElapsedInLastFrame() * stats.getTimeMult().getModifiedValue());
-        if (interval.intervalElapsed()) {
+        // 0.98a treats negative native upkeep as negative hard flux when only soft flux is left.
+        // Both native costs are zero. Debit once per simulation tick, without generating fuel on exit.
+        float localTime = engine.getElapsedInLastFrame() * stats.getTimeMult().getModifiedValue();
+        float now = engine.getTotalElapsedTime(false);
+        boolean tick = lastPayment != now;
+        if (tick) {
+            lastPayment = now;
+            if (state != State.OUT) {
+                ship.getFluxTracker().decreaseFlux(payment(ship.getCurrFlux(), stats.getFluxCapacity().getBaseValue(), localTime));
+            }
+            if (state == State.ACTIVE && ship.getCurrFlux() < STOP_FUEL) ship.getPhaseCloak().deactivate();
+        }
+        if (tick && state != State.OUT) interval.advance(localTime);
+        if (tick && state != State.OUT && interval.intervalElapsed()) {
             ArmorGridAPI armorGrid = ship.getArmorGrid();
             int x = rand.nextInt(armorGrid.getGrid().length);
             int y = rand.nextInt(armorGrid.getGrid()[0].length);
@@ -169,8 +231,8 @@ public class Moci_ExcelsiorPhaseStats extends BaseShipSystemScript {
             ship.setHitpoints(Math.min(ship.getHitpoints() + interval.getIntervalDuration() * HULL_REPAIR_MULTIPLIER * fluxLevel, ship.getMaxHitpoints()));
         }
 
-        syncInterval.advance(engine.getElapsedInLastFrame());
-        if (syncInterval.intervalElapsed()) {
+        if (tick) syncInterval.advance(engine.getElapsedInLastFrame());
+        if (tick && syncInterval.intervalElapsed()) {
             ship.syncWithArmorGridState();
             ship.syncWeaponDecalsWithArmorDamage();
 
@@ -190,13 +252,6 @@ public class Moci_ExcelsiorPhaseStats extends BaseShipSystemScript {
             }
         }
 
-        killTimer -= engine.getElapsedInLastFrame() * stats.getTimeMult().getModifiedValue();
-        if ((ship.getFluxTracker().getCurrFlux() < 100f) && (killTimer <= 0f) && (state == State.ACTIVE)) {
-            ship.getFluxTracker().setCurrFlux(100f);
-            killTimer = 0.5f;
-            ship.giveCommand(ShipCommand.TOGGLE_SHIELD_OR_PHASE_CLOAK, null, 0);
-        }
-
         if (state == ShipSystemStatsScript.State.OUT) {
             stats.getMaxSpeed().unmodify(actualId);
             stats.getMaxTurnRate().unmodify(actualId);
@@ -210,16 +265,13 @@ public class Moci_ExcelsiorPhaseStats extends BaseShipSystemScript {
             stats.getTurnAcceleration().modifyPercent(actualId, 75f * level);
             if (ship == engine.getPlayerShip()) {
                 engine.maintainStatusForPlayerShip(STATUSKEY4, "graphics/icons/hullsys/phase_cloak.png",
-                        "Phase Drive", "+" + (int) (50f * level) + " speed", false);
+                        "相位驱动", "+" + (int) (50f * level) + " 速度", false);
                 engine.maintainStatusForPlayerShip(STATUSKEY5, "graphics/icons/hullsys/phase_cloak.png",
-                        "Phase Drive", "+" + (int) (125f * level) + "% maneuverability",
+                        "相位驱动", "+" + (int) (125f * level) + "% 机动性",
                         false);
             }
-            if (ship.getFluxTracker().getCurrFlux() <= 50f) {
-                ship.giveCommand(ShipCommand.TOGGLE_SHIELD_OR_PHASE_CLOAK, null, 0);
-            }
-            afterimageInterval.advance(engine.getElapsedInLastFrame() * shipTimeMult);
-            if (afterimageInterval.intervalElapsed()) {
+            if (tick) afterimageInterval.advance(localTime);
+            if (tick && afterimageInterval.intervalElapsed()) {
                 float randRange = 15f * level;
                 float randAngle = MathUtils.getRandomNumberInRange(0f, 360f);
                 float randRadiusFrac = (float) (Math.random() + Math.random());
@@ -246,11 +298,12 @@ public class Moci_ExcelsiorPhaseStats extends BaseShipSystemScript {
             return;
         }
 
+        applied = false;
         // apply() 写的是 id + "_" + ship.getId()，这里必须用同一个键，
         // 否则整组摘除全是 no-op —— 这就是「相位引擎关掉之后加速与被压住的世界时间一直留着」的根因。
         String actualId = actualIdOf(id, ship);
 
-        // 五项逐条独立兜底：一项抛错不能挡住其余项，尤其不能挡住船侧时间倍率的摘除。
+        // 六项逐条独立兜底：一项抛错不能挡住其余项，尤其不能挡住船侧时间倍率的摘除。
         releaseQuietly(() -> stats.getMaxSpeed().unmodify(actualId), "unapply maxSpeed");
         releaseQuietly(() -> stats.getMaxTurnRate().unmodify(actualId), "unapply maxTurnRate");
         releaseQuietly(() -> stats.getTurnAcceleration().unmodify(actualId), "unapply turnAcceleration");
@@ -266,9 +319,32 @@ public class Moci_ExcelsiorPhaseStats extends BaseShipSystemScript {
         ship.setExtraAlphaMult(1f);
     }
 
+    public static float drainRate(float capacity) {
+        return DRAIN_PER_LOCAL_SECOND * capacity;
+    }
+
+    public static float remaining(ShipAPI ship) {
+        var stats = ship.getMutableStats();
+        return endurance(ship.getCurrFlux(), ship.getFluxTracker().getHardFlux(),
+                drainRate(stats.getFluxCapacity().getBaseValue()), stats.getFluxDissipation().getModifiedValue());
+    }
+
+    /** Both kinds of flux pay the drive. Passive dissipation only competes for the soft portion. */
+    public static float endurance(float flux, float hard, float rate, float dissipation) {
+        float spendable = Math.max(0f, flux - STOP_FUEL);
+        float soft = Math.min(spendable, Math.max(0f, flux - hard));
+        float drain = Math.max(1f, rate);
+        return soft / (drain + Math.max(0f, dissipation)) + (spendable - soft) / drain;
+    }
+
+    public static float payment(float fuel, float capacity, float localTime) {
+        return Math.max(0f, Math.min(fuel, drainRate(capacity) * localTime));
+    }
+
     @Override
     public boolean isUsable(ShipSystemAPI system, ShipAPI ship) {
-        return (ship.getFluxTracker().getCurrFlux() > 125f) || ship.getPhaseCloak().isActive();
+        return ship != null && system != null && (system.isActive()
+                || !Moci_ExcelsiorManeuvers.maneuvering(ship) && ship.getCurrFlux() > START_FUEL);
     }
 
     private void maintainStatus(ShipAPI playerShip, float effectLevel) {
@@ -283,7 +359,7 @@ public class Moci_ExcelsiorPhaseStats extends BaseShipSystemScript {
         if (effectLevel > 0f) {
             Global.getCombatEngine().maintainStatusForPlayerShip(STATUSKEY2,
                     cloak.getSpecAPI().getIconSpriteName(),
-                    cloak.getDisplayName(), "time flow altered", false);
+                    cloak.getDisplayName(), "时间流速改变", false);
         }
     }
 

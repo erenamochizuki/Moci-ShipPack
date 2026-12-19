@@ -1,18 +1,35 @@
 {
-    "id":"Moci_excelsiorcannon_shot_4",
-    "specClass":"projectile",
-    "spawnType":"BALLISTIC_AS_BEAM",
-    "collisionClass":"RAY",
-    "collisionClassByFighter":"RAY_FIGHTER",
-    "length":30.0,
-    "width":15.0,
-    "hitGlowRadius":30,
-    "fadeTime":0.4,
-    "fringeColor":[255,100,150,255],
-    "coreColor":[255,255,255,255],
-    "glowColor":[255,100,150,40],
-    "glowRadius":30,
-    "textureType":"ROUGH",
-    "textureScrollSpeed":-256,
-    "pixelsPerTexel":1.0,
+  "id": "Moci_excelsiorcannon_shot_4",
+  "specClass": "projectile",
+  "spawnType": "BALLISTIC_AS_BEAM",
+  "collisionClass": "RAY",
+  "collisionClassByFighter": "RAY_FIGHTER",
+  "onHitEffect": "data.scripts.weapons.misc.Moci_FluxShuntOnFireEffect",
+  "length": 49.95,
+  "width": 14.85,
+  "coreWidthMult": 0.41,
+  "hitGlowRadius": 45.9,
+  "fadeTime": 0.15,
+  "fringeColor": [
+    67,
+    132,
+    255,
+    255
+  ],
+  "coreColor": [
+    176,
+    205,
+    255,
+    255
+  ],
+  "glowColor": [
+    67,
+    132,
+    255,
+    73
+  ],
+  "glowRadius": 41.85,
+  "textureType": "ROUGH",
+  "textureScrollSpeed": -220,
+  "pixelsPerTexel": 1.5
 }
