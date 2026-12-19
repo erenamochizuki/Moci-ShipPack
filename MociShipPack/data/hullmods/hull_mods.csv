@@ -223,6 +223,7 @@ Grok 舰载AI系统,Moci_GrokAISystem,,,独行轻骑兵,special,特殊,,TRUE,,,0
 波动炮核心修复协议,Moci_YamatoRepairProtocol,,,独行轻骑兵,special,特殊,,TRUE,,,0,0,0,0,data.hullmods.ships.yamato.Moci_YamatoRepairProtocol,安装后将舰体替换为对应的修复型号并自动移除该船插。,安装后将舰体替换为修复型号并自动移除。,,graphics/hullmods/Moci_Yamato_repair.png
 ,,,,,,,,,,,,,,,,,,,
 实验性反应堆,Moci_excelsiorreactor,,,,,,,,TRUE,TRUE,0,0,0,0,data.hullmods.Moci_ExcelsiorReactor,减少 %s 超载时间并提高 %s 幅能排散效率，同时使舰船将部分光束伤害转化为幅能。,显著缩短超载时间并提高幅能排散。,,
+矢量机动组件,Moci_excelsior_maneuvers,,,,,,,TRUE,TRUE,,0,0,0,0,data.subsystems.excelsior.Moci_ExcelsiorManeuvers,提供两种互斥的机动子系统。桶滚时可持续射击并规避碰撞，持续 1 秒，冷却 6 秒。响尾蛇机动可在 1.25 秒内反转 180°，期间全舰禁火，冷却 5 秒。机动期间航速与机动性提高30%，本舰时间流速为1.25倍，作为玩家舰时战场时间流速为0.75倍。相位中无法启动机动。,滚转规避与快速掉头。,,graphics/hullmods/flux_shunt.png
 相位驱动系统,Moci_phasedrive,,,,,,,,TRUE,TRUE,0,0,0,0,data.hullmods.Moci_PhaseDrive,相位驱动系统会将相位系统冷却时间缩短 %s ，并且不兼容 自适应相位线圈 。,缩短相位系统冷却时间。,,graphics/hullmods/flux_shunt.png
 ,,,,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,

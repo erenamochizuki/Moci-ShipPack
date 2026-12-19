@@ -3,37 +3,27 @@ package data.hullmods;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.BeamAPI;
-import com.fs.starfarer.api.combat.CollisionClass;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.CombatEngineLayers;
 import com.fs.starfarer.api.combat.CombatEntityAPI;
-import com.fs.starfarer.api.combat.CombatLayeredRenderingPlugin;
+import com.fs.starfarer.api.combat.BaseCombatLayeredRenderingPlugin;
 import com.fs.starfarer.api.combat.DamageAPI;
-import com.fs.starfarer.api.combat.DamageType;
 import com.fs.starfarer.api.combat.DamagingProjectileAPI;
+import com.fs.starfarer.api.combat.DamageType;
 import com.fs.starfarer.api.combat.MissileAPI;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.combat.ShipSystemAPI.SystemState;
 import com.fs.starfarer.api.combat.ViewportAPI;
-import com.fs.starfarer.api.combat.WeaponAPI;
-import com.fs.starfarer.api.combat.WeaponAPI.WeaponType;
 import com.fs.starfarer.api.combat.listeners.DamageTakenModifier;
 import com.fs.starfarer.api.graphics.SpriteAPI;
-import com.fs.starfarer.api.loading.ProjectileSpawnType;
 import com.fs.starfarer.api.util.IntervalUtil;
 import data.shipsystems.scripts.phase.Moci_PhaseShuntDriveStats;
 import data.scripts.util.Moci_ExcelsiorMulti;
 import data.scripts.util.Moci_ExcelsiorUtil;
 import java.awt.Color;
-import java.util.ArrayList;
-import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import org.dark.shaders.light.LightShader;
 import org.dark.shaders.light.StandardLight;
 import org.lazywizard.lazylib.MathUtils;
@@ -50,9 +40,8 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
     public static final float OVERLOAD_MULT = 50f;
     public static final float VENT_BONUS = 200f;
 
-    private static final String DATA_KEY = "Moci_ExcelsiorReactor";
-    private static final String DATA_KEY2 = "Moci_IndicatorRendererObject";
-    private static final String DATA_KEY3 = "Moci_IndicatorRenderer";
+    private static final String ARC_TIMER = "moci.excelsior.reactor.timer";
+    private static final String INDICATORS = "Moci_IndicatorRendererObject";
 
     private static final Color VENT_COLOR_CORE = new Color(255, 100, 175);
     private static final Color VENT_COLOR_CORE_DARK = new Color(150, 0, 50);
@@ -61,113 +50,20 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
 
     private static final Color GLOW_COLOR_400 = new Color(128, 0, 0);
     private static final Color GLOW_COLOR_6000 = new Color(128, 0, 255);
-    private static final float PULSATE_FREQ_400 = 0.5f;
-    private static final float PULSATE_FREQ_6000 = 3f;
-    private static final float PULSATE_MAG_400 = 0.5f;
-    private static final float PULSATE_MAG_6000 = 0.3f;
-    private static final float FLICKER_RATE_400 = 3f;
-    private static final float FLICKER_RATE_6000 = 30f;
-    private static final float FLICKER_MAG_400 = 0.2f;
-    private static final float FLICKER_MAG_6000 = 0.8f;
-
     private static final Vector2f ZERO = new Vector2f(0f, 0f);
 
     @Override
     public void advanceInCombat(ShipAPI ship, float amount) {
         CombatEngineAPI engine = Global.getCombatEngine();
-        if (engine != null) {
-            if (engine.getPlayerShip() == ship) {
-                if (!engine.getCustomData().containsKey(DATA_KEY2)) {
-                    engine.addLayeredRenderingPlugin(new IndicatorRenderer());
-                    engine.getCustomData().put(DATA_KEY2, true);
-                }
-            }
-        } else {
-            return;
+        if (engine == null) return;
+        if (engine.getPlayerShip() == ship && !engine.getCustomData().containsKey(INDICATORS)) {
+            engine.addLayeredRenderingPlugin(new IndicatorRenderer());
+            engine.getCustomData().put(INDICATORS, true);
         }
 
-        if (!engine.getCustomData().containsKey(DATA_KEY)) {
-            engine.getCustomData().put(DATA_KEY, new LocalData());
-        }
-
-        final LocalData localData = (LocalData) engine.getCustomData().get(DATA_KEY);
-        final Map<ShipAPI, Float> tPulsateMap = localData.tPulsateMap;
-        final Map<ShipAPI, IntervalUtil> intervals = localData.intervals;
-
-        if (!tPulsateMap.containsKey(ship)) {
-            tPulsateMap.put(ship, 0f);
-        }
-        if (!intervals.containsKey(ship)) {
-            intervals.put(ship, new IntervalUtil(0.1f, 0.1f));
-        }
-        float tPulsate = tPulsateMap.get(ship);
-        final IntervalUtil interval = intervals.get(ship);
-
-        WeaponAPI glow = null;
-        List<WeaponAPI> weapons = ship.getAllWeapons();
-        for (WeaponAPI weapon : weapons) {
-            if (weapon.getId().contentEquals("Moci_excelsior_auxglow")) {
-                glow = weapon;
-                break;
-            }
-        }
-
-        if (glow != null) {
-            float effectLevel = (ship.getFluxTracker().getCurrFlux() - 400f) / (6000f - 400f);
-            float fadeLevel = ship.getFluxTracker().getCurrFlux() / 400f;
-            if (effectLevel > 0f) {
-                glow.getAnimation().setFrame(1);
-                SpriteAPI sprite = glow.getSprite();
-
-                fadeLevel = 1f;
-
-                float pulsateFreq = Moci_ExcelsiorUtil.lerp(PULSATE_FREQ_400, PULSATE_FREQ_6000, effectLevel);
-                float pulsateMag = Moci_ExcelsiorUtil.lerp(PULSATE_MAG_400, PULSATE_MAG_6000, effectLevel);
-                tPulsate += pulsateFreq * amount;
-                fadeLevel *= 1f + ((pulsateMag * 0.5f) * (float) Math.sin(tPulsate * Math.PI * 2));
-
-                float flickerRate = Moci_ExcelsiorUtil.lerp(FLICKER_RATE_400, FLICKER_RATE_6000, effectLevel);
-                float flickerMag = Moci_ExcelsiorUtil.lerp(FLICKER_MAG_400, FLICKER_MAG_6000, effectLevel);
-                float flickerChance = flickerRate * amount;
-                if (Math.random() < flickerChance) {
-                    fadeLevel *= 1f - flickerMag;
-                }
-
-                int red = Moci_ExcelsiorUtil.clamp255((int) ((GLOW_COLOR_400.getRed() + (effectLevel * (GLOW_COLOR_6000.getRed() - GLOW_COLOR_400.getRed()))) * fadeLevel));
-                int green = Moci_ExcelsiorUtil.clamp255((int) ((GLOW_COLOR_400.getGreen() + (effectLevel * (GLOW_COLOR_6000.getGreen() - GLOW_COLOR_400.getGreen()))) * fadeLevel));
-                int blue = Moci_ExcelsiorUtil.clamp255((int) ((GLOW_COLOR_400.getBlue() + (effectLevel * (GLOW_COLOR_6000.getBlue() - GLOW_COLOR_400.getBlue()))) * fadeLevel));
-
-                sprite.setAdditiveBlend();
-                sprite.setColor(new Color(red, green, blue, 255));
-            } else if (fadeLevel > 0f) {
-                glow.getAnimation().setFrame(1);
-                SpriteAPI sprite = glow.getSprite();
-
-                int red = Moci_ExcelsiorUtil.clamp255((int) (GLOW_COLOR_400.getRed() * fadeLevel));
-                int green = Moci_ExcelsiorUtil.clamp255((int) (GLOW_COLOR_400.getGreen() * fadeLevel));
-                int blue = Moci_ExcelsiorUtil.clamp255((int) (GLOW_COLOR_400.getBlue() * fadeLevel));
-
-                sprite.setAdditiveBlend();
-                sprite.setColor(new Color(red, green, blue, 255));
-            } else {
-                glow.getAnimation().setFrame(0);
-            }
-        }
-
-        if (Global.getCombatEngine().isPaused()) {
-            return;
-        }
-
-        float fluxLevel = Math.max(0f, Math.min(1f, ship.getFluxTracker().getCurrFlux() / ship.getMutableStats().getFluxCapacity().getBaseValue()));
-        Color glowColor = Moci_ExcelsiorUtil.interpolateColor255(GLOW_COLOR_400, GLOW_COLOR_6000, fluxLevel);
-        Color highlightColor = Moci_ExcelsiorUtil.interpolateColor255(VENT_COLOR_CORE_DARK, VENT_COLOR_CORE, fluxLevel);
-
+        if (engine.isPaused()) return;
         if (ship.isHulk()) {
-            Boolean deathExploded = (Boolean) ship.getCustomData().get("Moci_excelsiordeath");
-            if (deathExploded == null) {
-                deathExploded = false;
-            }
-            if (!deathExploded) {
+            if (!Boolean.TRUE.equals(ship.getCustomData().get("Moci_excelsiordeath"))) {
                 if (ship.getFluxTracker().getCurrFlux() >= 6000f) {
                     Global.getSoundPlayer().playSound("moci_wpn_heavy_energy_02", 1f, 0.8f, ship.getLocation(), ZERO);
                 }
@@ -180,6 +76,10 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
                 if (ship.getFluxTracker().getCurrFlux() >= 1200f) {
                     Global.getSoundPlayer().playSound("moci_fx_beam_shot_hit", 1f, 1f, ship.getLocation(), ZERO);
 
+                    float capacity = Math.max(1f, ship.getMutableStats().getFluxCapacity().getBaseValue());
+                    float fluxLevel = Math.max(0f, Math.min(1f, ship.getCurrFlux() / capacity));
+                    Color glowColor = Moci_ExcelsiorUtil.interpolateColor255(GLOW_COLOR_400, GLOW_COLOR_6000, fluxLevel);
+                    Color highlightColor = Moci_ExcelsiorUtil.interpolateColor255(VENT_COLOR_CORE_DARK, VENT_COLOR_CORE, fluxLevel);
                     engine.spawnExplosion(ship.getLocation(), ZERO, highlightColor, 750f * fluxLevel, fluxLevel);
                     engine.addHitParticle(ship.getLocation(), ZERO, 2000f * fluxLevel, 1f, (float) Math.sqrt(fluxLevel) * 2f, glowColor);
                     engine.addSmoothParticle(ship.getLocation(), ZERO, 2000f * fluxLevel, 1f, (float) Math.sqrt(fluxLevel) * 2f, glowColor);
@@ -211,12 +111,17 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
                 }
                 ship.getFluxTracker().setHardFlux(0f);
                 ship.getFluxTracker().setCurrFlux(0f);
-                ship.getCustomData().put("Moci_excelsiordeath", true);
+                ship.setCustomData("Moci_excelsiordeath", true);
             }
+            return;
         }
 
-        tPulsateMap.put(ship, tPulsate);
-
+        // The timer belongs to this hull, not to a battle-wide map retaining dead ships.
+        IntervalUtil interval = (IntervalUtil) ship.getCustomData().get(ARC_TIMER);
+        if (interval == null) {
+            interval = new IntervalUtil(.1f, .1f);
+            ship.setCustomData(ARC_TIMER, interval);
+        }
         interval.advance(amount);
         if (ship.getFluxTracker().isOverloaded()) {
             if (interval.intervalElapsed()) {
@@ -230,7 +135,6 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
                             new Color(255, 150, 255));
                 }
             }
-            ship.setWeaponGlow(0f, new Color(0, 0, 0, 0), EnumSet.of(WeaponType.ENERGY));
         } else if (ship.getFluxTracker().isVenting()) {
             if (interval.intervalElapsed()) {
                 float r = (float) Math.random();
@@ -260,13 +164,6 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
                                 new Color(255, 100, 200));
                     }
                 }
-            }
-            ship.setWeaponGlow(0f, new Color(0, 0, 0, 0), EnumSet.of(WeaponType.ENERGY));
-        } else {
-            if (!ship.isAlive()) {
-                ship.setWeaponGlow(0f, new Color(0, 0, 0, 0), EnumSet.of(WeaponType.ENERGY));
-            } else {
-                ship.setWeaponGlow(fluxLevel, glowColor, EnumSet.of(WeaponType.ENERGY));
             }
         }
     }
@@ -304,12 +201,6 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
     @Override
     public boolean isApplicableToShip(ShipAPI ship) {
         return false;
-    }
-
-    private static final class LocalData {
-
-        final Map<ShipAPI, IntervalUtil> intervals = new HashMap<>(50);
-        final Map<ShipAPI, Float> tPulsateMap = new HashMap<>(50);
     }
 
     public static class ExcelsiorBeamSucc implements DamageTakenModifier {
@@ -363,312 +254,71 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
         }
     }
 
-    private static class IndicatorRenderer implements CombatLayeredRenderingPlugin {
-
-        private static final Color INDICATOR_COLOR_START = new Color(255, 255, 255, 255);
-        private static final Color INDICATOR_COLOR = new Color(255, 0, 200, 255);
-
-        private SpriteAPI indicatorSprite;
-
-        @Override
-        public void init(CombatEntityAPI entity) {
-            indicatorSprite = Global.getSettings().getSprite("misc", "Moci_circle");
-            Global.getCombatEngine().getCustomData().put(DATA_KEY3, new LocalData());
+    /** Base diameters in screen pixels. Use ray thickness, not the length of its luminous trail. */
+    public static float indicatorPixels(CombatEntityAPI target, float pixelsPerUnit) {
+        float diameter = Math.max(0f, target.getCollisionRadius() * 2f);
+        float base;
+        if (target instanceof MissileAPI missile) {
+            base = 54f;
+            SpriteAPI sprite = missile.getSpriteAPI();
+            if (sprite != null) diameter = Math.max(diameter, Math.max(sprite.getWidth(), sprite.getHeight()));
+        } else if (target instanceof DamagingProjectileAPI round) {
+            base = 45f;
+            var spec = round.getProjectileSpec();
+            if (spec != null && spec.getWidth() > 0f) {
+                diameter = round.getSpawnType() == com.fs.starfarer.api.loading.ProjectileSpawnType.BALLISTIC_AS_BEAM
+                        ? spec.getWidth() : Math.max(diameter, spec.getWidth());
+            }
+        } else {
+            base = 58.5f;
         }
+        return base + Math.min(112f - base, Math.max(0f, diameter * pixelsPerUnit - 6f) * .83f);
+    }
 
-        @Override
-        public void cleanup() {
-        }
+    /** One passive overlay per battle. Screen-space arms keep the projectile center unobstructed. */
+    private static final class IndicatorRenderer extends BaseCombatLayeredRenderingPlugin {
+        private final SpriteAPI reticle = Global.getSettings().getSprite("graphics/ships/excelsior/shunt_reticle.png");
 
-        @Override
-        public boolean isExpired() {
-            return false;
+        IndicatorRenderer() {
+            super(CombatEngineLayers.FF_INDICATORS_LAYER);
+            reticle.setAdditiveBlend();
         }
 
         @Override
         public void advance(float amount) {
-            if (Global.getCombatEngine() == null) {
-                return;
-            }
-
-            final LocalData localData = (LocalData) Global.getCombatEngine().getCustomData().get(DATA_KEY3);
-            if (localData == null) {
-                return;
-            }
-
-            float timeMult = Global.getCombatEngine().getTimeMult().getModifiedValue();
-
-            final Map<CombatEntityAPI, IndicatorData> activeIndicators = localData.activeIndicators;
-            for (Map.Entry<CombatEntityAPI, IndicatorData> activeIndicator : activeIndicators.entrySet()) {
-                IndicatorData data = activeIndicator.getValue();
-                data.timeElapsed += amount / timeMult;
-            }
-
-            final Map<CombatEntityAPI, LostData> lostIndicators = localData.lostIndicators;
-            Iterator<Map.Entry<CombatEntityAPI, LostData>> iter = lostIndicators.entrySet().iterator();
-            while (iter.hasNext()) {
-                Map.Entry<CombatEntityAPI, LostData> lostIndicator = iter.next();
-                CombatEntityAPI target = lostIndicator.getKey();
-                LostData data = lostIndicator.getValue();
-                data.timeLeft -= amount / timeMult;
-                if (data.timeLeft <= 0f) {
-                    iter.remove();
-                    continue;
-                }
-                if (target instanceof DamagingProjectileAPI) {
-                    DamagingProjectileAPI proj = (DamagingProjectileAPI) target;
-                    if (proj.didDamage()) {
-                        iter.remove();
-                    }
-                }
-            }
-        }
-
-        @Override
-        public EnumSet<CombatEngineLayers> getActiveLayers() {
-            return EnumSet.of(CombatEngineLayers.FF_INDICATORS_LAYER);
+            ShipAPI player = Global.getCombatEngine().getPlayerShip();
+            if (player != null) entity.getLocation().set(player.getLocation());
         }
 
         @Override
         public float getRenderRadius() {
-            return 99999999f;
+            ShipAPI player = Global.getCombatEngine().getPlayerShip();
+            return player == null ? 0f : Moci_PhaseShuntDriveStats.range(player) + 160f;
         }
 
         @Override
         public void render(CombatEngineLayers layer, ViewportAPI viewport) {
-            if (Global.getCombatEngine() == null) {
-                return;
+            CombatEngineAPI engine = Global.getCombatEngine();
+            ShipAPI ship = engine.getPlayerShip();
+            if (ship == null || !ship.isAlive() || !engine.isUIShowingHUD() || ship.getSystem() == null
+                    || ship.getSystem().isOutOfAmmo() || ship.getSystem().getState() != SystemState.IDLE
+                    || ship.getFluxTracker().isOverloadedOrVenting()) return;
+            String hull = ship.getHullSpec().getBaseHullId();
+            if (!hull.startsWith("Moci_excelsior") && !hull.startsWith("Moci_boss_excelsior")) return;
+
+            var targets = Moci_ExcelsiorUtil.shuntTargets(ship, Moci_PhaseShuntDriveStats.range(ship));
+            if (targets.isEmpty()) return;
+            float pixel = viewport.convertScreenWidthToWorldWidth(1f);
+            float pixelsPerUnit = 1f / Math.max(.001f, pixel);
+            float density = Math.min(1f, Math.max(0, targets.size() - 5) * .05f);
+            reticle.setAlphaMult(viewport.getAlphaMult() * (.90f - .23f * density));
+            for (CombatEntityAPI target : targets) {
+                Vector2f at = target.getLocation();
+                if (!viewport.isNearViewport(at, 56f * pixel)) continue;
+                float size = pixel * indicatorPixels(target, pixelsPerUnit);
+                reticle.setSize(size, size);
+                reticle.renderAtCenter(at.x, at.y);
             }
-
-            ShipAPI ship = Global.getCombatEngine().getPlayerShip();
-            if (ship == null) {
-                return;
-            }
-            if (!ship.getHullSpec().getBaseHullId().startsWith("Moci_excelsior") && !ship.getHullSpec().getBaseHullId().startsWith("Moci_boss_excelsior")) {
-                return;
-            }
-            if (ship.getSystem() == null) {
-                return;
-            }
-
-            boolean isActive = true;
-            if (ship.getSystem().isOutOfAmmo()) {
-                isActive = false;
-            }
-            if (ship.getSystem().getState() != SystemState.IDLE) {
-                isActive = false;
-            }
-            if (ship.getFluxTracker().isOverloadedOrVenting()) {
-                isActive = false;
-            }
-            if (!ship.isAlive()) {
-                isActive = false;
-            }
-
-            final LocalData localData = (LocalData) Global.getCombatEngine().getCustomData().get(DATA_KEY3);
-            if (localData == null) {
-                return;
-            }
-
-            final Map<CombatEntityAPI, IndicatorData> indicators = localData.indicators;
-            final Map<CombatEntityAPI, IndicatorData> activeIndicators = localData.activeIndicators;
-            final Map<CombatEntityAPI, LostData> lostIndicators = localData.lostIndicators;
-
-            float fluxLevel = ship.getFluxTracker().getCurrFlux() / ship.getMutableStats().getFluxCapacity().getBaseValue();
-            float range = Moci_PhaseShuntDriveStats.BASE_RANGE / (1f + fluxLevel);
-            range = ship.getMutableStats().getSystemRangeBonus().computeEffective(range);
-
-            if (isActive) {
-                List<CombatEntityAPI> targets = new ArrayList<>(Global.getCombatEngine().getProjectiles().size() / 4);
-                targets.addAll(Moci_ExcelsiorUtil.getProjectilesWithinRange(ship.getLocation(), range));
-                targets.addAll(Moci_ExcelsiorUtil.getMissilesWithinRange(ship.getLocation(), range));
-                targets.addAll(Moci_ExcelsiorUtil.getAsteroidsWithinRange(ship.getLocation(), range));
-                for (CombatEntityAPI target : targets) {
-                    if (target == null) {
-                        continue;
-                    }
-
-                    float radius;
-                    float powerFactor;
-                    IndicatorData data = activeIndicators.get(target);
-                    if (data == null) {
-                        radius = target.getCollisionRadius();
-                        if (target instanceof DamagingProjectileAPI) {
-                            DamagingProjectileAPI proj = (DamagingProjectileAPI) target;
-                            if (proj.getBaseDamageAmount() <= 0) {
-                                continue;
-                            }
-                            if (proj.didDamage()) {
-                                continue;
-                            }
-                            if (proj.getSpawnType() == ProjectileSpawnType.OTHER) {
-                                continue;
-                            }
-                            if (proj.getCollisionClass() == CollisionClass.GAS_CLOUD) {
-                                continue;
-                            }
-                            if ((proj.getProjectileSpecId() != null) && proj.getProjectileSpecId().startsWith("Moci_excelsiorcannon_shot") && (proj.getOwner() == ship.getOwner())) {
-                                continue;
-                            }
-                            if ((proj.getWeapon() != null) && (proj.getWeapon().getSpec() != null) && (proj.getWeapon().getSpec().hasTag("dummy_proj"))) {
-                                continue;
-                            }
-                            if (proj.getProjectileSpec() != null) {
-                                if ((proj.getProjectileSpec().getLength() > 0f) && (proj.getProjectileSpec().getWidth() > 0f)) {
-                                    if (proj.getProjectileSpec().getLength() > proj.getProjectileSpec().getWidth()) {
-                                        float ratio = proj.getProjectileSpec().getLength() / proj.getProjectileSpec().getWidth();
-                                        radius = proj.getProjectileSpec().getWidth() * (float) Math.sqrt(ratio) / 2f;
-                                    } else {
-                                        float ratio = proj.getProjectileSpec().getWidth() / proj.getProjectileSpec().getLength();
-                                        radius = proj.getProjectileSpec().getLength() * (float) Math.sqrt(ratio) / 2f;
-                                    }
-                                }
-                            }
-                            if (proj instanceof MissileAPI) {
-                                MissileAPI missile = (MissileAPI) proj;
-                                if (missile.getSpriteAPI() != null) {
-                                    if ((missile.getSpriteAPI().getHeight() > 0f) && (missile.getSpriteAPI().getWidth() > 0f)) {
-                                        if (missile.getSpriteAPI().getHeight() > missile.getSpriteAPI().getWidth()) {
-                                            float ratio = missile.getSpriteAPI().getHeight() / missile.getSpriteAPI().getWidth();
-                                            radius = missile.getSpriteAPI().getWidth() * (float) Math.sqrt(ratio) / 2f;
-                                        } else {
-                                            float ratio = missile.getSpriteAPI().getWidth() / missile.getSpriteAPI().getHeight();
-                                            radius = missile.getSpriteAPI().getHeight() * (float) Math.sqrt(ratio) / 2f;
-                                        }
-                                    }
-                                }
-                            }
-
-                            if (proj.getDamageType() == DamageType.FRAGMENTATION) {
-                                powerFactor = ((proj.getDamageAmount() * 0.25f) + (proj.getEmpAmount() * 0.25f)) / 500f;
-                            } else {
-                                powerFactor = (proj.getDamageAmount() + (proj.getEmpAmount() * 0.25f)) / 500f;
-                            }
-                        } else {
-                            powerFactor = target.getMass() / 500f;
-                        }
-                        powerFactor = Math.min(10f, powerFactor);
-
-                        /* Make the radius represent the power */
-                        if ((radius > 0f) && (powerFactor > 0f)) {
-                            if (radius > ((float) Math.sqrt(powerFactor) * 50f)) {
-                                float ratio = ((float) Math.sqrt(powerFactor) * 50f) / radius;
-                                radius *= (float) Math.sqrt(ratio);
-                            } else {
-                                radius = (float) Math.sqrt(powerFactor) * 50f;
-                            }
-                        }
-                        radius *= 3f;
-                    } else {
-                        radius = data.radius;
-                        powerFactor = data.powerFactor;
-                        if (target instanceof DamagingProjectileAPI) {
-                            DamagingProjectileAPI proj = (DamagingProjectileAPI) target;
-                            if (proj.didDamage()) {
-                                continue;
-                            }
-                        }
-                    }
-
-                    float time = 0f;
-                    if (data != null) {
-                        time = data.timeElapsed;
-                    } else {
-                        data = new IndicatorData(radius, powerFactor);
-                    }
-
-                    float t = Math.min(1f, time / (0.3f * (1f + (0.3f * Math.min(2f, (float) Math.sqrt(powerFactor))))));
-                    float fadeT = Math.min(1f, time / 0.1f);
-                    Color indColor = Moci_ExcelsiorUtil.interpolateColor255(INDICATOR_COLOR_START, INDICATOR_COLOR, t);
-                    indColor = Moci_ExcelsiorUtil.fadeColor255(indColor, fadeT * 0.5f * (1f + powerFactor));
-                    indicatorSprite.setAdditiveBlend();
-                    indicatorSprite.setColor(indColor);
-                    indicatorSprite.setWidth(radius * (1.25f - (t * 0.25f)));
-                    indicatorSprite.setHeight(radius * (1.25f - (t * 0.25f)));
-                    indicatorSprite.renderAtCenter(target.getLocation().getX(), target.getLocation().getY());
-
-                    indicators.put(target, data);
-                }
-
-                for (Map.Entry<CombatEntityAPI, IndicatorData> activeIndicator : activeIndicators.entrySet()) {
-                    CombatEntityAPI target = activeIndicator.getKey();
-                    if (!indicators.containsKey(target) && !lostIndicators.containsKey(target)) {
-                        if (target instanceof DamagingProjectileAPI) {
-                            DamagingProjectileAPI proj = (DamagingProjectileAPI) target;
-                            if (proj.didDamage()) {
-                                continue;
-                            }
-                        }
-                        if (!Global.getCombatEngine().isEntityInPlay(target)) {
-                            continue;
-                        }
-
-                        IndicatorData indData = activeIndicator.getValue();
-
-                        float fadeT = Math.min(1f, indData.timeElapsed / 0.1f);
-                        float endTime = 0.1f * (1f + (0.3333f * Math.min(2f, (float) Math.sqrt(indData.powerFactor))));
-                        LostData lostData = new LostData(indData.timeElapsed, indData.radius, indData.powerFactor, endTime, fadeT * endTime);
-                        lostIndicators.put(target, lostData);
-                    }
-                }
-            }
-
-            for (Map.Entry<CombatEntityAPI, LostData> lostIndicator : lostIndicators.entrySet()) {
-                CombatEntityAPI target = lostIndicator.getKey();
-                LostData data = lostIndicator.getValue();
-
-                float t = Math.min(1f, data.activeTime / (0.3f * (1f + (0.3f * Math.min(2f, (float) Math.sqrt(data.powerFactor))))));
-                float fadeT = Math.min(1f, data.activeTime / 0.1f) * data.timeLeft / data.origTimeLeft;
-                Color indColor = Moci_ExcelsiorUtil.interpolateColor255(INDICATOR_COLOR_START, INDICATOR_COLOR, t);
-                indColor = Moci_ExcelsiorUtil.fadeColor255(indColor, fadeT * 0.5f * (1f + data.powerFactor));
-                indicatorSprite.setAdditiveBlend();
-                indicatorSprite.setColor(indColor);
-                indicatorSprite.setWidth(data.radius * (1.25f - (t * 0.25f)));
-                indicatorSprite.setHeight(data.radius * (1.25f - (t * 0.25f)));
-                indicatorSprite.renderAtCenter(target.getLocation().getX(), target.getLocation().getY());
-            }
-
-            activeIndicators.clear();
-            activeIndicators.putAll(indicators);
-            indicators.clear();
-        }
-
-        private static final class IndicatorData {
-
-            float timeElapsed = 0f;
-            final float radius;
-            final float powerFactor;
-
-            IndicatorData(float radius, float powerFactor) {
-                this.radius = radius;
-                this.powerFactor = powerFactor;
-            }
-        }
-
-        private static final class LostData {
-
-            final float activeTime;
-            final float radius;
-            final float powerFactor;
-            float origTimeLeft;
-            float timeLeft;
-
-            LostData(float activeTime, float radius, float powerFactor, float origTimeLeft, float timeLeft) {
-                this.activeTime = activeTime;
-                this.radius = radius;
-                this.powerFactor = powerFactor;
-                this.origTimeLeft = origTimeLeft;
-                this.timeLeft = timeLeft;
-            }
-        }
-
-        private static final class LocalData {
-
-            final Map<CombatEntityAPI, IndicatorData> indicators = new HashMap<>(100);
-            final Map<CombatEntityAPI, IndicatorData> activeIndicators = new LinkedHashMap<>(100);
-            final Map<CombatEntityAPI, LostData> lostIndicators = new LinkedHashMap<>(100);
         }
     }
 }
-
-

@@ -1,10 +1,8 @@
 package data.shipsystems.scripts.phase;
 
 import com.fs.starfarer.api.Global;
-import com.fs.starfarer.api.combat.CollisionClass;
 import com.fs.starfarer.api.combat.CombatEntityAPI;
-import com.fs.starfarer.api.combat.DamageType;
-import com.fs.starfarer.api.combat.DamagingProjectileAPI;
+import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.EmpArcEntityAPI;
 import com.fs.starfarer.api.combat.MissileAPI;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
@@ -12,141 +10,125 @@ import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipSystemAPI;
 import com.fs.starfarer.api.combat.ShipSystemAPI.SystemState;
 import com.fs.starfarer.api.impl.combat.BaseShipSystemScript;
-import com.fs.starfarer.api.loading.ProjectileSpawnType;
-import data.scripts.util.Moci_AnamorphicFlare;
 import data.scripts.util.Moci_ExcelsiorUtil;
 import java.awt.Color;
-import java.util.ArrayList;
 import java.util.List;
 import org.dark.shaders.distortion.DistortionShader;
 import org.dark.shaders.distortion.RippleDistortion;
 import org.dark.shaders.light.LightShader;
 import org.dark.shaders.light.StandardLight;
-import org.lazywizard.lazylib.combat.entities.SimpleEntity;
 import org.lwjgl.util.vector.Vector2f;
 
 public class Moci_PhaseShuntDriveStats extends BaseShipSystemScript {
 
     public static final float BASE_RANGE = 700f;
-    public static final Color COLOR1 = new Color(255, 75, 200, 150);
-    public static final Color COLOR2 = new Color(255, 0, 200);
-    public static final Color COLOR3 = new Color(255, 0, 255);
+    public static final Color COLOR1 = new Color(103, 173, 255, 150);
+    public static final Color COLOR2 = new Color(179, 111, 250);
+    public static final Color COLOR3 = new Color(191, 238, 255);
 
     private static final Vector2f ZERO = new Vector2f();
 
-    public boolean activated = true;
+    private boolean activated;
     private float total = 0f;
 
     @Override
     public void apply(MutableShipStatsAPI stats, String id, State state, float effectLevel) {
         ShipAPI ship = (ShipAPI) stats.getEntity();
 
-        if (state == State.IN) {
-            if (!activated) {
-                StandardLight light = new StandardLight(ship.getLocation(), ZERO, ZERO, null);
-                light.setIntensity(3f);
-                light.setSize(600f);
-                light.setColor(COLOR1);
-                light.fadeOut(0.25f);
-                LightShader.addLight(light);
-
-                float fluxLevel = ship.getFluxTracker().getCurrFlux() / stats.getFluxCapacity().getBaseValue();
-                float range = BASE_RANGE / (1f + fluxLevel);
-                range = ship.getMutableStats().getSystemRangeBonus().computeEffective(range);
-                Global.getCombatEngine().spawnExplosion(ship.getLocation(), ZERO, COLOR1, range, 0.25f);
-
-                List<CombatEntityAPI> targets = new ArrayList<>(Global.getCombatEngine().getProjectiles().size() / 4);
-                targets.addAll(Moci_ExcelsiorUtil.getProjectilesWithinRange(ship.getLocation(), range));
-                targets.addAll(Moci_ExcelsiorUtil.getMissilesWithinRange(ship.getLocation(), range));
-                targets.addAll(Moci_ExcelsiorUtil.getAsteroidsWithinRange(ship.getLocation(), range));
-                total = 0f;
-                for (CombatEntityAPI target : targets) {
-                    if (target == null) {
-                        continue;
-                    }
-
-                    float level;
-                    if (target instanceof DamagingProjectileAPI) {
-                        DamagingProjectileAPI proj = (DamagingProjectileAPI) target;
-                        if (proj.getBaseDamageAmount() <= 0) {
-                            continue;
-                        }
-                        if (proj.didDamage()) {
-                            continue;
-                        }
-                        if (proj.getSpawnType() == ProjectileSpawnType.OTHER) {
-                            continue;
-                        }
-                        if (proj.getCollisionClass() == CollisionClass.GAS_CLOUD) {
-                            continue;
-                        }
-                        if ((proj.getProjectileSpecId() != null) && proj.getProjectileSpecId().startsWith("Moci_excelsiorcannon_shot") && (proj.getOwner() == ship.getOwner())) {
-                            continue;
-                        }
-                        if ((proj.getWeapon() != null) && (proj.getWeapon().getSpec() != null) && (proj.getWeapon().getSpec().hasTag("dummy_proj"))) {
-                            continue;
-                        }
-
-                        if (proj.getDamageType() == DamageType.FRAGMENTATION) {
-                            level = (proj.getDamageAmount() * 0.25f) + (proj.getEmpAmount() * 0.25f);
-                        } else {
-                            level = proj.getDamageAmount() + (proj.getEmpAmount() * 0.25f);
-                        }
-                    } else {
-                        level = target.getMass();
-                    }
-                    level = Math.min(5000f, level);
-                    float sqrtLevel = (float) Math.sqrt(level);
-                    float sqrtLevel2 = (float) Math.sqrt(sqrtLevel);
-
-                    Moci_AnamorphicFlare.createStripFlare(ship, new Vector2f(target.getLocation()), Global.getCombatEngine(), sqrtLevel / 20f, 1,
-                            sqrtLevel / 20f, sqrtLevel / 5f, (float) Math.random() * 360f, 0f, 1f, COLOR2, COLOR3, true);
-
-                    RippleDistortion ripple = new RippleDistortion(target.getLocation(), ZERO);
-                    ripple.setSize(sqrtLevel * 15f);
-                    ripple.setIntensity(sqrtLevel * 1f);
-                    ripple.setFrameRate(360f / sqrtLevel2);
-                    ripple.fadeInSize(sqrtLevel2 / 6f);
-                    ripple.fadeOutIntensity(sqrtLevel2 / 6f);
-                    DistortionShader.addDistortion(ripple);
-
-                    EmpArcEntityAPI arc = Global.getCombatEngine().spawnEmpArc(ship, new Vector2f(target.getLocation()), new SimpleEntity(target.getLocation()), ship,
-                            DamageType.ENERGY, 0f, 0f, 1500f, null, sqrtLevel / 10f, COLOR2, COLOR3);
-                    arc.setSingleFlickerMode();
-                    ship.getFluxTracker().increaseFlux(level, true);
-
-                    if (target instanceof DamagingProjectileAPI) {
-                        DamagingProjectileAPI proj = (DamagingProjectileAPI) target;
-                        proj.addDamagedAlready(ship);
-                    }
-                    if (target instanceof MissileAPI) {
-                        MissileAPI missile = (MissileAPI) target;
-                        missile.interruptContrail();
-                    }
-                    Global.getCombatEngine().removeEntity(target);
-                    if (target instanceof MissileAPI) {
-                        MissileAPI missile = (MissileAPI) target;
-//                        if (!missile.didDamage()) {
-//                            missile.explode();
-//                        }
-                        if (missile.getHitpoints() > 0f) {
-                            missile.setHitpoints(0f);
-                        }
-                    }
-
-                    total += level;
-                }
-
-                Global.getCombatEngine().addFloatingDamageText(ship.getLocation(), total, COLOR2, ship, ship);
-            }
+        if ((state == State.IN || state == State.ACTIVE) && !activated) {
             activated = true;
-        }
-
-        if (state == State.OUT) {
-            if (activated) {
-                activated = false;
-                Global.getSoundPlayer().playSound("moci_fx_lightning", 1f, 0.25f + (float) Math.sqrt(total) / 30f, ship.getLocation(), ZERO);
+            CombatEngineAPI engine = Global.getCombatEngine();
+            // The native activation fee has already been paid by the time IN runs.
+            float range = effectiveRange(ship, 0f);
+            List<CombatEntityAPI> targets = Moci_ExcelsiorUtil.shuntTargets(ship, range);
+            total = 0f;
+            for (CombatEntityAPI target : targets) {
+                float power = Moci_ExcelsiorUtil.shuntValue(target);
+                total += power;
+                returnArc(engine, ship, target, power);
+                ship.getFluxTracker().increaseFlux(power, true);
+                if (target instanceof MissileAPI missile) missile.interruptContrail();
+                engine.removeEntity(target);
             }
+            pulse(engine, ship, range, total);
+        }
+        if (state == State.OUT && activated) {
+            activated = false;
+            // One return per pulse. Empty activations play only the opening cue in the system spec.
+            if (total > 0f) {
+                float charge = Math.min(1f, (float) Math.sqrt(total) * (1f / 40f));
+                String sound = total >= 800f ? "moci_sys_excelsior_surge" : "moci_sys_excelsior_capture";
+                Global.getSoundPlayer().playSound(sound, 1.06f - .10f * charge,
+                        .57f + .43f * charge, ship.getLocation(), ship.getVelocity());
+            }
+        }
+    }
+
+    /** Radius at the instant the next pulse would remove its targets, shared by the reticle and pilot. */
+    public static float range(ShipAPI ship) {
+        ShipSystemAPI drive = ship.getSystem();
+        float fee = drive == null || drive.isActive() ? 0f : drive.getFluxPerUse();
+        return effectiveRange(ship, fee);
+    }
+
+    private static float effectiveRange(ShipAPI ship, float fee) {
+        MutableShipStatsAPI stats = ship.getMutableStats();
+        float radius = baseRange(ship.getCurrFlux(), fee, stats.getFluxCapacity().getBaseValue());
+        return stats.getSystemRangeBonus().computeEffective(radius);
+    }
+
+    public static float baseRange(float flux, float fee, float capacity) {
+        float level = Math.max(0f, flux + fee) / Math.max(1f, capacity);
+        return BASE_RANGE / (1f + level);
+    }
+
+    private static void returnArc(CombatEngineAPI engine, ShipAPI ship, CombatEntityAPI target, float power) {
+        Vector2f start = new Vector2f(target.getLocation());
+        float energy = Math.min(1f, (float) Math.sqrt(power) * .035f);
+        var style = new EmpArcEntityAPI.EmpArcParams();
+        style.glowSizeMult = .52f;
+        style.glowAlphaMult = .65f;
+        style.movementDurOverride = .16f;
+        style.brightSpotFullFraction = .16f;
+        style.nonBrightSpotMinBrightness = .32f;
+        var arc = engine.spawnEmpArcVisual(start, null, ship.getLocation(), ship,
+                1f + energy * 3f, COLOR2, COLOR3, style);
+        arc.setRenderGlowAtEnd(false);
+        arc.setSingleFlickerMode(true);
+        engine.addHitParticle(start, ZERO, 15f + 22f * energy, .85f, .11f, COLOR3);
+        Vector2f flow = Vector2f.sub(ship.getLocation(), start, null);
+        flow.scale(5f);
+        engine.addSmoothParticle(start, flow, 23f + 31f * energy, .72f, .20f, COLOR1);
+        if (power >= 120f) {
+            RippleDistortion ripple = new RippleDistortion(start, ZERO);
+            ripple.setSize(50f + 85f * energy);
+            ripple.setIntensity(3f + 6f * energy);
+            ripple.fadeInSize(.12f);
+            ripple.fadeOutIntensity(.21f);
+            DistortionShader.addDistortion(ripple);
+        }
+    }
+
+    private static void pulse(CombatEngineAPI engine, ShipAPI ship, float range, float total) {
+        float charge = Math.min(1f, (float) Math.sqrt(total) * .025f);
+        StandardLight light = new StandardLight(ship.getLocation(), ship.getVelocity(), ZERO, ship);
+        light.setIntensity(.12f + .2f * charge);
+        light.setSize(143f + 100f * charge);
+        light.setColor(COLOR1);
+        light.fadeOut(.23f);
+        LightShader.addLight(light);
+        engine.addSmoothParticle(ship.getLocation(), ship.getVelocity(), 160f, .26f, .21f, COLOR1);
+        // Segmented ring collapses towards the hull. The center stays clear enough to see the guns.
+        for (int i = 0; i < 64; i++) {
+            float theta = (float) (i * (Math.PI / 32.0));
+            float x = (float) Math.cos(theta) * range, y = (float) Math.sin(theta) * range;
+            Vector2f p = new Vector2f(ship.getLocation().x + x, ship.getLocation().y + y);
+            Vector2f velocity = new Vector2f(ship.getVelocity().x - 3.4f * x, ship.getVelocity().y - 3.4f * y);
+            engine.addSmoothParticle(p, velocity, 14f + 15f * charge, .65f, .26f, (i & 3) == 0 ? COLOR3 : COLOR2);
+        }
+        if (total > 0f) {
+            Vector2f at = new Vector2f(ship.getLocation().x, ship.getLocation().y + 60f);
+            engine.addFloatingText(at, "+" + Math.round(total) + " 幅能", 16f, COLOR3, ship, 0f, 0f);
         }
     }
 
@@ -160,7 +142,7 @@ public class Moci_PhaseShuntDriveStats extends BaseShipSystemScript {
         if ((system == null) || (ship == null)) {
             return null;
         }
-        if (ship.getSystem().isOutOfAmmo()) {
+        if (system.isOutOfAmmo()) {
             return null;
         }
         if (ship.getFluxTracker().isOverloadedOrVenting()) {
@@ -171,62 +153,30 @@ public class Moci_PhaseShuntDriveStats extends BaseShipSystemScript {
         }
 
         if (system.getState() == SystemState.IDLE) {
-            float fluxLevel = ship.getFluxTracker().getCurrFlux() / ship.getMutableStats().getFluxCapacity().getBaseValue();
-            float range = BASE_RANGE / (1f + fluxLevel);
-            range = ship.getMutableStats().getSystemRangeBonus().computeEffective(range);
+            float range = range(ship);
 
-            List<CombatEntityAPI> targets = new ArrayList<>(Global.getCombatEngine().getProjectiles().size() / 4);
-            targets.addAll(Moci_ExcelsiorUtil.getProjectilesWithinRange(ship.getLocation(), range));
-            targets.addAll(Moci_ExcelsiorUtil.getMissilesWithinRange(ship.getLocation(), range));
-            targets.addAll(Moci_ExcelsiorUtil.getAsteroidsWithinRange(ship.getLocation(), range));
             float currTotal = 0f;
-            for (CombatEntityAPI target : targets) {
-                if (target == null) {
-                    continue;
-                }
-
-                float level;
-                if (target instanceof DamagingProjectileAPI) {
-                    DamagingProjectileAPI proj = (DamagingProjectileAPI) target;
-                    if (proj.getBaseDamageAmount() <= 0) {
-                        continue;
-                    }
-                    if (proj.didDamage()) {
-                        continue;
-                    }
-                    if (proj.getSpawnType() == ProjectileSpawnType.OTHER) {
-                        continue;
-                    }
-                    if ((proj.getProjectileSpecId() != null) && proj.getProjectileSpecId().startsWith("Moci_excelsiorcannon_shot") && (proj.getOwner() == ship.getOwner())) {
-                        continue;
-                    }
-
-                    if (proj.getDamageType() == DamageType.FRAGMENTATION) {
-                        level = proj.getDamageAmount() * 0.25f + proj.getEmpAmount() * 0.25f;
-                    } else {
-                        level = proj.getDamageAmount() + proj.getEmpAmount() * 0.25f;
-                    }
-                } else {
-                    level = target.getMass();
-                }
-
-                currTotal += level;
+            for (CombatEntityAPI target : Moci_ExcelsiorUtil.shuntTargets(ship, range)) {
+                currTotal += Moci_ExcelsiorUtil.shuntValue(target);
             }
 
+            if (currTotal > 0f && currTotal + system.getFluxPerUse() > ship.getMaxFlux() - ship.getCurrFlux()) {
+                return "可分流 - 过载风险";
+            }
             if (currTotal >= 6000f) {
-                return "READY - EXTREME";
+                return "可分流 - 极高";
             } else if (currTotal >= 4000f) {
-                return "READY - V.HIGH";
+                return "可分流 - 很高";
             } else if (currTotal >= 2400f) {
-                return "READY - HIGH";
+                return "可分流 - 高";
             } else if (currTotal >= 1200f) {
-                return "READY - MED";
+                return "可分流 - 中";
             } else if (currTotal >= 400f) {
-                return "READY - LOW";
+                return "可分流 - 低";
             } else if (currTotal > 0f) {
-                return "READY - V.LOW";
+                return "可分流 - 微量";
             } else {
-                return "READY - NONE";
+                return "可分流 - 无目标";
             }
         }
 

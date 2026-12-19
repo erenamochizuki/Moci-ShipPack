@@ -13,7 +13,7 @@
 
 	"fadeActivationSoundOnChargedown":false,
 
-	"useSound":"moci_sys_displacer_active_02",
+	"useSound":"moci_sys_excelsior_shunt",
 
     "aiHints":{
         "activeSpeedIncrease":0,

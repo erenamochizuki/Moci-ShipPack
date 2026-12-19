@@ -1,0 +1,39 @@
+{
+  "variantId": "Moci_excelsior_Prototype",
+  "hullId": "Moci_excelsior",
+  "displayName": "分流原型",
+  "goalVariant": true,
+  "fluxCapacitors": 10,
+  "fluxVents": 0,
+  "quality": 1,
+  "permaMods": [],
+  "hullMods": [
+    "fluxbreakers",
+    "autorepair",
+    "hardened_subsystems"
+  ],
+  "weaponGroups": [
+    {
+      "autofire": false,
+      "mode": "LINKED",
+      "weapons": {
+        "WS0001": "Moci_excelsiorcannon"
+      }
+    },
+    {
+      "autofire": true,
+      "mode": "LINKED",
+      "weapons": {
+        "WS0002": "Moci_excelsiormg"
+      }
+    },
+    {
+      "autofire": false,
+      "mode": "ALTERNATING",
+      "weapons": {
+        "WS0006": "amsrm",
+        "WS0005": "amsrm"
+      }
+    }
+  ]
+}

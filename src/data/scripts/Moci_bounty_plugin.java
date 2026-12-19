@@ -337,6 +337,7 @@ public class Moci_bounty_plugin extends BaseModPlugin {
         }
         org.moci.mechlib.api.MechLibAPI.registerPage(new Moci_ShipboardAIManagerIntel());
         initShaderLib();
+        data.subsystems.excelsior.Moci_ExcelsiorManeuvers.load();
 
         // 初始化动态部署点系统配置
         initializeDynamicDeploymentSystem();

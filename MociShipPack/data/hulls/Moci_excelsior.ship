@@ -4,15 +4,16 @@
   "hullSize": "FRIGATE",
   "spriteName": "graphics/ships/Moci_excelsior.png",
   "style": "HIGH_TECH",
-  "height": 88,
-  "width": 88,
-  "center": [44, 44],
-  "collisionRadius": 65,
-  "shieldCenter": [17.5, -2],
-  "shieldRadius": 57.5,
+  "height": 112,
+  "width": 112,
+  "center": [56, 56],
+  "collisionRadius": 51,
+  "shieldCenter": [0, 0],
+  "shieldRadius": 51,
   "viewOffset": 0,
   "builtInMods": [
     "Moci_excelsiorreactor",
+    "Moci_excelsior_maneuvers",
     "Moci_phasedrive",
     "high_maintenance",
     "phasefield",
@@ -20,7 +21,7 @@
   ],
   "builtInWeapons": {
     "WS0001": "Moci_excelsiorcannon",
-    "WS0004": "Moci_excelsior_auxglow"
+    "WS0002": "Moci_excelsiormg"
   },
   "weaponSlots": [
     {
@@ -28,15 +29,15 @@
       "size": "MEDIUM",
       "type": "BUILT_IN",
       "mount": "HARDPOINT",
-      "arc": 5,
+      "arc": 8,
       "angle": 0,
-      "locations": [5, 15]
+      "locations": [10, 14.5]
     },
     {
       "id": "WS0006",
       "size": "SMALL",
       "type": "MISSILE",
-      "mount": "HARDPOINT",
+      "mount": "HIDDEN",
       "arc": 5,
       "angle": 0,
       "locations": [-22, 21]
@@ -45,33 +46,24 @@
       "id": "WS0005",
       "size": "SMALL",
       "type": "MISSILE",
-      "mount": "HARDPOINT",
+      "mount": "HIDDEN",
       "arc": 5,
       "angle": 0,
       "locations": [-22, -21]
-    },
-    {
-      "id": "WS0004",
-      "size": "MEDIUM",
-      "type": "DECORATIVE",
-      "mount": "TURRET",
-      "arc": 0,
-      "angle": 0,
-      "locations": [0, -0]
     },
     {
       "id": "WS0002",
       "size": "MEDIUM",
       "type": "BUILT_IN",
       "mount": "HARDPOINT",
-      "arc": 5,
+      "arc": 14,
       "angle": 0,
-      "locations": [-1, -15]
+      "locations": [1, -14]
     }
   ],
   "engineSlots": [
     {
-      "location": [-41, -0],
+      "location": [-42.38, -0.0],
       "length": 51,
       "width": 18,
       "angle": 180,
@@ -79,7 +71,7 @@
       "style": "MOCI_HSI_LOW"
     },
     {
-      "location": [-38, 15],
+      "location": [-38.56, 15.75],
       "length": 34.774471,
       "width": 13.451567,
       "angle": 172,
@@ -87,7 +79,7 @@
       "style": "MOCI_HSI_LOW"
     },
     {
-      "location": [-38, -15],
+      "location": [-38.56, -15.75],
       "length": 34.774471,
       "width": 13.451567,
       "angle": -172,
@@ -96,21 +88,45 @@
     }
   ],
   "bounds": [
-    -42.5, -1.5,
-    -38.5, -18.5,
-    -5.5, -43.5,
-    4.5, -43.5,
-    5.5, -40.5,
-    -3.5, -27.5,
-    1.5, -7.5,
-    40.5, -1.5,
-    40.5, 1.5,
-    1.5, 7.5,
-    -3.5, 27.5,
-    5.5, 40.5,
-    4.5, 43.5,
-    -5.5, 43.5,
-    -38.5, 18.5,
-    -42.5, 1.5
+    41, 20,
+    31, 21,
+    9, 20,
+    3, 27,
+    -3, 28,
+    6, 39,
+    6, 44,
+    -7, 45,
+    -20, 35,
+    -20, 32,
+    -26, 26,
+    -36, 24,
+    -40, 20,
+    -39, 9,
+    -44, 5,
+    -44, -5,
+    -39, -9,
+    -40, -20,
+    -36, -24,
+    -26, -26,
+    -20, -32,
+    -18, -37,
+    -7, -45,
+    5, -45,
+    6, -39,
+    -3, -28,
+    5, -25,
+    2, -22,
+    3, -20,
+    17, -21,
+    20, -16,
+    20, -6,
+    30, -6,
+    42, -2,
+    43, 0,
+    39, 4,
+    30, 5,
+    29, 7,
+    42, 8,
+    44, 17
   ]
 }

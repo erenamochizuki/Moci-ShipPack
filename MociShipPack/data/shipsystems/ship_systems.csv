@@ -56,7 +56,7 @@ Trans-Am,Moci_Trans_AM,,,,,,,,,,1,5,1,10,,,,,,,,,,,,,graphics/icons/hullsys/temp
 飞行装甲漂移,Moci_RX104FFFlightArmor,,,,,,,,5,0.25,0,0.75,0,0.75,,,,,,,,,,,,,graphics/icons/hullsys/infernium_injector.png
 短距跃迁,Moci_displacer,,,,,,0.25,,2,0.04,1,,0.5,8,,TRUE,,TRUE,TRUE,,,,,TRUE,,movement,graphics/icons/hullsys/burn_drive.png
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,
-相位驱动,Moci_excelsiorphase,0.2,,,,,,,,,0.2,,0.2,2,TRUE,,TRUE,TRUE,TRUE,,,,TRUE,,TRUE,"restricted, defensive, movement",graphics/icons/hullsys/phase_cloak.png
+相位驱动,Moci_excelsiorphase,,,,,,,,,,0.2,,0.2,2,TRUE,,TRUE,TRUE,TRUE,,,,TRUE,,TRUE,"restricted, defensive, movement",graphics/icons/hullsys/phase_cloak.png
 相位分流,Moci_phaseshuntdrive,,,,,,0.05,,3,0.25,0.1,,0.25,0.65,,,,TRUE,,,,,,,,"restricted, defensive",graphics/icons/hullsys/quantum_disruptor.png
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,
 相位潜伏空雷,Moci_phase_mine_strike,,,,,,0.1,,5,0.2,0.25,,0.25,0,,,,,,,,,,,,offensive,graphics/icons/hullsys/mine_strike.png

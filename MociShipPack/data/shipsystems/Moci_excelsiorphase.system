@@ -1,7 +1,8 @@
 {
     "id":"Moci_excelsiorphase",
     "type":"PHASE_CLOAK",
-    "aiType":"PHASE_CLOAK",
+    "aiType":"CUSTOM",
+    "aiScript":"data.shipsystems.scripts.ai.Moci_PhaseShuntDriveAI",
 
     "statsScript":"data.shipsystems.scripts.phase.Moci_ExcelsiorPhaseStats",
     "runScriptWhilePaused":true,

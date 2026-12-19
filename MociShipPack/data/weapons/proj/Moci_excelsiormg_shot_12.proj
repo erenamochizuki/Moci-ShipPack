@@ -1,0 +1,35 @@
+{
+  "id": "Moci_excelsiormg_shot_12",
+  "specClass": "projectile",
+  "spawnType": "BALLISTIC_AS_BEAM",
+  "collisionClass": "RAY",
+  "collisionClassByFighter": "RAY_FIGHTER",
+  "onHitEffect": "data.scripts.weapons.misc.Moci_FluxShuntOnFireEffect",
+  "length": 19,
+  "width": 4.2,
+  "coreWidthMult": 0.39,
+  "hitGlowRadius": 14,
+  "fadeTime": 0.07,
+  "fringeColor": [
+    255,
+    144,
+    19,
+    255
+  ],
+  "coreColor": [
+    255,
+    211,
+    115,
+    255
+  ],
+  "glowColor": [
+    255,
+    144,
+    19,
+    81
+  ],
+  "glowRadius": 16,
+  "textureType": "ROUGH",
+  "textureScrollSpeed": -315,
+  "pixelsPerTexel": 1.5
+}
