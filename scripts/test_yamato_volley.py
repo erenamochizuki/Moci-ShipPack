@@ -1,4 +1,4 @@
-"""Offline Yamato timing regression. Run with JDK 17 and Starsector 0.98a jars."""
+"""Offline Yamato timing and Type 3 fuse regression. Run with JDK 17 and Starsector 0.98a jars."""
 import argparse
 import csv
 import os
@@ -36,11 +36,14 @@ def main():
         raise SystemExit("Set JAVA_HOME to JDK 17 and pass --lib with the Starsector jars")
     runtime = Path(compiler).resolve().with_name("java.exe" if os.name == "nt" else "java")
     with tempfile.TemporaryDirectory(prefix="yamato-volley-") as temp:
-        cp = os.pathsep.join(map(str, (temp, lib / "starfarer.api.jar", lib / "starfarer_obf.jar")))
+        cp = os.pathsep.join(map(str, (temp, lib / "starfarer.api.jar", lib / "starfarer_obf.jar",
+                                       lib / "json.jar", lib / "lwjgl_util.jar", lib / "lwjgl.jar",
+                                       lib / "log4j-1.2.9.jar")))
         subprocess.run([compiler, "--release", "17", "-encoding", "UTF-8", "-proc:none", "-cp", cp,
                         "-d", temp, ROOT / "scripts/tests/YamatoVolleyRegression.java"], cwd=temp, check=True)
         subprocess.run([runtime, "-Xverify:none", "-Djava.awt.headless=true", "-cp", cp,
-                        "YamatoVolleyRegression", *timing], cwd=temp, check=True)
+                        "YamatoVolleyRegression", *timing,
+                        ROOT / f"MociShipPack/data/weapons/proj/{GUN}_shot_HE.proj"], cwd=temp, check=True)
 
 
 if __name__ == "__main__":
