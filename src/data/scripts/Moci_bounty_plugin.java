@@ -344,6 +344,7 @@ public class Moci_bounty_plugin extends BaseModPlugin {
         initShaderLib();
         data.subsystems.excelsior.Moci_ExcelsiorManeuvers.load();
         data.scripts.weapons.misc.Moci_ExcelsiorSight.loadTooltips();
+        data.missions.excelsior.Moci_RiptideUnlock.restore();
 
         // 初始化动态部署点系统配置
         initializeDynamicDeploymentSystem();
