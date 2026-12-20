@@ -4,6 +4,7 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.AdmiralAIPlugin;
 import com.fs.starfarer.api.combat.BaseEveryFrameCombatPlugin;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
+import com.fs.starfarer.api.combat.CombatFleetManagerAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.fleet.FleetGoal;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
@@ -20,33 +21,53 @@ import java.util.List;
 
 /** 逆流试飞。仅由独立战役的 MissionDefinition 挂载。 */
 public final class Moci_Riptide extends BaseEveryFrameCombatPlugin {
-    private record Wave(String name, int points, String... variants) {}
+    record Threat(String variant, int points) {}
+    private record Opponent(ShipAPI ship, Threat type) {}
+    private record Tier(int threshold, int limit, float interval, Threat... roster) {}
 
-    private static final Wave[] WAVES = {
-            new Wave("征伐", 20, "lasher_Assault"),
-            new Wave("锤头", 30, "hammerhead_Balanced"),
-            new Wave("美杜莎", 50, "medusa_Attack"),
-            new Wave("双美杜莎", 75, "medusa_Attack", "medusa_Attack"),
-            new Wave("破甲与双锤头", 100, "sunder_Assault", "hammerhead_Balanced", "hammerhead_Balanced"),
-            new Wave("双美杜莎、锤头与破甲", 125, "medusa_Attack", "medusa_Attack",
-                    "hammerhead_Balanced", "sunder_Assault")
+    private static final Threat LASHER = new Threat("lasher_Assault", 100);
+    private static final Threat WOLF = new Threat("wolf_Assault", 125);
+    private static final Threat BRAWLER = new Threat("brawler_Assault", 150);
+    private static final Threat HAMMER = new Threat("hammerhead_Balanced", 200);
+    private static final Threat SUNDER = new Threat("sunder_Assault", 200);
+    private static final Threat MEDUSA = new Threat("medusa_Attack", 250);
+    private static final Threat TEMPEST = new Threat("tempest_Attack", 200);
+    private static final Threat FALCON = new Threat("falcon_Attack", 325);
+    private static final Threat EAGLE = new Threat("eagle_Balanced", 400);
+    private static final Threat AURORA = new Threat("aurora_Assault", 500);
+    private static final Threat CHAMPION = new Threat("champion_Elite", 500);
+    private static final Threat HYPERION = new Threat("hyperion_Attack", 325);
+    private static final Threat ODYSSEY = new Threat("odyssey_Balanced", 750);
+    private static final Threat ONSLAUGHT = new Threat("onslaught_Elite", 850);
+    private static final Threat PARAGON = new Threat("paragon_Elite", 1000);
+
+    // The opening roster totals 1000 in any kill order. The Medusa is the first reinforcement after qualification.
+    private static final Threat[] OPENING = {LASHER, WOLF, LASHER, BRAWLER, HAMMER, WOLF, SUNDER};
+    private static final Tier[] TIERS = {
+            new Tier(0, 2, 9f, OPENING),
+            new Tier(Moci_RiptideUnlock.TARGET, 2, 7.5f, MEDUSA, TEMPEST, SUNDER, MEDUSA, HAMMER),
+            new Tier(2000, 3, 7f, FALCON, MEDUSA, EAGLE, TEMPEST, SUNDER),
+            new Tier(3500, 4, 6f, AURORA, MEDUSA, CHAMPION, HYPERION, EAGLE),
+            new Tier(5500, 4, 5f, ODYSSEY, CHAMPION, MEDUSA, ONSLAUGHT, HYPERION, AURORA),
+            new Tier(8500, 5, 4.5f, PARAGON, HYPERION, ODYSSEY, CHAMPION, ONSLAUGHT, AURORA, MEDUSA),
+            new Tier(12500, 6, 4f, PARAGON, AURORA, ODYSSEY, HYPERION, ONSLAUGHT, CHAMPION)
     };
+    private static final String CR_KEY = "moci_riptide_endurance";
     private static final float EDGE = 4800f;
-    private static final float INTERVAL = 5f;
-    private static final float CHOICE_TIME = 10f;
+    private static final float[] APPROACH = {0f, 54f, -54f, 95f, -95f, 24f, -24f};
     private static final Color GOLD = new Color(255, 201, 114);
 
     public static void define(MissionDefinitionAPI api) {
         api.initFleet(FleetSide.PLAYER, "", FleetGoal.ATTACK, false);
         api.initFleet(FleetSide.ENEMY, "ISS", FleetGoal.ATTACK, true);
         api.setFleetTagline(FleetSide.PLAYER, "美不胜收 · 分流原型");
-        api.setFleetTagline(FleetSide.ENEMY, "试飞靶场 · 轮换拦截队");
-        api.addBriefingItem("依次击败征伐、锤头与美杜莎，分别获得 20、30、50 分。");
-        api.addBriefingItem("满 100 分立即解锁势力争霸的美不胜收开局。");
-        api.addBriefingItem("达标后按 Y 挑战困难三波，或等待 10 秒以胜利结束。");
+        api.setFleetTagline(FleetSide.ENEMY, "试飞靶场 · 持续增援");
+        api.addBriefingItem("每击毁一艘敌舰立即得分。敌舰会持续增援，不必等到清场。");
+        api.addBriefingItem("击毁前七艘共得 1000 分，解锁美不胜收开局。美杜莎随即入场。");
+        api.addBriefingItem("继续挑战更强的敌舰，或在达标后按 Y 返航。试飞期间战备不随时间下降。");
         api.addToFleet(FleetSide.PLAYER, Moci_RiptideUnlock.VARIANT, FleetMemberType.SHIP, "美不胜收", true);
         api.defeatOnShipLoss("美不胜收");
-        api.addToFleet(FleetSide.ENEMY, WAVES[0].variants[0], FleetMemberType.SHIP, false);
+        api.addToFleet(FleetSide.ENEMY, OPENING[0].variant, FleetMemberType.SHIP, false);
         api.initMap(-EDGE, EDGE, -EDGE, EDGE);
         api.getContext().setStandoffRange(3200f);
         api.getContext().fightToTheLast = true;
@@ -54,54 +75,111 @@ public final class Moci_Riptide extends BaseEveryFrameCombatPlugin {
         api.addPlugin(new Moci_Riptide());
     }
 
-    private enum Stage { DEPLOY, FIGHT, INTERMISSION, CHOICE, FINISHED }
+    // One run owns its score. A formation need not be cleared before a kill counts.
+    static final class Run {
+        int kills;
+        long score;
+        private int tier;
+        private int cursor = 1; // The mission definition deploys the first Lasher.
+
+        Threat next() {
+            if (tier == 0) return cursor < OPENING.length ? OPENING[cursor] : MEDUSA;
+            return TIERS[tier].roster[cursor];
+        }
+
+        void launched() {
+            cursor++;
+            if (tier > 0) cursor %= TIERS[tier].roster.length;
+        }
+
+        boolean destroyed(Threat type) {
+            boolean previouslyQualified = qualified();
+            score += type.points;
+            kills++;
+            if (tier + 1 < TIERS.length && score >= TIERS[tier + 1].threshold) {
+                tier++;
+                cursor = 0;
+            }
+            return !previouslyQualified && qualified();
+        }
+
+        boolean qualified() { return score >= Moci_RiptideUnlock.TARGET; }
+        boolean canLaunch(int active) {
+            return active < TIERS[tier].limit && (tier > 0 || cursor < OPENING.length);
+        }
+        float interval() { return TIERS[tier].interval; }
+    }
+
     private CombatEngineAPI engine;
+    private CombatFleetManagerAPI fleet;
     private ShipAPI prototype;
-    private final List<ShipAPI> opponents = new ArrayList<>(4);
-    private final List<FleetMemberAPI> reserves = new ArrayList<>(4);
-    private Stage stage;
-    private int wave;
-    private int score;
-    private float deploymentCR;
-    private float remaining;
+    private final List<Opponent> opponents = new ArrayList<>(6);
+    private Run run;
+    private FleetMemberAPI reserve;
+    private Threat pending;
+    private int approach;
+    private float deploymentCR, remaining;
+    private boolean finished;
+    private long best;
     private int displayedSeconds;
-    private String title;
-    private String detail;
+    private String title, detail;
 
     @Override
     public void init(CombatEngineAPI engine) {
         this.engine = engine;
         prototype = null;
+        fleet = null;
+        reserve = null;
+        pending = null;
         opponents.clear();
-        reserves.clear();
-        wave = score = 0;
-        stage = Stage.DEPLOY;
+        run = new Run();
+        finished = false;
+        approach = 0;
+        displayedSeconds = -1;
     }
 
     @Override
     public void advance(float amount, List<InputEventAPI> events) {
-        if (stage == Stage.FINISHED || engine.isCombatOver() || engine.isPaused()
-                || !engine.isMission() || engine.isSimulation() || engine.isInMissionSim()) return;
-        if (stage == Stage.DEPLOY && !deployed()) return;
-        if (!prototype.isAlive() || !engine.isEntityInPlay(prototype)) {
+        if (finished || engine.isPaused() || !engine.isMission() || engine.isSimulation()
+                || engine.isInMissionSim()) return;
+        if (fleet == null && (engine.isCombatOver() || !deployed())) return;
+        for (int i = opponents.size() - 1; i >= 0; i--) {
+            Opponent opponent = opponents.get(i);
+            ShipAPI ship = opponent.ship;
+            if (ship.isAlive() && engine.isEntityInPlay(ship)) continue;
+            opponents.remove(i);
+            if (ship.isHulk() || ship.getHitpoints() <= 0f || destroyedMember(ship)) {
+                award(opponent);
+            } else if (!engine.isCombatOver() && prototype.isAlive()) {
+                // A live ship leaving the map is not a kill. Replace the same ticket,
+                // without advancing the opening sequence or granting free points.
+                opponents.add(spawn(member(opponent.type), opponent.type));
+            }
+        }
+        if (!prototype.isAlive() || !engine.isEntityInPlay(prototype) || engine.isCombatOver()) {
             finish(FleetSide.ENEMY);
             return;
         }
-        if (stage == Stage.FIGHT) {
-            if (waveCleared()) completeWave();
-        } else {
+
+        if (pending != run.next()) prepareNext();
+        if (run.canLaunch(opponents.size())) {
             remaining -= amount;
             if (remaining <= 0f) {
-                if (stage == Stage.CHOICE) finish(FleetSide.PLAYER);
-                else deployNextWave();
+                opponents.add(spawn(reserve, pending));
+                reserve = null;
+                run.launched();
+                remaining = run.interval();
+                prepareNext();
             }
         }
-        if (stage == Stage.FINISHED) return;
-        if (stage != Stage.FIGHT) countdown();
-        engine.maintainStatusForPlayerShip(this, null, title, detail, false);
+        updateStatus();
     }
 
-    // 等双方真正部署，不能把部署界面、整备模拟或空战场算作清场。
+    private boolean destroyedMember(ShipAPI ship) {
+        FleetMemberAPI member = ship.getFleetMember();
+        return member != null && (fleet.getDisabledCopy().contains(member) || fleet.getDestroyedCopy().contains(member));
+    }
+
     private boolean deployed() {
         ShipAPI first = null;
         for (ShipAPI ship : engine.getShips()) {
@@ -113,130 +191,109 @@ public final class Moci_Riptide extends BaseEveryFrameCombatPlugin {
         }
         if (prototype == null || first == null) return false;
         engine.setDoNotEndCombat(true);
-        var fleet = engine.getFleetManager(FleetSide.ENEMY);
+        prototype.getMutableStats().getCRLossPerSecondPercent().modifyMult(CR_KEY, 0f);
+        fleet = engine.getFleetManager(FleetSide.ENEMY);
         fleet.getTaskManager(false).setPreventFullRetreat(true);
-        // 预告下一波的真实舰只，避免空场触发引擎的“敌方已被击败”。到点才由本任务部署。
+        // One real enemy in reserve prevents the native victory check between spawns.
         fleet.getAdmiralAI().setDelegate(new AdmiralAIPlugin.AdmiralPluginDelegate() {
             @Override public void doAdditionalInitialDeployment() {}
             @Override public boolean allowedToDeploy(List<FleetMemberAPI> chosen, FleetMemberAPI member) {
-                return !reserves.contains(member);
+                return member != reserve;
             }
         });
         deploymentCR = first.getCRAtDeployment();
-        opponents.add(first);
-        beginFight();
+        opponents.add(new Opponent(first, OPENING[0]));
+        best = Moci_RiptideUnlock.best();
+        remaining = run.interval();
+        prepareNext();
         return true;
     }
 
-    private void beginFight() {
-        stage = Stage.FIGHT;
-        String mode = score >= Moci_RiptideUnlock.TARGET ? "困难" : "试飞";
-        title = mode + " · 第 " + (wave + 1) + " 波 · " + score + " 分";
-        detail = WAVES[wave].name + "  +" + WAVES[wave].points;
-        if (wave + 1 < WAVES.length) {
-            var fleet = engine.getFleetManager(FleetSide.ENEMY);
-            for (String variant : WAVES[wave + 1].variants) {
-                FleetMemberAPI member = Global.getFactory().createFleetMember(FleetMemberType.SHIP, variant);
-                member.setOwner(fleet.getOwner());
-                // 工厂新建的独立成员没有船员，战备会按缺员比例降至零。按首波的标准备战。
-                member.getCrewComposition().setCrew(member.getNeededCrew());
-                member.getRepairTracker().setCR(deploymentCR);
-                reserves.add(member);
-                fleet.addToReserves(member);
-            }
-        }
+    private FleetMemberAPI member(Threat type) {
+        FleetMemberAPI member = Global.getFactory().createFleetMember(FleetMemberType.SHIP, type.variant);
+        member.setOwner(fleet.getOwner());
+        member.getCrewComposition().setCrew(member.getNeededCrew());
+        member.getRepairTracker().setCR(deploymentCR);
+        return member;
     }
 
-    private boolean waveCleared() {
-        for (ShipAPI ship : opponents) {
-            if (ship.isAlive()) return false;
-        }
-        return true;
-    }
-
-    private void completeWave() {
-        int previous = score;
-        score += WAVES[wave].points;
-        title = "试飞积分 · " + score;
+    private void prepareNext() {
+        if (reserve != null) fleet.removeFromReserves(reserve);
+        pending = run.next();
+        reserve = member(pending);
+        fleet.addToReserves(reserve);
         displayedSeconds = -1;
-        if (previous < Moci_RiptideUnlock.TARGET && score >= Moci_RiptideUnlock.TARGET) {
-            // 必须先写入达标记录，再允许进入困难。不能等本局结算：加赛可能战败或主动退出。
-            boolean saved = Moci_RiptideUnlock.save(score);
-            title = saved ? "100 分 · 开局已解锁" : "100 分 · 记录未保存";
-            message(saved ? "已解锁美不胜收！按 Y 挑战双美杜莎，或等待 10 秒返航。"
-                    : "试飞合格，但保存失败。请检查存档目录。");
-            stage = Stage.CHOICE;
-            remaining = CHOICE_TIME;
-        } else if (wave == WAVES.length - 1) {
-            message("全波次通过！试飞积分：" + score);
-            finish(FleetSide.PLAYER);
-        } else {
-            stage = Stage.INTERMISSION;
-            remaining = INTERVAL;
-        }
     }
 
-    private void countdown() {
-        int seconds = (int) Math.ceil(remaining);
-        if (seconds == displayedSeconds) return;
-        displayedSeconds = seconds;
-        detail = stage == Stage.CHOICE ? "Y 挑战困难 | " + seconds + " 秒后返航"
-                : seconds + " 秒后 · " + WAVES[wave + 1].name;
+    private void award(Opponent enemy) {
+        boolean unlocked = run.destroyed(enemy.type);
+        engine.addFloatingText(new Vector2f(enemy.ship.getLocation()), "+" + enemy.type.points,
+                28f, GOLD, null, 0f, 0f);
+        if (unlocked) {
+            message(Moci_RiptideUnlock.save(run.score)
+                    ? "1000 分！美不胜收开局已解锁。美杜莎正在接近，按 Y 可返航。"
+                    : "试飞合格，但保存失败。请检查存档目录。");
+        }
+        remaining = Math.min(remaining, opponents.isEmpty() ? 1.25f : 2.5f);
+        displayedSeconds = -1;
+    }
+
+    private void updateStatus() {
+        int seconds = run.canLaunch(opponents.size()) ? (int) Math.ceil(remaining) : 0;
+        if (seconds != displayedSeconds) {
+            displayedSeconds = seconds;
+            title = run.score + (run.qualified() ? " 分" : " / 1000 分") + " | 击毁 " + run.kills;
+            detail = seconds == 0 ? "在场 " + opponents.size() + " 艘"
+                    : seconds + " 秒后 " + reserve.getHullSpec().getHullName();
+            if (run.qualified()) detail += " | Y 返航";
+            else if (best > 0) detail += " | 纪录 " + best;
+        }
+        engine.maintainStatusForPlayerShip(this, null, title, detail, false);
     }
 
     @Override
     public void processInputPreCoreControls(float amount, List<InputEventAPI> events) {
-        if (stage != Stage.CHOICE || engine.isPaused() || engine.isUIShowingDialog()
-                || engine.getCombatUI().isShowingCommandUI()) return;
+        if (finished || fleet == null || !run.qualified() || engine.isCombatOver() || engine.isPaused()
+                || !prototype.isAlive() || engine.isUIShowingDialog() || engine.getCombatUI().isShowingCommandUI()) return;
         for (InputEventAPI event : events) {
             if (!event.isConsumed() && event.isKeyDownEvent() && !event.isRepeat()
                     && event.isUnmodified() && event.getEventValue() == Keyboard.KEY_Y) {
                 event.consume();
-                stage = Stage.INTERMISSION;
-                remaining = 3f;
-                displayedSeconds = -1;
-                message("困难挑战开始。");
+                finish(FleetSide.PLAYER);
                 return;
             }
         }
     }
 
-    private void deployNextWave() {
-        opponents.clear();
-        wave++;
+    private Opponent spawn(FleetMemberAPI member, Threat type) {
         Vector2f center = prototype.getLocation();
-        // 从场内一侧来袭，靠近边界也给玩家留出退路；多舰展开而非叠在同一点。
-        float angle = (float) Math.toDegrees(Math.atan2(-center.y, -center.x));
-        var fleet = engine.getFleetManager(FleetSide.ENEMY);
-        for (int i = 0; i < reserves.size(); i++) {
-            float bearing = angle + (i - (reserves.size() - 1) * 0.5f) * 32f;
-            Vector2f position = findEntry(center, bearing);
-            float facing = (float) Math.toDegrees(Math.atan2(center.y - position.y, center.x - position.x));
-            ShipAPI enemy = fleet.spawnFleetMember(reserves.get(i), position, (facing + 360f) % 360f, 0f);
-            enemy.setCRAtDeployment(deploymentCR);
-            enemy.setCurrentCR(deploymentCR);
-            if (enemy.getShipAI() == null) enemy.resetDefaultAI();
-            opponents.add(enemy);
-        }
-        reserves.clear();
-        beginFight();
+        float angle = (float) Math.toDegrees(Math.atan2(-center.y, -center.x)) + APPROACH[approach];
+        approach = (approach + 1) % APPROACH.length;
+        Vector2f position = findEntry(center, angle, member.getHullSpec().getCollisionRadius());
+        float facing = (float) Math.toDegrees(Math.atan2(center.y - position.y, center.x - position.x));
+        ShipAPI enemy = fleet.spawnFleetMember(member, position, (facing + 360f) % 360f, 0f);
+        enemy.setCRAtDeployment(deploymentCR);
+        enemy.setCurrentCR(deploymentCR);
+        if (enemy.getShipAI() == null) enemy.resetDefaultAI();
+        return new Opponent(enemy, type);
     }
 
-    private Vector2f findEntry(Vector2f center, float bearing) {
+    private Vector2f findEntry(Vector2f center, float bearing, float radius) {
         Vector2f point = new Vector2f();
         Vector2f best = new Vector2f();
-        float bestGap = -1f;
+        float bestGap = -Float.MAX_VALUE;
+        float extent = EDGE - Math.max(250f, radius + 60f);
         for (int step = 0; step < 24; step++) {
             double radians = Math.toRadians(bearing + step * 15f);
             point.set(center.x + 1800f * (float) Math.cos(radians), center.y + 1800f * (float) Math.sin(radians));
-            if (Math.abs(point.x) > EDGE - 250f || Math.abs(point.y) > EDGE - 250f) continue;
+            if (Math.abs(point.x) > extent || Math.abs(point.y) > extent) continue;
             float gap = Float.MAX_VALUE;
             for (ShipAPI ship : engine.getShips()) {
-                float dx = ship.getLocation().x - point.x;
-                float dy = ship.getLocation().y - point.y;
-                gap = Math.min(gap, dx * dx + dy * dy);
+                float dx = ship.getLocation().x - point.x, dy = ship.getLocation().y - point.y;
+                float clearance = Math.max(450f, radius + ship.getCollisionRadius() + 100f);
+                gap = Math.min(gap, dx * dx + dy * dy - clearance * clearance);
             }
-            if (gap >= 450f * 450f) return point;
+            if (gap >= 0f) return point;
             if (gap > bestGap) {
                 best.set(point);
                 bestGap = gap;
@@ -246,12 +303,14 @@ public final class Moci_Riptide extends BaseEveryFrameCombatPlugin {
     }
 
     private void finish(FleetSide winner) {
-        stage = Stage.FINISHED;
-        var fleet = engine.getFleetManager(FleetSide.ENEMY);
-        for (FleetMemberAPI member : reserves) fleet.removeFromReserves(member);
-        reserves.clear();
+        finished = true;
+        if (reserve != null) fleet.removeFromReserves(reserve);
+        reserve = null;
+        prototype.getMutableStats().getCRLossPerSecondPercent().unmodify(CR_KEY);
+        boolean record = run.score > best && Moci_RiptideUnlock.saveBest(run.score);
+        message("击毁 " + run.kills + " 艘，得分 " + run.score + (record ? "，刷新个人纪录！" : "。"));
         engine.setDoNotEndCombat(false);
-        engine.endCombat(2f, winner);
+        if (!engine.isCombatOver()) engine.endCombat(2f, winner);
     }
 
     private void message(String text) {
