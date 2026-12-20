@@ -525,7 +525,7 @@
         "name": "柯西高达",
         "normalDegrees": 76.032,
         "normalEvidence": "Principal axis of the exact source module bounds +90deg; visual/native calibration pending",
-        "variantEvidence": "Moci_RX_105_base"
+        "variantEvidence": "Moci_RX_105_Standard"
       }],
       "originalEffect": "data.scripts.weapons.mech.Moci_MechProjDecoWeaponEffect_noHide",
       "sourceFile": "D:\\DS\\远星拆卸\\远星-纯净机甲\\mods\\Moci的随意之作\\data\\weapons\\Moci_RX_105_arm_left.wpn",
@@ -642,16 +642,16 @@
     },
     {
       "mounts": [{
-        "hullId": "Moci_RX_105_arsenal",
+        "hullId": "Moci_RX_105",
         "guardJointMinimumDegrees": -30,
         "guardJointMaximumDegrees": 60,
         "guardJointEvidence": "User-reference-calibrated large-arm BODY-neutral ordinary guard limits: -30 inward to +60 outward,from directed BODY rear-spikes and physical shield thin-front-tip alignment in user images 6537479a and b62421f9 (2026-10-26);small screenshot sampling uncertain by a few degrees,no extra admission margin. Rifle/salvo poses remain separate higher-priority actions;not original anatomical data.",
         "moduleHullId": "Moci_RX_105_SHIELD_L",
         "moduleVariantEvidence": "Moci_RX_105_SHIELD_L_base",
-        "name": "柯西高达·精神力武装",
+        "name": "柯西高达",
         "normalDegrees": 76.032,
         "normalEvidence": "Principal axis of the exact source module bounds +90deg; visual/native calibration pending",
-        "variantEvidence": "Moci_RX_105_arsenal_Standard"
+        "variantEvidence": "Moci_RX_105_Standard"
       }],
       "originalEffect": "xi.arsenal.FullSalvoArmEffect",
       "sourceFile": "D:\\DS\\远星拆卸\\宿主层\\content\\xi-arsenal\\data\\weapons\\Moci_RX_105_salvo_arm_left.wpn",

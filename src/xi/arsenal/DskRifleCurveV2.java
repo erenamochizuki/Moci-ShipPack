@@ -1,7 +1,5 @@
 package xi.arsenal;
 
-import com.fs.starfarer.api.combat.ShipAPI;
-
 /** DS柯西蓄力狙击 · V2「六层」版本。
  *
  * <p><b>为什么有 V2</b>：V1（{@code DskRifleCurve}）只解决了"快"——
@@ -28,21 +26,10 @@ import com.fs.starfarer.api.combat.ShipAPI;
  *   settleCurve(1) = 1.000（精确）
  * </pre>
  *
- * <p><b>隔离</b>：只在 {@code hullId/baseHullId == Moci_DSK_105} 时生效。
- * 原柯西 / 佩涅罗佩 / Z 高达 / 海牛重炮一律走 {@code RifleFiringPose} 原实现。
+ * <p>由柯西的处决动作显式启用，和普通蓄力照射、其他机体的骨架分开。
  */
 public final class DskRifleCurveV2 {
-
-    /** DS柯西的 skinHullId。 */
-    public static final String HULL = "Moci_DSK_105";
-
     private DskRifleCurveV2() { }
-
-    public static boolean isDsk(ShipAPI ship) {
-        if (ship == null || ship.getHullSpec() == null) return false;
-        if (HULL.equals(ship.getHullSpec().getHullId())) return true;
-        return HULL.equals(ship.getHullSpec().getBaseHullId());
-    }
 
     // ── 节拍 ────────────────────────────────────────────────────────────────
     /** 四拍总长 2.20 秒。预备回拉不单独占拍，塞在 HOLD 段的后 45%。 */

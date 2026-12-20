@@ -37,9 +37,17 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
     private float lastFireAudioTime;
     private static final float[][] PORT_Y={{99.5f,105.5f},{105.3f,107.2f},{104.8f,107.3f},{108.4f,109.6f}};
     private static final float[] PORT_X={154f,154f,186f,186f};
-    static final int PER_PORT=6, SCATTER_COUNT=4*PER_PORT;
+    static final int CHARGED_COUNT=4, PER_PORT=6, SCATTER_COUNT=CHARGED_COUNT*PER_PORT;
+    static final float SCATTER_TOTAL_MULT = 2f;
     private static final int WAVES=4, PER_WAVE=SCATTER_COUNT/WAVES;
-    private static final float WAVE_INTERVAL=.12f, WAVE_HOLD=.56f, WAVE_FADE=.28f, SCATTER_POWER=.60f;
+    private static final float WAVE_INTERVAL=.12f, WAVE_HOLD=.56f, WAVE_FADE=.28f;
+    private static final float WAVE_END = WAVE_HOLD + WAVE_FADE;
+    // Integral of a full-strength hold followed by a smoothstep fade.
+    private static final float WAVE_EXPOSURE = WAVE_HOLD + .5f * WAVE_FADE;
+    private static final float SCATTER_TRAVEL = .44f;
+    // The native 0.1s damage interval and the weapon clock can be up to two
+    // 60 Hz steps apart at the end of a burst.
+    private static final float LAST_TICK_WINDOW = .1f + 2f / 60f;
     // The listed range is the scatter range. The held long-range volley reaches LONG_RANGE times as far.
     // HOLD matches the funnel long press.
     private static final float LONG_RANGE=3f, HOLD=.34f;
@@ -48,8 +56,6 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
     private static final float[][] XI_PORTS={{16.5f,19f},{16.5f,16f},{16.5f,-16f},{16.5f,-19f}};
     private static final float[][] PENELOPE_PORTS={{22f,54.5f},{22f,51.5f},{22f,-51.5f},{22f,-54.5f}};
     // Row-major colour matrices. Every row sums to one, so white stays white.
-    // The Xi takes the green of its beam rifle (BeamRiflePalette.GREEN), a little lighter than the NZ-666 green.
-    private static final float[] RIFLE_GREEN={.876f,.124f,0f, 0f,1f,0f, 0f,.174f,.826f};
     // The Penelope keeps the violet of its former mega particle beam.
     private static final float[] VIOLET={.35f,.65f,0f, .45f,.39f,.16f, 0f,1f,0f};
     private float[][] fixedPorts;
@@ -73,7 +79,8 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
     boolean scatter;
     int count;
     float time,charge,dischargeTime,bendLength;
-    private float waveSpeed;
+    private float waveSpeed, inverseWaveSpeed;
+    private float chargeHold, chargeFade;
     boolean emitted;
     private float relax;
     private float held;
@@ -86,6 +93,7 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
         final float[] lateral=new float[COVERAGE_DEPTHS.length];
         int exit;
         float angle,radius,outgoing,delay;
+        float settledUntil, delivered;
         Ray(){for(int i=0;i<path.length;i++){path[i]=new Vector2f();local[i]=new Vector2f();}}
     }
 
@@ -114,13 +122,13 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
                 body=ZetaRifleMount.slot(ship,"BODY");
                 if(body==null)return;
             } else if("WS0002".equals(slot) && isHull(ship,"Moci_RX_105")){
-                fixedPorts=XI_PORTS;tint=RIFLE_GREEN;
+                fixedPorts=XI_PORTS;
             } else if("WS0005".equals(slot) && isHull(ship,"Moci_RX_104FF")){
                 // These muzzles sit on the forearms, so the arms only level out towards the nose.
                 fixedPorts=PENELOPE_PORTS;tint=VIOLET;foldYaw=0f;openYaw=0f;
             } else return;
             gun=weapon;
-            if ("Moci_NZ_666_chest_mega".equals(gun.getId())) endpoints = new KshatriyaChestEndpoint(this);
+            if (fixedPorts != PENELOPE_PORTS) endpoints = new KshatriyaChestEndpoint(this);
             ZetaRifleMount.detach(gun);
             ship.addListener(this);
             for(int i=0;i<rays.length;i++)rays[i]=new Ray();
@@ -162,7 +170,10 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
                 rollSpread();
                 patternReady=true;
             }
-            if(charge>=.999f)latched=true;
+            if (charge >= .999f) {
+                latched = true;
+                for (int i = 0; i < count; i++) rays[i].settledUntil = rays[i].delivered = 0f;
+            }
         }
         if(charge>=.999f)emitted=true;
         dischargeTime=emitted?dischargeTime+dt:0f;
@@ -241,6 +252,12 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
         return id.equals(spec.getHullId()) || id.equals(spec.getBaseHullId()) || id.equals(spec.getDParentHullId());
     }
 
+    // RC8 divides the listed DPS over all barrels. Full-charge-only rays still deal
+    // brightness squared during native ramp-down, whose integral is one third of its time.
+    static float scatterDps(float dps, float duration, float rampDown) {
+        return dps * SCATTER_TOTAL_MULT * (duration + rampDown * (1f / 3f)) * (1f / WAVE_EXPOSURE);
+    }
+
     private void configure(boolean refracted){
         // Read the full effective range before applying our own multiplier, including hull bonuses.
         rangeMult=1f;
@@ -248,16 +265,20 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
         scatter=refracted;
         patternReady=false;
         rangeMult=scatter?1f:LONG_RANGE;
-        count=scatter?SCATTER_COUNT:4;
+        count=scatter?SCATTER_COUNT:CHARGED_COUNT;
         BeamWeaponSpecAPI spec=(BeamWeaponSpecAPI)gun.getSpec();
         BeamWeaponSpecAPI original=(BeamWeaponSpecAPI)gun.getOriginalSpec();
-        spec.setDamagePerSecond(original.getDamagePerSecond()*(scatter?SCATTER_POWER:1f));
+        chargeHold = original.getBurstDuration();
+        chargeFade = original.getChargedownTime();
+        float dps = original.getDamagePerSecond();
+        spec.setDamagePerSecond(scatter ? scatterDps(dps, chargeHold, chargeFade) : dps);
         float range=Math.max(1f,fullRange*rangeMult);
         bendLength=scatter?.96f*range:0f;
-        waveSpeed=range/(scatter?.44f:.41f);
+        waveSpeed = range * (scatter ? 1f / SCATTER_TRAVEL : 1f / .41f);
+        inverseWaveSpeed = 1f / waveSpeed;
         spec.setBeamSpeed(waveSpeed);
         // Keep native probes alive through the last wave's fade, including its final damage ticks.
-        spec.setBurstDuration(scatter?(WAVES-1)*WAVE_INTERVAL+WAVE_HOLD+WAVE_FADE:original.getBurstDuration());
+        spec.setBurstDuration(scatter?(WAVES-1)*WAVE_INTERVAL+WAVE_END:original.getBurstDuration());
         spec.setGlowColor(scatter?new java.awt.Color(0,0,0,0):original.getGlowColor());
         spec.setHitGlowRadius(scatter || endpoints!=null ? 0f : original.getHitGlowRadius());
         resize(spec.getTurretFireOffsets(),spec.getTurretAngleOffsets());
@@ -416,7 +437,7 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
 
     float waveReach(Ray ray){
         float age=dischargeTime-ray.delay;
-        return !emitted || age<=0f || age>=WAVE_HOLD+WAVE_FADE?0f:Math.min(gun.getRange(),age*waveSpeed);
+        return !emitted || age<=0f || age>=WAVE_END?0f:Math.min(gun.getRange(),age*waveSpeed);
     }
     float waveLight(Ray ray){
         float age=dischargeTime-ray.delay;
@@ -424,7 +445,11 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
     }
     float curvedDistance(Ray ray){return ray.exit*bendLength/BEND_STEPS;}
 
-    int nearestRay(BeamAPI beam,boolean[] used){
+    // The native beam list is in offset order. A zero-length probe has no heading
+    // and can share its origin with up to five other waves from this same port.
+    int rayIndex(BeamAPI beam, boolean[] used) {
+        int index = gun.getBeams().indexOf(beam);
+        if (index >= 0 && index < count && (used == null || !used[index])) return index;
         Vector2f p=beam.getFrom(),q=beam.getTo();
         float vx=q.x-p.x,vy=q.y-p.y;
         boolean oriented=vx*vx+vy*vy>.0001f;
@@ -441,18 +466,53 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
         return choice;
     }
 
-    @Override public String modifyDamageDealt(Object source,CombatEntityAPI target,DamageAPI damage,Vector2f point,boolean shieldHit){
-        if(!(source instanceof BeamAPI beam) || beam.getWeapon()!=gun)return null;
-        damage.getModifier().unmodify(KEY);
-        if(!scatter){
-            if (endpoints != null) endpoints.rememberContact(beam,target,point);
-            return null;
+    // Accumulated light up to t, in equivalent seconds at full intensity.
+    static float exposure(float t, boolean scatter, float hold, float fade) {
+        if (!scatter) {
+            if (t <= hold) return Math.max(0f, t);
+            if (t >= hold + fade) return hold + fade * (1f / 3f);
+            float left = (hold + fade - t) / fade;
+            return hold + fade * (1f - left*left*left) * (1f / 3f);
         }
-        Ray ray=rays[nearestRay(beam,null)];
-        float distance=curvedDistance(ray)+Misc.getDistance(beam.getFrom(),point);
-        float light=waveReach(ray)+.01f>=distance?waveLight(ray):0f;
-        if (endpoints != null && light>.08f) endpoints.rememberContact(beam,target,point);
-        damage.getModifier().modifyMult(KEY,light);
+        if (t <= WAVE_HOLD) return Math.max(0f, t);
+        if (t >= WAVE_END) return WAVE_EXPOSURE;
+        float u = (t - WAVE_HOLD) * (1f / WAVE_FADE);
+        return WAVE_HOLD + WAVE_FADE * (u - u*u*u*(1f - .5f*u));
+    }
+
+    // Integrate each native tick instead of sampling instantaneous brightness.
+    // Flight time shortens the available interval. A ray that stays in contact for
+    // that entire interval gets one share. Misses never feed later rays or targets.
+    static float tickScale(Ray ray, boolean scatter, float hold, float fade, float age,
+                           float arrival, float duration, float brightness) {
+        float end = scatter ? WAVE_END : hold + fade;
+        if (age < arrival || age >= end || duration <= 0f || brightness <= 0f) return 0f;
+        float total = scatter ? WAVE_EXPOSURE : hold + fade * (1f / 3f);
+        if (arrival >= total) return 0f;
+        float from = Math.max(arrival, Math.max(ray.settledUntil, age - duration));
+        // The native probe disappears after the fade. Include its sub-tick tail
+        // in the last sample, without re-paying it if a shorter tick follows.
+        float until = age + LAST_TICK_WINDOW >= end ? end : age;
+        if (until <= from) return 0f;
+        float seconds = exposure(until, scatter, hold, fade) - exposure(from, scatter, hold, fade);
+        float share = Math.min(seconds / (total - arrival), 1f - ray.delivered);
+        ray.settledUntil = until;
+        ray.delivered += share;
+        return share * total / (duration * brightness);
+    }
+
+    @Override public String modifyDamageDealt(Object source,CombatEntityAPI target,DamageAPI damage,Vector2f point,boolean shieldHit){
+        if (!(source instanceof BeamAPI beam) || beam.getWeapon() != gun) return null;
+        damage.getModifier().unmodify(KEY);
+        Ray ray = rays[rayIndex(beam, null)];
+        float distance = Misc.getDistance(beam.getFrom(), point) + (scatter ? curvedDistance(ray) : 0f);
+        boolean reached = emitted && (!scatter || waveReach(ray) + .01f >= distance);
+        if (endpoints != null && reached && (!scatter || waveLight(ray) > .08f))
+            endpoints.rememberContact(beam, target, point);
+        float age = dischargeTime - (scatter ? ray.delay : 0f);
+        float scale = reached ? tickScale(ray, scatter, chargeHold, chargeFade, age,
+                distance * inverseWaveSpeed, damage.getDpsDuration(), damage.getMultiplier()) : 0f;
+        damage.getModifier().modifyMult(KEY, scale);
         return KEY;
     }
 
@@ -477,7 +537,7 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
             if(cannon==null)return;
             // Native multi-barrel beams divide the mounted DPS equally among the active offsets.
             if(!cannon.scatter){beam.setWidth(16f);return;}
-            Ray ray=cannon.rays[cannon.nearestRay(beam,null)];
+            Ray ray=cannon.rays[cannon.rayIndex(beam,null)];
             float allowed=Math.max(0f,cannon.waveReach(ray)-cannon.curvedDistance(ray));
             Vector2f p=beam.getFrom(),end=beam.getTo();
             float dx=end.x-p.x,dy=end.y-p.y,length=(float)Math.hypot(dx,dy);

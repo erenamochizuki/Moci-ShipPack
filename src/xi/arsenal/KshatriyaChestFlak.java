@@ -2,6 +2,7 @@ package xi.arsenal;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
+import com.fs.starfarer.api.combat.CollisionClass;
 import com.fs.starfarer.api.combat.DamageType;
 import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.loading.BeamWeaponSpecAPI;
@@ -14,6 +15,9 @@ import java.awt.Color;
 
 final class KshatriyaChestFlak {
     private static final Color MINT_PARTICLES = new Color(158,250,212); // Far end of the scatter ribbon.
+    private static final float CHARGED_DAMAGE = 500f;
+    private static final float SCATTER_DAMAGE = CHARGED_DAMAGE * KshatriyaChestCannon.SCATTER_TOTAL_MULT
+            * KshatriyaChestCannon.CHARGED_COUNT / KshatriyaChestCannon.SCATTER_COUNT;
     private KshatriyaChestFlak() {}
 
     static void detonate(CombatEngineAPI engine, WeaponAPI gun, Vector2f point, boolean scatter) {
@@ -25,7 +29,13 @@ final class KshatriyaChestFlak {
         } catch (JSONException e) {
             throw new IllegalStateException("Invalid canister_flak proximity fuse explosionSpec", e);
         }
-        float damage = scatter ? 150f : 500f;
+        // Xi shares the muzzle, flight and impact effects without gaining a new damage source.
+        float damage = scatter ? SCATTER_DAMAGE : CHARGED_DAMAGE;
+        if (!"Moci_NZ_666_chest_mega".equals(gun.getId())) {
+            damage = 0f;
+            blast.setCollisionClass(CollisionClass.NONE);
+            blast.setCollisionClassByFighter(CollisionClass.NONE);
+        }
         blast.setDamageType(DamageType.FRAGMENTATION);
         blast.setMaxDamage(damage);
         blast.setMinDamage(damage * 0.25f);

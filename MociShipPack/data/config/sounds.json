@@ -51,9 +51,9 @@
         {"file":"sounds/moci/effects/weapon/moci_wpn_eutectic_pulse_beam.ogg","pitch":0.95,"volume":0.65},
     ],
     "moci_wpn_nz666_funnel_beam": [
-        {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_funnel_beam.ogg","pitch":1.0,"volume":0.3333},
-        {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_funnel_beam.ogg","pitch":1.0,"volume":0.4167},
-        {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_funnel_beam.ogg","pitch":1.0,"volume":0.50}
+        {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_funnel_beam.ogg","pitch":1.0,"volume":0.2333},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_funnel_beam.ogg","pitch":1.0,"volume":0.3167},
+        {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_funnel_beam.ogg","pitch":1.0,"volume":0.40}
     ],
     "moci_wpn_nz666_funnel_launch": [
         {"file":"sounds/moci/effects/weapon/moci_wpn_nz666_funnel_launch.ogg","pitch":1.0,"volume":0.25},
@@ -496,7 +496,11 @@
     ],
     "moci_sys_minovsky_start_penelope":
     [
-        {"file":"sounds/moci/effects/system/moci_sys_minovsky_start_penelope.ogg","pitch":1.00,"volume":1.0},
+        {"file":"sounds/moci/effects/system/moci_sys_minovsky_start_penelope.ogg","pitch":1.00,"volume":0.90},
+    ],
+    "moci_sys_penelope_roll":
+    [
+        {"file":"sounds/moci/effects/system/moci_sys_penelope_roll.ogg","pitch":1.00,"volume":0.85},
     ],
 
   # ================================================================

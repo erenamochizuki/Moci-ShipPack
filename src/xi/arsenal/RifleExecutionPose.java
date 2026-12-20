@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * DSK execution-only owner of the already authored rifle-sniper skeleton action.
+ * RX-105 execution-only owner of the already authored rifle-sniper skeleton action.
  * The rifle controller remains the sole clock, input, ammo, damage and fire owner.
  * All skeleton writes and restoration stay inside RifleFiringPose's own lease.
  */
@@ -33,7 +33,7 @@ public final class RifleExecutionPose implements AutoCloseable {
     public RifleExecutionPose(ShipAPI ship, WeaponAPI visiblePulse, float presentationPower) {
         this.ship = Objects.requireNonNull(ship, "Execution ship");
         pulse = Objects.requireNonNull(visiblePulse, "Execution visible rifle");
-        if (!DskRifleCurveV2.isDsk(ship)&&!XiRifleIdentity.isXi(ship))
+        if (!XiRifleIdentity.isXi(ship))
             throw new IllegalArgumentException("Execution sniper pose is restricted to supported RX-105 hulls");
         if (pulse.getShip() != ship || pulse.getSlot() == null ||
                 !"ARM_R_SOURCE".equals(pulse.getSlot().getId()) || pulse.isBeam() ||
@@ -42,7 +42,7 @@ public final class RifleExecutionPose implements AutoCloseable {
         if (!Float.isFinite(presentationPower) || presentationPower < 0)
             throw new IllegalArgumentException("Invalid execution presentation power");
         power = Math.min(1, presentationPower);
-        presentSeconds = DskRifleCurveV2.isDsk(ship)?DskRifleCurveV2.toPresentation(power).total():RifleFiringPose.presentation(power).total();
+        presentSeconds = DskRifleCurveV2.toPresentation(power).total();
         nativeAim = pulse.getCurrAngle();
         if (ship.getCustomData().containsKey(KEY))
             throw new IllegalStateException("Execution pose already owned");
@@ -55,7 +55,7 @@ public final class RifleExecutionPose implements AutoCloseable {
             public float presentationPower() { return power; }
             public int standingLegFrame() { return 0; }
             public boolean preserveNativeLegs() { return true; }
-            public boolean useQuinticMotionCurve(){return !DskRifleCurveV2.isDsk(ship);}
+            public boolean useSegmentedExecution(){return true;}
             public float recoverySeconds(){return RECOVER_SECONDS;}
         });
         rigIdentity = ship.getCustomData().get(RIG_KEY);

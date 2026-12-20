@@ -16,6 +16,8 @@ public interface RifleReleaseRig {
     default float presentationPower(){return 0f;}
     /** Opt-in only: zero velocity/acceleration at each authored motion beat. */
     default boolean useQuinticMotionCurve(){return false;}
+    /** 柯西只在处决时使用分段甩枪。普通照射和其他机体继续使用各自的动作。 */
+    default boolean useSegmentedExecution(){return false;}
     /** Only the opt-in curve uses this duration; existing release rigs keep their recovery. */
     default float recoverySeconds(){return RifleFiringPose.CLOSE_SECONDS;}
     /** An opted-in action never takes the native leg animation or leg transform. */

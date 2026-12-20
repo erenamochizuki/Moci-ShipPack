@@ -5,7 +5,7 @@
     "aiScript": "data.shipsystems.scripts.ai.Moci_LateralThrustAI2",
     "statsScript": "data.shipsystems.scripts.Moci_RX104FFFlightArmorStats",
     "runScriptWhileIdle": true,
-    "useSound": "moci_sys_yamato_et",
+    "useSound": "moci_sys_penelope_roll",
     "outOfUsesSound": "gun_out_of_ammo",
     "aiHints": {
         "activeSpeedIncrease": 150,

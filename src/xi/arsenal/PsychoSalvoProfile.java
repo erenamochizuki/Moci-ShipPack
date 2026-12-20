@@ -55,13 +55,11 @@ public enum PsychoSalvoProfile {
     static boolean hasXiScanner(ShipHullSpecAPI spec) {
         if (spec == null) return false;
         String hullId = spec.isDHull() ? spec.getDParentHullId() : spec.getHullId();
-        // A skin may share the ordinary hull and the same launchers (e.g. DS Xi).
-        return "Moci_RX_105".equals(hullId) || "Moci_RX_105_arsenal".equals(hullId);
+        return "Moci_RX_105".equals(hullId);
     }
 
     private static PsychoSalvoProfile ownedId(String id) {
-        if ("Moci_RX_105_arsenal".equals(id)) return XI;
-        if ("Moci_RX_104FF_arsenal".equals(id)) return PENELOPE;
+        if ("Moci_RX_104FF".equals(id)) return PENELOPE;
         return null;
     }
 

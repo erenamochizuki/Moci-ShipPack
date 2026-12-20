@@ -26,6 +26,7 @@ import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.impl.combat.BaseShipSystemScript;
 import com.fs.starfarer.api.util.Misc;
 
+import data.hullmods.carrier.Moci_MobileSuitRepairTracker;
 import data.hullmods.mobilesuit.Moci_MobileSuitsIDcard;
 import data.scripts.combat.Moci_CollisionStateManager;
 import data.scripts.weapons.units.Moci_RX104FFLegAnimationController;
@@ -37,9 +38,8 @@ import data.scripts.weapons.units.Moci_RX104FFLegAnimationController;
  * 正常姿态（实时按部件位置拼装）→ 23 张翻滚帧（3D 模型渲染的整圈侧滚）→ 正常姿态，
  * 相邻帧之间再做交叉淡化，所以任何帧率下都是连续的。
  *
- * 位移不再用推力 + 减速硬拉，而是直接按一条速度曲线写入：
- * 先快速爆发到峰值，再平滑减速，结束时的速度不超过正常最高航速，不会在结束瞬间被顿住。
- * 翻滚进度跟着实际横移距离走，冲得快时转得快，收势时慢慢合拢回正常姿态。
+ * 保持入滚时的纵向速度。横向推力分为起滚、平移和收势三段，滚转角跟随实际横移。
+ * 精神力武装型由紧急机动子系统触发侧滚，主系统仍是米诺夫斯基飞行。
  */
 public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
     private static final String MOD_ID = "moci_rx104ff_flight_armor";
@@ -65,29 +65,23 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
     private static final int LEG_DEFAULT_FRAME = 4;
 
     // ---------------- 时间与位移 ----------------
-    private static final float DURATION = 0.75f;
-    /** 一次漂移的横向距离。 */
-    private static final float DODGE_DISTANCE = 300f;
-    /** 爆发段占整个过程的比例，之后是平滑减速。 */
-    private static final float RISE_FRACTION = 0.16f;
-    /** 结束时保留的横向速度（相对正常最高航速）。 */
-    private static final float END_LATERAL_SPEED_FRACTION = 0.5f;
-    /** 结束时保留原有纵向速度的比例。 */
-    private static final float END_FORWARD_KEEP = 0.6f;
-    /** 翻滚进度里「跟随位移」与「跟随时间」的比重。 */
-    private static final float ANIM_DISPLACEMENT_WEIGHT = 0.65f;
+    static final float DURATION = .8f;
+    static final float DODGE_DISTANCE = 440f;
+    private static final float RISE = .22f, FALL = .30f;
+    private static final float END_LATERAL_SPEED_FRACTION = .30f;
+
     /** 机体朝漂移方向侧倾的最大角度。 */
     private static final float MAX_BANK = 7f;
     /** 翻滚中段的轻微放大，模拟机体离镜头更近。 */
     private static final float MAX_SCALE_BOOST = 0.035f;
 
     // ---------------- 特效 ----------------
-    private static final float AFTERIMAGE_INTERVAL = 0.03f;
+    private static final float AFTERIMAGE_INTERVAL = .045f;
     /**
      * 每道残影的寿命。最后一道在 0.9*DURATION 时生成，所以系统结束后残影还会留约 0.2 秒，
      * 从远到近依次消失，像拖尾收回机体。
      */
-    private static final float AFTERIMAGE_LIFE = 0.3f;
+    private static final float AFTERIMAGE_LIFE = .24f;
     /** 残影先保持满亮度的时间比例，之后再平滑淡出。 */
     private static final float AFTERIMAGE_HOLD = 0.25f;
     private static final Color AFTERIMAGE_COLOR = new Color(255, 150, 70);
@@ -96,6 +90,27 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
     private static final Color SPARK_COLOR = new Color(255, 140, 60, 255);
 
     private boolean triggered = false;
+
+    /** A lateral command plus emergency boost shares its existing charge and cooldown. */
+    public static boolean activateFromStrafe(ShipAPI ship) {
+        var engines = ship.getEngineController();
+        if (engines == null || engines.isDisabled() || engines.isFlamedOut() || engines.isFlamingOut()) return false;
+        boolean left = engines.isStrafingLeft();
+        if (left == engines.isStrafingRight()) return false;
+        return startRoll(ship, left);
+    }
+
+    private static boolean startRoll(ShipAPI ship, boolean left) {
+        CombatEngineAPI engine = Global.getCombatEngine();
+        if (engine == null || engine.isPaused() || !engine.isEntityInPlay(ship)
+                || !ship.isAlive() || ship.isHulk() || ship.isPhased() || ship.controlsLocked()
+                || ship.isLanding() || ship.isLiftingOff() || Moci_MobileSuitRepairTracker.isShipRepairing(ship)
+                || ship.getCustomData().containsKey(Moci_RX104FFLegAnimationController.FLIGHT_ARMOR_ACTIVE_KEY)) return false;
+        FlightArmorEffect roll = new FlightArmorEffect(ship, left);
+        engine.addLayeredRenderingPlugin(roll).getLocation().set(ship.getLocation());
+        ship.setCustomData(Moci_RX104FFLegAnimationController.FLIGHT_ARMOR_ACTIVE_KEY, true);
+        return true;
+    }
 
     @Override
     public void apply(MutableShipStatsAPI stats, String id, State state, float effectLevel) {
@@ -106,11 +121,7 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
         boolean running = state == State.IN || state == State.ACTIVE;
         if (running && !triggered) {
             triggered = true;
-            CombatEngineAPI engine = Global.getCombatEngine();
-            if (engine != null) {
-                boolean driftLeft = shouldDriftLeft(ship);
-                engine.addLayeredRenderingPlugin(new FlightArmorEffect(ship, driftLeft));
-            }
+            startRoll(ship, shouldDriftLeft(ship));
         } else if (!running) {
             triggered = false;
         }
@@ -149,7 +160,7 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
             return turnLeft;
         }
         Vector2f velocity = ship.getVelocity();
-        if (velocity.length() < 10f) {
+        if (velocity.lengthSquared() < 100f) {
             return true;
         }
         float velocityAngle = Misc.getAngleInDegrees(velocity);
@@ -169,21 +180,24 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
         return x * x * (3f - 2f * x);
     }
 
-    private static float smootherstep(float x) {
-        x = clamp01(x);
-        return x * x * x * (x * (x * 6f - 15f) + 10f);
+    // Smoothstep has mean 1/2. Solve for the peak from the desired distance,
+    // including both boundary velocities so that existing drift is never added twice.
+    static final class RollMotion {
+        final float entry, exit, peak;
+        RollMotion(float entry, float forward, float cruise) {
+            this.entry = entry;
+            float room = (float) Math.sqrt(Math.max(0f, cruise * cruise - forward * forward));
+            exit = Math.max(entry, Math.min(room, cruise * END_LATERAL_SPEED_FRACTION));
+            float desired = (DODGE_DISTANCE * (1f / DURATION) - .5f * (entry * RISE + exit * FALL))
+                    * (1f / (1f - .5f * (RISE + FALL)));
+            peak = Math.max(desired, exit);
+        }
+        float speed(float u) {
+            if (u < RISE) return entry + (peak - entry) * smoothstep(u * (1f / RISE));
+            if (u > 1f - FALL) return exit + (peak - exit) * smoothstep((1f - u) * (1f / FALL));
+            return peak;
+        }
     }
-
-    /** ∫0..s (1 - smootherstep) */
-    private static float decayIntegral(float s) {
-        float s2 = s * s;
-        float s4 = s2 * s2;
-        return s - (s4 * s2 - 3f * s4 * s + 2.5f * s4);
-    }
-
-    // =====================================================================
-    // 特效本体
-    // =====================================================================
 
     private static final class Afterimage {
         final Vector2f loc;
@@ -217,12 +231,11 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
         private final boolean driftLeft;
         private final Vector2f dir;
         private final Vector2f perp;
-        private final float lat0;
-        private final float perp0;
-        private final float latPeak;
-        private final float latEnd;
-        private final float perpEnd;
-        private final float totalDisplacement;
+        private final Vector2f origin;
+        private final RollMotion motion;
+        private final float forwardSpeed;
+        private final float initialAlpha;
+        private final Object previousSuppression;
         private final float speedBonus;
         private final CombatEngineLayers mainLayer;
 
@@ -250,31 +263,14 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
             dir = Misc.getUnitVectorAtDegreeAngle(thrustAngle);
             perp = Misc.getUnitVectorAtDegreeAngle(thrustAngle + 90f);
 
+            origin = new Vector2f(ship.getLocation());
+            initialAlpha = ship.getExtraAlphaMult2();
+            previousSuppression = ship.getCustomData().get(Moci_MobileSuitsIDcard.ENGINE_RENDER_SUPPRESSED_KEY);
             Vector2f v0 = ship.getVelocity();
-            lat0 = Vector2f.dot(v0, dir);
-            float p0 = Vector2f.dot(v0, perp);
-
+            forwardSpeed = Vector2f.dot(v0, perp);
             float baseMax = Math.max(50f, ship.getMutableStats().getMaxSpeed().getModifiedValue());
-            float endLat = baseMax * END_LATERAL_SPEED_FRACTION;
-            float endPerp = p0 * END_FORWARD_KEEP;
-            float endSpeed = (float) Math.hypot(endLat, endPerp);
-            float limit = baseMax * 0.95f;
-            if (endSpeed > limit) {
-                endLat *= limit / endSpeed;
-                endPerp *= limit / endSpeed;
-            }
-            latEnd = endLat;
-            perp0 = p0;
-            perpEnd = endPerp;
-
-            // 由目标距离反推峰值速度：
-            // D = T * [a*(lat0/3 + 2*peak/3) + (1-a)*(end + peak)/2]
-            float a = RISE_FRACTION;
-            float peak = (DODGE_DISTANCE / DURATION - a * lat0 / 3f - (1f - a) * latEnd / 2f)
-                    / (2f * a / 3f + (1f - a) / 2f);
-            latPeak = Math.max(peak, Math.max(latEnd, lat0));
-            totalDisplacement = Math.max(1f, displacementAt(1f));
-            speedBonus = Math.max(0f, Math.max(latPeak, (float) Math.hypot(latPeak, p0)) - baseMax + 50f);
+            motion = new RollMotion(Vector2f.dot(v0, dir), forwardSpeed, baseMax);
+            speedBonus = Math.max(0f, (float) Math.hypot(motion.peak, forwardSpeed) - baseMax + 50f);
 
             mainLayer = ship.getLayer() != null ? ship.getLayer() : CombatEngineLayers.CRUISERS_LAYER;
 
@@ -283,31 +279,6 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
             }
             collectParts();
             spawnLaunchEffects();
-        }
-
-        // ---------------- 速度曲线 ----------------
-
-        private float lateralSpeedAt(float u) {
-            float a = RISE_FRACTION;
-            if (u < a) {
-                float s = u / a;
-                float ease = 1f - (1f - s) * (1f - s);
-                return lat0 + (latPeak - lat0) * ease;
-            }
-            float s = (u - a) / (1f - a);
-            return latEnd + (latPeak - latEnd) * (1f - smootherstep(s));
-        }
-
-        private float displacementAt(float u) {
-            float a = RISE_FRACTION;
-            u = clamp01(u);
-            if (u < a) {
-                float s = u / a;
-                return a * DURATION * (lat0 * s + (latPeak - lat0) * (s * s - s * s * s / 3f));
-            }
-            float rise = a * DURATION * (lat0 + (latPeak - lat0) * (2f / 3f));
-            float s = (u - a) / (1f - a);
-            return rise + (1f - a) * DURATION * (latEnd * s + (latPeak - latEnd) * decayIntegral(s));
         }
 
         // ---------------- 部件 ----------------
@@ -361,11 +332,7 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
         }
 
         private static SpriteAPI loadSprite(String path) {
-            try {
-                return Global.getSettings().getSprite(path);
-            } catch (Throwable t) {
-                return null;
-            }
+            return Global.getSettings().getSprite(path);
         }
 
         private void setSlotFrame(String slotId, int frame) {
@@ -380,17 +347,17 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
 
         private void hideRealShip() {
             ship.setExtraAlphaMult2(0f);
+            ship.setHoldFireOneFrame(true);
+            for (WeaponAPI weapon : ship.getAllWeapons()) {
+                if (!weapon.isDecorative()) weapon.setForceNoFireOneFrame(true);
+            }
             for (String slotId : PART_SLOTS) {
                 setSlotFrame(slotId, "LEGS".equals(slotId) ? LEG_BLANK_FRAME : BLANK_FRAME);
-                WeaponAPI weapon = findWeapon(slotId);
-                if (weapon != null) {
-                    weapon.setForceNoFireOneFrame(true);
-                }
             }
         }
 
         private void restoreRealShip() {
-            ship.setExtraAlphaMult2(1f);
+            ship.setExtraAlphaMult2(initialAlpha);
             for (String slotId : PART_SLOTS) {
                 setSlotFrame(slotId, "LEGS".equals(slotId) ? LEG_DEFAULT_FRAME : 0);
             }
@@ -416,15 +383,15 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
             if (finished) {
                 return;
             }
-            if (!ship.isAlive() || ship.isHulk() || !engine.isEntityInPlay(ship)) {
+            if (!ship.isAlive() || ship.isHulk() || !engine.isEntityInPlay(ship) || ship.isLanding()
+                    || ship.isLiftingOff() || Moci_MobileSuitRepairTracker.isShipRepairing(ship)) {
                 finish(false);
                 return;
             }
 
             elapsed += amount;
-            float u = clamp01(elapsed / DURATION);
+            float u = clamp01(elapsed * (1f / DURATION));
 
-            ship.setCustomData(Moci_RX104FFLegAnimationController.FLIGHT_ARMOR_ACTIVE_KEY, true);
             ship.setCustomData(Moci_MobileSuitsIDcard.ENGINE_RENDER_SUPPRESSED_KEY, true);
             Moci_CollisionStateManager.getInstance().setCollisionModifier(ship, COLLISION_MODIFIER_ID,
                     COLLISION_PRIORITY, CollisionClass.NONE);
@@ -432,9 +399,11 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
 
             applyVelocity(u);
 
-            float dispNorm = displacementAt(u) / totalDisplacement;
-            float progress = clamp01(ANIM_DISPLACEMENT_WEIGHT * dispNorm + (1f - ANIM_DISPLACEMENT_WEIGHT) * u);
-            seqPos = progress * SEQ_LAST;
+            float travelled = (ship.getLocation().x - origin.x) * dir.x + (ship.getLocation().y - origin.y) * dir.y;
+            // A small clock contribution keeps the first and last poses moving even
+            // when braking an opposing strafe. Never play backwards during a correction.
+            float progress = .85f * clamp01(travelled * (1f / DODGE_DISTANCE)) + .15f * u;
+            seqPos = Math.max(seqPos, progress * SEQ_LAST);
             float arc = (float) Math.sin(Math.PI * u);
             bank = (driftLeft ? 1f : -1f) * MAX_BANK * arc;
             scale = 1f + MAX_SCALE_BOOST * arc;
@@ -453,15 +422,17 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
         private void applyVelocity(float u) {
             ship.getMutableStats().getMaxSpeed().modifyFlat(MOD_ID, speedBonus);
 
-            float lat = lateralSpeedAt(u);
-            float fwd = perp0 + (perpEnd - perp0) * smoothstep(u);
-            ship.getVelocity().set(dir.x * lat + perp.x * fwd, dir.y * lat + perp.y * fwd);
+            setVelocity(motion.speed(u));
 
             ship.blockCommandForOneFrame(ShipCommand.ACCELERATE);
             ship.blockCommandForOneFrame(ShipCommand.ACCELERATE_BACKWARDS);
             ship.blockCommandForOneFrame(ShipCommand.STRAFE_LEFT);
             ship.blockCommandForOneFrame(ShipCommand.STRAFE_RIGHT);
             ship.blockCommandForOneFrame(ShipCommand.DECELERATE);
+        }
+
+        private void setVelocity(float lateral) {
+            ship.getVelocity().set(dir.x * lateral + perp.x * forwardSpeed, dir.y * lateral + perp.y * forwardSpeed);
         }
 
         private void finish(boolean normalEnd) {
@@ -472,18 +443,13 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
             seqPos = SEQ_LAST;
 
             ship.removeCustomData(Moci_RX104FFLegAnimationController.FLIGHT_ARMOR_ACTIVE_KEY);
-            ship.removeCustomData(Moci_MobileSuitsIDcard.ENGINE_RENDER_SUPPRESSED_KEY);
+            if (previousSuppression == null) ship.removeCustomData(Moci_MobileSuitsIDcard.ENGINE_RENDER_SUPPRESSED_KEY);
+            else ship.setCustomData(Moci_MobileSuitsIDcard.ENGINE_RENDER_SUPPRESSED_KEY, previousSuppression);
             Moci_CollisionStateManager.getInstance().removeCollisionModifier(ship, COLLISION_MODIFIER_ID);
             ship.getMutableStats().getMaxSpeed().unmodify(MOD_ID);
-            ship.getMutableStats().getDeceleration().unmodify(MOD_ID);
             restoreRealShip();
 
-            if (normalEnd) {
-                // 落在曲线终点，保证不超过正常航速
-                float lat = latEnd;
-                float fwd = perpEnd;
-                ship.getVelocity().set(dir.x * lat + perp.x * fwd, dir.y * lat + perp.y * fwd);
-            }
+            if (normalEnd) setVelocity(motion.exit);
         }
 
         // ---------------- 粒子特效 ----------------
@@ -525,24 +491,20 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
                         MathUtils.getRandomNumberInRange(0.25f, 0.5f), SPARK_COLOR);
             }
 
-            try {
-                RippleDistortion ripple = new RippleDistortion(loc, shipVel);
-                ripple.setSize(320f);
-                ripple.setIntensity(28f);
-                ripple.setFrameRate(60f / 0.45f);
-                ripple.fadeInSize(0.45f);
-                ripple.fadeOutIntensity(0.4f);
-                DistortionShader.addDistortion(ripple);
-            } catch (Throwable ignored) {
-                // GraphicsLib 的扭曲着色器被关掉时直接跳过
-            }
+            RippleDistortion ripple = new RippleDistortion(loc, shipVel);
+            ripple.setSize(320f);
+            ripple.setIntensity(28f);
+            ripple.setFrameRate(60f / 0.45f);
+            ripple.fadeInSize(0.45f);
+            ripple.fadeOutIntensity(0.4f);
+            DistortionShader.addDistortion(ripple);
         }
 
         private void spawnTrailEffects(float amount, float u) {
             CombatEngineAPI engine = Global.getCombatEngine();
 
             // 冲刺段的拖尾火花，越快越密
-            float speedFactor = clamp01(lateralSpeedAt(u) / Math.max(1f, latPeak));
+            float speedFactor = clamp01(motion.speed(u) / motion.peak);
             sparkTimer += amount;
             if (u < 0.7f && sparkTimer >= 0.02f) {
                 sparkTimer = 0f;
@@ -603,7 +565,8 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
 
         @Override
         public void render(CombatEngineLayers layer, ViewportAPI viewport) {
-            float alphaMult = viewport.getAlphaMult();
+            if (ship.isDoNotRender() || !Global.getCombatEngine().isAwareOf(0, ship)) return;
+            float alphaMult = viewport.getAlphaMult() * initialAlpha;
             if (layer == CombatEngineLayers.BELOW_SHIPS_LAYER) {
                 renderAfterimages(alphaMult);
             }
@@ -618,7 +581,7 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
                     continue;
                 }
                 float fade = (img.age / AFTERIMAGE_LIFE - AFTERIMAGE_HOLD) / (1f - AFTERIMAGE_HOLD);
-                float alpha = 0.38f * (1f - smoothstep(fade)) * alphaMult;
+                float alpha = .20f * (1f - smoothstep(fade)) * alphaMult;
                 drawFrame(frames[img.frame], img.loc, img.angle, img.scale, alpha, AFTERIMAGE_COLOR, true);
             }
         }
@@ -629,7 +592,8 @@ public class Moci_RX104FFFlightArmorStats extends BaseShipSystemScript {
                 drawSeq(SEQ_LAST, alphaMult);
                 return;
             }
-            float f = seqPos - lower;
+            // Restrict the double silhouette to the short middle of each frame change.
+            float f = smoothstep((seqPos - lower - .23f) * (1f / .54f));
             // 下层（来源帧）在后半段才逐渐退场，上层（目标帧）线性淡入：
             // 过渡两端都与相邻区间无缝衔接，中间的透明度损失不超过约 7%。
             float lowerAlpha = f <= 0.5f ? 1f : 1f - ((f - 0.5f) / 0.5f) * ((f - 0.5f) / 0.5f);

@@ -4,7 +4,7 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import java.util.*;
 
-/** Owned Penelope skin: heavy firepower and beam protection, less agility than Xi. */
+/** Penelope: heavy firepower and beam protection, less agility than Xi. */
 public final class PenelopeAgilityHullmod extends BaseHullMod {
     public static final float SPEED = 220f, ACCELERATION = 200f, DECELERATION = 110f,
             TURN_RATE = 40f, TURN_ACCELERATION = 100f;
@@ -47,5 +47,5 @@ public final class PenelopeAgilityHullmod extends BaseHullMod {
         }
         return false;
     }
-    private static boolean id(String id) { return "Moci_RX_104FF".equals(id) || "Moci_RX_104FF_arsenal".equals(id); }
+    private static boolean id(String id) { return "Moci_RX_104FF".equals(id); }
 }

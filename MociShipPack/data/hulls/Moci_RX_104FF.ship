@@ -21,16 +21,28 @@
     "Moci_MobilitySubsystemHullmod",
     "Moci_antibeamcoating",
     "Moci_MobileSuits",
-    "Moci_GNShield"
+    "Moci_GNShield",
+    "Moci_RX_104FF_high_mobility",
+    "moci_panoramic_cockpit"
   ],
   "builtInWeapons": {
-    "ARM_L": "Moci_RX_104FF_arm_left",
-    "ARM_R": "Moci_RX_104FF_arm_right",
-    "ARM_R_SOURCE": "Moci_RX_104FF_arm_right_gun_rifle",
+    "ARM_L": "Moci_RX_104FF_salvo_arm_left",
+    "ARM_R": "Moci_RX_104FF_salvo_arm_right",
+    "ARM_R_SOURCE": "Moci_RX_104FF_beam_rifle",
     "BODY": "Moci_RX_104FF_body",
     "BODY_ARMOR": "Moci_RX_104FF_body_armor",
     "HEAD": "Moci_RX_104FF_head",
-    "LEGS": "Moci_RX_104FF_legs"
+    "LEGS": "Moci_RX_104FF_legs",
+    "WS0005": "Moci_RX_104FF_mega_particle",
+    "WS0001": "Moci_RX_104FF_psycho_missile_8",
+    "WS0002": "Moci_RX_104FF_psycho_missile_8",
+    "WS0003": "Moci_RX_104FF_psycho_missile_8",
+    "WS0004": "Moci_RX_104FF_psycho_missile_8",
+    "WS0007": "Moci_RX_104FF_psycho_missile_8",
+    "WS0008": "Moci_RX_104FF_psycho_missile_8",
+    "WS0009": "Moci_RX_104FF_psycho_missile_8",
+    "WS0010": "Moci_RX_104FF_psycho_missile_8",
+    "ARSENAL_RIFLE_CHARGE": "Moci_RX_104FF_rifle_charge"
   },
   "weaponSlots": [
     {
@@ -99,7 +111,7 @@
     },
     {
       "id": "ARM_R_SOURCE",
-      "size": "MEDIUM",
+      "size": "LARGE",
       "type": "BUILT_IN",
       "mount": "TURRET",
       "arc": 90,
@@ -126,7 +138,7 @@
     {
       "id": "WS0001",
       "size": "SMALL",
-      "type": "MISSILE",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
       "arc": 360,
       "angle": 0,
@@ -138,7 +150,7 @@
     {
       "id": "WS0002",
       "size": "SMALL",
-      "type": "MISSILE",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
       "arc": 360,
       "angle": 0,
@@ -150,7 +162,7 @@
     {
       "id": "WS0003",
       "size": "SMALL",
-      "type": "MISSILE",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
       "arc": 360,
       "angle": 0,
@@ -162,7 +174,7 @@
     {
       "id": "WS0004",
       "size": "SMALL",
-      "type": "MISSILE",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
       "arc": 360,
       "angle": 0,
@@ -174,9 +186,9 @@
     {
       "id": "WS0005",
       "size": "SMALL",
-      "type": "MISSILE",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
-      "arc": 360,
+      "arc": 8,
       "angle": 0,
       "locations": [
         22,
@@ -184,21 +196,9 @@
       ]
     },
     {
-      "id": "WS0006",
-      "size": "SMALL",
-      "type": "MISSILE",
-      "mount": "HIDDEN",
-      "arc": 360,
-      "angle": 0,
-      "locations": [
-        22,
-        53
-      ]
-    },
-    {
       "id": "WS0007",
       "size": "SMALL",
-      "type": "MISSILE",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
       "arc": 360,
       "angle": 0,
@@ -210,7 +210,7 @@
     {
       "id": "WS0008",
       "size": "SMALL",
-      "type": "MISSILE",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
       "arc": 360,
       "angle": 0,
@@ -222,7 +222,7 @@
     {
       "id": "WS0009",
       "size": "SMALL",
-      "type": "MISSILE",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
       "arc": 360,
       "angle": 0,
@@ -234,7 +234,7 @@
     {
       "id": "WS0010",
       "size": "SMALL",
-      "type": "MISSILE",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
       "arc": 360,
       "angle": 0,
@@ -246,7 +246,7 @@
     {
       "id": "ARSENAL_RIFLE_CHARGE",
       "size": "LARGE",
-      "type": "ENERGY",
+      "type": "BUILT_IN",
       "mount": "HIDDEN",
       "arc": 90,
       "angle": 0,
