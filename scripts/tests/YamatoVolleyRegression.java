@@ -1,7 +1,15 @@
+import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.SettingsAPI;
 import com.fs.starfarer.api.combat.AmmoTrackerAPI;
+import com.fs.starfarer.api.combat.CollisionClass;
+import com.fs.starfarer.api.loading.DamagingExplosionSpec;
 import com.fs.starfarer.combat.entities.ship.trackers.B;
+import org.json.JSONObject;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import java.lang.reflect.Proxy;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -65,7 +73,38 @@ public final class YamatoVolleyRegression implements B.o {
         }
     }
 
+    private static void checkType3(Path path) throws Exception {
+        // Misc reads global settings when the explosion loader first maps collision classes.
+        Global.setSettings((SettingsAPI) Proxy.newProxyInstance(SettingsAPI.class.getClassLoader(),
+                new Class<?>[]{SettingsAPI.class}, (p, method, args) -> switch (method.getName()) {
+                    case "getFloat" -> 1f;
+                    case "getBoolean" -> false;
+                    case "getInt" -> 1;
+                    case "getColor" -> java.awt.Color.WHITE;
+                    default -> throw new AssertionError(method.getName());
+                }));
+        var shot = new JSONObject(Files.readString(path));
+        var fuse = shot.getJSONObject("behaviorSpec");
+        var blast = DamagingExplosionSpec.loadFromJSON(fuse.getJSONObject("explosionSpec"));
+        if (!"PROXIMITY_FUSE".equals(fuse.getString("behavior")) || fuse.getDouble("range") != 0
+                || fuse.getDouble("vsFighterRange") != 85 || fuse.getDouble("vsMissileRange") != 48)
+            throw new AssertionError("Type 3 proximity targets or ranges changed");
+        // The native fuse deals damage once. Its own large graphic would also play on misses.
+        if (blast.getRadius() != 200f || blast.getCoreRadius() != 125f
+                || blast.getCollisionClass() != CollisionClass.PROJECTILE_NO_FF
+                || blast.getCollisionClassByFighter() != CollisionClass.PROJECTILE_NO_FF
+                || blast.isShowGraphic() || !"explosion_flak".equals(blast.getSoundSetId()))
+            throw new AssertionError("Expected a damaging native fuse with scripted graphics");
+        if (!"data.scripts.weapons.onhit.Moci_YamatoHEExplosionEffect".equals(fuse.getString("onExplosionEffect")))
+            throw new AssertionError("Missing compact Type 3 airburst");
+        String impact = "data.scripts.weapons.render.Moci_YamatoType3";
+        if (!impact.equals(shot.getString("onHitEffect")) || !impact.equals(fuse.getString("onHitEffect")))
+            throw new AssertionError("Missing Type 3 direct or splash hit flash");
+        System.out.println("Type 3 native fuse configuration passed");
+    }
+
     public static void main(String[] values) throws Throwable {
+        checkType3(Path.of(values[6]));
         for (int hz : new int[]{30, 60, 120})
             for (float rate : new float[]{.8f, 1f, 1.5f, 2f})
                 for (int initial : new int[]{0, 1, 2, 3, Integer.parseInt(values[4])})

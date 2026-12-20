@@ -4,7 +4,6 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.listeners.ApplyDamageResultAPI;
 import com.fs.starfarer.api.combat.listeners.DamageDealtModifier;
-import com.fs.starfarer.api.loading.DamagingExplosionSpec;
 import org.lazywizard.lazylib.MathUtils;
 import org.lazywizard.lazylib.VectorUtils;
 import org.lwjgl.util.vector.Vector2f;
@@ -16,13 +15,18 @@ import com.fs.starfarer.renderers.fx.DetailedSmokeParticle;
 import com.fs.starfarer.api.util.Misc;
 import org.lwjgl.opengl.GL11;
 
-/** Type 3 muzzle plume, direct armour impacts and anti-air flak. */
-public final class Moci_YamatoType3 implements OnHitEffectPlugin, ProximityExplosionEffect {
+/** Type 3 muzzle plume, hit flash and direct armour impacts. The native fuse owns splash damage. */
+public final class Moci_YamatoType3 implements OnHitEffectPlugin {
     private static final float IMPACT_FX_RADIUS = 100f;
     private static final Color IMPACT_DUST = new Color(106, 99, 91, 133);
     private static final float IMPULSE = 1900f;
     private static final String PROJECTILE_ID = "Moci_Yamato_maingun_shot_HE";
     private static final String SKIP_FLASH = "moci_type3_skip_damage_flash";
+    private static final String BLAST_FLASH = "moci_type3_blast_flash";
+    private static final Color FIREBALL = new Color(255, 126, 37);
+    private static final Color FRAGMENTS = new Color(255, 191, 89);
+    // Match the 0.98a detailed explosion for radius 200, without creating another damaging entity.
+    private static final float FLASH_SIZE = 75f * (float) Math.sqrt(200f);
     private static final Color SPARK = new Color(255, 235, 184);
     private static final Color SILVER = new Color(224, 229, 240);
 
@@ -237,6 +241,15 @@ public final class Moci_YamatoType3 implements OnHitEffectPlugin, ProximityExplo
 
     @Override public void onHit(DamagingProjectileAPI shot, CombatEntityAPI target, Vector2f point,
             boolean shields, ApplyDamageResultAPI result, CombatEngineAPI engine) {
+        if (shot.getExplosionSpecIfExplosion() != null) {
+            // The fuse calls onHit for each victim. Flash at the blast centre once per shell.
+            if (shot.getCustomData().get(BLAST_FLASH) == null) {
+                shot.setCustomData(BLAST_FLASH, true);
+                hitFlash(engine, shot.getLocation(), 1f);
+            }
+            return;
+        }
+        hitFlash(engine, point, .75f);
         if (shields || !(target instanceof ShipAPI ship)) return;
         if (shot.getCustomData().get(SKIP_FLASH) == ship) {
             shot.removeCustomData(SKIP_FLASH);
@@ -276,17 +289,18 @@ public final class Moci_YamatoType3 implements OnHitEffectPlugin, ProximityExplo
         }
     }
 
-    @Override public void onExplosion(DamagingProjectileAPI sensor, DamagingProjectileAPI shot) {
-        // 0.98a's fuse selects an enemy using the .proj ranges and also fires on expiry.
-        // Its sensor has collision class NONE. Only a live proximity burst deals splash damage.
-        if (shot.didDamage() || shot.getDamageTarget() != null || shot.isFading() || shot.getSource() == null) return;
-        float damage = shot.getBaseDamageAmount();
-        DamagingExplosionSpec flak = new DamagingExplosionSpec(.1f, 200f, 125f, damage, damage * .5f,
-                CollisionClass.PROJECTILE_NO_FF, CollisionClass.PROJECTILE_NO_FF, 2.2f, 2.8f, .48f, 32,
-                new Color(255, 191, 89), new Color(255, 126, 37));
-        flak.setDamageType(DamageType.HIGH_EXPLOSIVE);
-        flak.setSoundSetId("explosion_flak");
-        Global.getCombatEngine().spawnDamagingExplosion(flak, shot.getSource(), sensor.getLocation());
+    private static void hitFlash(CombatEngineAPI engine, Vector2f center, float scale) {
+        float size = FLASH_SIZE * scale;
+        if (!engine.getViewport().isNearViewport(center, size * .5f)) return;
+        Vector2f stationary = new Vector2f();
+        engine.spawnExplosion(center, stationary, FIREBALL, 250f * scale, .48f);
+        engine.addHitParticle(center, stationary, size, 1f, 1.5f, FIREBALL);
+        engine.addHitParticle(center, stationary, size * .25f, 1f, 1.5f, Color.WHITE);
+        for (int i = 0; i < 32; i++) {
+            Vector2f velocity = MathUtils.getRandomPointInCircle(stationary, 312.5f);
+            engine.addSmoothParticle(center, velocity, MathUtils.getRandomNumberInRange(2.2f, 5f),
+                    1f, .48f, FRAGMENTS);
+        }
     }
 
     private static void pushHull(ShipAPI ship, Vector2f point, float angle) {
