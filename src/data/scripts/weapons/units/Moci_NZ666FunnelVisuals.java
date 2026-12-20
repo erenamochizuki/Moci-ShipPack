@@ -59,19 +59,32 @@ final class Moci_NZ666FunnelVisuals extends BaseCombatLayeredRenderingPlugin {
                 }
                 boolean under = layer == CombatEngineLayers.BELOW_SHIPS_LAYER;
                 SpriteAPI ghost = funnels.droneSprite;
-                ghost.setNormalBlend();
-                ghost.setColor(new Color(175,220,249));
-                for (var bay : funnels.bays) for (var craft : bay.cells)
-                    if (craft.drone != null && control.engine.isAwareOf(0,craft.drone)) craft.drawTrail(ghost,under);
-                ghost.setColor(Color.WHITE); ghost.setAlphaMult(1); ghost.setAngle(0);
+                if (ghost != null) {
+                    ghost.setNormalBlend();
+                    ghost.setColor(new Color(175,220,249));
+                }
+                for (var bay : funnels.bays) for (var craft : bay.cells) {
+                    if (!visible(craft, view)) continue;
+                    craft.drawTrail(craft.orbit == null ? ghost : craft.orbit.sprite(funnels.atlas, true), under);
+                }
+                if (ghost != null) {
+                    ghost.setColor(Color.WHITE); ghost.setAlphaMult(1); ghost.setAngle(0);
+                }
                 glEnable(GL_BLEND); glEnable(GL_TEXTURE_2D); glDisable(GL_ALPHA_TEST); glDisable(GL_CULL_FACE);
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE);
                 flame.bindTexture();
                 CombatEngineLayers bodyLayer = under
                         ? CombatEngineLayers.UNDER_SHIPS_LAYER : CombatEngineLayers.ABOVE_SHIPS_LAYER;
                 for (var bay : funnels.bays) for (var craft : bay.cells)
-                    if (craft.drone != null && craft.drone.getLayer() == bodyLayer && control.engine.isAwareOf(0,craft.drone))
+                    if (craft.drone != null && craft.drone.getLayer() == bodyLayer && visible(craft, view))
                         craft.drawExhaust(flame);
+                if (funnels.atlas != null) {
+                    for (var bay : funnels.bays) for (var craft : bay.cells) {
+                        ShipAPI drone = craft.drone;
+                        if (drone == null || drone.getLayer() != bodyLayer || !visible(craft, view)) continue;
+                        craft.orbit.draw(funnels.atlas, drone, view.getAlphaMult() * drone.getCombinedAlphaMult());
+                    }
+                }
                 return;
             }
             if (!visible) return;
@@ -93,6 +106,11 @@ final class Moci_NZ666FunnelVisuals extends BaseCombatLayeredRenderingPlugin {
                 }
             }
         } finally { glPopAttrib(); }
+    }
+
+    private boolean visible(Moci_NZ666Funnel craft, ViewportAPI view) {
+        return craft.drone != null && view.isNearViewport(craft.drone.getLocation(), 150f)
+                && control.engine.isAwareOf(0, craft.drone);
     }
 
     private static float smooth(float x) {

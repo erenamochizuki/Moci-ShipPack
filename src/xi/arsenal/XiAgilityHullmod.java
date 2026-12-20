@@ -5,7 +5,7 @@ import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.MutableStat;
 import com.fs.starfarer.api.combat.ShipAPI;
 
-/** This new Xi skin only. Native thrust, braking, turning and original Mod callbacks remain authoritative. */
+/** Xi high-mobility baseline. Native thrust, braking, turning and original Mod callbacks remain authoritative. */
 public final class XiAgilityHullmod extends BaseHullMod {
     public static final float SPEED=220f, ACCELERATION=260f, DECELERATION=360f,
             TURN_RATE=80f, TURN_ACCELERATION=240f;
@@ -22,7 +22,7 @@ public final class XiAgilityHullmod extends BaseHullMod {
         stats.getDynamic().getMod("host.refit.maxCapacitors").modifyFlat(MODIFIER, 20f);
     }
     private static void baseline(MutableStat stat,float target) {
-        // Add this skin's explicit change over its inherited base. Never clear another hullmod or skill modifier.
+        // Add the explicit change over its inherited base. Never clear another hullmod or skill modifier.
         stat.modifyFlat(MODIFIER,Math.max(0f,target-stat.getBaseValue()));
     }
     @Override public boolean isApplicableToShip(ShipAPI ship) { return false; }

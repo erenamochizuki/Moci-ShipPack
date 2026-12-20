@@ -29,7 +29,8 @@ final class Moci_NZ666Funnel {
     float retry;
     int crossingBurst;
     float recharge, age, lifetime;
-    float settleTime, entryFacing;
+    float settleTime, fireAt, entryFacing;
+    Moci_NZ666FunnelOrbit orbit;
     int bursts;
     private final Vector2f lastShotPosition = new Vector2f();
     private boolean hasLastShot, pulseStarted;
@@ -70,6 +71,10 @@ final class Moci_NZ666Funnel {
         drone.setShipAI(null);
         gun = drone.getAllWeapons().get(0);
         gun.setPDAlso(true);
+        if (!control.nightingale) {
+            if (orbit == null) orbit = new Moci_NZ666FunnelOrbit();
+            orbit.launch(drone, gun);
+        }
         sortie = order;
         assign(enemy);
         outboard();
@@ -90,17 +95,19 @@ final class Moci_NZ666Funnel {
     private void assign(CombatEntityAPI enemy) {
         target = enemy;
         bursts = 0;
+        if (orbit != null) orbit.assign(sortie, enemy, bay.cover.getShip().getLocation());
         crossingBurst = enemy instanceof ShipAPI hull && !hull.isFighter() ? sortie.variation.nextInt(BURSTS) : -1;
         beginManeuver();
     }
 
-    private void stopToFire(float facing) {
+    private void stopToFire(float facing, CombatEngineAPI engine) {
         phase = Phase.FIRE_HOLD;
         pulseStarted = false;
         age = 0;
         firePosition.set(drone.getLocation());
         entryFacing = facing;
         settleTime = .07f + .05f*sortie.variation.nextFloat();
+        fireAt = orbit == null ? settleTime : orbit.settle(engine.getTotalElapsedTime(false), settleTime, bursts);
     }
 
     private void beginManeuver() {
@@ -112,6 +119,8 @@ final class Moci_NZ666Funnel {
     private boolean chooseStop(Moci_NZ666FunnelControl control, float transitSpeed) {
         Random random = sortie.variation;
         float range = gun.getRange();
+        if (orbit != null && orbit.surrounding && orbit.choose(this, control, range)) return true;
+        // Fighters, missiles and obstructed formations keep free, individually checked stops.
         float extent = range + Moci_NZ666FunnelStop.targetRadius(target);
         Vector2f center = target.getLocation();
         Vector2f position = drone.getLocation();
@@ -129,6 +138,7 @@ final class Moci_NZ666Funnel {
             Vector2f velocity = target.getVelocity();
             goal.translate(velocity.x*travel,velocity.y*travel);
             if (hasLastShot && org.lazywizard.lazylib.MathUtils.getDistanceSquared(goal, lastShotPosition) < 170f*170f) continue;
+            if (orbit != null && orbit.surrounding) orbit.beginLeg(position, goal, 0f);
             return true;
         }
         return false;
@@ -186,6 +196,7 @@ final class Moci_NZ666Funnel {
         }
         Vector2f p = drone.getLocation();
         float oldX = p.x, oldY = p.y, facing = drone.getFacing();
+        float oldDepth = orbit == null ? 0f : orbit.depth();
         // These drones move by script, so the mother's psychoframe bonus must scale their world displacement.
         float speedMult = control.nightingale ? PsychoframeHiNuSupport.movementMult(control.ship) : 1f;
         float travelStep = dt * speedMult;
@@ -203,14 +214,22 @@ final class Moci_NZ666Funnel {
                 }
                 float step = TRANSIT_SPEED*travelStep;
                 if (hasStop) {
-                    if (p.x!=goal.x || p.y!=goal.y) facing=bearing(p,goal);
-                    if (Math.hypot(goal.x-p.x,goal.y-p.y)>step) {
-                        move(p,goal,step);
-                        break;
+                    if (orbit != null && orbit.surrounding) {
+                        boolean arrived = orbit.fly(p, goal, travelStep);
+                        if (p.x != oldX || p.y != oldY)
+                            facing = (float) Math.toDegrees(Math.atan2(p.y - oldY, p.x - oldX));
+                        if (!arrived) break;
+                    } else {
+                        if (p.x != goal.x || p.y != goal.y) facing = bearing(p, goal);
+                        float dx = goal.x - p.x, dy = goal.y - p.y;
+                        if (dx*dx + dy*dy > step*step) {
+                            move(p, goal, step);
+                            break;
+                        }
                     }
                     if (control.stops.allowed(goal,drone,target,gun.getRange(),control.engine)) {
                         p.set(goal);
-                        stopToFire(facing);
+                        stopToFire(facing, control.engine);
                         break;
                     }
                     beginManeuver();
@@ -226,21 +245,25 @@ final class Moci_NZ666Funnel {
                 facing = entryFacing+(float)Math.IEEEremainder(bearing(p,target.getLocation())-entryFacing,360)
                         *turn*turn*(3-2*turn);
                 boolean complete;
-                if (control.nightingale) {
-                    if (!pulseStarted) {
-                        for (BeamAPI beam : gun.getBeams()) if (beam.getBrightness() > .001f) {
-                            pulseStarted = true;
+                if (!pulseStarted) {
+                    for (BeamAPI beam : gun.getBeams()) if (beam.getBrightness() > .001f) {
+                        pulseStarted = true;
+                        if (control.nightingale) {
                             hasLastShot = true;
                             pulseStartAge = age;
                             lastShotPosition.set(firePosition);
-                            break;
+                        } else if (!control.engine.isInFastTimeAdvance() && control.engine.isAwareOf(0, drone)) {
+                            orbit.flash(control.engine, beam.getFrom(), drone.getVelocity());
                         }
+                        break;
                     }
+                }
+                if (control.nightingale) {
                     firing = age >= settleTime && (!pulseStarted || !gun.isBurstBeam() && age < pulseStartAge+BURST_TIME);
                     complete = pulseStarted && !firing;
                 } else {
-                    firing = age >= settleTime && age < settleTime+BURST_TIME;
-                    complete = age >= settleTime+BURST_TIME+.10f;
+                    firing = age >= fireAt && age < fireAt+BURST_TIME;
+                    complete = age >= fireAt+BURST_TIME+.10f;
                 }
                 if (complete
                         && !gun.isFiring() && gun.getChargeLevel() <= .001f) {
@@ -259,7 +282,9 @@ final class Moci_NZ666Funnel {
             }
             default -> { }
         }
-        boolean under = phase == Phase.CLEARING || phase == Phase.RETURN && finalApproach;
+        if (orbit != null) orbit.animate(this, dt, oldX, oldY, oldDepth);
+        boolean under = phase == Phase.CLEARING || phase == Phase.RETURN && finalApproach
+                || orbit != null && orbit.depth() < -10f;
         drone.setLayer(under ? CombatEngineLayers.UNDER_SHIPS_LAYER : CombatEngineLayers.ABOVE_SHIPS_LAYER);
         drone.getVelocity().set(0, 0);
         drone.setAngularVelocity(0);
@@ -269,12 +294,13 @@ final class Moci_NZ666Funnel {
         float speedFraction = Math.min(1,speed/TRANSIT_SPEED);
         throttle += (speedFraction-throttle)*(float)-Math.expm1(-dt/(speedFraction>throttle?.035f:.055f));
         double axis = Math.toRadians(facing);
-        // Center of the rear row on the upright 14 x 33 sprite.
-        nozzle.set(p.x-16*(float)Math.cos(axis),p.y-16*(float)Math.sin(axis));
+        float rear = orbit == null ? 16f : orbit.rear();
+        nozzle.set(p.x-rear*(float)Math.cos(axis),p.y-rear*(float)Math.sin(axis));
         exhaust.sampleWorld(nozzle,facing+180,dt,.32f+.68f*throttle,.14f*throttle);
         drone.getMutableStats().getEnergyRoFMult().modifyMult(Moci_NZ666Psycommu.ID,
                 Moci_NZ666Psycommu.cycleRate(control.ship));
         gun.setCurrAngle(facing);
+        if (orbit != null && !gun.getBeams().isEmpty()) gun.updateBeamFromPoints();
         if (firing) { drone.setShipTarget(target instanceof ShipAPI hull ? hull : null); gun.setForceFireOneFrame(true); }
         else gun.setForceNoFireOneFrame(true);
         // Sample actual world travel at fixed time intervals, including slow simulation frames.

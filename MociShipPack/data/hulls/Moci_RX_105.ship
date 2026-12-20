@@ -23,7 +23,9 @@
     "Moci_shield_module_controller",
     "Moci_antibeamcoating",
     "Moci_MobileSuits",
-    "Moci_GNShield"
+    "Moci_GNShield",
+    "Moci_RX_105_high_mobility",
+    "moci_panoramic_cockpit"
   ],
   "builtInWeapons": {
     "ARM_L": "Moci_RX_105_salvo_arm_left",

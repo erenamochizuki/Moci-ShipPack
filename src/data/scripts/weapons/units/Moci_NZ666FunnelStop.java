@@ -34,7 +34,8 @@ final class Moci_NZ666FunnelStop {
             }
         }
         SpriteAPI craft = drone.getSpriteAPI();
-        float footprint = .5f*(float)Math.hypot(craft.getWidth(),craft.getHeight());
+        float footprint = Moci_NZ666Funnel.HULL.equals(drone.getHullSpec().getHullId())
+                ? Moci_NZ666FunnelOrbit.CLEARANCE_RADIUS : .5f*(float)Math.hypot(craft.getWidth(),craft.getHeight());
         for (ShipAPI ship : engine.getShips()) {
             if (ship.getOwner() != 1-drone.getOwner() || !ship.isAlive() || ship.isPhased()
                     || ship.getCollisionClass() == CollisionClass.NONE) continue;

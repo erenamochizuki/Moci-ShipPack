@@ -42,7 +42,7 @@ public final class RifleFiringPose {
         WeaponAPI source=rig.source();if(source==null||source.getShip()!=ship)throw new IllegalArgumentException("Rifle rig requires its own real visible weapon");
         int standing=rig.standingLegFrame();if(standing<0||standing>1024)throw new IllegalArgumentException("Invalid declared standing leg frame");
         presentation(rig.presentationPower());
-        if(rig.useQuinticMotionCurve()&&(!Float.isFinite(rig.recoverySeconds())||rig.recoverySeconds()<=0))throw new IllegalArgumentException("Invalid curved rifle recovery duration");
+        if((rig.useQuinticMotionCurve() || rig.useSegmentedExecution()) &&(!Float.isFinite(rig.recoverySeconds())||rig.recoverySeconds()<=0))throw new IllegalArgumentException("Invalid curved rifle recovery duration");
         if(ship.getCustomData().containsKey(RIG_KEY)||state(ship)!=null||legState(ship)!=null)throw new IllegalStateException("Rifle motion already has a live owner");
         RigAttachment binding=new RigAttachment(ship,rig);ship.setCustomData(RIG_KEY,binding);return binding;
     }
@@ -86,7 +86,12 @@ public final class RifleFiringPose {
         if (wanted == Stage.HOLDING) pose.chestBlend = Math.min(1, pose.chestBlend + dt / CHEST_SECONDS);
         else if (wanted == Stage.PRESENTING) { pose.presentElapsed = Math.min(pose.presentation.total(), pose.presentElapsed + dt); pose.blend = pose.presentElapsed / pose.presentation.total(); }
         else if (wanted == Stage.FIRING) pose.blend = Math.min(1, pose.blend + dt / OPEN_SECONDS);
-        else if (DskRifleCurveV2.isDsk(ship)) { pose.closingElapsed = Math.min(DskRifleCurveV2.RECOVERY, pose.closingElapsed + dt); float remaining = 1 - DskRifleCurveV2.recoveryCurve(pose.closingElapsed / DskRifleCurveV2.RECOVERY); pose.blend = pose.closingBlend * remaining; pose.chestBlend = pose.closingChest * remaining; }
+        else if (pose.segmentedExecution) {
+            pose.closingElapsed = Math.min(pose.recoverySeconds, pose.closingElapsed + dt);
+            float remaining = 1f - pose.closingCurve();
+            pose.blend = pose.closingBlend * remaining;
+            pose.chestBlend = pose.closingChest * remaining;
+        }
         else if(pose.quinticMotion){pose.closingElapsed=Math.min(pose.recoverySeconds,pose.closingElapsed+dt);float remaining=1-pose.closingElapsed/pose.recoverySeconds;pose.blend=pose.closingBlend*remaining;pose.chestBlend=pose.closingChest*remaining;}
         else { pose.blend = Math.max(0, pose.blend - dt / CLOSE_SECONDS); pose.chestBlend = Math.max(0, pose.chestBlend - dt / CLOSE_SECONDS); }
         if (pose.recoilAge >= 0) pose.recoilAge += dt;
@@ -151,7 +156,11 @@ public final class RifleFiringPose {
         r.put("stage", pose.stage.name()); r.put("chestBlend", pose.chestBlend); r.put("blocksGuard", blocksShieldGuard(ship));
         r.put("presentElapsed", pose.presentElapsed); r.put("presentSeconds", pose.presentation.total()); r.put("turnSeconds", pose.presentation.turnCross()); r.put("crossHoldSeconds", pose.presentation.crossHold()); r.put("whipSeconds", pose.presentation.whipAim()); r.put("aimHoldSeconds", pose.presentation.aimHold()); r.put("presentationOverlimitPower", pose.presentingPower); r.put("recoilDistance", pose.recoilDistance());
         r.put("bodyBlend", b); r.put("raiseBlend", pose.raiseBlend()); r.put("beat", pose.beat());
-        if(pose.quinticMotion){r.put("motionCurve","QUINTIC");r.put("recoverySeconds",pose.recoverySeconds);r.put("recoveryElapsed",pose.closingElapsed);}
+        if (pose.quinticMotion || pose.segmentedExecution) {
+            r.put("motionCurve", pose.segmentedExecution ? "DSK_V2" : "QUINTIC");
+            r.put("recoverySeconds", pose.recoverySeconds);
+            r.put("recoveryElapsed", pose.closingElapsed);
+        }
         r.put("leftArmRelativeToBodyDegrees", LEFT_ARM_DEGREES * b);
         r.put("bodyDegrees", BODY_DEGREES * b); r.put("rightForward", 0f); r.put("limbTranslationPolicy", "BODY_PIVOT_ORBIT_ONLY");
         Vector2f shoulder = pose.shoulderTranslation(false);
@@ -283,14 +292,18 @@ public final class RifleFiringPose {
         final ShipAPI ship; final Map<WeaponAPI, Part> parts = new IdentityHashMap<>(); final Map<String, Part> bySlot = new HashMap<>();
         final List<ShieldLink> shields = new ArrayList<>();
         final LeftArmAttachments leftAttachments;
-        final boolean quinticMotion;final float recoverySeconds;
+        final boolean quinticMotion, segmentedExecution;
+        final float recoverySeconds;
         float closingElapsed,closingBody,closingRaise,closingBlend,closingChest;
         boolean baseWasHidden, bodyClaimed;
         float blend, chestBlend, presentingChest, presentElapsed, presentingRifleRelative, initialRifleRelative, recoilAge = -1; boolean active;
         Stage stage = Stage.HOLDING; float presentingPower; Presentation presentation = presentation(0);
         Pose(ShipAPI ship) {
             this.ship = ship;
-            RifleReleaseRig external=rig(ship);quinticMotion=external!=null&&external.useQuinticMotionCurve();recoverySeconds=quinticMotion?external.recoverySeconds():CLOSE_SECONDS;
+            RifleReleaseRig external = rig(ship);
+            segmentedExecution = external != null && external.useSegmentedExecution();
+            quinticMotion = external != null && external.useQuinticMotionCurve();
+            recoverySeconds = segmentedExecution || quinticMotion ? external.recoverySeconds() : CLOSE_SECONDS;
             for (WeaponAPI w : ship.getAllWeapons()) if (w.getSlot() != null) {
                 String slot = w.getSlot().getId();
                 if (slot.equals("BODY") || slot.equals("BODY_ARMOR") || slot.equals("LEGS") && (external==null || !external.preserveNativeLegs()) || SHOULDERS.contains(slot) || slot.equals("ARM_L") || slot.equals("ARM_R") || slot.equals("HEAD") || slot.equals("BACKPACK") || slot.equals("SHIELD_L_COVER")) {
@@ -317,43 +330,43 @@ public final class RifleFiringPose {
             if (stage == wanted) return;
             if (wanted == Stage.PRESENTING) {
                 presentingChest = smooth(chestBlend); presentElapsed = 0;
-                WeaponAPI source=sourceFor(ship); presentingPower=presentationPowerFor(ship); presentation = DskRifleCurveV2.isDsk(ship) ? DskRifleCurveV2.toPresentation(presentingPower) : presentation(presentingPower); presentingRifleRelative = source == null ? initialRifleRelative : shortest(source.getCurrAngle() - ship.getFacing());
+                WeaponAPI source=sourceFor(ship); presentingPower=presentationPowerFor(ship); presentation = segmentedExecution ? DskRifleCurveV2.toPresentation(presentingPower) : presentation(presentingPower); presentingRifleRelative = source == null ? initialRifleRelative : shortest(source.getCurrAngle() - ship.getFacing());
                 Part left = bySlot.get("ARM_L"); if (left != null) left.relativeAngle = shortest(left.weapon.getCurrAngle() - ship.getFacing());
                 claimBody();
             } else if (wanted == Stage.FIRING) { claimBody(); chestBlend = 0; }
-            else if(wanted==Stage.CLOSING&&(quinticMotion||DskRifleCurveV2.isDsk(ship))){closingBody=bodyBlend();closingRaise=raiseBlend();closingBlend=blend;closingChest=chestBlend;closingElapsed=0;}
+            else if(wanted==Stage.CLOSING&&(quinticMotion||segmentedExecution)){closingBody=bodyBlend();closingRaise=raiseBlend();closingBlend=blend;closingChest=chestBlend;closingElapsed=0;}
             stage = wanted;
         }
         float gunAimAngle(float nativeAim) {
             if (stage == Stage.HOLDING) return nativeAim;
-            if (stage == Stage.PRESENTING || stage == Stage.CLOSING && (quinticMotion || DskRifleCurveV2.isDsk(ship))) { float turned = bodyBlend(); float from = shortest(ship.getFacing() + presentingRifleRelative + shortest(CHEST_RIFLE_DEGREES - presentingRifleRelative) * turned + BODY_DEGREES * turned); return shortest(from + shortest(nativeAim - from) * raiseBlend()); }
+            if (stage == Stage.PRESENTING || stage == Stage.CLOSING && (quinticMotion || segmentedExecution)) { float turned = bodyBlend(); float from = shortest(ship.getFacing() + presentingRifleRelative + shortest(CHEST_RIFLE_DEGREES - presentingRifleRelative) * turned + BODY_DEGREES * turned); return shortest(from + shortest(nativeAim - from) * raiseBlend()); }
             return nativeAim;
         }
         float motionCurve(float x){return quinticMotion?quintic(x):smooth(x);}
         /** 归位进度 0..1：DS柯西走三段卸力曲线，其余机体保持 quintic。 */
         float closingCurve() {
-            if (DskRifleCurveV2.isDsk(ship)) return DskRifleCurveV2.recoveryCurve(closingElapsed / DskRifleCurveV2.RECOVERY);
+            if (segmentedExecution) return DskRifleCurveV2.recoveryCurve(closingElapsed / recoverySeconds);
             return quintic(closingElapsed / Math.max(Float.MIN_NORMAL, recoverySeconds));
         }
         float bodyBlend() {
-            if (stage == Stage.CLOSING && (quinticMotion || DskRifleCurveV2.isDsk(ship))) return closingBody * (1 - closingCurve());
+            if (stage == Stage.CLOSING && (quinticMotion || segmentedExecution)) return closingBody * (1 - closingCurve());
             if (stage == Stage.PRESENTING) {
                 float t = Math.min(1, presentElapsed / presentation.turnCross());
-                if (DskRifleCurveV2.isDsk(ship)) return DskRifleCurveV2.turnCurve(t);
+                if (segmentedExecution) return DskRifleCurveV2.turnCurve(t);
                 return motionCurve(t);
             }
             return motionCurve(blend);
         }
         /** DS柯西第 1 层：头部比身体早到位（72% 处就转完），其余机体与 bodyBlend 一致。 */
         float headBlend() {
-            if (stage == Stage.PRESENTING && DskRifleCurveV2.isDsk(ship)) {
+            if (stage == Stage.PRESENTING && segmentedExecution) {
                 return DskRifleCurveV2.headCurve(Math.min(1, presentElapsed / presentation.turnCross()));
             }
             return bodyBlend();
         }
         /** DS柯西第 2 层：停顿段末尾的身体压缩（负角 = 往回收一点），其余机体恒为 0。 */
         float anticipateBody() {
-            if (stage != Stage.PRESENTING || !DskRifleCurveV2.isDsk(ship)) return 0f;
+            if (stage != Stage.PRESENTING || !segmentedExecution) return 0f;
             float hold = presentElapsed - presentation.turnCross();
             if (hold <= 0 || hold >= presentation.crossHold()) return 0f;
             float h = hold / presentation.crossHold();
@@ -362,7 +375,7 @@ public final class RifleFiringPose {
         }
         /** DS柯西第 7 层：反向预备偏航。甩枪前先把腰往反方向拧，甩枪段前 30% 弹回。 */
         float anticipateYaw() {
-            if (stage != Stage.PRESENTING || !DskRifleCurveV2.isDsk(ship)) return 0f;
+            if (stage != Stage.PRESENTING || !segmentedExecution) return 0f;
             float t1 = presentation.turnCross(), t2 = t1 + presentation.crossHold(), t3 = t2 + presentation.whipAim();
             if (presentElapsed <= t1) return 0f;
             if (presentElapsed < t2) {
@@ -380,28 +393,28 @@ public final class RifleFiringPose {
         /** 上身实际偏航（度）：躯干基础转角 + 反向预备。 */
         float bodyYaw() {
             float base = BODY_DEGREES * bodyBlend();
-            if (stage != Stage.PRESENTING || !DskRifleCurveV2.isDsk(ship)) return base;
+            if (stage != Stage.PRESENTING || !segmentedExecution) return base;
             return base + anticipateYaw() + anticipateBody();
         }
         /** 腿部偏航（度）：只跟 {@link DskRifleCurveV2#LEG_FOLLOW} 这么多，也不吃反向预备。 */
         float legYaw() {
             float base = BODY_DEGREES * bodyBlend();
-            if (!DskRifleCurveV2.isDsk(ship)) return base;
+            if (!segmentedExecution) return base;
             return base * DskRifleCurveV2.LEG_FOLLOW;
         }
         /** 第 1 层：按延迟秒数算出的部件跟随进度（肩甲 / 背包用）。 */
         float followBlend(float delaySeconds) {
-            if (stage != Stage.PRESENTING || !DskRifleCurveV2.isDsk(ship)) return bodyBlend();
+            if (stage != Stage.PRESENTING || !segmentedExecution) return bodyBlend();
             float t = DskRifleCurveV2.delayedProgress(presentElapsed, presentation.turnCross(), delaySeconds);
             return DskRifleCurveV2.turnCurve(t);
         }
         float raiseBlend() {
-            if (stage == Stage.CLOSING && (quinticMotion || DskRifleCurveV2.isDsk(ship))) return closingRaise * (1 - closingCurve());
+            if (stage == Stage.CLOSING && (quinticMotion || segmentedExecution)) return closingRaise * (1 - closingCurve());
             if (stage != Stage.PRESENTING) return motionCurve(blend);
             float t1 = presentation.turnCross();
             float t2 = t1 + presentation.crossHold();
             float t3 = t2 + presentation.whipAim();
-            if (DskRifleCurveV2.isDsk(ship)) {
+            if (segmentedExecution) {
                 if (presentElapsed < t1) return 0f;
                 if (presentElapsed < t2) {
                     float h = (presentElapsed - t1) / presentation.crossHold();
@@ -443,7 +456,7 @@ public final class RifleFiringPose {
             Part left=bySlot.get("ARM_L"); if(left==null) return ship.getFacing();
             float relative = leftArmRelative(left.relativeAngle, bodyBlend());
             // DS柯西第 4 层：左手反向配重（侧身张开 / 甩枪后甩），其余机体不动这一项
-            if (stage == Stage.PRESENTING && DskRifleCurveV2.isDsk(ship)) {
+            if (stage == Stage.PRESENTING && segmentedExecution) {
                 float total = presentation.total();
                 relative += DskRifleCurveV2.leftCounter(total > 0 ? presentElapsed / total : 1f);
             }
@@ -451,7 +464,6 @@ public final class RifleFiringPose {
         }
         void apply(Part part) {
             float b = bodyBlend(); Vector2f shift = new Vector2f(); String slot = part.slot;
-            boolean dsk = DskRifleCurveV2.isDsk(ship);
             if (stage == Stage.HOLDING && !slot.equals("ARM_R")) return;
             if (slot.equals("ARM_L") || slot.equals("SHIELD_L_COVER")) {
                 // 盾牌装饰与左臂同槽，跟左臂一起动
@@ -467,7 +479,7 @@ public final class RifleFiringPose {
                 float yaw = XiRifleLegPose.yaw(ship, bodyYaw());
                 part.angle(ship.getFacing() + part.relativeAngle + yaw);
                 shift = orbit(part, yaw);
-            } else if (dsk) {
+            } else if (segmentedExecution) {
                 // ── DS柯西：腿站住 / 上身拧 / 重部件拖尾 / 后坐后仰 ──────────────
                 boolean leg = slot.equals("LEGS");
                 float degrees;

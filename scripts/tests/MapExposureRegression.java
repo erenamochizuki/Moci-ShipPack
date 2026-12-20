@@ -104,7 +104,7 @@ public final class MapExposureRegression {
         var weapon = stub(WeaponAPI.class, Map.of("getSlot", slot, "getSpec", spec,
                 "getId", "Moci_RX_105_psycho_missile_5", "getEffectPlugin", new PsychoWeaponClock(),
                 "getChargeLevel", 0f, "getMaxAmmo", 5, "setForceFireOneFrame", true, "setForceNoFireOneFrame", true));
-        var hull = stub(ShipHullSpecAPI.class, Map.of("isDHull", false, "getHullId", "Moci_RX_104FF_arsenal"));
+        var hull = stub(ShipHullSpecAPI.class, Map.of("isDHull", false, "getHullId", "Moci_RX_104FF"));
         // Skip the visual pose so this test needs no combat renderer.
         var ship = stub(ShipAPI.class, Map.of("getAllWeapons", List.of(weapon), "getId", "ship",
                 "getOwner", 0, "getHullSpec", hull, "isAlive", false));

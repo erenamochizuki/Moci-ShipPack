@@ -4,6 +4,7 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.listeners.WeaponRangeModifier;
 import com.fs.starfarer.api.input.InputEventAPI;
+import data.scripts.weapons.units.Moci_RX104FFLegAnimationController;
 import java.util.*;
 import java.util.function.BooleanSupplier;
 import org.lwjgl.util.vector.Vector2f;
@@ -118,7 +119,9 @@ public final class BeamRifleModes implements AutoCloseable {
     private final RifleStancePolicy stancePolicy=new RifleStancePolicy();
     private final XiSingleHandRecoil singleRecoil;
     private final XiPulseExecutionSpread.Recoil pulseGunShake=new XiPulseExecutionSpread.Recoil();
-    private float executionPresentationSeconds(){float p=overlimit?overlimitPower:0;return DskRifleCurveV2.isDsk(ship)?DskRifleCurveV2.toPresentation(p).total():RifleFiringPose.presentation(p).total();}
+    private float executionPresentationSeconds() {
+        return DskRifleCurveV2.toPresentation(overlimit ? overlimitPower : 0f).total();
+    }
     private boolean sampleXi(){return XiRifleIdentity.isXi(ship);}
 
     private RifleExecutionPose executionPose;
@@ -148,7 +151,7 @@ public final class BeamRifleModes implements AutoCloseable {
                 .orElseThrow(()->new IllegalStateException("Owned native charge rifle missing: "+id));
         if(!beam.isBeam()||beam.isBurstBeam()||pulse.isBeam())throw new IllegalStateException("Expected native pulse plus continuous beam");
         if(ship.getCustomData().containsKey(KEY+".owner"))throw new IllegalStateException("Rifle mode owner already installed");
-        executionProfile=DskRifleCurveV2.isDsk(ship)||sampleXi();
+        executionProfile=sampleXi();
         aiMode=!controlOwned(ship,engine);
         rangeModifier=new WeaponRangeModifier(){
             public float getWeaponRangePercentMod(ShipAPI s,WeaponAPI w){return 0;}
@@ -565,6 +568,7 @@ public final class BeamRifleModes implements AutoCloseable {
     /** AI 版阻断器：玩家专属判据（本地驾驶权、映射输入、UI 占用、窗口焦点、选中武器组）在这里全不适用；
      *  照搬会让人 enforceActionBlock 每帧取消动作，那正是 P1 哑火的第二层原因。 */
     private String blockAi(){
+        if(ship.getCustomData().containsKey(Moci_RX104FFLegAnimationController.FLIGHT_ARMOR_ACTIVE_KEY))return "侧滚中";
         if(closed||!live()||Global.getCombatEngine()!=engine)return "机体或战场失效";
         if(engine.isPaused()||ship.controlsLocked())return "当前控制已暂停";
         if(ship.getFluxTracker().isOverloadedOrVenting())return "过载或排幅取消蓄力";
@@ -645,6 +649,7 @@ public final class BeamRifleModes implements AutoCloseable {
     }
     /** 空串 = 当前允许原生开火；非空 = 阻断原因（也是日志里的可读原因）。 */
     private String block(){
+        if(ship.getCustomData().containsKey(Moci_RX104FFLegAnimationController.FLIGHT_ARMOR_ACTIVE_KEY))return "侧滚中";
         if(aiMode)return blockAi();
         if(closed||!live()||Global.getCombatEngine()!=engine)return "机体或战场失效";
         if(engine.isPaused()||ship.controlsLocked())return "当前控制已暂停";

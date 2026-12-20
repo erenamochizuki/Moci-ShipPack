@@ -2,13 +2,14 @@ package xi.arsenal;
 
 import com.fs.starfarer.api.combat.ShipAPI;
 
-/** Ordinary Xi stances. The DSK skin owns its separate pose and AI paths. */
+/** Only the RX-105 owns the Xi rifle controls, scan and execution sequence. */
 public final class XiRifleIdentity {
     private XiRifleIdentity() {}
 
     public static boolean isXi(ShipAPI ship) {
         if (ship == null || ship.getHullSpec() == null) return false;
-        String hull = ship.getHullSpec().getHullId();
-        return "Moci_RX_105".equals(hull) || "Moci_RX_105_arsenal".equals(hull);
+        var spec = ship.getHullSpec();
+        String hull = spec.isDHull() ? spec.getDParentHullId() : spec.getHullId();
+        return "Moci_RX_105".equals(hull);
     }
 }

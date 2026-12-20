@@ -20,6 +20,7 @@ public final class Moci_NZ666FunnelControl extends Moci_PsycommuScan {
     final ShipVariantAPI droneVariant;
     final boolean nightingale;
     final SpriteAPI droneSprite;
+    final Moci_NZ666FunnelOrbit.Atlas atlas;
     final List<Moci_NZ666FunnelBay> bays = new ArrayList<>(4);
     final List<ShipAPI> contacts = new ArrayList<>();
     final Set<CombatEntityAPI> screen = new LinkedHashSet<>();
@@ -81,7 +82,8 @@ public final class Moci_NZ666FunnelControl extends Moci_PsycommuScan {
         }
         String hullId = nightingale ? "Moci_MSN_04_2_bit" : Moci_NZ666Funnel.HULL;
         ShipHullSpecAPI hull = Global.getSettings().getHullSpec(hullId);
-        droneSprite = Global.getSettings().getSprite(hull.getSpriteName());
+        droneSprite = nightingale ? Global.getSettings().getSprite(hull.getSpriteName()) : null;
+        atlas = nightingale ? null : new Moci_NZ666FunnelOrbit.Atlas();
         droneVariant = Global.getSettings().createEmptyVariant(hullId + "_sortie", hull);
         String emitter = nightingale ? "WS0001" : "EMITTER";
         if (nightingale) droneVariant.addWeapon(emitter, "Moci_MSN_04_2_bit_beam");
@@ -199,7 +201,7 @@ public final class Moci_NZ666FunnelControl extends Moci_PsycommuScan {
         contacts.removeIf(s -> !hostile(s));
         screen.removeIf(s -> !hostile(s));
         if (contacts.isEmpty() && screen.isEmpty()) return;
-        order = new Sortie(contacts,screen);
+        order = new Sortie(contacts, screen, engine.getTotalElapsedTime(false));
         batches = radial ? firingBays.get(0).cells.length : 1;
         batchTimer = 0;
     }
@@ -218,7 +220,16 @@ public final class Moci_NZ666FunnelControl extends Moci_PsycommuScan {
         final ArrayDeque<CombatEntityAPI> unassignedScreen;
         final Random variation = new Random();
         int retiredAssignments, cursor, launches;
-        Sortie(List<ShipAPI> contacts, Set<CombatEntityAPI> screen) {
+        private final Map<CombatEntityAPI, Integer> positions = new IdentityHashMap<>();
+        final float departure, rotation;
+        int nextPosition(CombatEntityAPI target) {
+            int slot = positions.getOrDefault(target, 0);
+            positions.put(target, slot + 1);
+            return slot;
+        }
+        Sortie(List<ShipAPI> contacts, Set<CombatEntityAPI> screen, float departure) {
+            this.departure = departure;
+            rotation = variation.nextFloat() * 360f;
             targets = new ArrayList<>(contacts);
             this.screen = new HashSet<>(screen);
             unassignedScreen = new ArrayDeque<>(screen);

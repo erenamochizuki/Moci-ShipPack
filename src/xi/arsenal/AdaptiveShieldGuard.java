@@ -94,23 +94,13 @@ public final class AdaptiveShieldGuard {
     private static State state(CombatEngineAPI engine,ShipAPI ship,WeaponAPI arm) {
         Object existing=ship.getCustomData().get(STATE);
         if(existing instanceof State state&&state.arm==arm)return state;
-        State created=new State(ship,arm,guardDeclaration(engine, ship, arm));ship.setCustomData(STATE,created);return created;
-    }
-    private static Declaration guardDeclaration(CombatEngineAPI engine, ShipAPI ship, WeaponAPI arm) {
-        Configuration declarations = config(engine);
-        Declaration declared = declarations.byWeapon.get(arm.getId());
-        // Both the base Xi and its DS skin mount the salvo arm on the original shield joint.
-        if ("Moci_RX_105_salvo_arm_left".equals(arm.getId()) && matchesHull(ship, "Moci_RX_105")
-                && (declared == null || declared.mount(ship) == null)) {
-            return declarations.byWeapon.get("Moci_RX_105_arm_left");
-        }
-        return declared;
+        State created=new State(ship,arm,config(engine).byWeapon.get(arm.getId()));ship.setCustomData(STATE,created);return created;
     }
     private static ShipAPI physicalShield(ShipAPI ship,Mount mount) {
         if(mount==null)return null;
         for(ShipAPI module:ship.getChildModulesCopy())if(module!=null&&module.getParentStation()==ship&&module.getStationSlot()!=null
                 &&"SHIELD_L".equals(module.getStationSlot().getId())&&module.isAlive()&&!module.isHulk()
-                &&(!(XiRifleIdentity.isXi(ship)||DskRifleCurveV2.isDsk(ship))||Global.getCombatEngine().isEntityInPlay(module))
+                &&(!XiRifleIdentity.isXi(ship)||Global.getCombatEngine().isEntityInPlay(module))
                 &&matchesHull(module,mount.moduleHull))return module;
         return null;
     }

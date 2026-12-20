@@ -182,6 +182,8 @@
 			"Moci_skill1": "graphics/icons/hullsys/moci_skill1.png",
 		},	
 		"fx":{
+            "moci_nz666_funnel_pitch":"graphics/ships/Mobile_Suit/NZ_666/funnel_pitch.png",
+            "moci_nz666_funnel_roll":"graphics/ships/Mobile_Suit/NZ_666/funnel_roll.png",
             "moci_nz666_saber_blade":"graphics/ships/Mobile_Suit/NZ_666/arms/NZ_666_saber_01.png",
             "moci_nz666_cap_left_back_0":"graphics/ships/Mobile_Suit/NZ_666/wings/saber_caps/Moci_NZ_666_wing_left_back_sabre_00.png",
             "moci_nz666_cap_left_back_1":"graphics/ships/Mobile_Suit/NZ_666/wings/saber_caps/Moci_NZ_666_wing_left_back_sabre_01.png",
