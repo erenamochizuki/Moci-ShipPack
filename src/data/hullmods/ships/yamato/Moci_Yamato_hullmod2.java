@@ -55,6 +55,17 @@ public class Moci_Yamato_hullmod2 extends BaseHullMod {
     }
 
     @Override
+    public void advanceInCombat(ShipAPI ship, float amount) {
+        if (amount <= 0f || !ship.isAlive()) return;
+
+        // 碰撞后只衰减异常自旋，按本帧实际转速上限判断，保留旋转方向。
+        float spin = ship.getAngularVelocity();
+        if (Float.isFinite(spin) && Math.abs(spin) > 2f * ship.getMaxTurnRate()) {
+            ship.setAngularVelocity(spin * 0.75f);
+        }
+    }
+
+    @Override
     public String getDescriptionParam(int index, ShipAPI.HullSize hullSize) {
         if (index == 0) {
             return MANEUVER_INCREASE + "%";

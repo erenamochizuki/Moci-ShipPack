@@ -245,11 +245,11 @@ public final class Moci_YamatoType3 implements OnHitEffectPlugin {
             // The fuse calls onHit for each victim. Flash at the blast centre once per shell.
             if (shot.getCustomData().get(BLAST_FLASH) == null) {
                 shot.setCustomData(BLAST_FLASH, true);
-                hitFlash(engine, shot.getLocation());
+                hitFlash(engine, shot.getLocation(), 1f);
             }
             return;
         }
-        hitFlash(engine, point);
+        hitFlash(engine, point, .75f);
         if (shields || !(target instanceof ShipAPI ship)) return;
         if (shot.getCustomData().get(SKIP_FLASH) == ship) {
             shot.removeCustomData(SKIP_FLASH);
@@ -289,12 +289,13 @@ public final class Moci_YamatoType3 implements OnHitEffectPlugin {
         }
     }
 
-    private static void hitFlash(CombatEngineAPI engine, Vector2f center) {
-        if (!engine.getViewport().isNearViewport(center, FLASH_SIZE * .5f)) return;
+    private static void hitFlash(CombatEngineAPI engine, Vector2f center, float scale) {
+        float size = FLASH_SIZE * scale;
+        if (!engine.getViewport().isNearViewport(center, size * .5f)) return;
         Vector2f stationary = new Vector2f();
-        engine.spawnExplosion(center, stationary, FIREBALL, 250f, .48f);
-        engine.addHitParticle(center, stationary, FLASH_SIZE, 1f, 1.5f, FIREBALL);
-        engine.addHitParticle(center, stationary, FLASH_SIZE * .25f, 1f, 1.5f, Color.WHITE);
+        engine.spawnExplosion(center, stationary, FIREBALL, 250f * scale, .48f);
+        engine.addHitParticle(center, stationary, size, 1f, 1.5f, FIREBALL);
+        engine.addHitParticle(center, stationary, size * .25f, 1f, 1.5f, Color.WHITE);
         for (int i = 0; i < 32; i++) {
             Vector2f velocity = MathUtils.getRandomPointInCircle(stationary, 312.5f);
             engine.addSmoothParticle(center, velocity, MathUtils.getRandomNumberInRange(2.2f, 5f),
