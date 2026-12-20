@@ -8,12 +8,11 @@ import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipCommand;
 import com.fs.starfarer.api.combat.ShipwideAIFlags;
 import com.fs.starfarer.api.combat.WeaponAPI;
-import data.scripts.weapons.misc.Moci_FluxShuntOnFireEffect;
+import data.scripts.weapons.misc.Moci_ExcelsiorBand;
 import org.json.JSONException;
 import org.magiclib.subsystems.MagicSubsystem;
 import org.magiclib.subsystems.MagicSubsystemsManager;
 
-import java.awt.Color;
 import java.io.IOException;
 
 import static data.subsystems.excelsior.Moci_ExcelsiorPose.Clip;
@@ -21,6 +20,22 @@ import static data.subsystems.excelsior.Moci_ExcelsiorPose.Clip;
 /** Dual controls share one per-ship pose. No mutable state is stored on the hullmod prototype. */
 public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
     private static final String KEY = "moci.excelsior.flight";
+    private static final String ROLL_NAME = "桶滚";
+    private static final String TURN_NAME = "响尾蛇机动";
+    private static final int ROLL_SECONDS = 1, ROLL_COOLDOWN = 6, TURN_COOLDOWN = 5;
+    private static final float TURN_SECONDS = 1.25f;
+    // Refit formats the CSV with String.format. Percent signs belong in the arguments.
+    private static final String[] HIGHLIGHTS = {
+            ROLL_NAME, ROLL_SECONDS + " 秒", ROLL_COOLDOWN + " 秒",
+            TURN_NAME, TURN_SECONDS + " 秒", TURN_COOLDOWN + " 秒",
+            Moci_ExcelsiorBoost.AGILITY_BONUS + "%", Moci_ExcelsiorBoost.SHIP_TIME + " 倍",
+            Moci_ExcelsiorBoost.WORLD_TIME + " 倍"
+    };
+
+    @Override
+    public String getDescriptionParam(int index, ShipAPI.HullSize hullSize) {
+        return index >= 0 && index < HIGHLIGHTS.length ? HIGHLIGHTS[index] : null;
+    }
 
     public static void load() throws IOException, JSONException {
         Moci_ExcelsiorPose.load();
@@ -49,6 +64,16 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
         return ship.getCustomData().get(KEY) instanceof Flight f && f.active == Clip.COBRA;
     }
 
+    static Moci_ExcelsiorFireControl weapons(ShipAPI ship) {
+        return ship.getCustomData().get(KEY) instanceof Flight f ? f.pilot.weapons : null;
+    }
+
+    public static void railFired(ShipAPI ship, CombatEngineAPI engine, Moci_ExcelsiorBand band) {
+        if (ship.getCustomData().get(KEY) instanceof Flight f && ship.isAlive() && !ship.isPhased()) {
+            f.lights(engine).fire(band);
+        }
+    }
+
     static float rollCooldown(ShipAPI ship) {
         if (!(ship.getCustomData().get(KEY) instanceof Flight f)) return Float.MAX_VALUE;
         return f.roll.isCooldown() ? f.roll.getCooldownDuration() * (1f - f.roll.getStateCompleteRatio()) : 0f;
@@ -64,25 +89,11 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
             f.finish(false);
             return;
         }
-        if (f.lights == null) {
-            f.lights = new Moci_ExcelsiorLights(ship, f.pose);
-            engine.addLayeredRenderingPlugin(f.lights).getLocation().set(ship.getLocation());
-        }
+        f.lights(engine);
         if (ship.getShipAI() == null) f.pilot.release();
         f.transit.update();
         if (f.active != null) f.enforce();
-        else f.pose.alignGuns();
-        if (engine.getPlayerShip() == ship && ship.getSystem() != null && !ship.isPhased()) {
-            int tier = Moci_FluxShuntOnFireEffect.tier(ship.getCurrFlux());
-            if (f.band != tier) {
-                f.band = tier;
-                f.status = "超分流武装  " + (tier + 1) + " / 6";
-                f.damage = "加农炮 " + Moci_FluxShuntOnFireEffect.damage(false, tier)
-                        + "  机枪 " + Moci_FluxShuntOnFireEffect.damage(true, tier);
-            }
-            engine.maintainStatusForPlayerShip(KEY, ship.getSystem().getSpecAPI().getIconSpriteName(),
-                    f.status, f.damage, false);
-        }
+        else f.pose.cruise(amount);
     }
 
     @Override
@@ -98,8 +109,6 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
         Moci_ExcelsiorLights lights;
         Moci_ExcelsiorBoost boost;
         Clip active;
-        int band = -1;
-        String status, damage;
         CollisionClass collision;
         boolean engines;
         float initial, heading;
@@ -111,6 +120,14 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
             transit = new Moci_ExcelsiorTransit(ship, pilot);
             roll = new Moci_BarrelRoll(ship, this);
             turn = new Moci_Sidewinder(ship, this);
+        }
+
+        Moci_ExcelsiorLights lights(CombatEngineAPI engine) {
+            if (lights == null) {
+                lights = new Moci_ExcelsiorLights(ship, pose);
+                engine.addLayeredRenderingPlugin(lights).getLocation().set(ship.getLocation());
+            }
+            return lights;
         }
 
         boolean available() {
@@ -165,7 +182,10 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
         }
 
         void finish(boolean complete) {
-            if (active == null) return;
+            if (active == null) {
+                pose.restore(); // Death or removal during a passive bank.
+                return;
+            }
             if (boost != null) boost.finish(ship);
             boost = null;
             if (active == Clip.ROLL && ship.getCollisionClass() == CollisionClass.NONE) {
@@ -192,17 +212,10 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
 
         // Reserve the final sim tick for OUT. MagicLib computes effect from elapsed / duration in that state.
         @Override public float getBaseOutDuration() { return 1f / 60f; }
-        @Override public float getBaseActiveDuration() { return (clip == Clip.ROLL ? 1f : 1.25f) - getBaseOutDuration(); }
+        @Override public float getBaseActiveDuration() { return (clip == Clip.ROLL ? ROLL_SECONDS : TURN_SECONDS) - getBaseOutDuration(); }
         @Override public boolean canActivate() { return flight.available(); }
 
-        @Override public String getExtraInfoText() {
-            if (flight.active == clip) return "航速与机动性+30%";
-            if (flight.active != null) return "机动互锁";
-            if (ship.isPhased()) return "相位中";
-            if (ship.getFluxTracker().isOverloadedOrVenting()) return "反应堆忙碌";
-            return clip == Clip.ROLL ? "规避攻击，可开火" : "反转 180°，禁火";
-        }
-        @Override public Color getExtraInfoColor() { return getHUDColor(); }
+        @Override public String getExtraInfoText() { return null; }
 
         @Override public void onActivate() { flight.start(clip); }
 
@@ -214,7 +227,7 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
                 setState(State.COOLDOWN);
                 return;
             }
-            flight.step(isActive() ? stateInterval.getElapsed() * (clip == Clip.ROLL ? 1f : .8f) : 1f);
+            flight.step(isActive() ? stateInterval.getElapsed() * (clip == Clip.ROLL ? 1f / ROLL_SECONDS : 1f / TURN_SECONDS) : 1f);
         }
 
         @Override public void onFinished() {
@@ -222,7 +235,7 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
         }
 
         @Override public void onShipDeath() {
-            if (flight.active == clip) flight.finish(false);
+            if (flight.active == clip || flight.active == null) flight.finish(false);
         }
 
         final boolean ready() { return getState() == State.READY && canActivate(); }
@@ -235,15 +248,15 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
 
     public static final class Moci_BarrelRoll extends Maneuver {
         private Moci_BarrelRoll(ShipAPI ship, Flight flight) { super(ship, flight, Clip.ROLL); }
-        @Override public String getDisplayText() { return "桶滚"; }
+        @Override public String getDisplayText() { return ROLL_NAME; }
         @Override public int getOrder() { return ORDER_SHIP_UNIQUE + 1; }
-        @Override public float getBaseCooldownDuration() { return 6f; }
+        @Override public float getBaseCooldownDuration() { return ROLL_COOLDOWN; }
     }
 
     public static final class Moci_Sidewinder extends Maneuver {
         private Moci_Sidewinder(ShipAPI ship, Flight flight) { super(ship, flight, Clip.COBRA); }
-        @Override public String getDisplayText() { return "响尾蛇机动"; }
+        @Override public String getDisplayText() { return TURN_NAME; }
         @Override public int getOrder() { return ORDER_SHIP_UNIQUE; }
-        @Override public float getBaseCooldownDuration() { return 5f; }
+        @Override public float getBaseCooldownDuration() { return TURN_COOLDOWN; }
     }
 }

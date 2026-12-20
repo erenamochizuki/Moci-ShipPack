@@ -271,6 +271,11 @@ public class Moci_bounty_plugin extends BaseModPlugin {
     @Override
     public PluginPick<AutofireAIPlugin> pickWeaponAutofireAI(WeaponAPI weapon) {
         switch (weapon.getId()) {
+            case data.scripts.weapons.misc.Moci_FluxShuntOnFireEffect.ROTARY:
+                if (weapon.getSlot() == null || !weapon.getSlot().isBuiltIn()
+                        || !"WS0002".equals(weapon.getSlot().getId())) return null;
+                return new PluginPick<>(new data.subsystems.excelsior.Moci_ExcelsiorRotaryAI(weapon),
+                        PickPriority.MOD_SPECIFIC);
             case "Moci_Weapon1":
                 return new PluginPick<AutofireAIPlugin>(new Moci_Weapon1AI(weapon), PickPriority.HIGHEST);
             case "Moci_Aestivalis_Weapon1":
@@ -338,6 +343,7 @@ public class Moci_bounty_plugin extends BaseModPlugin {
         org.moci.mechlib.api.MechLibAPI.registerPage(new Moci_ShipboardAIManagerIntel());
         initShaderLib();
         data.subsystems.excelsior.Moci_ExcelsiorManeuvers.load();
+        data.scripts.weapons.misc.Moci_ExcelsiorSight.loadTooltips();
 
         // 初始化动态部署点系统配置
         initializeDynamicDeploymentSystem();

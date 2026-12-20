@@ -1,6 +1,8 @@
 package data.scripts.weapons.misc;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.DamagingProjectileAPI;
+import com.fs.starfarer.api.loading.ProjectileWeaponSpecAPI;
 import java.awt.Color;
 
 /** Discharge identity follows the round, including after a flux threshold or a ship change. */
@@ -13,14 +15,15 @@ public enum Moci_ExcelsiorBand {
     SURGE("_60", 0xc668ff, 0xff1810, 0xebc2ff, 0xff6a38, 0x8756e6, 0xc90708);
 
     private static final Moci_ExcelsiorBand[] BANDS = values();
-    final String suffix;
+    private final String railWeapon, rotaryWeapon;
     private final String railRound, rotaryRound;
     private final float arcChance, shieldBonus;
     private final Color rail, rotary, railCore, rotaryCore, railTail, rotaryTail;
     private final String cannonSound, rotarySound, shieldSound, impactSound;
 
     Moci_ExcelsiorBand(String suffix, int rail, int rotary, int railCore, int rotaryCore, int railTail, int rotaryTail) {
-        this.suffix = suffix;
+        railWeapon = Moci_FluxShuntOnFireEffect.RAIL + suffix;
+        rotaryWeapon = Moci_FluxShuntOnFireEffect.ROTARY + suffix;
         railRound = Moci_FluxShuntOnFireEffect.RAIL + "_shot" + suffix;
         rotaryRound = Moci_FluxShuntOnFireEffect.ROTARY + "_shot" + suffix;
         arcChance = (.01f * (20 + 16 * ordinal()));
@@ -38,6 +41,17 @@ public enum Moci_ExcelsiorBand {
     }
 
     public static Moci_ExcelsiorBand at(int tier) { return BANDS[tier]; }
+
+    public String weaponId(boolean rotary) { return rotary ? rotaryWeapon : railWeapon; }
+
+    /** The installed mount is a free trigger. Only the six projectile weapon specs carry discharge costs. */
+    public ProjectileWeaponSpecAPI spec(boolean rotary) {
+        return (ProjectileWeaponSpecAPI) Global.getSettings().getWeaponSpec(weaponId(rotary));
+    }
+
+    public float cost(boolean rotary) {
+        return spec(rotary).getEnergyPerShot();
+    }
 
     public static Moci_ExcelsiorBand fromRound(String spec) {
         if (spec != null) {

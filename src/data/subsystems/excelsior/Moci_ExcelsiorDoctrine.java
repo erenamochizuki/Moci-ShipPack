@@ -21,6 +21,16 @@ final class Moci_ExcelsiorDoctrine {
         return gain >= (flux < 1800f ? 240f : 660f) && (trailing < 190f || gain > 910f);
     }
 
+    /** Don't trade the last interception for a little chip damage just before a much larger volley. */
+    static boolean reservePulse(Moci_ExcelsiorThreats f, int charges, boolean fragile, boolean takingHits) {
+        if (charges != 1 || f.reloadDelay <= 1.10f || fragile || takingHits || f.gain >= 315f
+                || f.guided >= 140f || f.pursuit >= 140f || f.interceptable >= 240f) return false;
+        // A pair of light kinetic shots on intact armor is a poor trade for the only
+        // defense against a second, much more dangerous volley.
+        return f.urgent < 130f && f.imminent < 180f
+                || !f.breached && f.kinetic > 0f && f.kinetic == f.incoming && f.kinetic <= 210f;
+    }
+
     static Response defend(Moci_ExcelsiorThreats field, float flux, float room, int charges,
                            boolean ready, boolean roll, boolean cloak, boolean fragile, boolean critical, boolean takingHits) {
         boolean safe = canCollect(field, room, ready);
@@ -37,10 +47,9 @@ final class Moci_ExcelsiorDoctrine {
         if (safe) {
             // Against staggered fire, let the roll cover the small first volley. Save the
             // pulse for the next heavy round, not just the first pellet to enter its radius.
-            boolean save = charges == 1 && field.reloadDelay > 1.1f && flux > 1050f
-                    && field.gain < 285f && field.guided < 140f && !fragile && !takingHits;
+            boolean save = reservePulse(field, charges, fragile, takingHits);
             if (save && roll && (damage >= 80f || sustained || critical && damage > 0f)) return Response.ROLL;
-            if (save && !critical && !sustained && damage < 80f && field.pursuit == 0f) return Response.NONE;
+            if (save && !sustained && field.bypass < avoid) return Response.NONE;
             // Allow following projectiles to enter the pulse. Don't keep waiting for a bigger salvo at impact.
             boolean group = field.trailing >= 100f && field.gain + field.trailing < room - field.pulseCost - 100f;
             if (group && field.urgent == 0f && field.imminent < 130f && field.pursuit < 140f
@@ -59,19 +68,25 @@ final class Moci_ExcelsiorDoctrine {
         if (!safe && cloak && flux > 1600f && field.imminent < 100f && (field.pursuit >= 280f
                 || ready && field.seekers >= 2 && field.guided >= 600f && !field.friendlyFire)) return Response.PHASE;
 
+        // The threat scan looks 0.38 s ahead. Don't spend the start of a short cloak on empty
+        // space: let a straight volley reach the 0.16 s window, checking every tick until then.
+        if (!sustained && field.pursuit == 0f && field.guided == 0f && field.imminent == 0f && field.bypass == 0f
+                && damage > 0f && !field.overlap) return Response.NONE;
+
         // A safe, closeable intercept takes priority over a six-second defensive cooldown.
         boolean closing = ready && !field.friendlyFire && field.bypass < avoid && damage > 0f && field.imminent == 0f
                 && damage + field.gain - field.interceptable < room - field.pulseCost - 72f;
         if (sustained || !safe && field.pursuit >= avoid || !closing && (damage >= avoid || critical && damage > 0f)) {
             if (cloak && roll && charges == 0 && flux > 3200f && field.imminent < 175f && !sustained) return Response.PHASE;
             if (roll) return Response.ROLL;
-            if (cloak && flux > (fragile || takingHits || field.imminent > 300f ? 460f : 950f)) return Response.PHASE;
+            float minimum = field.imminent >= 300f ? 300f : fragile || takingHits ? 460f : 950f;
+            if (cloak && flux > minimum) return Response.PHASE;
         }
         return Response.NONE;
     }
 
     static boolean avoidBlast(float hull, float distance, float approach, float radius) {
-        return hull < .095f && distance - Math.max(0f, approach) * .35f < radius + 72f;
+        return hull > 0f && hull < .095f && radius > 0f && distance - Math.max(0f, approach) * .35f < radius + 72f;
     }
 
     static boolean breakContact(float hull, float lost, boolean underPressure) {
@@ -106,9 +121,9 @@ final class Moci_ExcelsiorDoctrine {
     }
 
     static boolean holdCannon(boolean shielded, boolean burstReady, float targetFlux,
-                              boolean imminentBreak, float flux, int tier, boolean escaping) {
-        if (!shielded || tier == 0) return false;
+                              boolean imminentBreak, float flux, float cost, boolean escaping) {
+        if (!shielded || cost <= 0f) return false;
         // Never spend a high-value discharge just before the rotary knocks down a shield.
-        return escaping && flux - 26f * tier < 950f || burstReady && targetFlux > .68f && imminentBreak;
+        return escaping && flux - cost < 950f || burstReady && targetFlux > .68f && imminentBreak;
     }
 }

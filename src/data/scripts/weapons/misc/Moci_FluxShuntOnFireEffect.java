@@ -14,6 +14,7 @@ import com.fs.starfarer.api.combat.listeners.ApplyDamageResultAPI;
 import com.fs.starfarer.api.combat.listeners.DamageDealtModifier;
 import data.scripts.everyframe.Moci_ExcelsiorTrails;
 import data.subsystems.excelsior.Moci_ExcelsiorManeuvers;
+import data.subsystems.excelsior.Moci_ExcelsiorMomentum;
 import org.dark.shaders.distortion.DistortionShader;
 import org.dark.shaders.distortion.RippleDistortion;
 import org.lazywizard.lazylib.MathUtils;
@@ -35,14 +36,6 @@ public class Moci_FluxShuntOnFireEffect implements OnFireEffectPlugin, OnHitEffe
         return flux >= 400f ? 1 : 0;
     }
 
-    public static String roundId(boolean rotary, int level) {
-        return (rotary ? ROTARY : RAIL) + Moci_ExcelsiorBand.at(level).suffix;
-    }
-
-    public static int damage(boolean rotary, int level) {
-        return Math.round(Global.getSettings().getWeaponSpec(roundId(rotary, level)).getDerivedStats().getDamagePerShot());
-    }
-
     /** One ship-local modifier, restricted to the six real rotary rounds. */
     public static final class ShieldBreaker implements DamageDealtModifier {
         private static final String BONUS = "Moci_excelsior_rotary_shield";
@@ -62,10 +55,6 @@ public class Moci_FluxShuntOnFireEffect implements OnFireEffectPlugin, OnHitEffe
         }
     }
 
-    public static float dischargeCost(boolean rotary, int level, float baseDamage) {
-        return rotary ? .5f * Math.max(0f, baseDamage - 8f) : 26f * level;
-    }
-
     @Override
     public void onFire(DamagingProjectileAPI trigger, WeaponAPI weapon, CombatEngineAPI engine) {
         if (trigger == null || weapon == null || trigger.getSource() == null) return;
@@ -77,18 +66,21 @@ public class Moci_FluxShuntOnFireEffect implements OnFireEffectPlugin, OnHitEffe
         engine.removeEntity(trigger);
         if (Moci_ExcelsiorManeuvers.turning(ship)) return;
 
-        int level = tier(ship.getCurrFlux());
+        int paid = tier(ship.getCurrFlux());
+        int level = Moci_ExcelsiorMomentum.firingTier(ship, paid);
+        Moci_ExcelsiorBand band = Moci_ExcelsiorBand.at(level);
         Vector2f mouth = new Vector2f(weapon.getFirePoint(0));
         // BALLISTIC_AS_BEAM triggers can report a zero facing until their first update.
         float spread = rotary ? weapon.getCurrSpread() * .5f : 0f;
         float angle = weapon.getCurrAngle() + (rotary ? MathUtils.getRandomNumberInRange(-spread, spread) : 0f);
         if (rotary && !ship.hasListenerOfClass(ShieldBreaker.class)) ship.addListener(new ShieldBreaker());
-        CombatEntityAPI round = engine.spawnProjectile(ship, weapon, roundId(rotary, level),
+        CombatEntityAPI round = engine.spawnProjectile(ship, weapon, band.weaponId(rotary),
                 mouth, angle, ship.getVelocity());
         if (!(round instanceof DamagingProjectileAPI shot)) return;
-        // Trigger weapons have zero native cost. Charge only the discharge at the band actually fired.
-        ship.getFluxTracker().decreaseFlux(dischargeCost(rotary, level, shot.getBaseDamageAmount()));
-        Moci_ExcelsiorBand band = Moci_ExcelsiorBand.at(level);
+        // Like SWP, spend existing flux after spawning. spawnProjectile does not fire a second mount.
+        float cost = Moci_ExcelsiorBand.at(paid).cost(rotary);
+        if (cost > 0f) ship.getFluxTracker().decreaseFlux(cost);
+        if (!rotary) Moci_ExcelsiorManeuvers.railFired(ship, engine, band);
         Moci_ExcelsiorTrails.track(engine, shot, rotary, band);
         Vector2f velocity = ship.getVelocity();
         Global.getSoundPlayer().playSound(band.discharge(rotary), 1f, rotary ? .76f : .96f, mouth, velocity);
