@@ -1,12 +1,13 @@
 package data.scripts.everyframe;
 
 import com.fs.starfarer.api.Global;
-import com.fs.starfarer.api.combat.BaseEveryFrameCombatPlugin;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.CombatEngineLayers;
 import com.fs.starfarer.api.combat.DamagingProjectileAPI;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.input.InputEventAPI;
+import data.scripts.combat.Moci_CombatBus;
+import data.scripts.combat.Moci_CombatSink;
 import data.scripts.weapons.misc.Moci_ExcelsiorBand;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.util.vector.Vector2f;
@@ -17,30 +18,38 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** A single combat-local emitter. Only live Excelsior rounds are visited. */
-public final class Moci_ExcelsiorTrails extends BaseEveryFrameCombatPlugin {
+public final class Moci_ExcelsiorTrails implements Moci_CombatSink {
     private static final String KEY = "Moci_ExcelsiorTrails";
 
     private final List<Trail> trails = new ArrayList<>();
     private final SpriteAPI streak = Global.getSettings().getSprite("fx", "Moci_trails_contrail");
     private final SpriteAPI diffusion = Global.getSettings().getSprite("fx", "Moci_trails_smooth");
     private final SpriteAPI arc = Global.getSettings().getSprite("fx", "Moci_trail_zappy");
-    private CombatEngineAPI engine;
+    private final CombatEngineAPI engine;
+
+    private Moci_ExcelsiorTrails(CombatEngineAPI engine) { this.engine = engine; }
 
     public static void track(CombatEngineAPI engine, DamagingProjectileAPI shot, boolean rotary, Moci_ExcelsiorBand band) {
+        if (!Moci_CombatBus.owns(engine)) return;
         Moci_ExcelsiorTrails fx = (Moci_ExcelsiorTrails) engine.getCustomData().get(KEY);
         if (fx == null) {
-            fx = new Moci_ExcelsiorTrails();
+            fx = new Moci_ExcelsiorTrails(engine);
             engine.getCustomData().put(KEY, fx);
-            engine.addPlugin(fx);
+            Moci_CombatBus.register(fx);
         }
         fx.trails.add(new Trail(shot, rotary, band));
     }
 
-    @Override public void init(CombatEngineAPI engine) { this.engine = engine; }
+    @Override public boolean owns(CombatEngineAPI engine) { return engine == this.engine; }
+    @Override public int order() { return ORDER_VISUAL; }
+    @Override public void close() {
+        trails.clear();
+        engine.getCustomData().remove(KEY, this);
+    }
 
     @Override
     public void advance(float amount, List<InputEventAPI> events) {
-        if (engine == null || engine.isPaused() || amount <= 0f) return;
+        if (trails.isEmpty() || amount <= 0f || engine.isPaused()) return;
         for (int i = trails.size() - 1; i >= 0; i--) {
             Trail t = trails.get(i);
             DamagingProjectileAPI p = t.shot;

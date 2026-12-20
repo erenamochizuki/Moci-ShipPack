@@ -19,17 +19,18 @@ import org.lwjgl.util.vector.Vector2f;
 final class Moci_ExcelsiorThreats {
     private final Vector2f velocity = new Vector2f();
     float gain, entering, incoming, interceptable, imminent, beams, bypass;
+    float kinetic;
     float lateral;
     float guided, pursuit, residual, pulseCost, trailing, urgent, reloadDelay;
     int seekers;
-    boolean friendlyFire, overlap, crowded;
+    boolean friendlyFire, overlap, crowded, breached;
     ShipAPI nearest, second, opening, emitter;
     float openingScore, empEdge;
     boolean obstacle;
     int closeHostiles;
 
     void scan(CombatEngineAPI engine, ShipAPI ship, boolean unprotected) {
-        lateral = 0f;
+        lateral = kinetic = 0f;
         gain = entering = incoming = interceptable = imminent = beams = bypass = 0f;
         guided = pursuit = residual = trailing = urgent = 0f;
         var drive = ship.getSystem();
@@ -128,6 +129,7 @@ final class Moci_ExcelsiorThreats {
                 if (!Moci_ExcelsiorUtil.intersects(dx, dy, vx, vy, .38f, radius)) continue;
                 float risk = value * (p.getDamageType() == DamageType.HIGH_EXPLOSIVE ? 1.35f : 1f);
                 incoming += risk;
+                if (p.getDamageType() == DamageType.KINETIC && p.getEmpAmount() <= 0f) kinetic += risk;
                 if (inPulse) interceptable += risk;
                 else if (!absorbable) bypass += risk;
                 if (Moci_ExcelsiorUtil.intersects(dx, dy, vx, vy, .16f, radius)) imminent += risk;

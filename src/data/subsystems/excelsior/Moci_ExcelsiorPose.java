@@ -47,6 +47,8 @@ final class Moci_ExcelsiorPose {
             }
         }
         Global.getSettings().loadTexture(DIR + "exhaust.png");
+        Global.getSettings().loadTexture(DIR + "phase.png");
+        Global.getSettings().loadTexture(DIR + "rail_flash.png");
         Global.getSettings().loadTexture(DIR + "shunt_reticle.png");
     }
 
@@ -80,16 +82,28 @@ final class Moci_ExcelsiorPose {
 
         // 112px tile in a 128px cell with an 8px guard on a 1024px texture, row 0 at GL bottom.
         void select(SpriteAPI s) {
+            selectCell(s, index & 7, index >> 3);
+        }
+
+        // Phase rows (bottom first) are port 15°, port 7.5°, level, starboard 7.5°, starboard 15°.
+        int phaseRow() {
+            if (clip != Clip.ROLL) return Bank.LIMIT;
+            int offset = index > clip.frames.length / 2 ? index - clip.frames.length : index;
+            return Math.abs(offset) <= Bank.LIMIT ? Bank.LIMIT + offset : Bank.LIMIT;
+        }
+
+        static void selectCell(SpriteAPI s, int column, int row) {
             s.setSize(112f, 112f);
             s.setCenter(56f, 56f);
             s.setTexWidth(112f / 1024f);
             s.setTexHeight(112f / 1024f);
-            s.setTexX((index & 7) * .125f + 8f / 1024f);
-            s.setTexY((index >> 3) * .125f + 8f / 1024f);
+            s.setTexX(column * .125f + 8f / 1024f);
+            s.setTexY(row * .125f + 8f / 1024f);
         }
     }
 
     private final ShipAPI ship;
+    private final Bank bank = new Bank();
     private final SpriteAPI[] hulls = new SpriteAPI[2], lights = new SpriteAPI[2];
     private final List<Mount> mounts = new ArrayList<>(4);
     private SpriteAPI idle;
@@ -122,16 +136,73 @@ final class Moci_ExcelsiorPose {
         }
     }
 
-    void alignGuns() {
+    private void alignGuns() {
         bindMounts();
         for (Mount mount : mounts) {
             if (mount.port < 4) mount.project(current, ship.getFacing());
         }
     }
 
-    void begin(Clip clip) {
+    /** A positive baked X roll lowers the starboard wing; positive game yaw turns to port. */
+    static final class Bank {
+        private static final float RESPONSE = .09f;
+        private static final float THRESHOLD = .66f;
+        private static final int LIMIT = 2; // 7.5 degrees per frame, at most 15 degrees.
+        private float lean;
+        private int step;
+
+        int advance(float amount, int strafe, float yaw, float maxYaw) {
+            // Follow actual yaw, not counter-thrust while braking a turn. A sustained
+            // strafe takes precedence over a turn in the opposite direction.
+            float turn = Math.max(-1f, Math.min(1f, -yaw / Math.max(1f, maxYaw)));
+            float target = strafe == 0 ? LIMIT * turn : LIMIT * strafe + turn;
+            target = Math.max(-LIMIT, Math.min(LIMIT, target));
+            // Time-based smoothing and a dead band on each side of the frame boundary
+            // keep mouse corrections and alternating AI thrust from flickering the atlas.
+            lean += (target - lean) * (amount / (RESPONSE + amount));
+            if (lean > step + THRESHOLD) step++;
+            else if (lean < step - THRESHOLD) step--;
+            return step < 0 ? Clip.ROLL.frames.length + step : step;
+        }
+
+        void reset() {
+            lean = 0f;
+            step = 0;
+        }
+    }
+
+    void cruise(float amount) {
+        var motors = ship.getEngineController();
+        int index = 0;
+        if (motors == null || motors.isDisabled() || motors.isFlamedOut()
+                || ship.isLanding() || ship.controlsLocked() || ship.getFluxTracker().isOverloadedOrVenting()) {
+            bank.reset();
+        } else {
+            int strafe = (motors.isStrafingRight() ? 1 : 0) - (motors.isStrafingLeft() ? 1 : 0);
+            index = bank.advance(amount, strafe, ship.getAngularVelocity(), ship.getMaxTurnRate());
+        }
+        if (index != 0) {
+            if (idle == null) prepare(Clip.ROLL);
+            apply(Clip.ROLL.frames[index]);
+        } else if (idle != null) {
+            restore();
+        } else {
+            alignGuns();
+        }
+    }
+
+    private void prepare(Clip clip) {
         bindMounts();
-        idle = ship.getSpriteAPI();
+        // A maneuver can take over from cruise without a neutral frame in between.
+        if (idle == null) idle = ship.getSpriteAPI();
+        if (hulls[clip.ordinal()] == null) {
+            hulls[clip.ordinal()] = Global.getSettings().getSprite(DIR + clip.name + ".png");
+        }
+    }
+
+    void begin(Clip clip) {
+        bank.reset();
+        prepare(clip);
         if (clip == Clip.COBRA && ship.getExactBounds() != null) {
             List<BoundsAPI.SegmentAPI> edges = ship.getExactBounds().getOrigSegments();
             restShape = new float[edges.size() * 2];
@@ -141,10 +212,7 @@ final class Moci_ExcelsiorPose {
                 restShape[2 * i + 1] = point.y;
             }
         }
-        if (hulls[clip.ordinal()] == null) {
-            hulls[clip.ordinal()] = Global.getSettings().getSprite(DIR + clip.name + ".png");
-        }
-        current = null;
+        current = null; // Idle also refers to roll frame zero but uses the native ship sprite.
         apply(clip.frames[0]);
     }
 
@@ -161,8 +229,10 @@ final class Moci_ExcelsiorPose {
     }
 
     void restore() {
+        bank.reset();
+        if (idle == null) return;
         for (Mount mount : mounts) mount.restore();
-        if (idle != null) ship.setSprite(idle);
+        ship.setSprite(idle);
         idle = null;
         ShaderLib.overrideShipTexture(ship, null);
         if (restShape != null && restShape.length >= 6 && !ship.isPiece()) setShape(restShape);

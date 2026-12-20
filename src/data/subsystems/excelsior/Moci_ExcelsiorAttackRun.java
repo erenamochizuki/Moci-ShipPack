@@ -6,6 +6,7 @@ import data.scripts.weapons.misc.Moci_FluxShuntOnFireEffect;
 
 /** Local intercept control. No velocity teleports or forced fire. Leave route finding to the fleet AI. */
 final class Moci_ExcelsiorAttackRun {
+    static final float BRAKE_HULL = .32f;
     private float dx, dy, vx, vy;
     private float radius;
     float distance, gap, closing, alignment;
@@ -45,6 +46,14 @@ final class Moci_ExcelsiorAttackRun {
                 && closing < 70f && alignment > .88f;
     }
 
+    /** Start braking before the kill. A roll can end in the time between our shot and the explosion. */
+    static boolean brakeForBlast(float hull, float distance, float closing, float decel, float blast) {
+        if (hull > BRAKE_HULL || blast <= 0f || closing < -35f) return false;
+        float speed = Math.max(0f, closing);
+        float coast = Math.min(200f, speed * speed * .5f / Math.max(80f, decel));
+        return distance - coast < blast + 100f;
+    }
+
     /** A wingman can shoot over a line drawn to a ship's edge. Aim for the solid inner part. */
     static boolean screened(float x, float y, float wx, float wy, float radius) {
         float length2 = wx * wx + wy * wy;
@@ -59,7 +68,15 @@ final class Moci_ExcelsiorAttackRun {
         float desired = desiredGap(exposed, roll, target.isFrigate(), weak);
         ShipAPI wing = field.flank(target);
         boolean arcZone = field.emitter != null && field.empEdge > -330f;
-        if (arcZone && alignment > .4f) {
+        // A charged roll can finish a shieldless frigate or destroyer inside one firing cycle.
+        boolean closingStrike = roll && closing > 90f && ship.getCurrFlux() >= 4000f && target.getHitpoints() < 3600f
+                && !Moci_ExcelsiorFireControl.covered(target, ship.getLocation());
+        if (alignment > .64f && brakeForBlast(closingStrike ? BRAKE_HULL : target.getHullLevel(), distance, closing,
+                ship.getDeceleration(), target.getShipExplosionRadius())) {
+            ship.blockCommandForOneFrame(ShipCommand.ACCELERATE);
+            ship.blockCommandForOneFrame(ShipCommand.DECELERATE);
+            ship.giveCommand(ShipCommand.ACCELERATE_BACKWARDS, null, 0);
+        } else if (arcZone && alignment > .4f) {
             // Begin braking while both targets are still moving toward us. The rotary gun
             // can reach just outside an emitter's radius; closing any farther only disables it.
             float lead = Math.max(0f, Math.min(265f, closing * .62f));
@@ -126,6 +143,20 @@ final class Moci_ExcelsiorAttackRun {
         }
     }
 
+    void slip(ShipAPI ship, ShipAPI target) {
+        if (target != orbit) {
+            orbit = target;
+            leftOrbit = Math.abs(side) > 35f ? side > 0f : port < 0f;
+        }
+        if (gap < 290f && closing > -45f) {
+            ship.blockCommandForOneFrame(ShipCommand.ACCELERATE);
+            ship.giveCommand(ShipCommand.ACCELERATE_BACKWARDS, null, 0);
+        }
+        ship.blockCommandForOneFrame(ShipCommand.DECELERATE);
+        strafe(ship, leftOrbit);
+        face(ship);
+    }
+
     void evade(ShipAPI ship, boolean left) {
         ship.blockCommandForOneFrame(ShipCommand.DECELERATE);
         if (alignment > .45f) ship.blockCommandForOneFrame(ShipCommand.ACCELERATE);
@@ -141,7 +172,8 @@ final class Moci_ExcelsiorAttackRun {
     /** Keep acquiring the mark through a phase pass, even when the mark has a PD drone. */
     void face(ShipAPI ship) {
         if (gap < 1650f) {
-            int tier = Moci_FluxShuntOnFireEffect.tier(ship.getCurrFlux());
+            int paid = Moci_FluxShuntOnFireEffect.tier(ship.getCurrFlux());
+            int tier = Moci_ExcelsiorMomentum.firingTier(ship, paid);
             // Lead the two narrow hardpoints together, then let each barrel refine its own aim.
             float turn = leadAngle(distance, alignment, port, side, closing, 1125f + 108f * tier);
             float w = ship.getAngularVelocity();

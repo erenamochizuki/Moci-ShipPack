@@ -4,9 +4,7 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.BeamAPI;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
-import com.fs.starfarer.api.combat.CombatEngineLayers;
 import com.fs.starfarer.api.combat.CombatEntityAPI;
-import com.fs.starfarer.api.combat.BaseCombatLayeredRenderingPlugin;
 import com.fs.starfarer.api.combat.DamageAPI;
 import com.fs.starfarer.api.combat.DamagingProjectileAPI;
 import com.fs.starfarer.api.combat.DamageType;
@@ -14,14 +12,12 @@ import com.fs.starfarer.api.combat.MissileAPI;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
-import com.fs.starfarer.api.combat.ShipSystemAPI.SystemState;
-import com.fs.starfarer.api.combat.ViewportAPI;
 import com.fs.starfarer.api.combat.listeners.DamageTakenModifier;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.util.IntervalUtil;
-import data.shipsystems.scripts.phase.Moci_PhaseShuntDriveStats;
 import data.scripts.util.Moci_ExcelsiorMulti;
 import data.scripts.util.Moci_ExcelsiorUtil;
+import data.subsystems.excelsior.Moci_ExcelsiorMomentum;
 import java.awt.Color;
 import java.util.List;
 import org.dark.shaders.light.LightShader;
@@ -41,7 +37,6 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
     public static final float VENT_BONUS = 200f;
 
     private static final String ARC_TIMER = "moci.excelsior.reactor.timer";
-    private static final String INDICATORS = "Moci_IndicatorRendererObject";
 
     private static final Color VENT_COLOR_CORE = new Color(255, 100, 175);
     private static final Color VENT_COLOR_CORE_DARK = new Color(150, 0, 50);
@@ -56,11 +51,6 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
     public void advanceInCombat(ShipAPI ship, float amount) {
         CombatEngineAPI engine = Global.getCombatEngine();
         if (engine == null) return;
-        if (engine.getPlayerShip() == ship && !engine.getCustomData().containsKey(INDICATORS)) {
-            engine.addLayeredRenderingPlugin(new IndicatorRenderer());
-            engine.getCustomData().put(INDICATORS, true);
-        }
-
         if (engine.isPaused()) return;
         if (ship.isHulk()) {
             if (!Boolean.TRUE.equals(ship.getCustomData().get("Moci_excelsiordeath"))) {
@@ -179,6 +169,7 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
     @Override
     public void applyEffectsAfterShipCreation(ShipAPI ship, String id) {
         ship.addListener(new ExcelsiorBeamSucc(ship));
+        Moci_ExcelsiorMomentum.install(ship);
     }
 
     @Override
@@ -275,50 +266,4 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
         return base + Math.min(112f - base, Math.max(0f, diameter * pixelsPerUnit - 6f) * .83f);
     }
 
-    /** One passive overlay per battle. Screen-space arms keep the projectile center unobstructed. */
-    private static final class IndicatorRenderer extends BaseCombatLayeredRenderingPlugin {
-        private final SpriteAPI reticle = Global.getSettings().getSprite("graphics/ships/excelsior/shunt_reticle.png");
-
-        IndicatorRenderer() {
-            super(CombatEngineLayers.FF_INDICATORS_LAYER);
-            reticle.setAdditiveBlend();
-        }
-
-        @Override
-        public void advance(float amount) {
-            ShipAPI player = Global.getCombatEngine().getPlayerShip();
-            if (player != null) entity.getLocation().set(player.getLocation());
-        }
-
-        @Override
-        public float getRenderRadius() {
-            ShipAPI player = Global.getCombatEngine().getPlayerShip();
-            return player == null ? 0f : Moci_PhaseShuntDriveStats.range(player) + 160f;
-        }
-
-        @Override
-        public void render(CombatEngineLayers layer, ViewportAPI viewport) {
-            CombatEngineAPI engine = Global.getCombatEngine();
-            ShipAPI ship = engine.getPlayerShip();
-            if (ship == null || !ship.isAlive() || !engine.isUIShowingHUD() || ship.getSystem() == null
-                    || ship.getSystem().isOutOfAmmo() || ship.getSystem().getState() != SystemState.IDLE
-                    || ship.getFluxTracker().isOverloadedOrVenting()) return;
-            String hull = ship.getHullSpec().getBaseHullId();
-            if (!hull.startsWith("Moci_excelsior") && !hull.startsWith("Moci_boss_excelsior")) return;
-
-            var targets = Moci_ExcelsiorUtil.shuntTargets(ship, Moci_PhaseShuntDriveStats.range(ship));
-            if (targets.isEmpty()) return;
-            float pixel = viewport.convertScreenWidthToWorldWidth(1f);
-            float pixelsPerUnit = 1f / Math.max(.001f, pixel);
-            float density = Math.min(1f, Math.max(0, targets.size() - 5) * .05f);
-            reticle.setAlphaMult(viewport.getAlphaMult() * (.90f - .23f * density));
-            for (CombatEntityAPI target : targets) {
-                Vector2f at = target.getLocation();
-                if (!viewport.isNearViewport(at, 56f * pixel)) continue;
-                float size = pixel * indicatorPixels(target, pixelsPerUnit);
-                reticle.setSize(size, size);
-                reticle.renderAtCenter(at.x, at.y);
-            }
-        }
-    }
 }

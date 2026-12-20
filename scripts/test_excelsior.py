@@ -16,6 +16,8 @@ import zipfile
 
 from PIL import Image, ImageChops
 
+from bake_excelsior_phase import BANKS, bake, box
+
 ROOT = Path(__file__).resolve().parents[1]
 MOD = ROOT / "MociShipPack"
 DATA = MOD / "data"
@@ -38,7 +40,8 @@ def read_json(name):
 
 def entries(name):
     with (DATA / name).open(encoding="utf-8-sig", newline="") as csv_file:
-        return [r for r in csv.DictReader(csv_file) if (r["id"] or "").startswith(HULL)]
+        return [r for r in csv.DictReader(csv_file) if (r["id"] or "").startswith(HULL)
+                or name == "hullmods/hull_mods.csv" and r["id"] == "Moci_phasedrive"]
 
 
 def one_per_id(rows):
@@ -69,11 +72,15 @@ def hull_and_weapons():
             "Independent shunt and phase controls")
     require(not any("ifield" in item.lower() for item in hull["builtInMods"] + loadout["hullMods"]),
             "Do not intercept the beam converter")
-    require(all(float(ship[key] or 0) == 0 for key in ("phase cost", "phase upkeep")), "Native phase cost")
+    require(float(ship["phase cost"]) == 0 and float(ship["phase upkeep"]) < 0, "Native fuel-consuming cloak")
+    fuel = read_json("shipsystems/Moci_excelsiorphase.system")
+    require(0 < fuel["mociStopFlux"] < fuel["mociStartFlux"], "Invalid phase thresholds")
     cloak = one_per_id(entries("shipsystems/ship_systems.csv"))[ship["defense id"]]
+    require(cloak["hardFlux"].upper() == "TRUE" and cloak["noHardDissipation"].upper() == "TRUE",
+            "Phase endurance expects native hard flux upkeep")
     require(all(float(cloak[key] or 0) == 0 for key in ("flux/second", "f/s (base rate)", "f/s (base cap)",
                                                      "flux/use", "f/u (base rate)", "f/u (base cap)")),
-            "The phase controller alone pays for the cloak")
+            "Only ship_data.csv defines the native phase costs")
     for key in ["defense id", "system id"]:
         src = (DATA / "shipsystems" / (ship[key] + ".system")).read_text(encoding="utf-8-sig")
         require(re.search(r'"aiType"\s*:\s*"CUSTOM"', src), key + " must not default to vanilla AI")
@@ -84,6 +91,7 @@ def hull_and_weapons():
     for j, name in enumerate(GUNS):
         prev = [0] * 4
         hues = []
+        costs = []
         for suffix in ("", "_0", "_4", "_12", "_24", "_40", "_60"):
             wid = name + suffix
             row = weapons[wid]
@@ -91,14 +99,23 @@ def hull_and_weapons():
             pid = name + "_shot" + suffix
             bullet = read_json(f"weapons/proj/{pid}.proj")
             require(wid == spec["id"] and pid == spec["projectileSpecId"] == bullet["id"], wid)
-            require("SYSTEM" in row["hints"].split(","), wid + " hints")
-            require(float(row["energy/shot"]) == 0, wid + " must sample flux before withdrawal")
+            hints = {hint.strip() for hint in row["hints"].split(",")}
+            require("SYSTEM" in hints, wid + " hints")
+            if j:
+                require({"PD", "PD_ALSO"} <= hints, wid + " point defense")
+            cost = float(row["energy/shot"])
+            require(math.isfinite(cost) and cost >= 0 and not float(row["energy/second"] or 0), wid + " shot cost")
             require((MOD / spec["hardpointSprite"]).is_file(), wid + " sprite")
             if not suffix:
+                require(cost == 0, wid + " trigger must never generate flux or block fire near capacity")
+                require(row["customPrimary"].count("{%s}") == 3 and "消耗" in row["customPrimary"],
+                        wid + " damage, cost and range highlights")
+                require(("护盾" if j else "电弧") in row["customAncillary"], wid + " special effect")
                 require(bullet["collisionClass"] == "NONE", pid + " trigger")
                 require(spec["everyFrameEffect"] != bullet["onFireEffect"], "Duplicate firing callback")
                 types.update([spec["everyFrameEffect"], bullet["onFireEffect"]])
                 continue
+            costs.append(cost)
             require("onFireEffect" not in bullet and "everyFrameEffect" not in spec, pid + " recursion")
             require(pid in lights and bullet["collisionClass"] == "RAY", pid + " visual/physical data")
             rgb = bullet["fringeColor"][:3]
@@ -125,6 +142,7 @@ def hull_and_weapons():
             require(46 < hues[0] < 60 and 0 <= hues[-1] < 6 and
                     all(a > b for a, b in zip(hues, hues[1:])), "Rotary must progress yellow to red")
         require(prev[2] == int(weapons[name]["damage/shot"]), name + " max damage")
+        require(len(costs) == 6 and costs[0] == 0 and max(costs) > 0, name + " free base and charged tiers")
         require(float(weapons[name]["chargedown"]) == (.5, .085)[j], name + " cadence")
     with zipfile.ZipFile(JAR) as archive:
         for name in types:
@@ -203,6 +221,55 @@ def images(hull, source):
             require(meta[clip][0]["ports"][3] < 0 < meta[clip][24]["ports"][3], "Inverted rotary")
 
 
+def phase_glow():
+    cloak = read_json("shipsystems/Moci_excelsiorphase.system")
+    require("phaseHighlight" not in cloak and "phaseDiffuse" not in cloak, "Static cloak overlay")
+    folder = MOD / "graphics/ships/excelsior"
+    atlas = Image.open(folder / "phase.png").convert("RGBA")
+    require(atlas.size == (1024, 1024) and atlas.tobytes() == bake(folder).tobytes(),
+            "Stale phase atlas: run scripts/bake_excelsior_phase.py")
+    colors = Image.open(folder / "roll.png").convert("RGBA")
+    seen = set()
+    for row, frame in enumerate(BANKS):
+        hull = colors.crop(box(frame % 8, frame // 8)).getchannel("A")
+        for column in range(8):
+            cell = atlas.crop(box(column, row))
+            seen.add(hashlib.sha256(cell.tobytes()).digest())
+            glow = cell.getchannel("A")
+            require(glow.getbbox() and not ImageChops.subtract(hull, glow.point(lambda v: 255 if v else 0)).getbbox(),
+                    f"Phase silhouette {frame}/{column}")
+    require(len(seen) == 40, "Expected five banks with eight distinct phase frames each")
+
+
+def rail_flash():
+    """48 poses × 5 discharge samples. Two edge-on poses hide the luminous rail."""
+    folder = MOD / "graphics/ships/excelsior"
+    sheet = Image.open(folder / "rail_flash.png").getchannel("A")
+    hull = Image.open(folder / "roll.png").getchannel("A")
+    require(sheet.size == (1024, 1024), "Rail atlas")
+    for frame in range(48):
+        body = hull.crop(box(frame % 8, frame // 8)).crop((26, 10, 86, 70))
+        samples = set()
+        centers = []
+        for key in range(5):
+            x = frame % 16 * 64 + 2
+            y = (15 - frame // 16 * 5 - key) * 64 + 2
+            tile = sheet.crop((x, y, x+60, y+60))
+            require(not ImageChops.subtract(tile, body).getbbox(), "Rail outside hull")
+            if frame in (36, 37):
+                require(tile.getbbox() is None, "Occluded rail shining through hull")
+                continue
+            require(tile.getbbox() is not None, f"Missing rail {frame}/{key}")
+            samples.add(tile.tobytes())
+            if frame in BANKS:
+                require(tile.getbbox()[2] <= 25, "Rail crossed into cockpit or rotary")
+                data = tile.tobytes()
+                centers.append(sum(i // 60 * a for i, a in enumerate(data)) / sum(data))
+        if frame not in (36, 37):
+            require(len(samples) == 5, f"Repeated discharge frames for roll {frame}")
+        require(all(a > b for a, b in zip(centers, centers[1:])), "Rail pulse must travel forward")
+
+
 def sounds():
     text = (DATA / "config/sounds.json").read_text(encoding="utf-8-sig")
     ids = re.findall(r'"(moci_(?:sys|fx|wpn)_excelsior_\w+)"\s*:\s*(\[[^\]]+\])', text)
@@ -236,8 +303,11 @@ def main():
     parser.add_argument("--source", type=Path, help="Optional original Kestrel-Final directory")
     args = parser.parse_args()
     images(hull_and_weapons(), args.source)
+    phase_glow()
+    rail_flash()
     sounds()
-    print("Excelsior data: 108 poses, 107 normal maps, 2 emitters, 12 rounds, reticle and 65 sounds passed")
+    print("Excelsior data: 108 poses, 107 normal maps, 40 phase frames, 48 x 5 rail cells, "
+          "2 emitters, 12 rounds, reticle and 65 sounds passed")
     home = os.environ.get("JAVA_HOME")
     compiler = shutil.which(str(Path(home) / "bin/javac") if home else "javac")
     if not compiler:
@@ -247,8 +317,11 @@ def main():
         cp = os.pathsep.join(map(str, (tmp, JAR, args.lib.resolve() / "*")))
         subprocess.run([compiler, "--release", "17", "-proc:none", "-encoding", "UTF-8", "-cp", cp,
                         "-d", tmp, ROOT / "scripts/tests/ExcelsiorRegression.java"], check=True)
+        mods = one_per_id(entries("hullmods/hull_mods.csv"))
         subprocess.run([java, "-Djava.awt.headless=true", "-cp", cp,
-                        "data.subsystems.excelsior.ExcelsiorRegression", DATA / "config/Moci_Excelsior.json"],
+                        "data.subsystems.excelsior.ExcelsiorRegression", DATA / "config/Moci_Excelsior.json",
+                        mods[HULL + "_maneuvers"]["desc"], mods[HULL + "reactor"]["desc"],
+                        mods["Moci_phasedrive"]["desc"]],
                        cwd=tmp, check=True)
 
 

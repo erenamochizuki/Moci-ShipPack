@@ -10,9 +10,8 @@
     "blockActionsWhileChargingDown":false,
     
     "canNotCauseOverload":true,
-
-    "phaseHighlight":"_glow1",
-    "phaseDiffuse":"_glow2",
+    "mociStartFlux":125,
+    "mociStopFlux":100,
 
     "effectColor1":[255,150,200,255],
     "effectColor2":[255,0,200,255],

@@ -20,19 +20,21 @@ final class Moci_ExcelsiorTactics {
     private final Moci_ExcelsiorAttackRun run = new Moci_ExcelsiorAttackRun();
     private final Moci_ExcelsiorFlank flank = new Moci_ExcelsiorFlank();
     private final Moci_ExcelsiorPhaseRoute route = new Moci_ExcelsiorPhaseRoute();
-    private final Moci_ExcelsiorFireControl weapons = new Moci_ExcelsiorFireControl();
+    final Moci_ExcelsiorFireControl weapons = new Moci_ExcelsiorFireControl();
     private Approach mode = Approach.PROBE;
     private Response response = Response.NONE;
     private boolean reverse, controlled;
     private float nextScan, lastPulse = -1f, lastOrder = -1f, lastUpdate = -1f;
     private float previousHull, recentLoss;
     private float phaseStart = -1f, collectUntil, nextArmorCheck;
-    private boolean worn;
     private boolean servicing, crossing, commit, awaitingCloak;
     private ShipAPI target;
+    private ShipAPI pursuit;
+    private float pursueUntil;
     private float lastContact = -10f, nextOrderCheck;
     private boolean freeToPursue, freeToSwitch;
-    private float holdTargetUntil;
+    private float holdTargetUntil, crossfireUntil;
+    private boolean inGap;
 
     Moci_ExcelsiorTactics(ShipAPI ship) {
         this.ship = ship;
@@ -41,17 +43,17 @@ final class Moci_ExcelsiorTactics {
     void release() {
         if (!controlled) return;
         controlled = false;
-        target = field.nearest = field.second = field.emitter = field.opening = null;
+        pursuit = target = field.nearest = field.second = field.emitter = field.opening = null;
         run.clear();
         flank.clear();
         nextScan = collectUntil = recentLoss = nextArmorCheck = 0f;
-        worn = false;
+        field.breached = false;
         servicing = crossing = commit = awaitingCloak = false;
         route.reset();
         lastPulse = -1f;
         lastContact = -10f;
         nextOrderCheck = 0f;
-        holdTargetUntil = 0f;
+        holdTargetUntil = crossfireUntil = 0f;
         freeToPursue = freeToSwitch = false;
         lastUpdate = lastOrder = phaseStart = -1f;
         mode = Approach.PROBE;
@@ -94,11 +96,18 @@ final class Moci_ExcelsiorTactics {
             return;
         }
         flags.setFlag(AIFlags.DO_NOT_VENT, .18f);
+        if (now >= nextArmorCheck || ship.isPhased() && field.breached) {
+            field.breached = depletedArmor(ship);
+            nextArmorCheck = now + .24f;
+        }
         if (now >= nextScan || field.incoming > 0f || field.gain > 0f || system.isChargeup()) {
             boolean unprotected = !ship.isPhased() && !rollReady && !Moci_ExcelsiorManeuvers.maneuvering(ship)
                     && (system.isOutOfAmmo() || system.getCooldownRemaining() > .24f)
                     && (ship.getCurrFlux() < 460f || cloak.getCooldownRemaining() > .24f);
+            inGap = unprotected;
             field.scan(engine, ship, unprotected);
+            // Don't commit to a firing lock just because a nearby opponent disappeared for a dash.
+            if (field.closeHostiles >= 2) crossfireUntil = now + .48f;
             ShipAPI selected = chooseTarget(engine, flags, assigned);
             if (selected != target) lastContact = -10f;
             target = selected;
@@ -151,17 +160,22 @@ final class Moci_ExcelsiorTactics {
             if (flank.active()) Moci_ExcelsiorFlank.brake(ship);
             return;
         }
-        if (!retreat) weapons.advance(ship, target, now, mode == Approach.BREAK);
-        if (!maneuver && !pulsePending && commit && !ship.isPhased() && response == Response.NONE
+        weapons.advance(ship, target, now, mode == Approach.BREAK,
+                field.closeHostiles >= 2 || takingHits || fragile || critical, retreat);
+        // A pulse cannot absorb a ship explosion. Protect the roll-to-phase handoff even
+        // if overlap or a last-second course change has already ended the attack run.
+        boolean nearBlast = !retreat && target != null && !ship.isPhased()
                 && Moci_ExcelsiorDoctrine.avoidBlast(target.getHullLevel(), run.distance, run.closing,
-                target.getShipExplosionRadius())) {
+                target.getShipExplosionRadius());
+        boolean canShelter = nearBlast && flux > 680f && cloak.getState() == ShipSystemAPI.SystemState.IDLE;
+        if (!maneuver && !pulsePending && nearBlast) {
             if (rollReady) response = Response.ROLL;
-            else if (flux > 680f && cloak.getState() == ShipSystemAPI.SystemState.IDLE) response = Response.PHASE;
+            else if (canShelter) response = Response.PHASE;
         }
 
         if (maneuver) {
             // The roll prevents collisions, but it need not waste an entire salvo passing overhead.
-            if (ready && Moci_ExcelsiorDoctrine.collectDuringRoll(field.gain, field.trailing, field.guided,
+            if (ready && !canShelter && Moci_ExcelsiorDoctrine.collectDuringRoll(field.gain, field.trailing, field.guided,
                     flux, system.getAmmo() == 1 && field.reloadDelay > 1.1f)
                     && Moci_ExcelsiorDoctrine.canCollect(field, ship.getMaxFlux() - flux, true)) pulse(now);
             recentLoss = 0f;
@@ -173,6 +187,7 @@ final class Moci_ExcelsiorTactics {
         }
         if (response == Response.SHUNT || response == Response.NONE && now < collectUntil
                 && field.gain >= (flux > 3300f ? 410f : 130f)
+                && !Moci_ExcelsiorDoctrine.reservePulse(field, system.getAmmo(), fragile, takingHits)
                 && Moci_ExcelsiorDoctrine.canCollect(field, ship.getMaxFlux() - flux, ready)) {
             response = Response.SHUNT;
             pulse(now);
@@ -187,7 +202,7 @@ final class Moci_ExcelsiorTactics {
         if (response == Response.NONE && !retreat && !critical && !ship.isPhased()
                 && !flags.hasFlag(AIFlags.RUN_QUICKLY) && !field.overlap && field.incoming < 60f
                 && field.beams < 100f && !system.isChargeup()) {
-            reverse = mode != Approach.BREAK && !flags.hasFlag(AIFlags.AVOIDING_BORDER)
+            reverse = turnReady && mode != Approach.BREAK && now >= crossfireUntil && !flags.hasFlag(AIFlags.AVOIDING_BORDER)
                     && shouldReverse(ship, target);
             if (!reverse && commit && rollReady && field.closeHostiles <= 1 && !field.crowded && field.emitter == null
                     && Moci_ExcelsiorAttackRun.boostIntercept(run.gap, run.closing, run.alignment, flux,
@@ -214,6 +229,21 @@ final class Moci_ExcelsiorTactics {
         boolean maySwitch = freeToSwitch && !ship.isRetreating() && !ship.isDirectRetreat()
                 && !flags.hasFlag(AIFlags.ESCORT_OTHER_SHIP) && !flags.hasFlag(AIFlags.AVOIDING_BORDER)
                 && !flags.hasFlag(AIFlags.DO_NOT_PURSUE) && !Moci_ExcelsiorManeuvers.turning(ship);
+        // A short displacement can clear the host's lock. Remember the damaged mark but
+        // never aim at an invisible ship or pursue a ship past an explicit fleet order.
+        if (!maySwitch || lastUpdate >= pursueUntil) pursuit = null;
+        if (maySwitch && !field.obstacle && !field.overlap) {
+            if (pursuit != null && Moci_ExcelsiorThreats.valid(ship, pursuit, fog) && canFinish(pursuit)) {
+                if (locked != pursuit) ship.setShipTarget(pursuit);
+                return pursuit;
+            }
+            if (Moci_ExcelsiorThreats.valid(ship, target, fog) && canFinish(target)) {
+                pursuit = target;
+                pursueUntil = lastUpdate + 1.1f;
+                if (locked != target) ship.setShipTarget(target);
+                return target;
+            }
+        }
         if (maySwitch && Moci_ExcelsiorThreats.valid(ship, target, fog) && keepTarget(target)) {
             if (target != locked) ship.setShipTarget(target);
             return target;
@@ -231,6 +261,19 @@ final class Moci_ExcelsiorTactics {
         if (flags.getCustom(AIFlags.MANEUVER_TARGET) instanceof ShipAPI t
                 && Moci_ExcelsiorThreats.valid(ship, t, fog)) return t;
         return field.nearest;
+    }
+
+    private boolean canFinish(ShipAPI unit) {
+        if (unit.getHullLevel() > .7f && unit.getFluxLevel() < .86f && !unit.getFluxTracker().isOverloadedOrVenting())
+            return false;
+        float dx = unit.getLocation().x - ship.getLocation().x;
+        float dy = unit.getLocation().y - ship.getLocation().y;
+        float reach = unit.getCollisionRadius() + 765f;
+        float d2 = dx * dx + dy * dy;
+        if (d2 > reach * reach) return false;
+        double heading = Math.toRadians(ship.getFacing());
+        float along = dx * (float) Math.cos(heading) + dy * (float) Math.sin(heading);
+        return along > 0f && along * along > .18f * d2;
     }
 
     private boolean keepTarget(ShipAPI unit) {
@@ -261,16 +304,12 @@ final class Moci_ExcelsiorTactics {
 
     private void manageCloak(CombatEngineAPI engine, ShipSystemAPI cloak, float now, float flux, boolean retreat, boolean turnReady) {
         float seconds = Moci_ExcelsiorPhaseStats.remaining(ship);
-        boolean mayFly = freeToPursue && !retreat && !field.obstacle
+        boolean mayFly = freeToPursue && !retreat && (!field.obstacle || field.overlap)
                 && !ship.getAIFlags().hasFlag(AIFlags.AVOIDING_BORDER);
         if (cloak.getState() != ShipSystemAPI.SystemState.IDLE) awaitingCloak = false;
         if (cloak.isChargedown()) {
             if (flank.active()) Moci_ExcelsiorFlank.brake(ship);
             return;
-        }
-        if (now >= nextArmorCheck) {
-            worn = depletedArmor(ship);
-            nextArmorCheck = now + .24f;
         }
         if (ship.isPhased() || cloak.isOn()) {
             recentLoss = 0f;
@@ -278,7 +317,7 @@ final class Moci_ExcelsiorTactics {
                 phaseStart = now;
                 route.reset();
             }
-            boolean repair = servicing && (ship.getHullLevel() < .94f || worn && seconds > 2.2f) && seconds > .95f;
+            boolean repair = servicing && (ship.getHullLevel() < .94f || field.breached && seconds > 2.2f) && seconds > .95f;
             boolean approach = crossing && commit && run.gap > 480f && seconds > 1.1f && now - phaseStart < .55f;
             boolean reached = !flank.active() || flank.advance(ship, now, seconds);
             boolean release = (!flank.active() || reached) && route.plan(engine, ship, target, mayFly && !flank.active(), repair || approach, now,
@@ -290,14 +329,14 @@ final class Moci_ExcelsiorTactics {
                 if (flank.active()) flank.leaving(now);
                 collectUntil = now + cloak.getChargeDownDur() + .35f;
                 lastOrder = now;
-            } else if (flux > Moci_ExcelsiorPhaseStats.STOP_FUEL) {
+            } else if (flux > Moci_ExcelsiorPhaseStats.stopFuel(cloak)) {
                 ship.blockCommandForOneFrame(ShipCommand.TOGGLE_SHIELD_OR_PHASE_CLOAK);
             }
             return;
         }
         phaseStart = -1f;
         boolean repair = !field.overlap && (ship.getHullLevel() < .77f && seconds > 1.65f
-                || worn && seconds > 3.1f)
+                || field.breached && seconds > 3.1f)
                 && (mode != Approach.PRESS || ship.getHullLevel() < .56f || run.gap > 680f);
         boolean damaged = ship.getEngineController().isFlamedOut() && seconds > .68f;
         boolean intercept = !retreat && commit && seconds > 1.85f && run.alignment > .84f && field.emitter == null
@@ -355,6 +394,14 @@ final class Moci_ExcelsiorTactics {
                 && response == Response.NONE && Math.abs(field.lateral) >= 50f) {
             // Keep the main battery tracking while nothing is available to absorb a hit.
             run.evade(ship, field.lateral > 0f);
+            return;
+        }
+        if (inGap && !maneuver && !overloaded && !ship.isPhased() && !flank.active()
+                && !field.overlap && !exposed && response == Response.NONE && run.gap < 520f
+                && run.alignment > .62f && ship.getSystem().isOutOfAmmo()) {
+            // Start moving off the nose before a heavy shot is in flight; from this
+            // distance the time of flight can be shorter than our acceleration time.
+            run.slip(ship, target);
             return;
         }
         if (mode == Approach.BREAK) {

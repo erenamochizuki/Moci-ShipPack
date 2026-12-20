@@ -21,6 +21,7 @@ final class Moci_ExcelsiorPhaseRoute {
             new Site(ShipCommand.STRAFE_RIGHT), new Site(ShipCommand.DECELERATE), new Site(ShipCommand.ACCELERATE_BACKWARDS)};
     private float next, clearAfter;
     private Site best;
+    private boolean guide;
 
     static boolean release(float seconds, boolean overlap, boolean danger, boolean repair, boolean ready,
                            boolean shot, float elapsed) {
@@ -36,6 +37,12 @@ final class Moci_ExcelsiorPhaseRoute {
     /** Time to run down a linear local-time cloak ramp, measured on the combat clock. */
     static float coastTime(float duration, float speed) {
         return speed <= 1.001f ? duration : duration * (float) Math.log(speed) / (speed - 1f);
+    }
+
+    /** A near-dead hull can explode during OUT. Give shots already in flight time to land,
+     *  but don't stay phased waiting for a target that still needs us to finish it. */
+    static boolean watchBlast(float hull, float elapsed, float remaining) {
+        return hull > 0f && hull <= Moci_ExcelsiorAttackRun.BRAKE_HULL && elapsed < .60f && remaining > .75f;
     }
 
     static boolean waitForCover(float available, float down, float roll, float shunt, boolean exposed) {
@@ -75,7 +82,7 @@ final class Moci_ExcelsiorPhaseRoute {
                  float now, float elapsed, float remaining, Moci_ExcelsiorThreats field) {
         if (remaining < .10f) return true;
         if (now < next && best != null) {
-            if (steer && !best.blocked && (target != null || field.gain > 0f || field.beams > 0f)) best.fly(ship);
+            if (steer && guide) best.fly(ship);
             return false; // Never authorize an exit using stale projectile positions.
         }
         next = now + RECHECK;
@@ -98,7 +105,20 @@ final class Moci_ExcelsiorPhaseRoute {
             float power = 0f, risk = 0f;
             boolean solid = false, friend = false;
             if (obj instanceof DamagingProjectileAPI p) {
-                if (p.getSource() == ship || p.didDamage() || p.getCollisionClass() == CollisionClass.NONE) continue;
+                if (p.getSource() == ship || p.getCollisionClass() == CollisionClass.NONE) continue;
+                var explosion = p.getExplosionSpecIfExplosion();
+                if (explosion != null) {
+                    // An expanding blast is not a point projectile and can't be collected.
+                    boolean friendly = p.getOwner() == ship.getOwner();
+                    if (explosion.getMaxDamage() >= 55f && (!friendly
+                            || p.getCollisionClass() == CollisionClass.PROJECTILE_FF
+                            || p.getCollisionClass() == CollisionClass.MISSILE_FF
+                            || p.getCollisionClass() == CollisionClass.HITS_SHIPS_ONLY_FF)) {
+                        blast(obj, explosion.getRadius());
+                    }
+                    continue;
+                }
+                if (p.didDamage()) continue;
                 Moci_ExcelsiorUtil.projectileVelocity(p, velocity);
                 vx = velocity.x;
                 vy = velocity.y;
@@ -112,6 +132,9 @@ final class Moci_ExcelsiorPhaseRoute {
             } else if (obj instanceof ShipAPI unit && !unit.isFighter() && !unit.isPhased()
                     && unit.getCollisionClass() != CollisionClass.NONE) {
                 solid = true;
+                if (unit.isAlive() && watchBlast(unit.getHullLevel(), elapsed, remaining)) {
+                    blast(unit, unit.getShipExplosionRadius());
+                }
             } else continue;
             exit.count(obj, vx, vy, range, risk, power, solid, friend);
             for (Site site : routes) site.count(obj, vx, vy, range, risk, power, solid, friend);
@@ -121,6 +144,16 @@ final class Moci_ExcelsiorPhaseRoute {
             exit.beam(beam);
             for (Site site : routes) site.beam(beam);
         }
+        // With no interception and no roll, a quiet patch in front of a ready heavy
+        // weapon is not a safe exit. Prefer a flank to standing still for its reload.
+        boolean uncovered = steer && target != null && ship.getSystem().isOutOfAmmo()
+                && field.reloadDelay > .55f && Moci_ExcelsiorManeuvers.rollCooldown(ship) > .55f
+                && !target.getFluxTracker().isOverloadedOrVenting() && target.getHullLevel() > .18f
+                && target.getFluxLevel() < .89f && remaining > .42f && elapsed < .58f;
+        if (uncovered) {
+            exit.arc(target);
+            for (Site site : routes) site.arc(target);
+        }
         exit.score(ship, target, field);
         best = routes[0];
         for (Site site : routes) {
@@ -128,7 +161,7 @@ final class Moci_ExcelsiorPhaseRoute {
             if (site.score > best.score) best = site;
         }
         // A narrow gap between adjacent volleys is not a safe materialization window.
-        boolean danger = exit.risk >= 55f || exit.beamDanger || exit.arcDanger;
+        boolean danger = exit.risk >= 55f || exit.beamDanger || exit.arcDanger || exit.blastDepth > 0f;
         if (danger || field.imminent >= 150f && field.gain > 1800f
                 || field.pursuit >= 280f && exit.collectible < 180f) clearAfter = now + .065f;
         boolean recover = exit.collectible >= (ship.getCurrFlux() > 3300f ? 410f : 180f);
@@ -137,10 +170,22 @@ final class Moci_ExcelsiorPhaseRoute {
         boolean dodgeCrossfire = steer && !recover && remaining > 1.15f && elapsed < .62f
                 && best.exposure + 50f < exit.exposure && !best.blocked && best.risk < 55f;
         boolean backup = steer && !recover && coverSoon(ship, target, field, remaining);
+        if (uncovered && exit.bowExposure > 100f && !best.blocked && best.risk < 55f
+                && best.bowExposure + 14f < exit.bowExposure) backup = true;
         boolean leave = release(remaining, field.overlap || exit.blocked, now < clearAfter || moveForGain || dodgeCrossfire || backup,
                 repair, recover, exit.inRange, elapsed);
-        if (!leave && steer && !best.blocked && (target != null || field.gain > 0f || field.beams > 0f)) best.fly(ship);
+        // A killed mark can become a wreck while we're inside it. Even when all short
+        // routes still overlap, keep moving toward the shallowest part instead of waiting.
+        guide = field.overlap || exit.blocked || !best.blocked
+                && (target != null || field.gain > 0f || field.beams > 0f || exit.blastDepth > 0f);
+        if (!leave && steer && guide) best.fly(ship);
         return leave;
+    }
+
+    private void blast(CombatEntityAPI source, float radius) {
+        if (radius <= 0f) return;
+        exit.blast(source, radius);
+        for (Site site : routes) site.blast(source, radius);
     }
 
     /** Distance check covers both sides of the expected transition, including the first visible frame. */
@@ -156,6 +201,7 @@ final class Moci_ExcelsiorPhaseRoute {
         final ShipCommand direction;
         final Vector2f point = new Vector2f();
         float time, score, risk, available, collectible, exitVx, exitVy, exposure;
+        float blastDepth, depth, bowExposure;
         boolean blocked, ally, beamDanger, arcDanger, inRange;
         Site(ShipCommand direction) { this.direction = direction; }
 
@@ -172,7 +218,15 @@ final class Moci_ExcelsiorPhaseRoute {
             exitVy = y * inverse;
             point.set(ship.getLocation().x + x, ship.getLocation().y + y);
             blocked = ally = beamDanger = arcDanger = inRange = false;
-            score = risk = available = collectible = exposure = 0f;
+            score = risk = available = collectible = exposure = blastDepth = depth = bowExposure = 0f;
+        }
+
+        void blast(CombatEntityAPI source, float radius) {
+            float dx = point.x - source.getLocation().x - source.getVelocity().x * time;
+            float dy = point.y - source.getLocation().y - source.getVelocity().y * time;
+            float limit = radius + 62f;
+            float inside = limit * limit - dx * dx - dy * dy;
+            if (inside > 0f) blastDepth = Math.max(blastDepth, inside / limit);
         }
 
         void count(CombatEntityAPI obj, float vx, float vy, float range, float damage, float power,
@@ -182,7 +236,10 @@ final class Moci_ExcelsiorPhaseRoute {
             float d2 = dx * dx + dy * dy;
             if (solid) {
                 float margin = obj.getCollisionRadius() + 66f;
-                if (d2 < margin * margin) blocked = true;
+                if (d2 < margin * margin) {
+                    blocked = true;
+                    depth = Math.max(depth, (margin * margin - d2) / margin);
+                }
             }
             if (power > 0f && d2 < range * range) {
                 available += power;
@@ -193,6 +250,16 @@ final class Moci_ExcelsiorPhaseRoute {
             if (crossesExit(dx, dy, vx - exitVx, vy - exitVy, r)) risk += damage;
         }
 
+        void arc(ShipAPI unit) {
+            float dx = point.x - unit.getLocation().x - unit.getVelocity().x * time;
+            float dy = point.y - unit.getLocation().y - unit.getVelocity().y * time;
+            float d2 = dx * dx + dy * dy;
+            if (d2 > 730f * 730f) return;
+            double a = Math.toRadians(unit.getFacing() + unit.getAngularVelocity() * time);
+            float dot = dx * (float) Math.cos(a) + dy * (float) Math.sin(a);
+            if (dot > 0f) bowExposure = dot * dot / Math.max(1f, d2) * 500f;
+        }
+
         void beam(BeamAPI beam) {
             if (Moci_ExcelsiorThreats.intersects(beam, point)) beamDanger = true;
         }
@@ -201,8 +268,8 @@ final class Moci_ExcelsiorPhaseRoute {
             var system = ship.getSystem();
             if (!ally && !system.isOutOfAmmo() && system.getCooldownRemaining() <= time
                     && available < ship.getMaxFlux() - ship.getCurrFlux() - field.pulseCost - 90f) collectible = available;
-            score = Math.min(1300f, collectible) * .36f - risk * 3f - (blocked ? 9000f : 0f)
-                    - (beamDanger ? 700f : 0f);
+            score = Math.min(1300f, collectible) * .36f - risk * 3f - (blocked ? 9000f + depth * 22f : 0f)
+                    - (beamDanger ? 700f : 0f) - blastDepth * 12f - bowExposure;
             if (field.emitter != null) {
                 var src = field.emitter;
                 float dx = point.x - src.getLocation().x - src.getVelocity().x * time;
