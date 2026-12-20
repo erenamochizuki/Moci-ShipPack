@@ -316,7 +316,11 @@ def main():
     with tempfile.TemporaryDirectory(prefix="excelsior-") as tmp:
         cp = os.pathsep.join(map(str, (tmp, JAR, args.lib.resolve() / "*")))
         subprocess.run([compiler, "--release", "17", "-proc:none", "-encoding", "UTF-8", "-cp", cp,
-                        "-d", tmp, ROOT / "scripts/tests/ExcelsiorRegression.java"], check=True)
+                        "-d", tmp, ROOT / "scripts/tests/ExcelsiorRegression.java",
+                        ROOT / "scripts/tests/RiptideRegression.java",
+                        DATA / "missions/Moci_Riptide/MissionDefinition.java"], check=True)
+        subprocess.run([java, "-Djava.awt.headless=true", "-cp", cp, "data.missions.excelsior.RiptideRegression"],
+                       cwd=tmp, check=True)
         mods = one_per_id(entries("hullmods/hull_mods.csv"))
         subprocess.run([java, "-Djava.awt.headless=true", "-cp", cp,
                         "data.subsystems.excelsior.ExcelsiorRegression", DATA / "config/Moci_Excelsior.json",
