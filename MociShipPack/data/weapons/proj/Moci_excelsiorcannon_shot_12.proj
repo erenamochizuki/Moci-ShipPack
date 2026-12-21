@@ -6,7 +6,7 @@
   "collisionClassByFighter": "RAY_FIGHTER",
   "onHitEffect": "data.scripts.weapons.misc.Moci_FluxShuntOnFireEffect",
   "length": 62.1,
-  "width": 17.55,
+  "width": 20,
   "coreWidthMult": 0.39,
   "hitGlowRadius": 54.0,
   "fadeTime": 0.15,

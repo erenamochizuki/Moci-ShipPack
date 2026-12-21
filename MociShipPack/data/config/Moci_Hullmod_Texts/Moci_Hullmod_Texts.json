@@ -119,7 +119,7 @@
         "双倍",
         "安全协议超驰"
       ],
-      "safety_overrides_penalty": "%s：安装 %s 时，部署点消耗 %s 。",
+      "safety_overrides_penalty": "%s ：安装 %s 时，部署点消耗 %s 。",
       "safety_overrides_penalty_highlights": [
         "惩罚",
         "安全协议超驰",
@@ -200,7 +200,7 @@
         "{cargo_step}",
         "{max_reduction}%"
       ],
-      "current_cargo": "当前配置下货舱容量减少：%s",
+      "current_cargo": "当前配置下货舱容量减少： %s",
       "current_cargo_highlights": [
         "{current_reduction}%"
       ]
@@ -442,7 +442,7 @@
       "randomized_slots_highlights": [
         "{slot_count}"
       ],
-      "ship_type": "舰船类型：%s",
+      "ship_type": "舰船类型： %s",
       "ship_type_highlights": [
         "{hull_id}"
       ],
@@ -562,7 +562,7 @@
         "DEM/MEM"
       ],
       "mechanism_heading": "击杀回弹机制",
-      "mechanism_main": "对敌舰造成伤害后，若目标在%s内被击毁，将根据目标舰船级别补充导弹武器弹药",
+      "mechanism_main": "对敌舰造成伤害后，若目标在 %s 内被击毁，将根据目标舰船级别补充导弹武器弹药",
       "mechanism_main_highlights": [
         "{kill_timeout}秒"
       ],
@@ -587,15 +587,15 @@
       "intro": "高速导弹挂架可大幅加快导弹的发射速度，但每次发射都会产生大量幅能。",
       "effect_heading": "效果",
       "flux_intro": "- 发射导弹时，将按武器尺寸产生相当于总幅能上限一定比例的硬幅能：",
-      "flux_small": "  - 小型导弹武器：%s",
+      "flux_small": "  - 小型导弹武器： %s",
       "flux_small_highlights": [
         "{small_flux}%"
       ],
-      "flux_medium": "  - 中型导弹武器：%s",
+      "flux_medium": "  - 中型导弹武器： %s",
       "flux_medium_highlights": [
         "{medium_flux}%"
       ],
-      "flux_large": "  - 大型导弹武器：%s",
+      "flux_large": "  - 大型导弹武器： %s",
       "flux_large_highlights": [
         "{large_flux}%"
       ],
@@ -666,7 +666,7 @@
       "large_rule_highlights": [
         "中、小型"
       ],
-      "large_rule_value": "  基础加成：%s 射程，每额外大型武器降低 %s ",
+      "large_rule_value": "  基础加成： %s 射程，每额外大型武器降低 %s ",
       "large_rule_value_highlights": [
         "+150",
         "-50"
@@ -675,12 +675,12 @@
       "medium_rule_highlights": [
         "大、小型"
       ],
-      "medium_rule_large": "  大型武器加成：%s 射程，每额外中型武器降低 %s ",
+      "medium_rule_large": "  大型武器加成： %s 射程，每额外中型武器降低 %s ",
       "medium_rule_large_highlights": [
         "+50",
         "-50"
       ],
-      "medium_rule_small": "  小型武器加成：%s 射程，每额外中型武器降低 %s ",
+      "medium_rule_small": "  小型武器加成： %s 射程，每额外中型武器降低 %s ",
       "medium_rule_small_highlights": [
         "+250",
         "-50"
@@ -689,15 +689,15 @@
       "small_rule_highlights": [
         "中、大型"
       ],
-      "small_rule_value": "  基础加成：%s 射程，每额外小型武器降低 %s ",
+      "small_rule_value": "  基础加成： %s 射程，每额外小型武器降低 %s ",
       "small_rule_value_highlights": [
         "+50",
         "-10"
       ],
       "current_heading": "当前加成效果",
-      "current_large": "大型实弹武器：%s 射程",
-      "current_medium": "中型实弹武器：%s 射程",
-      "current_small": "小型实弹武器：%s 射程",
+      "current_large": "大型实弹武器： %s 射程",
+      "current_medium": "中型实弹武器： %s 射程",
+      "current_small": "小型实弹武器： %s 射程",
       "no_weapon": "当前舰船没有符合条件的实弹武器",
       "interaction_heading": "与其他修正的交互",
       "interaction": "由于增加的是基础射程，此修正会被来自其他船体改装和技能的百分比修正进一步放大。",
@@ -718,7 +718,7 @@
       "large_rule_highlights": [
         "中、小型"
       ],
-      "large_rule_value": "  基础加成：%s 射程，每额外大型武器降低 %s ",
+      "large_rule_value": "  基础加成： %s 射程，每额外大型武器降低 %s ",
       "large_rule_value_highlights": [
         "+150",
         "-50"
@@ -727,12 +727,12 @@
       "medium_rule_highlights": [
         "大、小型"
       ],
-      "medium_rule_large": "  大型武器加成：%s 射程，每额外中型武器降低 %s ",
+      "medium_rule_large": "  大型武器加成： %s 射程，每额外中型武器降低 %s ",
       "medium_rule_large_highlights": [
         "+50",
         "-50"
       ],
-      "medium_rule_small": "  小型武器加成：%s 射程，每额外中型武器降低 %s ",
+      "medium_rule_small": "  小型武器加成： %s 射程，每额外中型武器降低 %s ",
       "medium_rule_small_highlights": [
         "+250",
         "-50"
@@ -741,15 +741,15 @@
       "small_rule_highlights": [
         "中、大型"
       ],
-      "small_rule_value": "  基础加成：%s 射程，每额外小型武器降低 %s ",
+      "small_rule_value": "  基础加成： %s 射程，每额外小型武器降低 %s ",
       "small_rule_value_highlights": [
         "+50",
         "-10"
       ],
       "current_heading": "当前加成效果",
-      "current_large": "大型能量武器：%s 射程",
-      "current_medium": "中型能量武器：%s 射程",
-      "current_small": "小型能量武器：%s 射程",
+      "current_large": "大型能量武器： %s 射程",
+      "current_medium": "中型能量武器： %s 射程",
+      "current_small": "小型能量武器： %s 射程",
       "no_weapon": "当前舰船没有符合条件的能量武器",
       "interaction_heading": "与其他修正的交互",
       "interaction": "由于增加的是基础射程，此修正会被来自其他船体改装和技能的百分比修正进一步放大。",
@@ -798,11 +798,11 @@
         "AI",
         "MS"
       ],
-      "ai_cond_hull": "- 结构值不高于 %s；若部署时结构值处于 %s～%s 之间，触发阈值改为 %s",
+      "ai_cond_hull": "- 结构值不高于 %s ；若部署时结构值处于 %s ～ %s 之间，触发阈值改为 %s",
       "ai_cond_hull_highlights": [
         "70%", "50%", "70%", "50%"
       ],
-      "ai_cond_cr": "- 当前 CR 低于部署时 CR 的一半(触发阈值下限为 %s)",
+      "ai_cond_cr": "- 当前 CR 低于部署时 CR 的一半(触发阈值下限为 %s )",
       "ai_cond_cr_highlights": [
         "40%"
       ],
@@ -863,7 +863,7 @@
         "武器射程",
         "{flux_transfer_mult}"
       ],
-      "effect_reload": "此外，若目标挂点槽位类型为 %s/%s/%s/%s ，则会每 {reload_interval} 秒补满机体的弹药。",
+      "effect_reload": "此外，若目标挂点槽位类型为 %s / %s / %s / %s ，则会每 {reload_interval} 秒补满机体的弹药。",
       "effect_reload_highlights": [
         "导弹",
         "协同",
@@ -921,7 +921,7 @@
       "smod_nelgar_highlights": [
         "零幅能常驻"
       ],
-      "smod_other": "内置效果：%s 。",
+      "smod_other": "内置效果： %s 。",
       "smod_other_highlights": [
         "不再受到非尼尔加制造的衰减惩罚"
       ],
@@ -1195,7 +1195,7 @@
         "+{penalty}%"
       ],
       "details_heading": "僚机部署点贡献详情：",
-      "details_total": "总僚机贡献：%s",
+      "details_total": "总僚机贡献： %s",
       "details_total_highlights": [
         "+{total}%"
       ],

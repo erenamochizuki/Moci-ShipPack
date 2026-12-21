@@ -3,8 +3,14 @@ package wolf;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.GameState;
 import com.fs.starfarer.api.combat.*;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
 import com.fs.starfarer.loading.specs.Q;
 import com.fs.starfarer.loading.specs.g;
+import data.hullmods.Moci_HullmodTooltip;
+
+import java.awt.Color;
 
 /** The selected armament belongs to the variant, including in refit previews and simulation copies. */
 public final class WolfArmaments extends BaseHullMod {
@@ -74,6 +80,40 @@ public final class WolfArmaments extends BaseHullMod {
     @Override public boolean showInRefitScreenModPickerFor(ShipAPI ship) { return false; }
     @Override public int getDisplaySortOrder() { return 3000; }
     @Override public int getDisplayCategoryIndex() { return 2; }
+    @Override public boolean shouldAddDescriptionToTooltip(ShipAPI.HullSize size, ShipAPI ship, boolean forSpec) {
+        return false;
+    }
+    @Override public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize size,
+                                                    ShipAPI ship, float width, boolean forSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
+        boolean isGiant = spec != null && GIANT.equals(spec.getId());
+
+        if (isGiant) {
+            tooltip.addPara("单手持重型巨锤出击，大幅强化近战锤击威力与轻舰击退能力。", pad);
+            tooltip.addSectionHeading("锤击伤害加成", Alignment.MID, opad);
+            Moci_HullmodTooltip.beginTable(tooltip, width,
+                    "命中状态", 0.50f,
+                    "基础伤害提升", 0.50f);
+            tooltip.addRow(Alignment.MID, hl, "裸露结构", Alignment.MID, good, "+25%");
+            tooltip.addRow(Alignment.MID, hl, "满状态装甲", Alignment.MID, good, "+50%");
+            tooltip.addRow(Alignment.MID, hl, "护盾", Alignment.MID, good, "+45%");
+            tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
+            tooltip.addPara("- 轻型目标受到更强的 %s 与 %s ，目标越重差距越小。",
+                    opad, new Color[]{good, good}, "击退", "偏转");
+            tooltip.addPara("- 长按 %s 投锤换爪， %s 收锤； %s 投掷命中后按住 %s 再点右键可沿索追击。",
+                    pad, new Color[]{hl, hl, hl, hl}, "1", "右键", "S+右键", "S");
+            tooltip.addPara("- 移除此插件可切换为 %s 。", pad, hl, "可变大锤");
+        } else {
+            tooltip.addPara("标准锤击威力，兼顾爪形与锤形自由切换。", pad);
+            tooltip.addSectionHeading("操作与切换", Alignment.MID, opad);
+            tooltip.addPara("- 默认以 %s 出击，按 %s 收锤，按 %s 展锤。",
+                    pad, new Color[]{hl, hl, hl}, "爪形", "1", "2");
+            tooltip.addPara("- 移除此插件可切换为 %s 。", pad, hl, "巨锤武装");
+        }
+    }
 
     /** Installed only on the Wolf hull. Removing the displayed 0 OP armament cycles to the other one. */
     public static final class Selector extends BaseHullMod {

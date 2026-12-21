@@ -36,10 +36,11 @@ final class Moci_ExcelsiorFireControl {
     private void updateBand(ShipAPI ship, float flux) {
         int tier = Moci_FluxShuntOnFireEffect.tier(flux);
         int shot = Moci_ExcelsiorMomentum.firingTier(ship, tier);
-        if (tier != cachedTier || shot != cachedShot) {
+        int costTier = Moci_ExcelsiorMomentum.costTier(ship, tier);
+        if (costTier != cachedTier || shot != cachedShot) {
             cachedShot = shot;
-            cachedTier = tier;
-            var cost = Moci_ExcelsiorBand.at(tier);
+            cachedTier = costTier;
+            var cost = Moci_ExcelsiorBand.at(costTier);
             shotCost = cost.cost(true);
             railCost = cost.cost(false);
             var band = Moci_ExcelsiorBand.at(shot);

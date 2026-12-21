@@ -2,8 +2,15 @@ package data.hullmods.mobilesuit;
 
 import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
+import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
+
+import java.awt.Color;
 
 /**
  * RX-93v-2高水准规格强化系统
@@ -18,7 +25,7 @@ public class Moci_RX93_HWS extends BaseHullMod {
 
 	public static float WEAPON_DAMAGE_MULT = 0.5f;
 	public static float EMP_DAMAGE_MULT = 0.5f;
-	
+
 	// 新增属性常量
 	public static float MAX_SPEED_MULT = 0.8f;       // 速度降低20%
 	public static float MANEUVER_MULT = 0.8f;        // 机动性降低20%
@@ -26,42 +33,31 @@ public class Moci_RX93_HWS extends BaseHullMod {
 	public static float SHIELD_DAMAGE_MULT = 0.9f;   // 护盾伤害降低10%
 	public static float REPAIR_TIME_MULT = 1.35f;     // 维修时间增加35%
 	public static float DEPLOYMENT_COST_MULT = 1.35f; // 部署成本增加35%
-	
+
+	@Override
 	public void applyEffectsBeforeShipCreation(HullSize hullSize, MutableShipStatsAPI stats, String id) {
 		// 原有效果
 		stats.getWeaponDamageTakenMult().modifyMult(id, WEAPON_DAMAGE_MULT);
 		stats.getEmpDamageTakenMult().modifyMult(id, EMP_DAMAGE_MULT);
-		
+
 		// 新增效果
 		stats.getMaxSpeed().modifyMult(id, MAX_SPEED_MULT);
 		stats.getAcceleration().modifyMult(id, MANEUVER_MULT);
 		stats.getDeceleration().modifyMult(id, MANEUVER_MULT);
 		stats.getTurnAcceleration().modifyMult(id, MANEUVER_MULT);
 		stats.getMaxTurnRate().modifyMult(id, MANEUVER_MULT);
-		
+
 		stats.getFluxCapacity().modifyMult(id, FLUX_CAPACITY_MULT);
 		stats.getShieldDamageTakenMult().modifyMult(id, SHIELD_DAMAGE_MULT);
-		
+
 		stats.getCombatWeaponRepairTimeMult().modifyMult(id, REPAIR_TIME_MULT);
 		stats.getCombatEngineRepairTimeMult().modifyMult(id, REPAIR_TIME_MULT);
-		
+
 		// 部署成本增加
 		stats.getDynamic().getMod(Stats.DEPLOYMENT_POINTS_MOD).modifyMult(id, DEPLOYMENT_COST_MULT);
 	}
-	
-	/**
-	 * 获取显示在界面上的描述参数
-	 * 
-	 * 描述索引对应：
-	 * 0 - 武器伤害减免百分比
-	 * 1 - EMP伤害减免百分比
-	 * 2 - 最高速度降低百分比
-	 * 3 - 机动性降低百分比
-	 * 4 - 幅能上限提升百分比
-	 * 5 - 护盾伤害减免百分比
-	 * 6 - 维修时间增加百分比
-	 * 7 - 部署成本增加百分比
-	 */
+
+	@Override
 	public String getDescriptionParam(int index, HullSize hullSize) {
 		if (index == 0) return "" + (int) Math.round((1f - WEAPON_DAMAGE_MULT) * 100f) + "%";
 		if (index == 1) return "" + (int) Math.round((1f - EMP_DAMAGE_MULT) * 100f) + "%";
@@ -74,12 +70,42 @@ public class Moci_RX93_HWS extends BaseHullMod {
 		if (index == 8) return "" + (int) Math.round((REPAIR_TIME_MULT - 1f) * 100f) + "%";
 		return null;
 	}
+
+	@Override
+	public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+		return false;
+	}
+
+	@Override
+	public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize,
+										  ShipAPI ship, float width, boolean isForModSpec) {
+		float pad = Moci_HullmodTooltip.PAD;
+		float opad = Moci_HullmodTooltip.OPAD;
+		Color hl = Misc.getHighlightColor();
+		Color good = Misc.getPositiveHighlightColor();
+		Color bad = Misc.getNegativeHighlightColor();
+
+		tooltip.addPara("为 %s 加装高水准重装甲与火力强化模块。", pad, hl, "RX-93-v2");
+
+		tooltip.addSectionHeading("强化效果", Alignment.MID, opad);
+		tooltip.addPara("- 武器受损降低 %s ，受到的 %s 伤害降低 %s 。",
+				pad, new Color[]{good, hl, good},
+				Math.round((1f - WEAPON_DAMAGE_MULT) * 100f) + "%",
+				"EMP",
+				Math.round((1f - EMP_DAMAGE_MULT) * 100f) + "%");
+		tooltip.addPara("- 幅能上限提高 %s ，护盾受到的伤害降低 %s 。",
+				pad, new Color[]{good, good},
+				Math.round((FLUX_CAPACITY_MULT - 1f) * 100f) + "%",
+				Math.round((1f - SHIELD_DAMAGE_MULT) * 100f) + "%");
+		tooltip.addPara("- 胸部装甲完好时，内置小型导弹工厂持续为胸部导弹补充 %s 。",
+				pad, good, "备弹");
+
+		tooltip.addSectionHeading("重装代价", Alignment.MID, opad);
+		tooltip.addPara("- 最高航速与机动性降低 %s 。",
+				pad, bad, Math.round((1f - MAX_SPEED_MULT) * 100f) + "%");
+		tooltip.addPara("- 战斗中武器与引擎维修时间延长 %s ，部署点消耗增加 %s 。",
+				pad, new Color[]{bad, bad},
+				Math.round((REPAIR_TIME_MULT - 1f) * 100f) + "%",
+				Math.round((DEPLOYMENT_COST_MULT - 1f) * 100f) + "%");
+	}
 }
-
-
-
-
-
-
-
-

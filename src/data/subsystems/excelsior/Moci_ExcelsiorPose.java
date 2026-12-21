@@ -17,8 +17,10 @@ import java.util.List;
 
 /** Baked orthographic projections. Ship-local coordinates are (forward, port) in world units. */
 final class Moci_ExcelsiorPose {
+    static final float TURN_COMPLETE = .68f;
+
     enum Clip {
-        ROLL("roll", 48), COBRA("cobra", 60);
+        ROLL("roll", 48), COBRA("cobra", 60), PITCH("pitch", 16);
 
         final String name;
         final Frame[] frames;
@@ -30,6 +32,18 @@ final class Moci_ExcelsiorPose {
         Frame at(float progress) {
             return frames[Math.min(frames.length - 1, Math.max(0, (int) (progress * frames.length)))];
         }
+    }
+
+    /** A half-loop viewed from above, then the inverted half of the axial roll. */
+    static Frame flipAt(float fraction) {
+        if (fraction < TURN_COMPLETE) {
+            // Cobra 16 is vertical. All PITCH samples are local to the reversed heading.
+            int sample = Math.min(32, (int) (Math.max(0f, fraction) * (33f / TURN_COMPLETE)));
+            return sample < 17 ? Clip.COBRA.frames[sample] : Clip.PITCH.frames[sample - 17];
+        }
+        // Roll 24 is belly-up and uses the same heading as the last pitch sample.
+        float t = Math.min(1f, (fraction - TURN_COMPLETE) * (1f / (1f - TURN_COMPLETE)));
+        return Clip.ROLL.frames[24 + Math.min(23, (int) (24f * t))];
     }
 
     private static final String DIR = "graphics/ships/excelsior/";
@@ -62,10 +76,11 @@ final class Moci_ExcelsiorPose {
         Frame(Clip clip, int index, JSONObject row) throws JSONException {
             this.index = index;
             this.clip = clip;
-            normal = index == 0 ? HULL : HULL + "_" + clip.name + index;
+            normal = index == 0 && clip != Clip.PITCH ? HULL : HULL + "_" + clip.name + index;
             ports = read(row, "ports", 8);
             jets = read(row, "jets", 6);
-            bounds = clip == Clip.COBRA || index == 0 ? read(row, "bounds", 0) : null;
+            // Only the regular roll is intangible. The recovery half-roll needs its own bounds.
+            bounds = clip != Clip.ROLL || index == 0 || index >= 24 ? read(row, "bounds", 0) : null;
             cosPitch = (float) row.getDouble("cosPitch");
             cosRoll = (float) row.getDouble("cosRoll");
         }
@@ -80,9 +95,10 @@ final class Moci_ExcelsiorPose {
             return values;
         }
 
-        // 112px tile in a 128px cell with an 8px guard on a 1024px texture, row 0 at GL bottom.
+        // 112px tile in a 128px cell with an 8px guard, row 0 at GL bottom.
         void select(SpriteAPI s) {
-            selectCell(s, index & 7, index >> 3);
+            if (clip == Clip.PITCH) selectCell(s, index & 3, index >> 2, 1f / 512f);
+            else selectCell(s, index & 7, index >> 3);
         }
 
         // Phase rows (bottom first) are port 15°, port 7.5°, level, starboard 7.5°, starboard 15°.
@@ -93,18 +109,23 @@ final class Moci_ExcelsiorPose {
         }
 
         static void selectCell(SpriteAPI s, int column, int row) {
+            selectCell(s, column, row, 1f / 1024f);
+        }
+
+        private static void selectCell(SpriteAPI s, int column, int row, float pixel) {
             s.setSize(112f, 112f);
             s.setCenter(56f, 56f);
-            s.setTexWidth(112f / 1024f);
-            s.setTexHeight(112f / 1024f);
-            s.setTexX(column * .125f + 8f / 1024f);
-            s.setTexY(row * .125f + 8f / 1024f);
+            s.setTexWidth(112f * pixel);
+            s.setTexHeight(112f * pixel);
+            s.setTexX((column * 128 + 8) * pixel);
+            s.setTexY((row * 128 + 8) * pixel);
         }
     }
 
     private final ShipAPI ship;
     private final Bank bank = new Bank();
-    private final SpriteAPI[] hulls = new SpriteAPI[2], lights = new SpriteAPI[2];
+    private static final int CLIP_COUNT = Clip.values().length;
+    private final SpriteAPI[] hulls = new SpriteAPI[CLIP_COUNT], lights = new SpriteAPI[CLIP_COUNT];
     private final List<Mount> mounts = new ArrayList<>(4);
     private SpriteAPI idle;
     private float[] restShape;
@@ -218,6 +239,7 @@ final class Moci_ExcelsiorPose {
 
     void apply(Frame next) {
         if (next != current) {
+            if (hulls[next.clip.ordinal()] == null) prepare(next.clip);
             SpriteAPI hull = hulls[next.clip.ordinal()];
             next.select(hull);
             ship.setSprite(hull);

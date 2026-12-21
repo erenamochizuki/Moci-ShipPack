@@ -39,7 +39,12 @@ public final class Moci_ExcelsiorRotaryAI implements AutofireAIPlugin {
         CombatEngineAPI engine = Global.getCombatEngine();
         ShipAPI ship = gun.getShip();
         if (engine == null || ship == null || !ship.isAlive() || ship.isPhased() || ship.isHoldFire()
-                || gun.isDisabled() || gun.isForceDisabled() || Moci_ExcelsiorManeuvers.turning(ship)) {
+                || gun.isDisabled() || gun.isForceDisabled()) {
+            forceOff();
+            return;
+        }
+        boolean turning = Moci_ExcelsiorManeuvers.turning(ship);
+        if (turning && !Moci_ExcelsiorManeuvers.canAimDuringTurn(ship)) {
             forceOff();
             return;
         }
@@ -60,7 +65,7 @@ public final class Moci_ExcelsiorRotaryAI implements AutofireAIPlugin {
             forceOff();
             return;
         }
-        if (ship.isHoldFireOneFrame() || gun.isForceNoFireOneFrame()) return;
+        if (turning || ship.isHoldFireOneFrame() || gun.isForceNoFireOneFrame()) return;
         float dx = aim.x - from.x, dy = aim.y - from.y;
         float radius = Math.max(5f, mark.getCollisionRadius() * .61f);
         ShipAPI target = getTargetShip();

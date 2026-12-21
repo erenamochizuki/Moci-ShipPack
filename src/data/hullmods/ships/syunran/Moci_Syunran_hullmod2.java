@@ -6,9 +6,15 @@ import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.impl.campaign.ids.HullMods;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
 import org.magiclib.util.MagicIncompatibleHullmods;
 
 import data.scripts.util.Moci_TextLoader;
+
+import java.awt.Color;
 
 /**
  * 春兰号船插2 - 强化结构系统
@@ -51,6 +57,29 @@ public class Moci_Syunran_hullmod2 extends BaseHullMod {
         if (index == 3) return Moci_TextLoader.getText(TEXT_ID, "description.param_blast_doors");
         
         return null;
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(ShipAPI.HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color good = Misc.getPositiveHighlightColor();
+        Color bad = Misc.getNegativeHighlightColor();
+
+        tooltip.addPara("经时间裂隙与波动跃迁淬炼的强化舰体结构，赋予极强生存与损管韧性。", pad);
+        tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
+        tooltip.addPara("- 船体结构值提高 %s ，战损后不会解体且必定可打捞。",
+                pad, good, (int) REINFORCED_HULL_BONUS + "%");
+        tooltip.addPara("- 结构受损造成的船员伤亡降低 %s 。",
+                pad, good, (int) CASUALTY_REDUCTION + "%");
+        tooltip.addPara("- 无法与 %s 、 %s 同时安装。",
+                pad, new Color[]{bad, bad}, "强化舱壁", "防爆舱门");
     }
 
     @Override

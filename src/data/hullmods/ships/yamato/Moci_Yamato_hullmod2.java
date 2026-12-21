@@ -10,9 +10,15 @@ import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.impl.campaign.ids.HullMods;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
 import org.magiclib.util.MagicIncompatibleHullmods;
 
 import data.scripts.util.Moci_TextLoader;
+
+import java.awt.Color;
 
 /**
  * 波动引擎
@@ -85,6 +91,32 @@ public class Moci_Yamato_hullmod2 extends BaseHullMod {
             return WEAPON_DAMAGE_INCREASE_S + "%";
         }
         return null;
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(ShipAPI.HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color good = Misc.getPositiveHighlightColor();
+        Color bad = Misc.getNegativeHighlightColor();
+        boolean sMod = ship != null && isSMod(ship);
+        int dmg = sMod ? WEAPON_DAMAGE_INCREASE_S : WEAPON_DAMAGE_INCREASE;
+
+        tooltip.addPara("展开高维波动能量向推进与武备直接供能，换取极致的动力与火力输出。", pad);
+        tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
+        tooltip.addPara("- 最高航速、加减速与转向加速度提高 %s 。", pad, good, MANEUVER_INCREASE + "%");
+        tooltip.addPara("- 实弹与能量武器伤害提高 %s 。", pad, good, dmg + "%");
+        tooltip.addPara("- %s 完全失效。", pad, bad, "零幅能加速");
+        if (!sMod) {
+            tooltip.addPara("- 每月维护补给消耗增加 %s 。", pad, bad, SUPPLY_PM + "%");
+        }
+        tooltip.addPara("- 无法与 %s 同时安装。", pad, bad, "辅助推进器");
     }
 
     @Override

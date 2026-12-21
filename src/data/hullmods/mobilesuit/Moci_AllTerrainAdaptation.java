@@ -8,7 +8,13 @@ import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.impl.hullmods.BaseLogisticsHullMod;
 import com.fs.starfarer.api.loading.WeaponSpecAPI;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
 import data.scripts.util.Moci_TextLoader;
+
+import java.awt.Color;
 
 public class Moci_AllTerrainAdaptation extends BaseLogisticsHullMod {
     private static final String TEXT_ID = "Moci_allterrainadaptation";
@@ -99,4 +105,24 @@ public class Moci_AllTerrainAdaptation extends BaseLogisticsHullMod {
         if (index == 3) return Moci_TextLoader.getText(TEXT_ID, "description.param_missile_stealth");
         return null;
     }
-} 
+    @Override
+    public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
+
+        tooltip.addPara("面向极端宇宙、大气层与深海环境打造的全域航行改装。", pad);
+        tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
+        tooltip.addPara("- 完全免疫 %s 等恒星环境伤害。", pad, good, "日冕");
+        tooltip.addPara("- 舰队地面袭击强度提高 %s 点。", pad, good, "+" + (int) GROUND_SUPPORT_BONUS);
+        tooltip.addPara("- 战斗中战备值(CR)永远不会低于当前 %s 。", pad, good, "结构完整度");
+        tooltip.addPara("- 隐藏外置导弹挂点的 %s 外观。", pad, hl, "导弹");
+    }
+}

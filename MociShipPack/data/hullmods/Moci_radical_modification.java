@@ -8,6 +8,10 @@ import com.fs.starfarer.api.combat.ShieldAPI.ShieldType;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.combat.StatBonus;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+import java.awt.Color;
 
 public class Moci_radical_modification
 	
@@ -35,9 +39,37 @@ public class Moci_radical_modification
 		if (index == 0) return "" + (int)Math.round(SHIELD_BONUS) + "%";
 		if (index == 1) return "" + (int)Math.round(SHIELD_BONUS)+ "%";
 		if (index == 2) return "" + (int)Math.round(FLUX_BONUS)+ "%";
-		if (index == 3) return "" + 2*(int)Math.round(SPEED_BONUS)+ "%";
+		if (index == 3) return "" + 3*(int)Math.round(SPEED_BONUS)+ "%";
 		if (index == 4) return "" + (int)Math.round(SPEED_BONUS)+ "%";
 		return null;
+	}
+
+	@Override
+	public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+		return false;
+	}
+
+	@Override
+	public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize,
+										  ShipAPI ship, float width, boolean isForModSpec) {
+		float pad = 3f;
+		float opad = 10f;
+		Color good = Misc.getPositiveHighlightColor();
+		Color bad = Misc.getNegativeHighlightColor();
+
+		tooltip.addPara("拆除大量装甲与保护结构以增设能源管线并减重，换取更高的幅能与机动。", pad);
+		tooltip.addSectionHeading("强化收益", Alignment.MID, opad);
+		tooltip.addPara("- 幅能容量与幅能耗散提高 %s 。", pad, good, Math.round(FLUX_BONUS) + "%");
+		tooltip.addPara("- 最高航速提高 %s ，加减速与转向机动性提高 %s 。",
+				pad, new Color[]{good, good},
+				Math.round(SPEED_BONUS) + "%",
+				Math.round(3f * SPEED_BONUS) + "%");
+
+		tooltip.addSectionHeading("结构代价", Alignment.MID, opad);
+		tooltip.addPara("- 船体结构与装甲值降低 %s ，护盾受到的伤害增加 %s 。",
+				pad, new Color[]{bad, bad},
+				Math.round(SHIELD_BONUS) + "%",
+				Math.round(SHIELD_BONUS) + "%");
 	}
 	
 

@@ -5,7 +5,13 @@ import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.impl.campaign.ids.HullMods;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
 import org.magiclib.util.MagicIncompatibleHullmods;
+
+import java.awt.Color;
 
 public class Moci_Yamato_hullmod3 extends BaseHullMod {
     private static final int EMP_DECREASE = 80;
@@ -34,6 +40,27 @@ public class Moci_Yamato_hullmod3 extends BaseHullMod {
             return REPAIR+"%";
         }
         return null;
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(ShipAPI.HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
+        Color bad = Misc.getNegativeHighlightColor();
+
+        tooltip.addPara("以波动引擎能量直连自动损管回路，大幅增强抗电磁与战损抢修能力。", pad);
+        tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
+        tooltip.addPara("- 受到的 %s 伤害降低 %s 。", pad, new Color[]{hl, good}, "EMP", EMP_DECREASE + "%");
+        tooltip.addPara("- 战斗中武器与引擎修复时间缩短 %s 。", pad, good, REPAIR + "%");
+        tooltip.addPara("- 无法与 %s 、 %s 同时安装。", pad, new Color[]{bad, bad}, "抗性幅能导管", "自动化修理单元");
     }
 
 }

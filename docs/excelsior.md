@@ -1,4 +1,4 @@
-# 美不胜收（Moci_excelsior）开发与调参
+# 崇高无匹（Moci_excelsior）开发与调参
 
 [舰体](../MociShipPack/data/hulls/Moci_excelsior.ship) · [分流原型](../MociShipPack/data/variants/Moci_excelsior_Prototype.variant) · [武器表](../MociShipPack/data/weapons/weapon_data.csv) · [舰船表](../MociShipPack/data/hulls/ship_data.csv)
 

@@ -8,7 +8,10 @@ import com.fs.starfarer.api.combat.FluxTrackerAPI;
 import com.fs.starfarer.api.combat.ShipSystemAPI;
 import com.fs.starfarer.api.combat.ShipSystemSpecAPI;
 import com.fs.starfarer.api.combat.StatBonus;
+import com.fs.starfarer.api.combat.listeners.ApplyDamageResultAPI;
+import com.fs.starfarer.api.combat.listeners.DamageListener;
 import com.fs.starfarer.api.plugins.ShipSystemStatsScript.State;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.DynamicStatsAPI;
 import com.fs.starfarer.api.combat.CollisionClass;
 import com.fs.starfarer.api.combat.CombatAssignmentType;
@@ -633,36 +636,292 @@ public final class ExcelsiorRegression {
         }
     }
 
+    private static void checkHighlightSpacing(String fmt) {
+        for (int pos = 0; (pos = fmt.indexOf("%s", pos)) >= 0; pos += 2) {
+            check(pos == 0 || fmt.charAt(pos - 1) == ' ', "missing leading space before %s: " + fmt);
+            check(pos + 2 == fmt.length() || fmt.charAt(pos + 2) == ' ', "missing trailing space after %s: " + fmt);
+        }
+    }
+
+    private static String postDescription(com.fs.starfarer.api.combat.BaseHullMod effect) {
+        StringBuilder out = new StringBuilder();
+        SettingsAPI original = Global.getSettings();
+        SettingsAPI fakeSettings = mock(SettingsAPI.class, (o, m, a) -> {
+            Class<?> ret = m.getReturnType();
+            if (ret == java.awt.Color.class) return java.awt.Color.WHITE;
+            if (ret == float.class) return 0f;
+            if (ret == double.class) return 0d;
+            if (ret == int.class) return 0;
+            if (ret == long.class) return 0L;
+            if (ret == boolean.class) return false;
+            if (ret == String.class) return "";
+            return null;
+        });
+        TooltipMakerAPI tip = mock(TooltipMakerAPI.class, (o, m, a) -> {
+            if ("addSectionHeading".equals(m.getName())) {
+                out.append('[').append(a[0]).append("]\n");
+            } else if ("beginTable".equals(m.getName())) {
+                Object[] cols = (Object[]) a[a.length - 1];
+                out.append("[TABLE:");
+                for (int i = 0; i + 1 < cols.length; i += 2) out.append(cols[i]).append('|');
+                out.append("]\n");
+            } else if ("addRow".equals(m.getName())) {
+                Object[] cells = (Object[]) a[0];
+                for (Object cell : cells) {
+                    if (cell instanceof String s) out.append(s).append('|');
+                }
+                out.append('\n');
+            } else if ("addPara".equals(m.getName())) {
+                String fmt = (String) a[0];
+                Object last = a[a.length - 1];
+                if (last instanceof String[] hl) {
+                    checkHighlightSpacing(fmt);
+                    for (String token : hl) check(!token.contains(" "), "highlight token must not wrap: " + token);
+                    if (a.length == 4 && a[2] instanceof java.awt.Color[] colors) {
+                        check(colors.length == hl.length, "highlight color count mismatch: " + fmt);
+                    }
+                    out.append(String.format(fmt, (Object[]) hl)).append('\n');
+                } else {
+                    out.append(fmt).append('\n');
+                }
+            }
+            return null;
+        });
+        try {
+            Global.setSettings(fakeSettings);
+            effect.addPostDescriptionSection(tip, ShipAPI.HullSize.FRIGATE, null, 360f, true);
+        } finally {
+            Global.setSettings(original);
+        }
+        String text = out.toString();
+        check(!text.contains("null") && !text.contains("%s"), "post desc: " + text);
+        return text;
+    }
+
     private static void tooltip(com.fs.starfarer.api.combat.BaseHullMod effect, String format, String expected) {
-        // Same 10 highlight arguments as the refit tooltip, including the null-ship preview.
-        String[] values = new String[10];
-        for (int i = 0; i < values.length; i++) {
-            values[i] = effect.getDescriptionParam(i, ShipAPI.HullSize.FRIGATE, null);
-        }
-        String text = String.format(format, (Object[]) values);
+        check("<Tooltip created in script>".equals(format), "scripted tooltip marker expected: " + format);
+        check(!effect.shouldAddDescriptionToTooltip(ShipAPI.HullSize.FRIGATE, null, true),
+                "must suppress CSV placeholder: " + effect.getClass().getSimpleName());
+        String post = postDescription(effect);
+        check(!post.contains("（") && !post.contains("）"), "use ASCII parentheses: " + post);
         if (effect instanceof Moci_ExcelsiorManeuvers) {
-            check(!text.contains("180°") && !text.contains("禁火") && !text.contains("可开火")
-                    && !text.contains("规避攻击"), "omit redundant instructions");
-            check(text.contains("桶滚") && text.contains("响尾蛇机动") && text.contains("0.75 倍"),
-                    "timing highlights after shortening");
+            check(post.contains("30%") && post.contains("1.25倍") && post.contains("0.75倍")
+                    && post.contains("[TABLE:机动|持续|冷却|特性|]")
+                    && post.contains("桶滚|1秒|6秒|无视碰撞体积|")
+                    && post.contains("响尾蛇机动|1.25秒|5秒|快速掉头180°|")
+                    && post.contains("无法开火"),
+                    "maneuver post section: " + post);
+        } else if (effect instanceof Moci_ExcelsiorReactor) {
+            check(post.contains("200%") && post.contains("50%")
+                    && post.contains("[击杀激励]")
+                    && post.contains("护卫舰|+10秒|+2%|20%|")
+                    && post.contains("主力舰|+30秒|+6%|80%|")
+                    && post.contains("1发")
+                    && post.contains("+1档") && post.contains("+2档") && post.contains("2/1"),
+                    "reactor post section: " + post);
+        } else if (effect instanceof data.hullmods.Moci_PhaseDrive) {
+            check(post.contains("25%") && post.contains("自适应相位线圈"),
+                    "phase drive post section: " + post);
         }
-        check(text.contains(expected) && !text.contains("null") && !text.contains("%s"), "refit: " + text);
+        check(post.contains(expected), "refit: " + post);
+    }
+
+    private static com.fs.starfarer.api.combat.WeaponAPI mockAmmoWeapon(
+            int[] ammo, int currentMax, int defaultMax, boolean usesAmmo, boolean decorative) {
+        com.fs.starfarer.api.loading.WeaponSpecAPI spec = mock(com.fs.starfarer.api.loading.WeaponSpecAPI.class,
+                (o, m, a) -> "getMaxAmmo".equals(m.getName()) ? defaultMax : null);
+        return mock(com.fs.starfarer.api.combat.WeaponAPI.class, (o, m, a) -> switch (m.getName()) {
+            case "isDecorative" -> decorative;
+            case "usesAmmo" -> usesAmmo;
+            case "getMaxAmmo" -> currentMax;
+            case "getAmmo" -> ammo[0];
+            case "setAmmo" -> { ammo[0] = (Integer) a[0]; yield null; }
+            case "getOriginalSpec", "getSpec" -> spec;
+            default -> throw new AssertionError(m.getName());
+        });
+    }
+
+    private static void momentumEnabled() {
+        check(Moci_ExcelsiorMomentum.ENABLE_KILL_RECOVERY && Moci_ExcelsiorMomentum.ENABLE_KILL_OVERDRIVE
+                && Moci_ExcelsiorMomentum.ENABLE_KILL_AMMO,
+                "all kill reward switches enabled");
+        Map<String, Object> selfData = new HashMap<>();
+        java.util.List<Object> selfListeners = new java.util.ArrayList<>();
+        java.util.List<Object> enemyListeners = new java.util.ArrayList<>();
+        StatBonus peakStat = new StatBonus();
+        peakStat.modifyMult("hardened", 1.5f);
+        MutableShipStatsAPI stats = mock(MutableShipStatsAPI.class, (o, m, a) -> switch (m.getName()) {
+            case "getPeakCRDuration" -> peakStat;
+            default -> throw new AssertionError(m.getName());
+        });
+        com.fs.starfarer.api.combat.ShipHullSpecAPI hullSpec = mock(com.fs.starfarer.api.combat.ShipHullSpecAPI.class,
+                (o, m, a) -> "getNoCRLossTime".equals(m.getName()) ? 100f : null);
+        int[] smallRack = {0};   // default 1, expanded max 2 -> min +1 per kill
+        int[] bigRack = {2};     // default 10, expanded max 20 -> +2/+4/+6/+8 by hull size
+        int[] noAmmo = {0};
+        int[] decor = {0};
+        java.util.List<com.fs.starfarer.api.combat.WeaponAPI> weapons = java.util.List.of(
+                mockAmmoWeapon(smallRack, 2, 1, true, false),
+                mockAmmoWeapon(bigRack, 20, 10, true, false),
+                mockAmmoWeapon(noAmmo, 0, 0, false, false),
+                mockAmmoWeapon(decor, 5, 5, true, true)
+        );
+        float[] cr = {.70f};
+        float[] elapsed = {50f};
+        ShipAPI self = mock(ShipAPI.class, (o, m, a) -> switch (m.getName()) {
+            case "getCustomData" -> selfData;
+            case "setCustomData" -> { selfData.put((String) a[0], a[1]); yield null; }
+            case "addListener" -> { selfListeners.add(a[0]); yield null; }
+            case "isAlive" -> true;
+            case "getOwner" -> 0;
+            case "getMutableStats" -> stats;
+            case "getHullSpec" -> hullSpec;
+            case "getTimeDeployedForCRReduction" -> elapsed[0];
+            case "getCurrentCR" -> cr[0];
+            case "setCurrentCR" -> { cr[0] = (Float) a[0]; yield null; }
+            case "getAllWeapons" -> weapons;
+            default -> throw new AssertionError(m.getName());
+        });
+        boolean[] enemyAlive = {true};
+        ShipAPI enemy = mock(ShipAPI.class, (o, m, a) -> switch (m.getName()) {
+            case "isAlive" -> enemyAlive[0];
+            case "getOwner" -> 1;
+            case "isFighter", "isDrone", "isShuttlePod", "isStationModule", "isPiece" -> false;
+            case "getHullSize" -> ShipAPI.HullSize.CRUISER;
+            case "hasListenerOfClass" -> enemyListeners.stream().anyMatch(((Class<?>) a[0])::isInstance);
+            case "addListener" -> { enemyListeners.add(a[0]); yield null; }
+            default -> throw new AssertionError(m.getName());
+        });
+        float[] now = {10f};
+        CombatEngineAPI engine = mock(CombatEngineAPI.class, (o, m, a) -> switch (m.getName()) {
+            case "isEntityInPlay" -> a[0] == self;
+            case "getTotalElapsedTime" -> now[0];
+            default -> throw new AssertionError(m.getName());
+        });
+        CombatEngineAPI previous = Global.getCombatEngine();
+        try {
+            Global.setCombatEngine(engine);
+            Moci_ExcelsiorMomentum.install(self);
+            check(selfListeners.size() == 1 && selfListeners.get(0) instanceof Moci_ExcelsiorMomentum, "installed");
+            var momentum = (Moci_ExcelsiorMomentum) selfListeners.get(0);
+            momentum.modifyDamageDealt(null, enemy, null, null, false);
+            check(enemyListeners.size() == 1 && enemyListeners.get(0) instanceof DamageListener, "receipt attached");
+            enemyAlive[0] = false;
+            ApplyDamageResultAPI result = mock(ApplyDamageResultAPI.class, (o, m, a) ->
+                    "getDamageToHull".equals(m.getName()) ? 100f : 0f);
+            ((DamageListener) enemyListeners.get(0)).reportDamageApplied(self, enemy, result);
+            // Cruiser kill = 20s peak + 4% CR + 60% default ammo (+1 min / +6) + 1 stack overdrive (until t=30).
+            check(Math.abs(peakStat.computeEffective(100f) - 170f) < .01f, "peak recovery accounts for mult");
+            check(Math.abs(cr[0] - .74f) < .0001f, "CR recovery +4%");
+            check(smallRack[0] == 1 && bigRack[0] == 8 && noAmmo[0] == 0 && decor[0] == 0,
+                    "cruiser ammo recovery: " + smallRack[0] + "/" + bigRack[0]);
+            check(Moci_ExcelsiorMomentum.bonus(self) == 1, "single stack");
+            check(Moci_ExcelsiorMomentum.firingTier(self, 2) == 3 && Moci_ExcelsiorMomentum.costTier(self, 2) == 2,
+                    "1 stack mid tier");
+            check(Moci_ExcelsiorMomentum.firingTier(self, 4) == 5 && Moci_ExcelsiorMomentum.costTier(self, 4) == 4,
+                    "1 stack tier 4 elevates to 5 at original cost");
+            check(Moci_ExcelsiorMomentum.firingTier(self, 5) == 5 && Moci_ExcelsiorMomentum.costTier(self, 5) == 4,
+                    "1 stack tier 5 reduces cost by 1");
+            // Follow-up frigate kill at t=12 (+10s -> t=22) overlaps for 2 stacks during [12, 22), then 1 stack [22, 30).
+            java.util.List<Object> frigateListeners = new java.util.ArrayList<>();
+            boolean[] frigateAlive = {true};
+            ShipAPI frigate = mock(ShipAPI.class, (o, m, a) -> switch (m.getName()) {
+                case "isAlive" -> frigateAlive[0];
+                case "getOwner" -> 1;
+                case "isFighter", "isDrone", "isShuttlePod", "isStationModule", "isPiece" -> false;
+                case "getHullSize" -> ShipAPI.HullSize.FRIGATE;
+                case "hasListenerOfClass" -> frigateListeners.stream().anyMatch(((Class<?>) a[0])::isInstance);
+                case "addListener" -> { frigateListeners.add(a[0]); yield null; }
+                default -> throw new AssertionError(m.getName());
+            });
+            now[0] = 12f;
+            momentum.modifyDamageDealt(null, frigate, null, null, false);
+            frigateAlive[0] = false;
+            ((DamageListener) frigateListeners.get(0)).reportDamageApplied(self, frigate, result);
+            // Frigate kill = 20% default ammo -> smallRack +1 (min 1, reaches max 2), bigRack +2 (8 -> 10).
+            check(smallRack[0] == 2 && bigRack[0] == 10, "frigate ammo recovery: " + smallRack[0] + "/" + bigRack[0]);
+            check(Moci_ExcelsiorMomentum.bonus(self) == 2, "overlapping kills stack to 2");
+            check(Moci_ExcelsiorMomentum.firingTier(self, 1) == 3 && Moci_ExcelsiorMomentum.costTier(self, 1) == 1,
+                    "2 stacks tier 1 -> fire 3, cost 1");
+            check(Moci_ExcelsiorMomentum.firingTier(self, 3) == 5 && Moci_ExcelsiorMomentum.costTier(self, 3) == 3,
+                    "2 stacks tier 3 -> fire 5, cost 3");
+            check(Moci_ExcelsiorMomentum.firingTier(self, 4) == 5 && Moci_ExcelsiorMomentum.costTier(self, 4) == 3,
+                    "2 stacks tier 4 -> fire 5, cost 3 (-1 cost)");
+            check(Moci_ExcelsiorMomentum.firingTier(self, 5) == 5 && Moci_ExcelsiorMomentum.costTier(self, 5) == 3,
+                    "2 stacks tier 5 -> fire 5, cost 3 (-2 cost)");
+            // Third overlapping kill caps at 2 stacks and refreshes the shorter slot (t=22 -> t=24).
+            java.util.List<Object> thirdListeners = new java.util.ArrayList<>();
+            boolean[] thirdAlive = {true};
+            ShipAPI third = mock(ShipAPI.class, (o, m, a) -> switch (m.getName()) {
+                case "isAlive" -> thirdAlive[0];
+                case "getOwner" -> 1;
+                case "isFighter", "isDrone", "isShuttlePod", "isStationModule", "isPiece" -> false;
+                case "getHullSize" -> ShipAPI.HullSize.FRIGATE;
+                case "hasListenerOfClass" -> thirdListeners.stream().anyMatch(((Class<?>) a[0])::isInstance);
+                case "addListener" -> { thirdListeners.add(a[0]); yield null; }
+                default -> throw new AssertionError(m.getName());
+            });
+            now[0] = 14f;
+            momentum.modifyDamageDealt(null, third, null, null, false);
+            thirdAlive[0] = false;
+            ((DamageListener) thirdListeners.get(0)).reportDamageApplied(self, third, result);
+            check(Moci_ExcelsiorMomentum.bonus(self) == 2, "stacks capped at 2");
+            now[0] = 23f;
+            check(Moci_ExcelsiorMomentum.bonus(self) == 2, "shorter slot extended to t=24");
+            now[0] = 25f;
+            check(Moci_ExcelsiorMomentum.bonus(self) == 1, "falls back to 1 stack after shorter slot expires");
+            check(Moci_ExcelsiorMomentum.firingTier(self, 5) == 5 && Moci_ExcelsiorMomentum.costTier(self, 5) == 4,
+                    "1 stack remaining still reduces tier 5 cost by 1");
+            now[0] = 31f;
+            check(Moci_ExcelsiorMomentum.bonus(self) == 0, "all stacks expire after longer timer");
+            check(Moci_ExcelsiorMomentum.firingTier(self, 5) == 5 && Moci_ExcelsiorMomentum.costTier(self, 5) == 5,
+                    "no discount after expiry");
+            // CR recovery can stack above 100% and caps at 200%; capital kill grants 80% default ammo (+8 -> 20 max).
+            cr[0] = 1.98f;
+            bigRack[0] = 15;
+            java.util.List<Object> capListeners = new java.util.ArrayList<>();
+            boolean[] capAlive = {true};
+            ShipAPI cap = mock(ShipAPI.class, (o, m, a) -> switch (m.getName()) {
+                case "isAlive" -> capAlive[0];
+                case "getOwner" -> 1;
+                case "isFighter", "isDrone", "isShuttlePod", "isStationModule", "isPiece" -> false;
+                case "getHullSize" -> ShipAPI.HullSize.CAPITAL_SHIP;
+                case "hasListenerOfClass" -> capListeners.stream().anyMatch(((Class<?>) a[0])::isInstance);
+                case "addListener" -> { capListeners.add(a[0]); yield null; }
+                default -> throw new AssertionError(m.getName());
+            });
+            momentum.modifyDamageDealt(null, cap, null, null, false);
+            capAlive[0] = false;
+            ((DamageListener) capListeners.get(0)).reportDamageApplied(self, cap, result);
+            check(Math.abs(cr[0] - 2f) < .0001f, "CR caps at 200%: " + cr[0]);
+            check(bigRack[0] == 20, "capital ammo capped at current max: " + bigRack[0]);
+        } finally {
+            Global.setCombatEngine(previous);
+        }
     }
 
     public static void main(String[] args) throws Exception {
         tooltip(new Moci_ExcelsiorManeuvers(), args[1], "30%");
         tooltip(new Moci_ExcelsiorReactor(), args[2], "200%");
-        tooltip(new Moci_ExcelsiorReactor(), args[2], "EMP 伤害降低 50%");
-        tooltip(new data.hullmods.Moci_PhaseDrive(), args[3], "修复装甲和结构");
+        tooltip(new Moci_ExcelsiorReactor(), args[2], "EMP 与 光束 伤害降低 50%");
+        tooltip(new data.hullmods.Moci_PhaseDrive(), args[3], "25%");
         check(Moci_ExcelsiorMomentum.seconds(ShipAPI.HullSize.FIGHTER) == 0, "no fighter reward");
-        check(Moci_ExcelsiorMomentum.seconds(ShipAPI.HullSize.FRIGATE) == 5
-                && Moci_ExcelsiorMomentum.seconds(ShipAPI.HullSize.DESTROYER) == 10
-                && Moci_ExcelsiorMomentum.seconds(ShipAPI.HullSize.CRUISER) == 15
-                && Moci_ExcelsiorMomentum.seconds(ShipAPI.HullSize.CAPITAL_SHIP) == 25, "reward durations");
-        if (!Moci_ExcelsiorMomentum.ENABLE_KILL_RECOVERY && !Moci_ExcelsiorMomentum.ENABLE_KILL_OVERDRIVE) {
+        check(Moci_ExcelsiorMomentum.seconds(ShipAPI.HullSize.FRIGATE) == 10
+                && Moci_ExcelsiorMomentum.seconds(ShipAPI.HullSize.DESTROYER) == 15
+                && Moci_ExcelsiorMomentum.seconds(ShipAPI.HullSize.CRUISER) == 20
+                && Moci_ExcelsiorMomentum.seconds(ShipAPI.HullSize.CAPITAL_SHIP) == 30, "reward durations");
+        check(Moci_ExcelsiorMomentum.ammoPercent(ShipAPI.HullSize.FIGHTER) == 0
+                && Moci_ExcelsiorMomentum.ammoPercent(ShipAPI.HullSize.FRIGATE) == 20
+                && Moci_ExcelsiorMomentum.ammoPercent(ShipAPI.HullSize.DESTROYER) == 40
+                && Moci_ExcelsiorMomentum.ammoPercent(ShipAPI.HullSize.CRUISER) == 60
+                && Moci_ExcelsiorMomentum.ammoPercent(ShipAPI.HullSize.CAPITAL_SHIP) == 80, "ammo recovery percents");
+        if (!Moci_ExcelsiorMomentum.ENABLE_KILL_RECOVERY && !Moci_ExcelsiorMomentum.ENABLE_KILL_OVERDRIVE
+                && !Moci_ExcelsiorMomentum.ENABLE_KILL_AMMO) {
             var idle = mock(ShipAPI.class, (o, m, a) -> { throw new AssertionError("disabled rewards: " + m); });
             Moci_ExcelsiorMomentum.install(idle);
             for (int i = 0; i < 6; i++) check(Moci_ExcelsiorMomentum.firingTier(idle, i) == i, "default firing tier");
+        } else {
+            momentumEnabled();
         }
         coverageGap();
         dischargeSpecs();
@@ -688,6 +947,21 @@ public final class ExcelsiorRegression {
         }
         check(Moci_ExcelsiorPose.Clip.COBRA.frames[1].phaseRow() == 2, "no turn frame as bank");
         check(Moci_ExcelsiorPose.Clip.ROLL.frames[24].phaseRow() == 2, "no inverted frame as bank");
+        float split = Moci_ExcelsiorPose.TURN_COMPLETE;
+        for (int i = 0; i < 33; i++) {
+            var frame = Moci_ExcelsiorPose.flipAt((i + .5f) * split / 33f);
+            check(frame == (i < 17 ? Moci_ExcelsiorPose.Clip.COBRA.frames[i]
+                    : Moci_ExcelsiorPose.Clip.PITCH.frames[i - 17]), "pitch sequence " + i);
+            check(frame.bounds != null && frame.cosRoll == (i < 17 ? 1f : -1f), "pitch silhouette " + i);
+        }
+        check(Moci_ExcelsiorPose.flipAt(split).index == 24, "roll starts inverted");
+        check(Moci_ExcelsiorPose.flipAt(Math.nextDown(split)).cosPitch > .999f, "aft heading before roll");
+        for (int i = 0; i < 24; i++) {
+            var frame = Moci_ExcelsiorPose.flipAt(split + (i + .5f) * (1f - split) / 24f);
+            check(frame == Moci_ExcelsiorPose.Clip.ROLL.frames[24 + i]
+                    && frame.bounds != null, "solid recovery roll " + i);
+        }
+        check(Moci_ExcelsiorPose.flipAt(1f).index == 47, "recovery ends adjacent to idle");
         String[] slots = {"WS0001", "WS0002", "WS0006", "WS0005"};
         for (int i = 0; i < slots.length; i++) check(Moci_ExcelsiorPose.port(slots[i]) == 2 * i, slots[i]);
         check(Moci_ExcelsiorPose.port("blah") < 0, "fake weapon");
@@ -713,6 +987,7 @@ public final class ExcelsiorRegression {
             var band = Moci_ExcelsiorBand.at(i);
             float raw = rotaryDamage[i];
             check(Math.abs(band.arcChance() * 100f - (20 + 16 * i)) < .001f, "arc chance");
+            check(Math.abs(band.armorDamage() - (5f + 2f * i)) < .001f, "rotary armor damage");
             String suffix = "_shot_" + bands[i] / 100;
             MutableStat mult = new MutableStat(1f);
             DamageAPI damage = (DamageAPI) Proxy.newProxyInstance(DamageAPI.class.getClassLoader(),

@@ -15,7 +15,12 @@ import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.combat.listeners.DamageDealtModifier;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
 import data.scripts.util.Moci_TextLoader;
+
+import java.awt.Color;
 
 public class Moci_HighScatterAmp extends BaseHullMod {
 
@@ -81,6 +86,28 @@ public class Moci_HighScatterAmp extends BaseHullMod {
 		if (index == 3) return Moci_TextLoader.getText(TEXT_ID, "description.param_advanced_optics");
 		if (index == 4) return Moci_TextLoader.getText(TEXT_ID, "description.param_high_scatter_amp");
 		return null;
+	}
+
+	@Override
+	public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+		return false;
+	}
+
+	@Override
+	public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize,
+										  ShipAPI ship, float width, boolean isForModSpec) {
+		float pad = Moci_HullmodTooltip.PAD;
+		float opad = Moci_HullmodTooltip.OPAD;
+		Color good = Misc.getPositiveHighlightColor();
+		Color bad = Misc.getNegativeHighlightColor();
+
+		tooltip.addPara("重构全舰幅能回路以专精光束破盾压制。", pad);
+		tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
+		tooltip.addPara("- 主动排散速度提高 %s ，光束武器对护盾造成 %s 。",
+				pad, new Color[]{good, good}, Math.round(VENT_BONUS) + "%", "100%硬幅能");
+		tooltip.addPara("- 光束武器转向速度降低 %s 。", pad, bad, Math.round(BEAM_TURN_PENALTY) + "%");
+		tooltip.addPara("- 无法与 %s 、 %s 同时安装。",
+				pad, new Color[]{bad, bad}, "先进光学器件", "高散射增幅器");
 	}
 }
 

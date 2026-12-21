@@ -8,7 +8,12 @@ import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.combat.listeners.WeaponBaseRangeModifier;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.impl.campaign.ids.Tags;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
 
+import java.awt.Color;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -73,6 +78,31 @@ public class Moci_Yamato_hullmod4 extends BaseHullMod {
     @Override
     public boolean affectsOPCosts() {
         return true;
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(ShipAPI.HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
+        Color bad = Misc.getNegativeHighlightColor();
+
+        tooltip.addPara("超限运用波动炮留下的战损印记，赋予极高作战峰值与小型武装适配。", pad);
+        tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
+        tooltip.addPara("- 峰值时间提高 %s ，但战备(CR)衰减速度加快 %s 。",
+                pad, new Color[]{good, bad}, PEAK_CR + "%", CR_LOSS + "%");
+        tooltip.addPara("- 小型实弹与能量武器装配点降低 %s 点。",
+                pad, good, "" + (int) COST_REDUCTION);
+        tooltip.addPara("- 基础射程低于 %s 的武器射程提升至 %s 。",
+                pad, new Color[]{hl, good}, "" + (int) MIN_WEAPON_RANGE, "" + (int) MIN_WEAPON_RANGE);
+        tooltip.addPara("- 停机或被摧毁后不会产生 %s 。", pad, good, "D-mod");
     }
 
     /**

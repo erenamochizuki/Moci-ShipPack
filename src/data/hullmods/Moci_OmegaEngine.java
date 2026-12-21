@@ -22,7 +22,10 @@ import com.fs.starfarer.api.combat.listeners.WeaponBaseRangeModifier;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Ranks;
 import com.fs.starfarer.api.impl.campaign.ids.Skills;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.IntervalUtil;
+import com.fs.starfarer.api.util.Misc;
 import com.fs.starfarer.api.util.WeightedRandomPicker;
 /**
  * 奥米茄引擎船体插件
@@ -67,6 +70,28 @@ Moci_OmegaEngine extends BaseHullMod {
         if (index == 2) return "" + (int)MIN_WEAPON_RANGE;
         if (index == 3) return "" + (int)PROJECTILE_SPEED_BONUS + "%";
         return null;
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
+
+        tooltip.addPara("展现非同寻常的 %s 特性，兼顾护盾硬幅能耗散与远程火力投射。", pad, hl, "Omega");
+        tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
+        tooltip.addPara("- 护盾开启时允许以 %s 正常耗散速率耗散硬幅能。", pad, good, HARD_FLUX_DISSIPATION_PERCENT + "%");
+        tooltip.addPara("- 基础射程低于 %s 的武器射程提升至 %s 。",
+                pad, new Color[]{hl, good}, "" + (int) MIN_WEAPON_RANGE, "" + (int) MIN_WEAPON_RANGE);
+        tooltip.addPara("- 实弹武器弹丸速度提高 %s 。", pad, good, (int) PROJECTILE_SPEED_BONUS + "%");
+        tooltip.addPara("- 出击舰载机自动搭载 %s 级 AI 核心指挥。", pad, hl, "7");
     }
 
 

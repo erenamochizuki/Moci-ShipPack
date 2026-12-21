@@ -14,7 +14,10 @@ import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.combat.listeners.DamageTakenModifier;
 import com.fs.starfarer.api.graphics.SpriteAPI;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.IntervalUtil;
+import com.fs.starfarer.api.util.Misc;
 import data.scripts.util.Moci_ExcelsiorMulti;
 import data.scripts.util.Moci_ExcelsiorUtil;
 import data.subsystems.excelsior.Moci_ExcelsiorMomentum;
@@ -106,6 +109,8 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
             return;
         }
 
+        Moci_ExcelsiorMomentum.maintainStatus(ship, engine);
+
         // The timer belongs to this hull, not to a battle-wide map retaining dead ships.
         IntervalUtil interval = (IntervalUtil) ship.getCustomData().get(ARC_TIMER);
         if (interval == null) {
@@ -180,13 +185,139 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
             case 1:
                 return "" + (int) VENT_BONUS + "%";
             case 2:
-                return "" + (int) EMP_DAMAGE_REDUCTION + "%";
-            case 3:
                 return "" + (int) BEAM_DAMAGE_REDUCTION + "%";
             default:
                 break;
         }
         return null;
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = 3f;
+        float opad = 10f;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
+
+        tooltip.addPara("过载时间缩短 %s ，主动排散速度提高 %s 。",
+                pad, new Color[]{good, good},
+                (int) OVERLOAD_MULT + "%", (int) VENT_BONUS + "%");
+        tooltip.addPara("受到的 %s 与 %s 伤害降低 %s 。",
+                pad, new Color[]{hl, hl, good},
+                "EMP", "光束", (int) BEAM_DAMAGE_REDUCTION + "%");
+        tooltip.addPara("无盾受 %s 命中时可吸收能量补充自身 %s 。",
+                pad, new Color[]{hl, good},
+                "光束", "幅能");
+
+        if (!Moci_ExcelsiorMomentum.ENABLE_KILL_RECOVERY
+                && !Moci_ExcelsiorMomentum.ENABLE_KILL_OVERDRIVE
+                && !Moci_ExcelsiorMomentum.ENABLE_KILL_AMMO) {
+            return;
+        }
+        tooltip.addSectionHeading("击杀激励", Alignment.MID, opad);
+        tooltip.addPara("击毁敌方常规舰船时触发，按目标舰级结算：", 5f);
+
+        boolean hasPlayer = Global.getSector() != null && Global.getSector().getPlayerFaction() != null;
+        Color tableBase = hasPlayer ? Misc.getBasePlayerColor() : new Color(70, 200, 255);
+        Color tableDark = hasPlayer ? Misc.getDarkPlayerColor() : new Color(31, 94, 112);
+        Color tableBright = hasPlayer ? Misc.getBrightPlayerColor() : new Color(170, 222, 255);
+
+        boolean showCr = Moci_ExcelsiorMomentum.ENABLE_KILL_RECOVERY;
+        boolean showAmmo = Moci_ExcelsiorMomentum.ENABLE_KILL_AMMO;
+        if (showCr && showAmmo) {
+            tooltip.beginTable(
+                    tableBase,
+                    tableDark,
+                    tableBright,
+                    20f,
+                    "舰船级别", width * 0.22f,
+                    "激励/峰值", width * 0.27f,
+                    "战备(CR)", width * 0.25f,
+                    "弹药回复", width * 0.26f
+            );
+        } else if (showCr) {
+            tooltip.beginTable(
+                    tableBase,
+                    tableDark,
+                    tableBright,
+                    20f,
+                    "舰船级别", width * 0.28f,
+                    "激励与峰值延长", width * 0.40f,
+                    "战备(CR)回复", width * 0.32f
+            );
+        } else if (showAmmo) {
+            tooltip.beginTable(
+                    tableBase,
+                    tableDark,
+                    tableBright,
+                    20f,
+                    "舰船级别", width * 0.28f,
+                    "激励持续时间", width * 0.36f,
+                    "弹药回复", width * 0.36f
+            );
+        } else {
+            tooltip.beginTable(
+                    tableBase,
+                    tableDark,
+                    tableBright,
+                    20f,
+                    "舰船级别", width * 0.45f,
+                    "激励持续时间", width * 0.55f
+            );
+        }
+        addMomentumRow(tooltip, hl, good, "护卫舰", HullSize.FRIGATE, showCr, showAmmo);
+        addMomentumRow(tooltip, hl, good, "驱逐舰", HullSize.DESTROYER, showCr, showAmmo);
+        addMomentumRow(tooltip, hl, good, "巡洋舰", HullSize.CRUISER, showCr, showAmmo);
+        addMomentumRow(tooltip, hl, good, "主力舰", HullSize.CAPITAL_SHIP, showCr, showAmmo);
+        tooltip.addTable("", 0, 6f);
+
+        float afterTablePad = opad;
+        if (showCr) {
+            tooltip.addPara("- 击杀回复的战备值(CR)最高可叠加至 %s 。",
+                    afterTablePad, good, "200%");
+            afterTablePad = pad;
+        }
+        if (showAmmo) {
+            tooltip.addPara("- 所有耗弹武器按默认弹舱比例回复弹药(最少 %s )，不超过当前上限。",
+                    afterTablePad, good, "1发");
+            afterTablePad = pad;
+        }
+        if (Moci_ExcelsiorMomentum.ENABLE_KILL_OVERDRIVE) {
+            tooltip.addPara("- 激励期间内置双炮 %s 发射，连杀重叠期最高 %s 发射。",
+                    afterTablePad, new Color[]{good, good}, "+1档", "+2档");
+            tooltip.addPara("- 处于 %s 时，溢出层数转为降低消耗(最高降 %s 档)。",
+                    pad, new Color[]{hl, good}, "最高/次高幅能档", "2/1");
+        }
+    }
+
+    private static void addMomentumRow(TooltipMakerAPI tooltip, Color hl, Color good,
+                                       String label, HullSize size, boolean withCr, boolean withAmmo) {
+        int sec = Moci_ExcelsiorMomentum.seconds(size);
+        int crPct = Math.round(sec * 0.2f);
+        int ammoPct = Moci_ExcelsiorMomentum.ammoPercent(size);
+        if (withCr && withAmmo) {
+            tooltip.addRow(Alignment.MID, hl, label,
+                    Alignment.MID, good, "+" + sec + "秒",
+                    Alignment.MID, good, "+" + crPct + "%",
+                    Alignment.MID, good, ammoPct + "%");
+        } else if (withCr) {
+            tooltip.addRow(Alignment.MID, hl, label,
+                    Alignment.MID, good, "+" + sec + "秒",
+                    Alignment.MID, good, "+" + crPct + "%");
+        } else if (withAmmo) {
+            tooltip.addRow(Alignment.MID, hl, label,
+                    Alignment.MID, good, sec + "秒",
+                    Alignment.MID, good, ammoPct + "%");
+        } else {
+            tooltip.addRow(Alignment.MID, hl, label,
+                    Alignment.MID, good, sec + "秒");
+        }
     }
 
     @Override

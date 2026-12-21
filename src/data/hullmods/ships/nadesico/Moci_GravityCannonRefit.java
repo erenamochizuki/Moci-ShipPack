@@ -5,8 +5,14 @@ import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
 import com.fs.starfarer.loading.specs.BaseWeaponSpec;
 import com.fs.starfarer.loading.specs.HullVariantSpec;
+import data.hullmods.Moci_HullmodTooltip;
+
+import java.awt.Color;
 
 /**
  * 抚子(B)舰首重力波炮的切换：一个内置的控制器船插（Moci_GravityCannonMount）
@@ -45,5 +51,29 @@ public class Moci_GravityCannonRefit extends BaseHullMod {
         // this variant's slot entry, preserving the hull specification and the player's groups.
         BaseWeaponSpec spec = (BaseWeaponSpec) Global.getSettings().getWeaponSpec(desired);
         ((HullVariantSpec) variant).addWeapon(SLOT, spec, true);
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(ShipAPI.HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return spec == null || !REFIT.equals(spec.getId());
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        if (spec == null || !REFIT.equals(spec.getId())) return;
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
+
+        tooltip.addPara("为 %s 换装舰首 %s ，射程与耗能沿用标准炮组。",
+                pad, new Color[]{hl, good}, "抚子(B)", "重力波炮·引力奔流");
+        tooltip.addSectionHeading("聚束特性", Alignment.MID, opad);
+        tooltip.addPara("- 五束平行引力子流汇为一道持续光束，充能时于炮口形成 %s 。",
+                pad, hl, "吸积奇点");
+        tooltip.addPara("- 照射命中期间在目标表面持续蓄能，收炮时于末次命中点 %s 。",
+                pad, good, "坍缩爆开");
+        tooltip.addPara("- 拆除本插件即可换回默认 %s 。", pad, hl, "重力冲击");
     }
 }

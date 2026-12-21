@@ -23,6 +23,10 @@ import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.combat.listeners.DamageDealtModifier;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.impl.campaign.ids.HullMods;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
 
 import data.scripts.util.Moci_TextLoader;
 
@@ -263,6 +267,30 @@ public class Moci_Ymato_ET_hullmods1 extends BaseHullMod {
 		return null;
 	}
 	
+	@Override
+	public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+		return false;
+	}
+
+	@Override
+	public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize,
+										  ShipAPI ship, float width, boolean isForModSpec) {
+		float pad = Moci_HullmodTooltip.PAD;
+		float opad = Moci_HullmodTooltip.OPAD;
+		Color hl = Misc.getHighlightColor();
+		Color good = Misc.getPositiveHighlightColor();
+		Color bad = Misc.getNegativeHighlightColor();
+
+		tooltip.addPara("重构光束武器能源输出架构，赋予极强破盾压制与节能效率。", pad);
+		tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
+		tooltip.addPara("- 所有 %s 对护盾造成 %s 伤害。",
+				pad, new Color[]{hl, good}, "光束武器", "100%硬幅能");
+		tooltip.addPara("- 光束武器幅能消耗降低 %s 。",
+				pad, good, (int) BEAM_FLUX_COST_REDUCTION + "%");
+		tooltip.addPara("- 无法与 %s 、 %s 同时安装。",
+				pad, new Color[]{bad, bad}, "先进光学器件", "高散射增幅器");
+	}
+
 	@Override
 	public boolean isApplicableToShip(ShipAPI ship) {
 		return true;

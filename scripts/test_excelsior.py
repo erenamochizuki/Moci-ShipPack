@@ -179,25 +179,26 @@ def images(hull, source):
     reticle = sprite.getchannel("A")
     require(reticle.size == (64, 64) and not reticle.crop((25, 25, 39, 39)).getbbox(), "Clear center")
     require(all(reticle.getpixel(p) > 200 for p in ((32, 8), (8, 32), (56, 32), (32, 56))), "Four arms")
-    require(len(maps) == 107 and meta["roll"][0] == meta["cobra"][0], "Shared idle pose")
+    require(len(maps) == 123 and meta["roll"][0] == meta["cobra"][0], "Shared idle pose")
     require(meta["roll"][0]["bounds"] == hull["bounds"], "Idle shape mismatch")
-    for clip, folder, count in (("roll", "Barrel", 48), ("cobra", "Cobra", 60)):
+    for clip, folder, count in (("roll", "Barrel", 48), ("cobra", "Cobra", 60), ("pitch", None, 16)):
         sheet = Image.open(root / (clip + ".png")).convert("RGBA")
         glow = Image.open(root / (clip + "_glow.png")).convert("RGBA")
-        require(sheet.size == glow.size == (1024, 1024) and len(meta[clip]) == count, clip)
+        grid = 4 if clip == "pitch" else 8
+        require(sheet.size == glow.size == (128 * grid, 128 * grid) and len(meta[clip]) == count, clip)
         for i, row in enumerate(meta[clip]):
-            name = HULL if not i else f"{HULL}_{clip}{i}"
+            name = HULL if not i and clip != "pitch" else f"{HULL}_{clip}{i}"
             normal = Image.open(MOD / maps[name]["path"]).convert("RGBA")
-            x, y = i % 8 * 128 + 8, (7 - i // 8) * 128 + 8
+            x, y = i % grid * 128 + 8, (grid - 1 - i // grid) * 128 + 8
             box = (x, y, x+112, y+112)
             color = sheet.crop(box)
             alpha = color.getchannel("A")
             mask = glow.crop(box).getchannel("A")
             require(normal.size == color.size and normal.getchannel("A") == alpha, name + " normal")
             require(mask.getbbox() and not ImageChops.subtract(mask, alpha).getbbox(), name + " lamp")
-            if not i:
+            if name == HULL:
                 require(color == Image.open(MOD / hull["spriteName"]).convert("RGBA"), "Idle pixels")
-            if source:
+            if source and folder:
                 def original(layer):
                     return Image.open(source / folder / layer / f"{i:03d}.png").convert("RGBA").transpose(
                         Image.Transpose.ROTATE_270)
@@ -208,9 +209,9 @@ def images(hull, source):
                             for diff in ImageChops.difference(expected, normal).split()), name + " normal axes")
             require(len(row["ports"]) == 8 and len(row["jets"]) == 6, name + " hardpoints")
             require(all(math.isfinite(v) and abs(v) < 52 for v in row["ports"] + row["jets"]), name)
-            if clip == "cobra":
+            if clip != "roll" or i >= 24:
                 polygon(row["bounds"], hull["collisionRadius"])
-            else:
+            if clip == "roll":
                 a = math.radians(i * 7.5)
                 require(abs(row["cosRoll"] - math.cos(a)) < .00001 and row["cosPitch"] == 1, name)
                 for j in (4, 6):
@@ -219,6 +220,18 @@ def images(hull, source):
         if clip == "roll":
             require(meta[clip][0]["ports"][1] > 0 > meta[clip][24]["ports"][1], "Inverted rail")
             require(meta[clip][0]["ports"][3] < 0 < meta[clip][24]["ports"][3], "Inverted rotary")
+    pitch = meta["pitch"]
+    # Transform the reversed local axes back to the initial heading to check the full loop.
+    projected = [r["cosPitch"] for r in meta["cobra"][:17]] + [-r["cosPitch"] for r in pitch]
+    # The first two Cobra samples both round to 1.00000 in the original five-place table.
+    require(all(a > b for a, b in zip(projected[1:], projected[2:])), "Continuous pitch")
+    require(abs(projected[16]) < .001 and projected[-1] < -.999, "Half-loop")
+    require(all(r["cosRoll"] == -1 and r["cosPitch"] > 0 for r in pitch), "Reversed local axes")
+    for key in ("ports", "jets"):
+        require(all(abs(a + b) < 8 for a, b in zip(meta["cobra"][16][key], pitch[0][key])),
+                key + " jump at vertical")
+        require(all(abs(a - b) < .25 for a, b in zip(pitch[-1][key], meta["roll"][24][key])),
+                key + " jump at roll entry")
 
 
 def phase_glow():
@@ -306,7 +319,7 @@ def main():
     phase_glow()
     rail_flash()
     sounds()
-    print("Excelsior data: 108 poses, 107 normal maps, 40 phase frames, 48 x 5 rail cells, "
+    print("Excelsior data: 124 poses, 123 normal maps, 40 phase frames, 48 x 5 rail cells, "
           "2 emitters, 12 rounds, reticle and 65 sounds passed")
     home = os.environ.get("JAVA_HOME")
     compiler = shutil.which(str(Path(home) / "bin/javac") if home else "javac")

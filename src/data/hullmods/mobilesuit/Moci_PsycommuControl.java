@@ -7,6 +7,10 @@ import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
+
+import java.awt.Color;
 
 public final class Moci_PsycommuControl extends BaseHullMod {
     public static final String RESPONSE = "moci_psycommu_control_response";
@@ -32,13 +36,26 @@ public final class Moci_PsycommuControl extends BaseHullMod {
         }
     }
 
+    @Override public boolean shouldAddDescriptionToTooltip(ShipAPI.HullSize size, ShipAPI ship, boolean forSpec) {
+        return false;
+    }
+
     @Override public void addPostDescriptionSection(TooltipMakerAPI tip, ShipAPI.HullSize size,
             ShipAPI ship, float width, boolean forSpec) {
-        tip.addPara("精神发讯器（PsycoCommunicator）简称赛可缪。", 5f);
-        tip.addSectionHeading("核心功能", Alignment.MID, 8f);
-        tip.addPara("脑波操控：接收NewType发出的“感应波”（Psycho Wave）并将其转换为电信号，实现仅凭意念操作MS/MA或武器。", 4f);
-        tip.addPara("感知增强：提升驾驶员的洞察力、空间感知力和反应速度。", 4f);
-        tip.addSectionHeading("船插效果", Alignment.MID, 8f);
-        tip.addPara("增加舰船峰值时间，但峰值下降速度加快，舰船能更快的锁定瞄准敌人，同时所有武器均可进行点防御操作，并且增加机体行动的响应速度。", 4f);
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
+        Color bad = Misc.getNegativeHighlightColor();
+
+        tip.addPara("面向 %s 的脑波操控与感知系统，将意念直连机体与武器。", pad, hl, "NewType");
+        tip.addSectionHeading("船插效果", Alignment.MID, opad);
+        tip.addPara("- 峰值时间提高 %s ，但战备(CR)衰减速率加快 %s 。",
+                pad, new Color[]{good, bad}, PEAK + "%", DECAY + "%");
+        tip.addPara("- 武器转向速度提高 %s ，显著增强自动瞄准与点防提前量。",
+                pad, good, TRACKING + "%");
+        tip.addPara("- 所有非装饰武器均具备 %s 能力。", pad, good, "点防御");
+        tip.addPara("- 加减速、转向加速度与机体行动响应速度提高 %s 。",
+                pad, good, CONTROL + "%");
     }
 }

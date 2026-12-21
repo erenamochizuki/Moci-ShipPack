@@ -8,11 +8,17 @@ import com.fs.starfarer.api.combat.DamageAPI;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.listeners.DamageDealtModifier;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
 import org.lazywizard.lazylib.CollisionUtils;
 import org.lazywizard.lazylib.MathUtils;
 import org.lwjgl.util.vector.Vector2f;
 
 import data.scripts.util.Moci_TextLoader;
+
+import java.awt.Color;
 
 /**
  * 战术炮塔增强系统
@@ -97,6 +103,32 @@ public class Moci_Syunran_hullmod1 extends BaseHullMod {
         if (index == 3) return "" + (int)(MAX_DAMAGE_BONUS * 100f) + "%";
         if (index == 4) return "" + (int)MIN_DISTANCE;
         return null;
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(ShipAPI.HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
+
+        tooltip.addPara("以决死突击强化近距火力压制，拉近距离即可释放倍增杀伤。", pad);
+        tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
+        tooltip.addPara("- 战术系统激活期间，武器转速提高 %s ，弹丸速度提高 %s 。",
+                pad, new Color[]{good, good},
+                (int) (TURRET_ROTATION_BONUS * 100f) + "%",
+                (int) (PROJECTILE_SPEED_BONUS * 100f) + "%");
+        tooltip.addPara("- 与目标距离在 %s 以内时获得线性增伤， %s 以内达到最高 %s 。",
+                pad, new Color[]{hl, hl, good},
+                (int) MAX_DISTANCE + "单位",
+                (int) MIN_DISTANCE + "单位",
+                "+" + (int) (MAX_DAMAGE_BONUS * 100f) + "%");
     }
 
     /**

@@ -13,8 +13,14 @@ import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.listeners.AdvanceableListener;
 import com.fs.starfarer.api.combat.listeners.DamageTakenModifier;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.IntervalUtil;
+import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
 import org.lwjgl.util.vector.Vector2f;
+
+import java.awt.Color;
 
 /**
  * 活性再生装甲
@@ -60,9 +66,36 @@ public class Moci_Yamato_hullmod1 extends BaseHullMod {
     @Override
     public String getSModDescriptionParam(int index, ShipAPI.HullSize hullSize) {
         if (index == 0) {
-            return HEAL_S+"%";
+            return HEAL_S + "%";
         }
         return null;
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(ShipAPI.HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
+        Color bad = Misc.getNegativeHighlightColor();
+        boolean sMod = ship != null && isSMod(ship);
+        int rate = sMod ? HEAL_S : HEAL;
+
+        tooltip.addPara("搭载活性再生装甲涂层，脱离受击后自动修复受损甲面。", pad);
+        tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
+        tooltip.addPara("- 连续 %s 未受伤害后，每秒修复初始装甲上限的 %s 。",
+                pad, new Color[]{hl, good}, NO_DAMAGE + "秒", rate + "%");
+        tooltip.addPara("- 装甲受到的 %s 伤害增加 %s 。",
+                pad, new Color[]{hl, bad}, "动能", ARMOR_K_DANAGE_TAKEN + "%");
+        if (!sMod) {
+            tooltip.addPara("- 每月维护补给消耗增加 %s 。", pad, bad, SUPPLY_PM + "%");
+        }
     }
 
     private static class selfHealListener implements AdvanceableListener, DamageTakenModifier {

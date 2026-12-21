@@ -19,6 +19,9 @@ import com.fs.starfarer.api.combat.listeners.AdvanceableListener;
 import com.fs.starfarer.api.combat.listeners.DamageTakenModifier;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.loading.WeaponSpecAPI;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
 
 import data.hullmods.Moci_VolatileAmmunition.VolatileAmmunitionScript;
 
@@ -254,5 +257,34 @@ public class Moci_VolatileAmmunition extends BaseHullMod {
             default:
                 return null;
         }
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(ShipAPI.HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
+        Color bad = Misc.getNegativeHighlightColor();
+
+        tooltip.addPara("强行将原有炮塔改装为导弹发射器，带来极高的殉爆风险。", pad);
+        Moci_HullmodTooltip.addWarningHeading(tooltip, "殉爆风险", opad);
+        tooltip.addPara("- 结构单次受超过 %s 伤害时，有 %s 几率引爆最近导弹武器。",
+                pad, new Color[]{hl, bad}, "" + (int) DAMAGE_THRESHOLD, (int) (EXPLOSION_CHANCE * 100f) + "%");
+        tooltip.addPara("- 导弹殉爆造成该武器 %s 高爆伤害(半径 %s )，并可能引发连锁反应。",
+                pad, new Color[]{bad, hl},
+                (int) (MISSILE_EXPLOSION_DAMAGE_RATIO * 100f) + "%",
+                (int) MIN_EXPLOSION_RADIUS + "-" + (int) MAX_EXPLOSION_RADIUS);
+
+        tooltip.addSectionHeading("舰船殉爆", Alignment.MID, opad);
+        tooltip.addPara("- 舰船殉爆伤害提高 %s ，殉爆范围扩大 %s 。",
+                pad, new Color[]{bad, bad},
+                "+" + (int) ((DAMAGE_MULT - 1f) * 100f) + "%",
+                "+" + (int) ((RADIUS_MULT - 1f) * 100f) + "%");
     }
 }

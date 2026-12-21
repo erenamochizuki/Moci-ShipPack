@@ -8,11 +8,15 @@ import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipCommand;
 import com.fs.starfarer.api.combat.ShipwideAIFlags;
 import com.fs.starfarer.api.combat.WeaponAPI;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
 import data.scripts.weapons.misc.Moci_ExcelsiorBand;
 import org.json.JSONException;
 import org.magiclib.subsystems.MagicSubsystem;
 import org.magiclib.subsystems.MagicSubsystemsManager;
 
+import java.awt.Color;
 import java.io.IOException;
 
 import static data.subsystems.excelsior.Moci_ExcelsiorPose.Clip;
@@ -26,15 +30,64 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
     private static final float TURN_SECONDS = 1.25f;
     // Refit formats the CSV with String.format. Percent signs belong in the arguments.
     private static final String[] HIGHLIGHTS = {
-            ROLL_NAME, ROLL_SECONDS + " 秒", ROLL_COOLDOWN + " 秒",
-            TURN_NAME, TURN_SECONDS + " 秒", TURN_COOLDOWN + " 秒",
-            Moci_ExcelsiorBoost.AGILITY_BONUS + "%", Moci_ExcelsiorBoost.SHIP_TIME + " 倍",
-            Moci_ExcelsiorBoost.WORLD_TIME + " 倍"
+            Moci_ExcelsiorBoost.AGILITY_BONUS + "%",
+            Moci_ExcelsiorBoost.SHIP_TIME + "倍",
+            Moci_ExcelsiorBoost.WORLD_TIME + "倍"
     };
 
     @Override
     public String getDescriptionParam(int index, ShipAPI.HullSize hullSize) {
         return index >= 0 && index < HIGHLIGHTS.length ? HIGHLIGHTS[index] : null;
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(ShipAPI.HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = 3f;
+        float opad = 10f;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
+        Color bad = Misc.getNegativeHighlightColor();
+
+        tooltip.addPara("主动机动期间航速与机动性提高 %s ，自身时间流速 %s 。",
+                pad, new Color[]{good, good},
+                Moci_ExcelsiorBoost.AGILITY_BONUS + "%",
+                Moci_ExcelsiorBoost.SHIP_TIME + "倍");
+        tooltip.addPara("玩家操控时战场时间减缓至 %s 。",
+                pad, hl, Moci_ExcelsiorBoost.WORLD_TIME + "倍");
+
+        boolean hasPlayer = Global.getSector() != null && Global.getSector().getPlayerFaction() != null;
+        Color tableBase = hasPlayer ? Misc.getBasePlayerColor() : new Color(70, 200, 255);
+        Color tableDark = hasPlayer ? Misc.getDarkPlayerColor() : new Color(31, 94, 112);
+        Color tableBright = hasPlayer ? Misc.getBrightPlayerColor() : new Color(170, 222, 255);
+
+        tooltip.addSectionHeading("主动机动", Alignment.MID, opad);
+        tooltip.beginTable(
+                tableBase,
+                tableDark,
+                tableBright,
+                20f,
+                "机动", width * 0.28f,
+                "持续", width * 0.17f,
+                "冷却", width * 0.15f,
+                "特性", width * 0.40f
+        );
+        tooltip.addRow(Alignment.MID, hl, ROLL_NAME,
+                Alignment.MID, hl, ROLL_SECONDS + "秒",
+                Alignment.MID, hl, ROLL_COOLDOWN + "秒",
+                Alignment.MID, good, "无视碰撞体积");
+        tooltip.addRow(Alignment.MID, hl, TURN_NAME,
+                Alignment.MID, hl, TURN_SECONDS + "秒",
+                Alignment.MID, hl, TURN_COOLDOWN + "秒",
+                Alignment.MID, good, "快速掉头180°");
+        tooltip.addTable("", 0, 6f);
+
+        tooltip.addPara("- %s 期间 %s 。", opad, new Color[]{hl, bad}, TURN_NAME, "无法开火");
     }
 
     public static void load() throws IOException, JSONException {
@@ -62,6 +115,10 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
 
     public static boolean turning(ShipAPI ship) {
         return ship.getCustomData().get(KEY) instanceof Flight f && f.active == Clip.COBRA;
+    }
+
+    static boolean canAimDuringTurn(ShipAPI ship) {
+        return ship.getCustomData().get(KEY) instanceof Flight f && f.active == Clip.COBRA && f.yawReleased;
     }
 
     static Moci_ExcelsiorFireControl weapons(ShipAPI ship) {
@@ -110,7 +167,7 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
         Moci_ExcelsiorBoost boost;
         Clip active;
         CollisionClass collision;
-        boolean engines;
+        boolean engines, yawReleased, flip;
         float initial, heading;
 
         Flight(ShipAPI ship) {
@@ -141,6 +198,9 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
 
         void start(Clip clip) {
             active = clip;
+            // Pick once per Sidewinder. Both paths keep the same controls, cooldown and collision rules.
+            flip = clip == Clip.COBRA && Math.random() < .5;
+            yawReleased = false;
             initial = heading = ship.getFacing();
             engines = ship.isRenderEngines();
             collision = ship.getCollisionClass();
@@ -152,13 +212,23 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
         }
 
         void step(float fraction) {
-            if (active == Clip.COBRA) {
-                // Lift first, yaw across the high-alpha section, then settle with no change in linear momentum.
-                float t = Math.min(1f, Math.max(0f, (fraction - .16f) * (1f / .52f)));
-                heading = (initial + 180f * (t * t * (3f - 2f * t))) % 360f;
+            var frame = flip ? Moci_ExcelsiorPose.flipAt(fraction) : active.at(fraction);
+            boolean handoff = false;
+            if (active == Clip.COBRA && !yawReleased) {
+                boolean complete = fraction >= Moci_ExcelsiorPose.TURN_COMPLETE;
+                if (flip) {
+                    // The horizontal nose projection changes sign on the first frame past vertical.
+                    heading = frame.clip == Clip.COBRA ? initial : (initial + 180f) % 360f;
+                } else {
+                    float t = Math.max(0f, (fraction - .16f) * (1f / .52f));
+                    heading = (initial + 180f * (complete ? 1f : t * t * (3f - 2f * t))) % 360f;
+                }
+                handoff = complete && ship.getShipAI() != null;
             }
             enforce();
-            pose.apply(active.at(fraction));
+            // Apply the last scripted heading once. Keep the firing lock through the rest of the pose.
+            if (handoff) yawReleased = true;
+            pose.apply(frame);
         }
 
         void enforce() {
@@ -168,10 +238,12 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
                 ship.setCollisionClass(CollisionClass.NONE);
                 return;
             }
-            ship.blockCommandForOneFrame(ShipCommand.TURN_LEFT);
-            ship.blockCommandForOneFrame(ShipCommand.TURN_RIGHT);
-            ship.setAngularVelocity(0f);
-            ship.setFacing(heading);
+            if (!yawReleased) {
+                ship.blockCommandForOneFrame(ShipCommand.TURN_LEFT);
+                ship.blockCommandForOneFrame(ShipCommand.TURN_RIGHT);
+                ship.setAngularVelocity(0f);
+                ship.setFacing(heading);
+            }
             ship.blockCommandForOneFrame(ShipCommand.FIRE);
             ship.setHoldFireOneFrame(true);
             for (WeaponAPI weapon : ship.getAllWeapons()) {
@@ -190,7 +262,7 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
             boost = null;
             if (active == Clip.ROLL && ship.getCollisionClass() == CollisionClass.NONE) {
                 ship.setCollisionClass(collision);
-            } else if (active == Clip.COBRA && complete && ship.isAlive()) {
+            } else if (active == Clip.COBRA && !yawReleased && complete && ship.isAlive()) {
                 ship.setFacing((initial + 180f) % 360f);
                 ship.setAngularVelocity(0f);
             }

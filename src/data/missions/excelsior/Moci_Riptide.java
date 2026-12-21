@@ -60,13 +60,13 @@ public final class Moci_Riptide extends BaseEveryFrameCombatPlugin {
     public static void define(MissionDefinitionAPI api) {
         api.initFleet(FleetSide.PLAYER, "", FleetGoal.ATTACK, false);
         api.initFleet(FleetSide.ENEMY, "ISS", FleetGoal.ATTACK, true);
-        api.setFleetTagline(FleetSide.PLAYER, "美不胜收 · 分流原型");
+        api.setFleetTagline(FleetSide.PLAYER, "崇高无匹 · 分流原型");
         api.setFleetTagline(FleetSide.ENEMY, "试飞靶场 · 持续增援");
         api.addBriefingItem("每击毁一艘敌舰立即得分。敌舰会持续增援，不必等到清场。");
-        api.addBriefingItem("击毁前七艘共得 1000 分，解锁美不胜收开局。美杜莎随即入场。");
+        api.addBriefingItem("击毁前七艘共得 1000 分，解锁崇高无匹开局。美杜莎随即入场。");
         api.addBriefingItem("继续挑战更强的敌舰，或在达标后按 Y 返航。试飞期间战备不随时间下降。");
-        api.addToFleet(FleetSide.PLAYER, Moci_RiptideUnlock.VARIANT, FleetMemberType.SHIP, "美不胜收", true);
-        api.defeatOnShipLoss("美不胜收");
+        api.addToFleet(FleetSide.PLAYER, Moci_RiptideUnlock.VARIANT, FleetMemberType.SHIP, "崇高无匹", true);
+        api.defeatOnShipLoss("崇高无匹");
         api.addToFleet(FleetSide.ENEMY, OPENING[0].variant, FleetMemberType.SHIP, false);
         api.initMap(-EDGE, EDGE, -EDGE, EDGE);
         api.getContext().setStandoffRange(3200f);
@@ -231,7 +231,7 @@ public final class Moci_Riptide extends BaseEveryFrameCombatPlugin {
                 28f, GOLD, null, 0f, 0f);
         if (unlocked) {
             message(Moci_RiptideUnlock.save(run.score)
-                    ? "1000 分！美不胜收开局已解锁。美杜莎正在接近，按 Y 可返航。"
+                    ? "1000 分！崇高无匹开局已解锁。美杜莎正在接近，按 Y 可返航。"
                     : "试飞合格，但保存失败。请检查存档目录。");
         }
         remaining = Math.min(remaining, opponents.isEmpty() ? 1.25f : 2.5f);

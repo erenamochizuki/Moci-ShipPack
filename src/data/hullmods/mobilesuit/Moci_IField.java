@@ -24,7 +24,11 @@ import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ViewportAPI;
 import com.fs.starfarer.api.combat.listeners.DamageTakenModifier;
 import com.fs.starfarer.api.input.InputEventAPI;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
 
+import data.hullmods.Moci_HullmodTooltip;
 import data.scripts.combat.optics.Moci_BeamDeflection;
 import data.scripts.util.Moci_TextLoader;
 
@@ -390,6 +394,36 @@ public class Moci_IField extends BaseHullMod {
     @Override
     public String getDescriptionParam(int index, ShipAPI.HullSize hullSize) {
         return null;
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(ShipAPI.HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
+        Color bad = Misc.getNegativeHighlightColor();
+
+        tooltip.addPara("沿安装部位轮廓被动展开光束防护力场，消耗独立的力场能量拦截持续光束。", pad);
+        tooltip.addSectionHeading("力场参数", Alignment.MID, opad);
+        Moci_HullmodTooltip.beginTable(tooltip, width,
+                "力场属性", 0.42f,
+                "运行规则", 0.58f);
+        tooltip.addRow(Alignment.MID, hl, "能量上限 / 每秒回复",
+                Alignment.MID, good, "等于本部位幅能容量 / 耗散");
+        tooltip.addRow(Alignment.MID, hl, "拦截消耗",
+                Alignment.MID, hl, "每1点光束伤害耗1点能量");
+        tooltip.addRow(Alignment.MID, hl, "回复延迟 / 停机重启",
+                Alignment.MID, hl, (int) REGEN_DELAY + "秒后回复 / " + Math.round(RESTART_FRACTION * 100f) + "%重启");
+        tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
+        tooltip.addPara("- 仅保护安装本插件的部位(模块需各自安装)，对 %s 与 %s 无效。",
+                opad, new Color[]{bad, bad}, "弹丸", "导弹");
     }
 
     @Override

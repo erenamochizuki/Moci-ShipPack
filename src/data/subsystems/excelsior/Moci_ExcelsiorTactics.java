@@ -152,14 +152,22 @@ final class Moci_ExcelsiorTactics {
         }
 
         commit = false;
-        if (!retreat && !Moci_ExcelsiorManeuvers.turning(ship)) {
-            steer(flags, maneuver, overloaded, flux);
-        } else mode = Approach.BREAK;
-        if (overloaded) return;
         if (Moci_ExcelsiorManeuvers.turning(ship)) {
+            mode = Approach.BREAK;
+            if (overloaded) return;
             if (flank.active()) Moci_ExcelsiorFlank.brake(ship);
+            // Align for the first legal shot without starting a new attack run during recovery.
+            if (Moci_ExcelsiorManeuvers.canAimDuringTurn(ship) && !retreat && freeToPursue
+                    && !flags.hasFlag(AIFlags.AVOIDING_BORDER) && !flags.hasFlag(AIFlags.ESCORT_OTHER_SHIP)
+                    && !field.obstacle && Moci_ExcelsiorThreats.valid(ship, target, engine.getFogOfWar(ship.getOwner()))) {
+                run.lock(ship, target);
+                run.face(ship);
+            }
             return;
         }
+        if (!retreat) steer(flags, maneuver, overloaded, flux);
+        else mode = Approach.BREAK;
+        if (overloaded) return;
         weapons.advance(ship, target, now, mode == Approach.BREAK,
                 field.closeHostiles >= 2 || takingHits || fragile || critical, retreat);
         // A pulse cannot absorb a ship explosion. Protect the roll-to-phase handoff even
