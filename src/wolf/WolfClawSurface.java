@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 import javax.imageio.ImageIO;
+import org.lazywizard.lazylib.MathUtils;
 import org.lwjgl.util.vector.Vector2f;
 import com.fs.starfarer.api.util.Misc;
 import java.util.IdentityHashMap;
@@ -42,7 +43,7 @@ final class WolfClawSurface {
     record Hit(WeaponAPI part,Vector2f point) {}
     static WeaponAPI componentAt(ShipAPI ship,Vector2f point){
         var a=assembly(ship);
-        if(Misc.getDistance(ship.getLocation(),point)>a.reach)return null;
+        if (MathUtils.getDistanceSquared(ship.getLocation(), point) > a.reach * a.reach) return null;
         WeaponAPI part=at(ship,point);
         var mount=a.pieces.get(part);
         return mount!=null && mount.active()?part:null;
@@ -60,26 +61,38 @@ final class WolfClawSurface {
             first=Misc.intersectSegmentAndCircle(from,to,shield.getLocation(),shield.getRadius());
             if(first!=null && !shield.isWithinArc(first))first=null;
         }
+        return nearestHull(ship,from,to,first);
+    }
+
+    static Vector2f hull(ShipAPI ship,Vector2f from,Vector2f to){
+        return nearestHull(ship,from,to,null);
+    }
+
+    private static Vector2f nearestHull(ShipAPI ship,Vector2f from,Vector2f to,Vector2f first){
         var bounds=ship.getExactBounds();
         if(bounds==null){
             var p=Misc.intersectSegmentAndCircle(from,to,ship.getLocation(),ship.getCollisionRadius());
-            return p!=null && (first==null || Misc.getDistance(from,p)<Misc.getDistance(from,first))?p:first;
+            return p!=null && (first==null || MathUtils.getDistanceSquared(from, p) < MathUtils.getDistanceSquared(from, first))?p:first;
         }
         bounds.update(ship.getLocation(),ship.getFacing());
         for(var edge:bounds.getSegments()){
             var p=Misc.intersectSegments(from,to,edge.getP1(),edge.getP2());
-            if(p!=null && (first==null || Misc.getDistance(from,p)<Misc.getDistance(from,first)))first=p;
+            if(p!=null && (first==null || MathUtils.getDistanceSquared(from, p) < MathUtils.getDistanceSquared(from, first)))first=p;
         }
         return first;
     }
 
     static Hit first(ShipAPI ship,Vector2f from,Vector2f to){
-        float length=Misc.getDistance(from,to), radius=reach(ship);
-        if(radius==0 || Misc.getDistance(ship.getLocation(),from)>radius+length)return null;
-        int steps=Math.max(1,(int)Math.ceil(length/.75f));
+        float radius = reach(ship);
+        if (radius == 0f) return null;
+        float length = Misc.getDistance(from, to);
+        float limit = radius + length;
+        if (MathUtils.getDistanceSquared(ship.getLocation(), from) > limit * limit) return null;
+        int steps = Math.max(1, (int)Math.ceil(length * (1f / .75f)));
+        double invSteps = 1.0 / steps;
         Vector2f p=new Vector2f();
         for(int i=0;i<=steps;i++){
-            float t=(float)i/steps;
+            float t = (float)(i * invSteps);
             p.set(from.x+(to.x-from.x)*t,from.y+(to.y-from.y)*t);
             WeaponAPI part=componentAt(ship,p);
             if(part!=null)return new Hit(part,p);
@@ -145,12 +158,15 @@ final class WolfClawSurface {
         float w=sprite.getWidth(),h=sprite.getHeight();
         float x=p.x+(sprite.getCenterX()<0?w*.5f:sprite.getCenterX());
         float y=p.y+(sprite.getCenterY()<0?h*.5f:sprite.getCenterY());
+        if (w <= 0f || h <= 0f) return false;
+        double pixelsPerUnitX = mask.getWidth() / (double)w;
+        double invHeight = 1.0 / h;
         float lateral=inset*.45f;
         for(int along=-1;along<=1;along++){
             for(int across=-1;across<=1;across++){
                 float a=along*inset,b=across*lateral;
-                int u=(int)Math.floor((x+a*axis.x-b*axis.y)*mask.getWidth()/w);
-                int v=(int)Math.floor((1-(y+a*axis.y+b*axis.x)/h)*mask.getHeight());
+                int u=(int)Math.floor((x+a*axis.x-b*axis.y) * pixelsPerUnitX);
+                int v=(int)Math.floor((1-(y+a*axis.y+b*axis.x) * invHeight)*mask.getHeight());
                 if(u<0 || v<0 || u>=mask.getWidth() || v>=mask.getHeight() || (mask.getRGB(u,v)>>>24)<128)return false;
             }
         }

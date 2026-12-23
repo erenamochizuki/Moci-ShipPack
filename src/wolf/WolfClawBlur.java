@@ -27,7 +27,7 @@ final class WolfClawBlur {
     private final float shutterTime, maxSmear;
     private Vector2f liveOrigin;
     private int latest,count;
-    private float rootX,rootY,rootDx,rootDy,lastDt;
+    private float rootX,rootY,rootDx,rootDy,invDt;
     private boolean chargedSwing;
     private float exposureAge=Float.POSITIVE_INFINITY,hammerLoad;
 
@@ -57,6 +57,9 @@ final class WolfClawBlur {
             if(sides[i]>=0 && parts.getJSONObject(i).getString("file").endsWith("_palm.png"))palms[sides[i]]=i;
         }
 
+        JSONArray grips=clip.optJSONArray("maceHands");
+        if(grips!=null)for(int side=0;side<2;side++)palms[side]=grips.getJSONObject(side).getInt("palm");
+
         width = (float)style.getDouble("width");
         JSONArray color = style.getJSONArray("color");
         tint = new Color(color.getInt(0), color.getInt(1), color.getInt(2), color.getInt(3));
@@ -66,6 +69,22 @@ final class WolfClawBlur {
         seam = readFrame(clip.getJSONArray("blurSeam"));
         brushes = new SpriteAPI[seam.length];
         for (int digit = 0; digit < brushes.length; digit++) brushes[digit] = Global.getSettings().getSprite(WolfClawStrike.ROOT + "strike/blur.png");
+    }
+
+    // Greatsword frames already include both arms, the blade and the travelling tail.
+    WolfClawBlur(int parts) {
+        history = new float[CAPACITY][parts * 3];
+        sides = null;
+        wholeBody = true;
+        weaponOnly = false;
+        hammerShaft = -1;
+        shutterTime = .011f;
+        maxSmear = 12f;
+        width = freeSwingSmear = 0f;
+        tint = Color.WHITE;
+        frames = null;
+        seam = null;
+        brushes = null;
     }
 
     void clear(){count=0;}
@@ -83,7 +102,7 @@ final class WolfClawBlur {
         }
         liveOrigin=previous.liveOrigin;
         rootX=previous.rootX;rootY=previous.rootY;
-        rootDx=previous.rootDx;rootDy=previous.rootDy;lastDt=previous.lastDt;
+        rootDx=previous.rootDx;rootDy=previous.rootDy;invDt=previous.invDt;
     }
 
     void capture(float dt, ShipAPI ship, float[] world,float exposureAge,float hammerLoad,boolean chargedSwing){
@@ -96,17 +115,18 @@ final class WolfClawBlur {
         int old=latest;
         latest=(old+1)%CAPACITY;
         times[latest]=count==0?0f:times[old]+dt;
+        invDt = dt > 0f ? 1f / dt : 0f;
         for(int side=0;side<2;side++){
             int p=palms[side]*3;
             float speed=0f;
             if(count>0 && p>=0){
-                speed=(float)Math.hypot(world[p]-history[old][p]-dx,world[p+1]-history[old][p+1]-dy)/dt;
+                speed=(float)Math.hypot(world[p]-history[old][p]-dx,world[p+1]-history[old][p+1]-dy) * invDt;
             }
             speeds[latest][side]=speed;
         }
         System.arraycopy(world,0,history[latest],0,world.length);
         count=Math.min(CAPACITY,count+1);
-        rootDx=dx;rootDy=dy;lastDt=dt;
+        rootDx=dx;rootDy=dy;
         liveOrigin=ship.getLocation();
         rootX=liveOrigin.x;
         rootY=liveOrigin.y;
@@ -118,7 +138,6 @@ final class WolfClawBlur {
     }
 
     // Borrowed until the next part is drawn. Lens emission uses the head's exact shutter.
-    float[] exposurePath() { return path; }
 
     boolean drawMovingPart(SpriteAPI sprite, int part, float lowRow, float highRow, Color color, float alpha) {
         return drawOffset(sprite,part,0,0,lowRow,highRow,color,alpha);
@@ -140,28 +159,42 @@ final class WolfClawBlur {
             0f,1f,sprite.getColor(),alpha,heldTime);
     }
 
+    boolean drawBlade(SpriteAPI sprite, int part, float low, float high, Color color, float alpha,
+                      float release, boolean airborne) {
+        float seconds = airborne ? .028f : .036f;
+        float length = airborne ? 70f : 86f;
+        return drawOffset(sprite, sprite.getTextureId(), part, 0, 0, 0, low, high, color, alpha,
+                Float.POSITIVE_INFINITY, .002f + release * seconds, 3f + release * length);
+    }
+
     private boolean drawOffset(SpriteAPI sprite,int texture,int part,float dx,float dy,float yaw,
                                float lowRow,float highRow,Color color,float alpha,float maxShutter){
-        if (count < 2 || (weaponOnly && part!=hammerShaft) || (!wholeBody && sides[part]<0)) return false;
+        return drawOffset(sprite,texture,part,dx,dy,yaw,lowRow,highRow,color,alpha,maxShutter,shutterTime,maxSmear);
+    }
+
+    private boolean drawOffset(SpriteAPI sprite,int texture,int part,float dx,float dy,float yaw,
+                               float lowRow,float highRow,Color color,float alpha,float maxShutter,
+                               float seconds, float maxLength){
+        if (count < 2 || invDt <= 0f || (weaponOnly && part!=hammerShaft) || (!wholeBody && sides[part]<0)) return false;
         int prior=(latest+CAPACITY-1)%CAPACITY,p=part*3;
         float[] a0=history[prior],b0=history[latest];
         float linear=(float)Math.hypot(b0[p]-a0[p]-(wholeBody?0f:rootDx),b0[p+1]-a0[p+1]-(wholeBody?0f:rootDy));
         float rotation=(float)Math.abs(Math.toRadians((b0[p+2]-a0[p+2]+540f)%360f-180f));
         float radius=Math.max(sprite.getWidth(),sprite.getHeight())*.5f+(float)Math.hypot(dx,dy);
-        float speed=(linear+radius*rotation)/lastDt;
+        float speed=(linear+radius*rotation) * invDt;
         if (!wholeBody) speed=Math.max(speeds[latest][sides[part]],speed);
         if (speed < 55f) return false;
-        float ramp = Math.min(1f,(speed-55f)/230f);
+        float ramp = Math.min(1f,(speed-55f) * (1f / 230f));
         // On steel contact keep the head's current silhouette inside the blur footprint.
-        float smear=maxSmear;
+        float smear=maxLength;
         if(part==hammerShaft){
-            float lift=Math.max(0f,Math.min(1f,(exposureAge-.035f)/.09f));
+            float lift=Math.max(0f,Math.min(1f,(exposureAge-.035f) * (1f / .09f)));
             smear=2f+(freeSwingSmear-2f)*lift*lift*(3f-2f*lift);
             smear+=(.65f-smear)*hammerLoad;
             if(chargedSwing)smear=Math.max(smear,42f-21f*hammerLoad);
         }
         // Expose the rotating shaft for slightly longer than the hands on a fast free swing.
-        float exposureTime=part==hammerShaft ? shutterTime+.008f*(1f-hammerLoad) : shutterTime;
+        float exposureTime=part==hammerShaft ? seconds+.008f*(1f-hammerLoad) : seconds;
         if(chargedSwing && part==hammerShaft)exposureTime*=1.45f;
         float shutter = Math.min(exposureTime,smear/speed) * ramp*ramp*(3f-2f*ramp);
         int oldest = (latest + CAPACITY - count + 1) % CAPACITY;
@@ -170,8 +203,9 @@ final class WolfClawBlur {
         int newer = latest, offset = part*3;
         float renderDx = wholeBody ? liveOrigin.x-rootX : 0f;
         float renderDy = wholeBody ? liveOrigin.y-rootY : 0f;
+        float sampleInterval = shutter * (1f / WolfArmExposure.SAMPLES);
         for (int i = 0; i < WolfArmExposure.SAMPLES; i++) {
-            float stamp = times[latest] - shutter*(i+.5f)/WolfArmExposure.SAMPLES;
+            float stamp = times[latest] - sampleInterval * (i + .5f);
             int older = (newer+CAPACITY-1)%CAPACITY;
             while (older != oldest && times[older] > stamp) {
                 newer = older;
@@ -216,14 +250,14 @@ final class WolfClawBlur {
             float length = (float)Math.hypot(dx, dy);
             int opacity = Math.round(alpha * mix(from[4], to[4], fraction));
             if (length < 1f || opacity <= 0) continue;
-            float centerX = mix(from[0], to[0], fraction) - dx / 2f;
-            float centerY = mix(from[1], to[1], fraction) - dy / 2f;
+            float centerX = mix(from[0], to[0], fraction) - dx * .5f;
+            float centerY = mix(from[1], to[1], fraction) - dy * .5f;
             Vector2f position = new Vector2f(origin.x + centerX*cosine - centerY*sine, origin.y + centerX*sine + centerY*cosine);
             float direction = facing - 90f + (float)Math.toDegrees(Math.atan2(dy, dx));
             Color color = new Color(tint.getRed(), tint.getGreen(), tint.getBlue(), opacity);
             SpriteAPI brush = brushes[digit];
             MagicRender.singleframe(brush, position, new Vector2f(length, width), direction, color, false, CombatEngineLayers.BELOW_SHIPS_LAYER);
-            brush.setCenter(length / 2f, width / 2f);
+            brush.setCenter(length * .5f, width * .5f);
         }
     }
 }

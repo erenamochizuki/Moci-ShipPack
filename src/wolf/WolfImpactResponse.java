@@ -155,7 +155,7 @@ public final class WolfImpactResponse implements AdvanceableListener {
         queue(attacker,target,point,swing,power,.19f,-1f,0f,false,weight);
     }
 
-    private static void damageMelee(CombatEngineAPI engine,ShipAPI attacker,ShipAPI target,Vector2f point,
+    static void damageMelee(CombatEngineAPI engine,ShipAPI attacker,ShipAPI target,Vector2f point,
                                      float damage,DamageType type,boolean bypassControlArc,Object contactSource) {
         float appliedDamage=damage*MELEE_DAMAGE_MULT;
         WolfLimitRelease.contactDamage(engine,attacker,target,point,appliedDamage,type,bypassControlArc,contactSource);

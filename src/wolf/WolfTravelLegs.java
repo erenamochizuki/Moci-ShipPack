@@ -8,24 +8,14 @@ import java.io.IOException;
 /** Forward and reverse leg poses, registered at the top edge of the central hip. */
 final class WolfTravelLegs {
     static final int STANDING = 4;
-    // Sprite-center offsets from the rig's trimmed 08 pose, in original art pixels.
+    // Relative to leg pose 04 in the remastered PSD.
     // Positive Y is toward the nose. Each entry translates the unmodified source frame.
-    static final float OFFSET_X = -.5f;
+    static final float OFFSET_X = 0f;
     private static final float[] OFFSET_Y = {
-        4.5f, 4.5f, 4.5f, 4.5f,   // 00-03, reverse
-        10.5f,                    // 04, standing
-        11.5f, 13.5f, 15.5f, 15.5f  // 05-08, forward
+        19.5f, 17.5f, 13.5f, 7.5f, 0f, -9.5f, -18.5f, -29.5f, -34.5f
     };
 
     float offsetY() { return OFFSET_Y[frame()]; }
-
-    // Register the trimmed leg layer to the live hull, independently of torso animation.
-    void placeOnHull(float[] pose, int index, float relativeFacing) {
-        double angle = Math.toRadians(relativeFacing);
-        pose[index] = (float)(-.5 * Math.cos(angle) + 14.5 * Math.sin(angle));
-        pose[index+1] = (float)(-.5 * Math.sin(angle) - 14.5 * Math.cos(angle));
-        pose[index+2] = relativeFacing;
-    }
 
     private final SpriteAPI[] sprites = new SpriteAPI[9];
     private final String[] paths = new String[9];
@@ -45,15 +35,14 @@ final class WolfTravelLegs {
 
     private WolfTravelLegs() {
         for (int i = 0; i < sprites.length; i++) {
-            paths[i] = "graphics/ships/Mobile_Suit/ASW_G_08/legs/ASW_G_08_legs_0" + i + ".png";
+            paths[i] = WolfClawStrike.ROOT + "rig/legs/0" + i + ".png";
             try {
                 Global.getSettings().loadTexture(paths[i]);
             } catch (IOException e) {
                 throw new IllegalStateException("Could not load " + paths[i], e);
             }
             sprites[i] = Global.getSettings().getSprite(paths[i]);
-            sprites[i].setSize(56, 78);
-            sprites[i].setCenter(28, 39);
+            sprites[i].setCenter(sprites[i].getWidth()/2f, sprites[i].getHeight()/2f);
         }
     }
 
@@ -70,7 +59,7 @@ final class WolfTravelLegs {
         float speed = distance / dt;
         int direction = movementCommand;
         float frameRate = 10f;
-        if (Math.abs(speed) > 6f) {
+        if (movementCommand == 0 && Math.abs(speed) > 6f) {
             direction = speed > 0f ? 1 : -1;
             frameRate = Math.min(36f, frameRate + Math.abs(speed) * .09f);
         }

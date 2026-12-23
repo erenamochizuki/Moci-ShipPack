@@ -13,13 +13,11 @@ import org.lwjgl.util.vector.Vector2f;
 final class WolfHead {
     private static final String KEY="moci.wolf.headJoint";
     private static final String HEAD=WolfClawStrike.ROOT+"strike/head.png";
-    private static final float REST_X=-1f, REST_Y=-3f;
     private final ShipAPI ship;
     private final WeaponAPI mount;
     private final SpriteAPI sprite;
     private final WolfDamagedParts skin;
     private final Map<String,SpriteAPI> bodies=new HashMap<>();
-    private final float[] rest={REST_X,REST_Y,0f,0f,0f,0f};
     private float yaw,velocity;
 
     static WolfHead of(ShipAPI ship){
@@ -68,9 +66,15 @@ final class WolfHead {
         }
     }
 
-    // All Wolf head sprites share a socket one pixel aft of the chest origin
-    // and an image centre three pixels ahead of that socket in head coordinates.
+    // 新狼王头部与胸甲中心重合，转头时绕同一颈座旋转。
     void place(float[] pose,int h,int t){
+        pose[h]=pose[t];
+        pose[h+1]=pose[t+1];
+        pose[h+2]=pose[t+2]+yaw;
+    }
+
+    // 巨剑骨架使用原有颈座偏移，保留验收时的转头轨迹。
+    void placeSword(float[] pose,int h,int t){
         double chest=Math.toRadians(pose[t+2]), head=Math.toRadians(pose[t+2]+yaw);
         pose[h]=pose[t]+(float)(Math.sin(chest)-3*Math.sin(head));
         pose[h+1]=pose[t+1]+(float)(-Math.cos(chest)+3*Math.cos(head));
@@ -81,18 +85,14 @@ final class WolfHead {
     SpriteAPI flatSprite(String key){return bodies.computeIfAbsent(key,k->load(flatPath(k)));}
 
     void drawFlat(WolfArmorOutline outline){
-        place(rest,3,0);
-        float basis=ship.getFacing()-90f;
-        Vector2f p=WolfGrip.rotate(rest[3],rest[4],basis);
-        p.translate(ship.getLocation().x,ship.getLocation().y);
-        float angle=basis+rest[5];
+        Vector2f p=ship.getLocation();
+        float angle=ship.getFacing()-90f+yaw;
         if(outline!=null){outline.addWorld(HEAD,sprite,p.x,p.y,angle);return;}
         sprite.setColor(ship.getSpriteAPI().getColor());
         sprite.setAlphaMult(ship.getCombinedAlphaMult());
         sprite.setAngle(angle);
-        var fx = WolfLimitEyes.current(ship);
+        WolfLimitEyes.drawUnderHead(ship, p.x, p.y, angle);
         skin.compose(sprite,WolfDamagedParts.rest(HEAD),0,0).renderAtCenter(p.x,p.y);
-        if (fx != null) fx.lenses(p.x,p.y,angle);
     }
 
     private static SpriteAPI load(String path){

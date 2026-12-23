@@ -73,12 +73,10 @@ final class WolfShieldContest extends BaseCombatLayeredRenderingPlugin {
         if(!WolfShieldRip.near(target,at,15f))return false;
         if(resistance(target)<=EASY){
             WolfShieldRip opened=fx!=null && fx.target==target && fx.owner==owner && !fx.hidden?fx.skin:null;
-            WolfSound.TEAR.at(wolf,at);
             return WolfShieldRip.tear(engine,target,at,overload,opened);
         }
         if(of(wolf)==null){
             WolfShieldContest hold=new WolfShieldContest(engine,wolf,target,at,overload,owner);
-            WolfSound.CLAMP.at(wolf,at);
             wolf.setCustomData(KEY,hold);
             engine.addLayeredRenderingPlugin(hold).getLocation().set(target.getLocation());
         }
@@ -87,7 +85,7 @@ final class WolfShieldContest extends BaseCombatLayeredRenderingPlugin {
     private WolfShieldContest(CombatEngineAPI engine,ShipAPI wolf,ShipAPI target,Vector2f at,float overload,Object owner){
         super(CombatEngineLayers.ABOVE_SHIPS_LAYER);
         this.engine=engine;this.wolf=wolf;this.target=target;this.overload=overload;this.owner=owner;
-        availableFlux=Math.max(0f,Math.min(target.getMaxFlux(),(target.getMaxFlux()-target.getCurrFlux())/.90f));
+        availableFlux=Math.max(0f,Math.min(target.getMaxFlux(),(target.getMaxFlux()-target.getCurrFlux()) * (1f / .90f)));
         ShieldAPI sh=target.getShield();Vector2f d=Vector2f.sub(at,sh.getLocation(),null);
         contactLocal=WolfGrip.rotate(d.x,d.y,-target.getFacing());
         d=Vector2f.sub(wolf.getLocation(),at,null);brace=WolfGrip.rotate(d.x,d.y,-target.getFacing());
@@ -113,7 +111,6 @@ final class WolfShieldContest extends BaseCombatLayeredRenderingPlugin {
     }
     void click(){
         if(done)return;
-        WolfSound.STRAIN.play(wolf);
         underPull=true;
         idle=0f;
     }
@@ -122,7 +119,7 @@ final class WolfShieldContest extends BaseCombatLayeredRenderingPlugin {
     }
     float armSpread(boolean crossed){
         // The pounce starts with crossed hands. Uncross them while the grip settles.
-        float settle=Math.min(1f,elapsed/.13f);
+        float settle=Math.min(1f,elapsed * (1f / .13f));
         return (crossed?.32f:.12f)*settle+(crossed?.68f:.88f)*progress;
     }
     private void restoreShield(){
@@ -168,12 +165,10 @@ final class WolfShieldContest extends BaseCombatLayeredRenderingPlugin {
         if(work>=1f){
             restoreShield();
             won=WolfShieldRip.tear(engine,target,at,overload,skin);
-            if(won)WolfSound.TEAR.at(wolf,at);
             done=true;
         }else if(idle>CLICK_WINDOW && work<=0f){
             Vector2f out=Vector2f.sub(wolf.getLocation(),sh.getLocation(),null);
             if(out.lengthSquared()<.01f)out.set(WolfGrip.rotate(-1,0,wolf.getFacing()));else out.normalise();
-            WolfSound.DEFLECT.at(wolf,at);
             wolf.getVelocity().translate(out.x*310f,out.y*310f);
             done=true;
         }

@@ -45,6 +45,7 @@ final class WolfParry {
         }
         JSONObject clip=new JSONObject();
         for(String key:new String[]{"parts","blur","blurSeam","frameMs"})clip.put(key,cast.get(key));
+        if(cast.has("spriteOrder"))clip.put("spriteOrder",cast.get("spriteOrder"));
         clip.put("entryFrames",0).put("secondStrikeFrame",2*BLOCK).put("recoveryFrame",2*BLOCK).put("motionBlur",true);
         JSONArray frames=new JSONArray(),uppers=new JSONArray(),necks=new JSONArray(),front=new JSONArray(),blur=new JSONArray();
         for(int bank=0;bank<2;bank++){
@@ -97,7 +98,9 @@ final class WolfParry {
                                        int part,boolean striking,float u)throws JSONException{
         if(!striking)return blend(sample(cast,track,31,part),sample(pounce,track,60,part),ease(u/.54f));
         float source=29+13*u;
-        JSONArray swing=sample(inward,track,source,part);
+        JSONObject cross=inward.optJSONObject("parryCrossPose");
+        JSONArray swing=cross==null ? sample(inward,track,source,part)
+                : sample(cross,track,source-cross.getInt("start"),part);
         if(u<.22f)return blend(sample(pounce,track,60,part),swing,ease(u/.22f));
         if(u>.78f)return blend(swing,sample(cast,track,21,part),ease((u-.78f)/.22f));
         return swing;
@@ -340,7 +343,7 @@ final class WolfParry {
             Vector2f start=p.getLocation(),offset=Vector2f.sub(startCenter,start,null);
             Vector2f relative=new Vector2f(p.getVelocity()).translate(-travel.x/dt,-travel.y/dt);
             float speed=Math.max(1f,relative.length());
-            
+
             float radius=p instanceof MissileAPI?Math.max(1,p.getCollisionRadius()):Math.min(6,Math.max(1,p.getCollisionRadius()));
             float reach=55f+radius;
             float closest=Math.max(0,Math.min(dt,Vector2f.dot(offset,relative)/(speed*speed)));
