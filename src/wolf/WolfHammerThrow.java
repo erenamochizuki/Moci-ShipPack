@@ -11,7 +11,7 @@ import org.lwjgl.util.vector.Vector2f;
 final class WolfHammerThrow extends BaseCombatLayeredRenderingPlugin {
     private static final String KEY="moci.wolf.looseHammer";
     static final float SPEED=1850f;
-    private static final float THROW_END=1.27f, LAST_CAST=.94f; 
+    private static final float THROW_END=1.27f, LAST_CAST=.94f;
     private final boolean giant;
     private final float headBalance,handleMin,handleMax,tipOffset;
     // Pose time runs faster than combat time. Intercept, collision and shutter samples use combat seconds.
@@ -147,7 +147,8 @@ final class WolfHammerThrow extends BaseCombatLayeredRenderingPlugin {
     }
     private float nearest(Vector2f p){
         Vector2f axis=WolfGrip.rotate(0,1,angle);
-        return Math.max(handleMin,Math.min(handleMax,(p.x-center.x)*axis.x+(p.y-center.y)*axis.y));
+        float station=(p.x-center.x)*axis.x+(p.y-center.y)*axis.y;
+        return Math.max(WolfMaceRig.minGrip(giant),Math.min(WolfMaceRig.maxGrip(giant),station));
     }
     Vector2f shoulder(){
         return WolfGrip.rotate(24.5f,-2.5f,owner.getFacing()-90).translate(owner.getLocation().x,owner.getLocation().y);
@@ -719,5 +720,3 @@ final class WolfHammerThrow extends BaseCombatLayeredRenderingPlugin {
         sprite.setAlphaMult(1f);
     }
 }
-
-

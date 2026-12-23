@@ -23,19 +23,70 @@ public final class WolfCannonSequence {
         if(schedule.length()!=3 || first<0 || last>=take.getJSONArray("frames").length())
             throw new JSONException("Incomplete leading-hand cannon take, hand "+hand);
         JSONObject clip=new JSONObject();
-        for(String key:new String[]{"parts","frameMs","blur","blurSeam","motionBlur","cannonMounts","weaponId","shotDamage"})
+        for(String key:new String[]{"parts","frameMs","blur","blurSeam","motionBlur","weaponId","shotDamage"})
             clip.put(key,take.get(key));
+        if (take.has("spriteOrder")) clip.put("spriteOrder",take.get("spriteOrder"));
+        if (take.has("fingerRootAngles")) {
+            JSONObject tracks = take.getJSONObject("fingerRootAngles");
+            JSONObject roots = new JSONObject();
+            for (var it = tracks.keys(); it.hasNext();) {
+                String name = (String) it.next();
+                roots.put(name, slice(tracks.getJSONArray(name), first, last));
+            }
+            clip.put("fingerRootAngles",roots);
+        }
+        JSONObject mounts = new JSONObject();
+        JSONObject sourceMounts = take.getJSONObject("cannonMounts");
+        for (var it = sourceMounts.keys(); it.hasNext();) {
+            String name = (String) it.next();
+            JSONObject mount = sourceMounts.getJSONObject(name);
+            if (mount.has("layers")) {
+                mount = new JSONObject().put("layers",mount.get("layers"))
+                        .put("slide",slice(mount.getJSONArray("slide"),first,last));
+            }
+            mounts.put(name,mount);
+        }
+        clip.put("cannonMounts",mounts);
         int rigStart=take.getJSONArray("trackFrames").getInt(0);
         for(String key:new String[]{"frames","upperArmFrames","necks","blurFrames","cannonStages","hullYaw","gunRig","aimWeights","aimRecoil"}){
-            JSONArray source=take.getJSONArray(key), cut=new JSONArray();
             int offset=key.equals("gunRig") || key.equals("aimWeights") || key.equals("aimRecoil")?rigStart:0;
-            for(int i=first;i<=last;i++)cut.put(source.get(i-offset));
-            clip.put(key,cut);
+            clip.put(key,slice(take.getJSONArray(key),first-offset,last-offset));
         }
         int end=last-first;
         return clip.put("shots",schedule).put("trackFrames",new JSONArray().put(0).put(1).put(end-1).put(end))
                 .put("entryFrames",0).put("secondStrikeFrame",end+1).put("recoveryFrame",end+1);
     }
+
+    private static JSONArray slice(JSONArray source, int first, int last) throws JSONException {
+        JSONArray cut = new JSONArray();
+        for (int i=first; i<=last; i++) cut.put(source.get(i));
+        return cut;
+    }
+
+    // 连段中沿用已展开的手炮，将滑轨行程按当前动作的收炮时刻重排。
+    static JSONObject deployedMounts(JSONObject take, JSONArray stages) throws JSONException {
+        JSONObject source = take.getJSONObject("cannonMounts");
+        JSONObject mounts = new JSONObject();
+        for (var it = source.keys(); it.hasNext();) {
+            String name = (String) it.next();
+            JSONObject mount = source.getJSONObject(name);
+            if (mount.has("layers")) {
+                JSONArray slide = mount.getJSONArray("slide");
+                JSONArray open = slide.getJSONArray(slide.length() / 2);
+                JSONArray pose = new JSONArray();
+                for (int i=0; i<stages.length(); i++) {
+                    float weight = stages.getInt(i) * (1f / 3f);
+                    JSONArray shift = new JSONArray();
+                    for (int axis=0; axis<3; axis++) shift.put(open.getDouble(axis) * weight);
+                    pose.put(shift);
+                }
+                mount = new JSONObject().put("layers",mount.get("layers")).put("slide",pose);
+            }
+            mounts.put(name,mount);
+        }
+        return new JSONObject().put("cannonMounts",mounts).put("cannonStages",stages);
+    }
+
     public enum Section {
         BURSTS("cannon-side-bursts"), TAIL("cannon-tail-cast"), ALTERNATING("cannon-alternating");
         final String file;

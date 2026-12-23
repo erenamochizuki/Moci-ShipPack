@@ -20,6 +20,7 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
     private boolean deploying, autoAiming;
     private float hoverTime;
     private final java.util.function.BooleanSupplier manualCastPending;
+    private static final float FLIGHT_RATE=1.25f;
     private Flight pendingShot;
     private ShipAPI pendingTarget;
     private final Vector2f pendingAim=new Vector2f();
@@ -257,7 +258,7 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
     }
     // Arrow tip maps to (91.25,151) on the 184 x 256 hull, pivot (92,128).
     Vector2f socket(){
-        Vector2f offset=WolfGrip.rotate(-.75f,-23f,ship.getFacing()-90);
+        Vector2f offset=WolfGrip.rotate(1f,-21f,ship.getFacing()-90);
         return Vector2f.add(ship.getLocation(),offset,offset);
     }
     public void launchAt(Vector2f aim){launchAt(aim,null);}
@@ -517,7 +518,7 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
         }
         hovering=autoAiming=false;pendingShot=null;pendingTarget=null;stayOut=false;bank=0;dockTime=-1;
         artworkRun=Math.min(142f,path.rootLimit);
-        flightSpeed=launchedFromHover?470f:320f;
+        flightSpeed=(flight==Flight.TETHER ? 1f : FLIGHT_RATE)*(launchedFromHover?470f:320f);
 
         hoverBlend=0;hoverOffset.set(0,0);
         reeling=false;haulReady=false;retryReel=0;reelProgress=0;winchTime=Float.POSITIVE_INFINITY;
@@ -1392,7 +1393,7 @@ public final class WolfTailBlade extends BaseCombatLayeredRenderingPlugin {
         float command=Math.min(launchedFromHover?TERMINAL_SPEED:launchSpeed,path.speedAt(travel+bladeSpan(travel)));
         float acceleration=travel<65f?3800f:27500f+38500f*smooth((travel-path.commit+170f)/90f);
         // This cable shot follows the thrown hammer. Its arrival starts the player pull.
-        float tempo=tetherTarget==null?1f:1.30f;
+        float tempo=tetherTarget==null?FLIGHT_RATE:1.30f;
         flightSpeed+=Math.max(-16000f*tempo*tempo*dt,
                 Math.min(acceleration*tempo*tempo*dt,command*tempo-flightSpeed));
         Vector2f from=new Vector2f(tip);

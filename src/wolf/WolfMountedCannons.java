@@ -24,8 +24,10 @@ final class WolfMountedCannons {
     private final String[][] paths;
     private final float[][] offsets;
     private final int[] stages;
+    final WolfCannonModule[] modules;
 
-    WolfMountedCannons(JSONObject clip, JSONArray parts) throws JSONException {
+    WolfMountedCannons(JSONObject clip, JSONArray parts) throws JSONException,java.io.IOException {
+        modules=new WolfCannonModule[parts.length()];
         JSONObject mounts = clip.getJSONObject("cannonMounts");
         sprites = new SpriteAPI[parts.length()][];
         paths=new String[parts.length()][];
@@ -36,6 +38,10 @@ final class WolfMountedCannons {
         for (int part = 0; part < parts.length(); part++) {
             JSONObject mount = mounts.optJSONObject(parts.getJSONObject(part).getString("file"));
             if (mount == null) continue;
+            if(mount.has("layers")){
+                modules[part]=new WolfCannonModule(mount,stages.length);
+                continue;
+            }
             JSONArray offset = mount.getJSONArray("offset"), files = mount.getJSONArray("files");
             offsets[part][0] = (float)offset.getDouble(0);
             offsets[part][1] = (float)offset.getDouble(1);
@@ -67,6 +73,6 @@ final class WolfMountedCannons {
         sprite.setAngle(angle);
         sprite.setAlphaMult(alpha);
         sprite.setColor(color);
-        sprite.renderAtCenter(worldX,worldY);
+        WolfPixelArt.draw(sprite,worldX,worldY);
     }
 }
