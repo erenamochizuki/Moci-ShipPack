@@ -7,6 +7,9 @@ import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.impl.campaign.ids.HullMods;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
 import data.scripts.util.Moci_TextLoader;
 
 import java.util.HashSet;
@@ -128,6 +131,13 @@ public class Moci_MinovskyFlightUnit extends BaseHullMod {
         if (index == 4)
             return "+" + (int) SMOD_GROUND_SUPPORT_BONUS;
         return null;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        tooltip.addPara("- 具备%s，在支持此适性的战斗中免受大气层造成的机动性惩罚。",
+                Moci_HullmodTooltip.PAD, Misc.getPositiveHighlightColor(), "大气层适性");
     }
 
     @Override

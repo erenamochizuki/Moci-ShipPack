@@ -4,6 +4,7 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 import org.lwjgl.util.vector.Vector2f;
+import org.moci.mechlib.api.FunnelAPI;
 import java.util.Random;
 import wolf.WolfExhaustRibbon;
 import data.shipsystems.scripts.Moci_NZ666Psycommu;
@@ -69,6 +70,7 @@ final class Moci_NZ666Funnel {
         drone.getLocation().set(dock);
         control.engine.addEntity(drone);
         drone.setShipAI(null);
+        FunnelAPI.bindDrone(drone, owner);
         gun = drone.getAllWeapons().get(0);
         gun.setPDAlso(true);
         if (!control.nightingale) {

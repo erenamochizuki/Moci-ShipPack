@@ -2,14 +2,14 @@
   "id": "moci_shippack",
   "name": "Moci的随意之作Beta",
   "author": "Moci",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "不只是一个普通的船包了。",
   "gameVersion": "0.98",
   "dependencies": [
     {
       "id": "moci_mechlib",
       "name": "MechLib",
-      "version": "1.0.0"
+      "version": "1.2.0"
     },
     {
       "id": "moci_filmshield",
