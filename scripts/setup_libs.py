@@ -4,7 +4,7 @@
     python scripts/setup_libs.py "D:/Games/Starsector"
 
 游戏目录里需要已安装并能找到这些前置 mod 的 jar：LazyLib、MagicLib、LunaLib、
-GraphicsLib、BoxUtil、Nexerelin、MechLib、Moci的贴膜盾前置（1.4.0 及以上）。
+GraphicsLib、BoxUtil、Nexerelin、MechLib、独立版 Moci的贴膜盾前置（1.0.0）。
 mod 文件夹名不限，按 jar 文件名在 mods/*/jars/ 下查找。
 """
 import shutil
