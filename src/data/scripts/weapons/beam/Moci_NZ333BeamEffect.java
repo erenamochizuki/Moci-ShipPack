@@ -14,6 +14,7 @@ import org.boxutil.units.standard.entity.SegmentEntity;
 import org.lazywizard.lazylib.MathUtils;
 import org.lazywizard.lazylib.VectorUtils;
 import org.lwjgl.util.vector.Vector2f;
+import org.moci.mechlib.api.FunnelAPI;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BeamAPI;
@@ -504,6 +505,7 @@ public class Moci_NZ333BeamEffect implements BeamEffectPlugin, EveryFrameWeaponE
             ship.setCollisionClass(CollisionClass.FIGHTER); // 设置为战机碰撞类型
             ship.setLayer(CombatEngineLayers.FIGHTERS_LAYER); // 设置渲染层级
             ship.setStationSlot(null); // 脱离停靠位置
+            FunnelAPI.bindDrone(ship, source);
             ship.setShipAI(null); // 移除AI控制
 
             // 设置所有武器组为自动开火
@@ -839,6 +841,7 @@ public class Moci_NZ333BeamEffect implements BeamEffectPlugin, EveryFrameWeaponE
             if (returned) {
                 return; // 避免重复清理
             }
+            FunnelAPI.unbindDrone(ship);
 
             // 恢复模块状态（如果模块还存活）
             if (ship.isAlive()) {

@@ -1,4 +1,5 @@
 {
+  "atmosphereHullmods": ["Moci_MinovskyFlightUnit"],
   "squadDirectory": "data/config/MociCombatSquad/",
   "wingTags": [
     "moci_ms_fighter"

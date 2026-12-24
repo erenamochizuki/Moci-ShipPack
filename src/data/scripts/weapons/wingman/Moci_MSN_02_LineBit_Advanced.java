@@ -14,6 +14,7 @@ import org.boxutil.units.standard.entity.SegmentEntity;
 import org.lazywizard.lazylib.MathUtils;
 import org.lazywizard.lazylib.VectorUtils;
 import org.lwjgl.util.vector.Vector2f;
+import org.moci.mechlib.api.FunnelAPI;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.CollisionClass;
@@ -505,6 +506,7 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
             ship.setCollisionClass(CollisionClass.FIGHTER);
             ship.setLayer(CombatEngineLayers.FIGHTERS_LAYER);
             ship.setStationSlot(null);
+            FunnelAPI.bindDrone(ship, source);
             ship.setShipAI(null);
 
             // 设置武器自动开火
@@ -1027,6 +1029,7 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
             if (returned) {
                 return;
             }
+            FunnelAPI.unbindDrone(ship);
 
             if (ship.isAlive()) {
                 removeReturnSpeedBoost();

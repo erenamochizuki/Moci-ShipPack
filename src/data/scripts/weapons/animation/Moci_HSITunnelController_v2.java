@@ -10,6 +10,7 @@ import org.lazywizard.lazylib.MathUtils;
 import org.lazywizard.lazylib.VectorUtils;
 import org.lazywizard.lazylib.combat.AIUtils;
 import org.lwjgl.util.vector.Vector2f;
+import org.moci.mechlib.api.FunnelAPI;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.AmmoTrackerAPI;
@@ -390,6 +391,7 @@ public class Moci_HSITunnelController_v2 implements EveryFrameWeaponEffectPlugin
         w.setShipAI(null);
 
         drones.add(new HSITunnelScript(w, weapon, point, droneDecoWeapon));
+        FunnelAPI.bindDrone(w, weapon.getShip());
         Moci_PsycommuDroneGlow.attach(w, weapon.getShip());
     }
 
