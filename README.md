@@ -1,6 +1,12 @@
 # Moci 的随意之作 · Moci ShipPack
 
-适用于 Starsector 0.98a。中文发布包位于 `MociShipPack/`，源码和构建说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。使用拆分版船包时，请同时安装配套的 MechLib、FilmShield 和其他必要前置。
+适用于 Starsector 0.98a。中文发布包位于 `MociShipPack/`，源码和构建说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。[下载 Beta5.2 中文安装包](https://github.com/erenamochizuki/Moci-ShipPack/releases/tag/vBeta5.2)。请同时安装 [MechLib 1.3.1](https://github.com/erenamochizuki/MechLib/releases/tag/v1.3.1)、独立版贴膜盾前置、LazyLib、MagicLib、BoxUtil、GraphicsLib 及其依赖。
+
+## Beta5.2 更新
+
+新狼王接入爪击、可变锤、巨锤与巨剑动作。新增“猎杀雄狮”事件链和狮心王座，调整步枪与精神力浮游导弹，整理船插说明。浮游兵器支持按挂架或母舰调整出击速度、回充和攻击轮次。请同时更新 MechLib 的 JAR 和数据。
+
+米诺夫斯基飞行器提供大气层适性，支持该接口的大气战插件可据此免除机动惩罚。浮游兵器现已区分发射指令与实际输出，子机和线控模块可以继承母舰的专用修正。默认武器伤害和射程保持不变。
 
 ## 使用与署名 / Use and attribution
 

@@ -185,7 +185,7 @@ public class Moci_MinovskyFlightUnit extends BaseHullMod {
 
         tooltip.addPara("搭载米诺夫斯基粒子浮空推进装置，兼顾战舰机动、星际巡航与登陆突袭支援。", pad);
         tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
-        tooltip.addPara("- 具备%s，在支持此适性的战斗中免受大气层造成的机动性惩罚。", pad, good, "大气层适性");
+        tooltip.addPara("- 具备 %s ，在支持此适性的战斗中免受大气层造成的机动性惩罚。", pad, good, "大气层适性");
         tooltip.addPara("- 舰船机动性(加减速与转向性能)提高 %s 。", pad, good, (int) MANEUVER_BONUS + "%");
         tooltip.addPara("- 最大宇宙航速提高 %s ，殖民地突袭有效强度提高 %s (不超过所携陆战队员总数)。",
                 pad, new Color[]{good, good}, "+" + BURN_LEVEL_BONUS, "+" + (int) GROUND_SUPPORT_BONUS);
