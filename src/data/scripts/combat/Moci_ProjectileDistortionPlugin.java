@@ -30,19 +30,25 @@ public final class Moci_ProjectileDistortionPlugin extends BaseEveryFrameCombatP
     private static void track(CombatEngineAPI engine, DamagingProjectileAPI shot) {
         String id = shot.getProjectileSpecId();
         if (!"Moci_mjolnir_shot".equals(id) && !"Moci_Yamato_ET_maingun_shot".equals(id)) return;
-        if (!Moci_CombatBus.owns(engine) || shot.getCustomData().containsKey(KEY)
+        attachMjolnir(engine, shot, 1f);
+    }
+
+    /** 复用 GraphicsLib 对 mjolnir_shot 的飞行波形和尺寸，只调强度。 */
+    public static void attachMjolnir(CombatEngineAPI engine, DamagingProjectileAPI shot, float scale) {
+        if (!(scale > 0f) || !Moci_CombatBus.owns(engine) || shot.getCustomData().containsKey(KEY)
                 || !ShaderLib.areShadersAllowed() || !ShaderLib.areBuffersAllowed()) return;
-        shot.setCustomData(KEY, Boolean.TRUE);
-        Moci_ProjectileVisuals.attach(engine, shot, new Distortion(shot));
+        Distortion effect = new Distortion(shot, scale);
+        shot.setCustomData(KEY, effect.wave);
+        Moci_ProjectileVisuals.attach(engine, shot, effect);
     }
 
     private static final class Distortion extends Moci_ProjectileVisuals.Emitter {
         private final DamagingProjectileAPI shot;
         private final WaveDistortion wave;
-        Distortion(DamagingProjectileAPI shot) {
+        Distortion(DamagingProjectileAPI shot, float scale) {
             this.shot = shot;
             wave = new WaveDistortion(shot.getLocation(), new Vector2f());
-            wave.setIntensity(5f);
+            wave.setIntensity(5f * scale);
             wave.setSize(50f);
             wave.flip(true);
             DistortionShader.addDistortion(wave);

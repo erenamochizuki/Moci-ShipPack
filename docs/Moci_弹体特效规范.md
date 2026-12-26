@@ -36,7 +36,7 @@
 
 Moci 自有弹体默认把 `onFireEffect` 写在 `.proj`。回调对象由同一弹体规格共享，不能在回调类上保存逐发状态。已有开火逻辑时在原回调里登记，避免覆盖已有行为。只有一部分武器需要效果时，可给这些武器单独的弹体 ID。改不了共享弹体的外部武器，才在已有武器效果中实现 `OnFireEffectPlugin`，按弹体 ID 过滤。
 
-脚本调用 `spawnProjectile` 时，直接登记返回的真实弹丸，不能重复登记透明触发弹。参考 [Moci_FluxShuntOnFireEffect](../src/data/scripts/weapons/misc/Moci_FluxShuntOnFireEffect.java) 的 `onFire` 和 [Moci_ExcelsiorTrails](../src/data/scripts/everyframe/Moci_ExcelsiorTrails.java) 的 `track`。每发每股申请自己的 MagicLib ID，档位、法向和漂移按发射时状态保存。
+脚本调用 `spawnProjectile` 时，直接登记返回的真实弹丸，不能重复登记透明触发弹。参考 [Moci_FluxShuntOnFireEffect](../src/data/scripts/weapons/misc/Moci_FluxShuntOnFireEffect.java) 的 `onFire` 和 [Moci_ExcelsiorTrails](../src/data/scripts/everyframe/Moci_ExcelsiorTrails.java) 的 `track`。使用 MagicLib 时每发每股申请自己的 ID。纯自绘可以参照 [Moci_ExcelsiorRailFx](../src/data/scripts/everyframe/Moci_ExcelsiorRailFx.java)，先用 `world` 注册余迹，再用 `attach` 登记附着层。附着层退出时只通知余迹停止采样，已有点继续老化。两层均复用本场画笔。
 
 示意写法如下。`Body` 和 `Wake` 是武器自己的效果类，按需选择一层或两层。
 
@@ -52,7 +52,7 @@ public void onFire(DamagingProjectileAPI shot, WeaponAPI weapon, CombatEngineAPI
 |---|---|
 | [麦格农脉冲](../src/xi/arsenal/UnicornMagnumPulseEffect.java)、[Z 步枪](../src/xi/arsenal/ZetaRifleWeaponEffect.java) | 短光束开火登记，按舰批绘贴身光束 |
 | [梵格雷](../src/data/scripts/weapons/units/Moci_Vangray_CannonEffect.java)、[咆哮炮](../src/data/scripts/weapons/misc/Moci_Weapon3Effect.java) | 前者电弧绑弹，后者在前后两个采样点之间留下放电 |
-| [雷神扭曲](../src/data/scripts/combat/Moci_ProjectileDistortionPlugin.java) | 中文包在 `.proj` 单独登记随弹扭曲。其 CSV 光带继续由 MagicLib 自动发射。旧包的同名全局注册仅用于兼容 |
+| [雷神扭曲](../src/data/scripts/combat/Moci_ProjectileDistortionPlugin.java) | 雷神炮由 `.proj` 登记，CSV 光带仍由 MagicLib 自动发射。[超分流加农炮](excelsior.md) 对 03 至 05 档实弹直接调用 `attachMjolnir`，复用同一随弹波形。旧包的同名全局注册仅用于兼容 |
 | [步枪开火环](../src/data/scripts/weapons/animation/Moci_RifleFireRing.java)、[奇点](../src/data/scripts/weapons/render/Moci_SingularityRenderer.java) | 按场复用绘制数据，多处效果独立计时和裁剪 |
 
 ## 4. 画法与开销
@@ -70,4 +70,4 @@ public void onFire(DamagingProjectileAPI shot, WeaponAPI weapon, CombatEngineAPI
 - [ ] 用固定镜头和跟弹镜头看出膛、转向、命中、射程末端和余迹消退，检查同屏多发、跨视口和暂停。
 - [ ] 关闭、重进战斗检查旧光带、资源和注册表。看 `[MOCI-BUS]` 与 `[MOCI-PROJECTILE]` 日志。
 - [ ] 更新工作区中文包 JAR 后运行 `python scripts/test_projectile_visuals.py`。涉及崇高无匹再跑 `python scripts/test_excelsior.py`，实机按实际档位核对弹丸 ID。
-- [ ] 新外观先做预览，确认后再进游戏。原有贴身效果可看本地《弹体拖尾样本预览》，路径留痕可看《弹体拖尾试射》。网页演示与游戏实测分别标明，网页上 05 号的六档手动配色和螺旋概念不能当成实装截图。
+- [ ] 新外观先做预览，确认后再进游戏。本地《弹体拖尾样本预览》首组演示五种新效果和锁定框。《弹体拖尾试射》05 号可切换六档。《超分流加农炮六档对照》可看原图和动态近似，实机结果单独核对。

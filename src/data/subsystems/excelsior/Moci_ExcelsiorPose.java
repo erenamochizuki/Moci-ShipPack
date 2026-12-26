@@ -63,7 +63,6 @@ final class Moci_ExcelsiorPose {
         Global.getSettings().loadTexture(DIR + "exhaust.png");
         Global.getSettings().loadTexture(DIR + "phase.png");
         Global.getSettings().loadTexture(DIR + "rail_flash.png");
-        Global.getSettings().loadTexture(DIR + "shunt_reticle.png");
     }
 
     static final class Frame {

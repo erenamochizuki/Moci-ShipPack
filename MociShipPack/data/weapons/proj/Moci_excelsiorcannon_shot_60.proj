@@ -11,21 +11,21 @@
   "hitGlowRadius": 78.3,
   "fadeTime": 0.15,
   "fringeColor": [
-    198,
-    104,
     255,
+    62,
+    95,
     255
   ],
   "coreColor": [
-    235,
-    194,
     255,
+    203,
+    212,
     255
   ],
   "glowColor": [
-    198,
-    104,
     255,
+    62,
+    95,
     105
   ],
   "glowRadius": 74.25,

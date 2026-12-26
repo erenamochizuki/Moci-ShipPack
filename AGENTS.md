@@ -27,6 +27,9 @@
 | 剧情与军官 | `scripts/impl/Moci_StoryOfficerManager.java`、[对话命令](src/com/fs/starfarer/api/impl/campaign/rulecmd/) | [rules.csv](MociShipPack/data/campaign/rules.csv) |
 | 机体与 GN 盾 | `scripts/weapons/mech/`、`scripts/weapons/units/`、`hullmods/gn/`、`scripts/gn/` | `Moci_Hullmod_Texts/` 为船插文本 |
 | 船插说明 | [船插说明设计规范](docs/hullmod-tooltip-guide.md) | 三色高亮、原生表格和 `%s` 的空格规则 |
+| 弹体与尾迹 | [Moci_ProjectileVisuals.java](src/data/scripts/combat/Moci_ProjectileVisuals.java) | [弹体特效规范](docs/Moci_弹体特效规范.md) |
+
+自绘弹体和手动尾迹统一交给每场战斗唯一的 `Moci_ProjectileVisuals`，由 `Moci_CombatBus` 推进。先读[弹体特效规范](docs/Moci_弹体特效规范.md)，区分随弹层与离体后独立消散的世界坐标余迹。不要为每发或每把武器另挂绘制插件。MagicLib CSV 自动尾迹沿用原入口。崇高无匹的两门超分流武器由 Java 手动投放，纳入统一管理。
 
 ## 容易漏掉的检查
 

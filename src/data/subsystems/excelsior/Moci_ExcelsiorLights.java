@@ -3,6 +3,10 @@ package data.subsystems.excelsior;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseCombatLayeredRenderingPlugin;
 import com.fs.starfarer.api.combat.CombatEngineLayers;
+import com.fs.starfarer.api.combat.CombatEntityAPI;
+import data.scripts.combat.Moci_VisualStrip;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import com.fs.starfarer.api.combat.FogOfWarAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipEngineControllerAPI;
@@ -24,7 +28,14 @@ final class Moci_ExcelsiorLights extends BaseCombatLayeredRenderingPlugin {
     private final ShipAPI ship;
     private final Moci_ExcelsiorPose pose;
     private final SpriteAPI flame, phase, rail;
-    private SpriteAPI reticle;
+    private static final Color CORNER = new Color(245, 222, 255);
+    private static final Color VIOLET = new Color(179, 128, 255);
+    private final Moci_VisualStrip reticle = new Moci_VisualStrip(12);
+    private final Map<CombatEntityAPI, Lock> locks = new IdentityHashMap<>();
+    private static final class Lock {
+        float age;
+        boolean seen;
+    }
     private float time, phaseFrame;
     private float railAge;
     private Moci_ExcelsiorBand firingBand;
@@ -63,6 +74,7 @@ final class Moci_ExcelsiorLights extends BaseCombatLayeredRenderingPlugin {
         entity.getLocation().set(ship.getLocation());
         if (amount <= 0f || Global.getCombatEngine().isPaused()) return;
         time += amount;
+        updateLocks(amount);
         if (firingBand != null) {
             railAge += amount * ship.getMutableStats().getTimeMult().getModifiedValue();
             if (railAge >= .26f || ship.isPhased() || pose.frame().clip != Moci_ExcelsiorPose.Clip.ROLL) {
@@ -122,27 +134,79 @@ final class Moci_ExcelsiorLights extends BaseCombatLayeredRenderingPlugin {
         }
     }
 
-    private void drawIndicators(ViewportAPI viewport) {
+    private boolean showTargets() {
         var engine = Global.getCombatEngine();
-        if (ship != engine.getPlayerShip() || !engine.isUIShowingHUD() || ship.getSystem() == null
-                || ship.getSystem().isOutOfAmmo() || ship.getSystem().getState() != SystemState.IDLE
-                || ship.getFluxTracker().isOverloadedOrVenting()) return;
-        var targets = Moci_ExcelsiorUtil.shuntTargets(ship, Moci_PhaseShuntDriveStats.range(ship));
-        if (targets.isEmpty()) return;
-        if (reticle == null) {
-            reticle = Global.getSettings().getSprite("graphics/ships/excelsior/shunt_reticle.png");
-            reticle.setAdditiveBlend();
+        return ship == engine.getPlayerShip() && engine.isUIShowingHUD() && ship.getSystem() != null
+                && !ship.getSystem().isOutOfAmmo() && ship.getSystem().getState() == SystemState.IDLE
+                && !ship.getFluxTracker().isOverloadedOrVenting();
+    }
+
+    private void updateLocks(float dt) {
+        if (!showTargets()) {
+            if (!locks.isEmpty()) locks.clear();
+            return;
         }
+        // 与实际分流共用筛选和费用修正半径。只为仍在范围内的目标保存入场时钟。
+        for (Lock lock : locks.values()) lock.seen = false;
+        for (var target : Moci_ExcelsiorUtil.shuntTargets(ship, Moci_PhaseShuntDriveStats.range(ship))) {
+            Lock lock = locks.computeIfAbsent(target, ignored -> new Lock());
+            lock.seen = true;
+            lock.age += dt;
+        }
+        locks.values().removeIf(lock -> !lock.seen);
+    }
+
+    private void drawIndicators(ViewportAPI viewport) {
+        if (locks.isEmpty() || !showTargets()) return;
         float pixel = viewport.convertScreenWidthToWorldWidth(1f);
         float pixelsPerUnit = 1f / Math.max(.001f, pixel);
-        float density = Math.min(1f, Math.max(0, targets.size() - 5) * .05f);
-        reticle.setAlphaMult(viewport.getAlphaMult() * (.90f - .23f * density));
-        for (var target : targets) {
-            Vector2f at = target.getLocation();
-            if (!viewport.isNearViewport(at, 56f * pixel)) continue;
-            float size = pixel * Moci_ExcelsiorReactor.indicatorPixels(target, pixelsPerUnit);
-            reticle.setSize(size, size);
-            reticle.renderAtCenter(at.x, at.y);
+        float density = Math.min(1f, Math.max(0, locks.size() - 5) * .05f);
+        reticle.begin(viewport.getAlphaMult() * (.94f - .26f * density));
+        try {
+            for (var entry : locks.entrySet()) {
+                CombatEntityAPI target = entry.getKey();
+                Vector2f at = target.getLocation();
+                if (target.isExpired() || !viewport.isNearViewport(at, 88f*pixel)) continue;
+                float size = pixel * Moci_ExcelsiorReactor.indicatorPixels(target, pixelsPerUnit);
+                drawLock(at, size, pixel, entry.getValue().age);
+            }
+        } finally { reticle.end(); }
+    }
+
+    /** 四角转过四分之一圈收紧。中心透明，内环持续转动，刻度始终朝向四个正方向。 */
+    private void drawLock(Vector2f at, float size, float pixel, float age) {
+        float u = Math.max(0, 1 - age*(1f/.28f));
+        float radius = size * (.36f + .18f*u*u);
+        float flash = age>.28f && age<.5f && ((int)(20*age)&1)!=0 ? .56f : 1f;
+        float turn = u*u*(float)(Math.PI*.5), q = (float)Math.cos(turn), w = (float)Math.sin(turn);
+        float phi = 1.4f*age, cx = (float)Math.cos(phi), cy = (float)Math.sin(phi);
+        float dx = 1f, dy = 0;
+        for (int j = 0; j < 4; j++) {
+            reticle.reset();
+            for (int k = 0; k < 3; k++) {
+                float x = radius*(k==0 ? .57f : 1f), y = radius*(k==2 ? .57f : 1f);
+                reticle.point(at.x+q*x-w*y, at.y+w*x+q*y, pixel*1.52f, flash*(k==1 ? 1f : .48f));
+            }
+            reticle.stroke(VIOLET, 2.55f, .54f);
+            reticle.stroke(CORNER, 1.07f, .94f);
+            reticle.reset();
+            float rx = cx, ry = cy;
+            for (int m = 0; m <= 10; m++) {
+                reticle.point(at.x+size*.22f*rx, at.y+size*.22f*ry, pixel*1.23f,
+                        flash*(float)Math.sin((m+.5f)*(Math.PI/11)));
+                float nx = rx*.99449256f-ry*.10480717f;
+                ry = rx*.10480717f+ry*.99449256f;
+                rx = nx;
+            }
+            reticle.stroke(VIOLET, 2.7f, .57f);
+            reticle.stroke(VIOLET, 1.14f, 1.06f);
+            reticle.reset();
+            reticle.point(at.x+dx*.27f*size, at.y+dy*.27f*size, pixel*1.41f, flash);
+            reticle.point(at.x+dx*.34f*size, at.y+dy*.34f*size, pixel*1.2f, flash*.26f);
+            reticle.stroke(CORNER, 1, .83f);
+            float tmp = q; q = -w; w = tmp;
+            tmp = cx; cx = -cy; cy = tmp;
+            tmp = dx; dx = -dy; dy = tmp;
         }
     }
 

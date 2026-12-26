@@ -7,6 +7,7 @@ import com.fs.starfarer.api.combat.DamagingProjectileAPI;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 import data.scripts.combat.Moci_CombatBus;
 import data.scripts.combat.Moci_ProjectileVisuals;
+import data.scripts.combat.Moci_VisualStrip;
 import data.scripts.weapons.misc.Moci_ExcelsiorBand;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.util.vector.Vector2f;
@@ -14,10 +15,11 @@ import org.magiclib.plugins.MagicTrailPlugin;
 
 import java.awt.Color;
 
-/** 战斗内复用的三张贴图。逐发发射器由 Moci_ProjectileVisuals 推进，已投放的光带由 MagicLib 消退。 */
+/** 每场复用画笔和贴图。0 档与机枪保持原有 MagicLib 光带，加农炮 1～5 档单独绘制。 */
 public final class Moci_ExcelsiorTrails {
     private static final String KEY = "Moci_ExcelsiorTrails";
 
+    private final Moci_VisualStrip brush = new Moci_VisualStrip(128);
     private final SpriteAPI streak = Global.getSettings().getSprite("fx", "Moci_trails_contrail");
     private final SpriteAPI diffusion = Global.getSettings().getSprite("fx", "Moci_trails_smooth");
     private final SpriteAPI arc = Global.getSettings().getSprite("fx", "Moci_trail_zappy");
@@ -32,7 +34,11 @@ public final class Moci_ExcelsiorTrails {
             fx = new Moci_ExcelsiorTrails(engine);
             engine.getCustomData().put(KEY, fx);
         }
-        Moci_ProjectileVisuals.attach(engine, shot, fx.new Trail(shot, rotary, band));
+        if (!rotary && band != Moci_ExcelsiorBand.NEEDLE) {
+            Moci_ExcelsiorRailFx.track(engine, shot, band, fx.brush);
+        } else {
+            Moci_ProjectileVisuals.attach(engine, shot, fx.new Trail(shot, rotary, band));
+        }
     }
 
     private void sample(Trail t, float amount) {
@@ -46,7 +52,7 @@ public final class Moci_ExcelsiorTrails {
         Color hot = t.band.core(t.rotary);
         Color tail = t.band.tail(t.rotary);
         float width = t.rotary ? 3.2f + .60f * t.band.ordinal() : (6f + 2f * t.band.ordinal()) * t.scale;
-        float life = t.rotary ? .104f : .178f;
+        float life = t.life;
         float size = t.rotary ? .52f : t.scale;
         draw(t, t.core, streak, 0f, width, size * 2f, hot, tail, .92f * fade, life);
         switch (t.band) {
@@ -88,6 +94,7 @@ public final class Moci_ExcelsiorTrails {
         final DamagingProjectileAPI shot;
         final boolean rotary;
         final Moci_ExcelsiorBand band;
+        final float life;
         final float nx, ny, scale;
         final Vector2f drift, position = new Vector2f();
         final Float core, halo, edge, sheath;
@@ -97,6 +104,7 @@ public final class Moci_ExcelsiorTrails {
             this.shot = shot;
             this.rotary = rotary;
             this.band = band;
+            this.life = rotary ? .104f : band.cannonTrailLife(shot.getMoveSpeed());
             this.scale = rotary ? 1f : band.cannonScale(shot);
             double angle = Math.toRadians(shot.getFacing());
             nx = -(float) Math.sin(angle);
