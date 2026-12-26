@@ -43,5 +43,6 @@
 - **实机能出错的地方，测试也必须能出错。** 可以随时创造测试条件，被测行为和结果必须由真实游戏逻辑产生。保留会影响结论的输入、校验、时序和失败条件。禁止用测试专用修补、直接写入预期结果、吞异常或放宽断言来换取通过。说明人为干预及影响，未验证的部分标明未覆盖。
 - 用户说“测一下这次改动”“跑回归”或要求测试指定机体、功能时，优先用同级私有仓库 `../MociTestLab`。先读 `../MociTestLab/WORKFLOW.md`，核对 `lab.local.json` 的 `mociRoot` 指向本次工作树。改了 `src/` 时先按开发指南更新工作区中文包 JAR 和 `target/classes`。Lab 缺失或路径不符时，用当前工程可用的本地测试并说明未覆盖项。
 - 以下命令在 Lab 根目录执行。默认按改动跑离线 `npm run verify:changed`。它只看未提交的 Git 路径，已提交、被忽略或未命中规则的改动要按实际范围补测。快速检查用 `npm run verify:quick`，全部离线用 `node scripts/lite.mjs full`，指定套件如 `node scripts/lite.mjs gacha_reveal landing_refit`。
-- 按用户要求选择范围。仅离线时不启动游戏。实机按目标选测。小队、整备和舰船系统用 `npm run verify:standard`，GN 盾重开受击用 `npm run verify:gn`，战役存读档用 `npm run verify:campaign`，画面录像用 `npm run verify:visual`，故障恢复用 `npm run verify:recovery`。指定机体或场景时核对实际装配和覆盖范围，按手册用 `moci_test_lab` MCP 或 `node scripts/call.mjs` 执行。完整验收用 `npm run verify:full`，默认含 30 分钟长测。
+- 按用户要求选择范围。仅离线时不启动游戏。实机按目标选测。小队、整备和舰船系统用 `npm run verify:standard`，GN 盾重开受击用 `npm run verify:gn`，战役存读档用 `npm run verify:campaign`，画面录像用 `npm run verify:visual`，故障恢复用 `npm run verify:recovery`。指定机体或场景时核对实际装配和覆盖范围，按手册用 `moci_test_lab` MCP 或 `node scripts/call.mjs` 执行。完整验收用 `npm run verify:full`。
+- 只有用户明确要求长测时才加 `--soak`，发布和复测也一样。排查内存和性能先检查对象释放、缓存和每帧开销，必要时做针对性短测。
 - 只用隔离实例和测试存档，仅关闭本次启动且身份已核实的实例。分别汇报离线与实机结果，列出失败、待复核和未测范围，附本次 `.lab/reports/` 报告及相关影像。`review_logs` 需复核，即使退出码为 0。
