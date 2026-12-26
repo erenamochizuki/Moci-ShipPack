@@ -2,6 +2,7 @@ package data.subsystems.excelsior;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseCombatLayeredRenderingPlugin;
+import com.fs.starfarer.api.combat.BeamAPI;
 import com.fs.starfarer.api.combat.CombatEngineLayers;
 import com.fs.starfarer.api.combat.CombatEntityAPI;
 import data.scripts.combat.Moci_VisualStrip;
@@ -36,6 +37,7 @@ final class Moci_ExcelsiorLights extends BaseCombatLayeredRenderingPlugin {
         float age;
         boolean seen;
     }
+    private Moci_PhaseIntake intake;
     private float time, phaseFrame;
     private float railAge;
     private Moci_ExcelsiorBand firingBand;
@@ -56,6 +58,11 @@ final class Moci_ExcelsiorLights extends BaseCombatLayeredRenderingPlugin {
         rail.setTexHeight(60f / 1024f);
     }
 
+    void absorb(BeamAPI beam, float x, float y, float dx, float dy) {
+        if (intake == null) intake = new Moci_PhaseIntake();
+        intake.contact(ship.getLocation(), beam, x, y, dx, dy);
+    }
+
     void fire(Moci_ExcelsiorBand band) {
         firingBand = band;
         railAge = 0f;
@@ -74,6 +81,7 @@ final class Moci_ExcelsiorLights extends BaseCombatLayeredRenderingPlugin {
         entity.getLocation().set(ship.getLocation());
         if (amount <= 0f || Global.getCombatEngine().isPaused()) return;
         time += amount;
+        if (intake != null) intake.advance(amount, ship.isPhased());
         updateLocks(amount);
         if (firingBand != null) {
             railAge += amount * ship.getMutableStats().getTimeMult().getModifiedValue();
@@ -106,6 +114,9 @@ final class Moci_ExcelsiorLights extends BaseCombatLayeredRenderingPlugin {
         if (alpha <= 0f) return;
         Vector2f center = ship.getLocation();
         if (layer == CombatEngineLayers.ABOVE_SHIPS_LAYER) {
+            if (intake != null && ship.isPhased()) {
+                intake.draw(center, time, alpha / Math.max(.25f, ship.getExtraAlphaMult()));
+            }
             if (ship.getFluxTracker().isOverloaded()) return;
             float level = ship.isPhased() && ship.getPhaseCloak() != null
                     ? ship.getPhaseCloak().getEffectLevel() : 0f;

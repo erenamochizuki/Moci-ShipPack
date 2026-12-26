@@ -18,6 +18,8 @@ import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.IntervalUtil;
 import com.fs.starfarer.api.util.Misc;
+import data.hullmods.mobilesuit.Moci_IField;
+import data.subsystems.excelsior.Moci_ExcelsiorManeuvers;
 import data.scripts.util.Moci_ExcelsiorMulti;
 import data.scripts.util.Moci_ExcelsiorUtil;
 import data.subsystems.excelsior.Moci_ExcelsiorMomentum;
@@ -109,6 +111,7 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
             return;
         }
 
+        Moci_IField.registerPhaseReceiver(engine, ship, Moci_ExcelsiorReactor::absorb);
         Moci_ExcelsiorMomentum.maintainStatus(ship, engine);
 
         // The timer belongs to this hull, not to a battle-wide map retaining dead ships.
@@ -211,9 +214,9 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
         tooltip.addPara("受到的 %s 与 %s 伤害降低 %s 。",
                 pad, new Color[]{hl, hl, good},
                 "EMP", "光束", (int) BEAM_DAMAGE_REDUCTION + "%");
-        tooltip.addPara("无盾受 %s 命中时可吸收能量补充自身 %s 。",
-                pad, new Color[]{hl, good},
-                "光束", "幅能");
+        tooltip.addPara("非相位时，光束直接命中无盾舰体会补充 %s 。", pad, good, "硬幅能");
+        tooltip.addPara("相位时，沿舰体轮廓截断敌方光束，吸收能量转为 %s 。", pad, good, "软幅能");
+        tooltip.addPara("幅能已满时仍可截断光束，溢出部分会消散。", pad);
 
         if (!Moci_ExcelsiorMomentum.ENABLE_KILL_RECOVERY
                 && !Moci_ExcelsiorMomentum.ENABLE_KILL_OVERDRIVE
@@ -325,6 +328,29 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
         return false;
     }
 
+    private static float beamFlux(DamageAPI damage, float seconds) {
+        float cap = 5000f * seconds;
+        float hit = Math.min(cap, damage.computeDamageDealt(seconds));
+        float emp = Math.min(cap, damage.computeFluxDealt(seconds));
+        return BEAM_TO_FLUX_MULT * ((damage.getType() == DamageType.FRAGMENTATION ? .25f : 1f) * hit + .25f * emp);
+    }
+
+    // 截断发生在场管理器中。按战场时间累计，不能乘相位下的舰船局部时间倍率。
+    private static void absorb(ShipAPI ship, BeamAPI beam, float x, float y, float dx, float dy, float dt) {
+        DamageAPI damage = beam.getDamage();
+        // 与 I 力场的能量消耗同口径。getDamage() 的伤害脉冲之间会有多帧为零。
+        float rate = damage.getBaseDamage() * damage.getModifier().getModifiedValue()
+                * beam.getBrightness() * BEAM_TO_FLUX_MULT;
+        var flux = ship.getFluxTracker();
+        float current = flux.getCurrFlux();
+        float capacity = flux.getMaxFlux();
+        if (current < capacity && rate > 0f && Float.isFinite(rate)) {
+            // 只写总幅能，不动硬幅能，也不让溢出的能量触发过载。
+            flux.setCurrFlux(Math.min(capacity, current + rate * dt));
+        }
+        Moci_ExcelsiorManeuvers.beamContact(ship, beam, x, y, dx, dy);
+    }
+
     public static class ExcelsiorBeamSucc implements DamageTakenModifier {
 
         private final ShipAPI ship;
@@ -335,38 +361,12 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
 
         @Override
         public String modifyDamageTaken(Object param, CombatEntityAPI target, DamageAPI damage, Vector2f point, boolean shieldHit) {
-            if (shieldHit) {
-                return null;
-            }
-
-            float beamDamage = 0f;
-            float empDamage = 0f;
-            float amount = 1f;
-            Color color = GLOW_COLOR_6000;
-            if (param instanceof BeamAPI) {
-                amount = damage.isDps() ? damage.getDpsDuration() : 1f;
-                beamDamage = Math.min(5000f * amount, damage.computeDamageDealt(amount));
-                empDamage = Math.min(5000f * amount, damage.computeFluxDealt(amount));
-                color = ((BeamAPI) param).getFringeColor();
-            }
-
-            if ((beamDamage <= 0f) && (empDamage <= 0f)) {
-                return null;
-            }
-
-            if (ship.getFluxTracker().getFluxLevel() >= 0.99f) {
-                return null;
-            }
-
-            /* We're not actually modifying damage here; the stat modifiers are handled in the hullmod itself.
-             * All we need to do is raise our ship's flux.  Note: these values should be the unmodified base damage of
-             * the beam. */
-            float fluxToRaise = 0.25f * BEAM_TO_FLUX_MULT * empDamage;
-            if (damage.getType() == DamageType.FRAGMENTATION) {
-                fluxToRaise += 0.25f * BEAM_TO_FLUX_MULT * beamDamage;
-            } else {
-                fluxToRaise += BEAM_TO_FLUX_MULT * beamDamage;
-            }
+            if (shieldHit || ship.isPhased() || !(param instanceof BeamAPI beam)) return null;
+            float amount = damage.isDps() ? damage.getDpsDuration() : 1f;
+            if (!(amount > 0f) || ship.getFluxTracker().getFluxLevel() >= .99f) return null;
+            float fluxToRaise = beamFlux(damage, amount);
+            if (!(fluxToRaise > 0f) || !Float.isFinite(fluxToRaise)) return null;
+            Color color = beam.getFringeColor();
             ship.getFluxTracker().increaseFlux(fluxToRaise, true);
 
             color = Moci_ExcelsiorUtil.fadeColor255(color, Math.min(1f, (float) Math.sqrt(fluxToRaise / amount) / 100f));

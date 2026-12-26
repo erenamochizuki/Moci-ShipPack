@@ -263,9 +263,13 @@ public class Moci_ExcelsiorPhaseStats extends BaseShipSystemScript {
     public boolean isUsable(ShipSystemAPI system, ShipAPI ship) {
         if (ship == null || system == null) return false;
         if (system.isActive()) return true;
+        return !Moci_ExcelsiorManeuvers.maneuvering(ship) && hasStartFuel(system, ship.getCurrFlux());
+    }
+
+    /** canBeActivated() checks engine readiness, but not this cloak's custom fuel floor. */
+    public static boolean hasStartFuel(ShipSystemAPI system, float flux) {
         float start = system.getSpecAPI().getSpecJson().optInt("mociStartFlux");
-        return !Moci_ExcelsiorManeuvers.maneuvering(ship) && ship.getCurrFlux() > start
-                && ship.getCurrFlux() + system.getFluxPerUse() > stopFuel(system);
+        return flux > start && flux + system.getFluxPerUse() > stopFuel(system);
     }
 
     // ===== 时间修饰的兜底工具 =====

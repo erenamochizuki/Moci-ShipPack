@@ -2,19 +2,26 @@ package data.subsystems.excelsior;
 
 import com.fs.starfarer.api.combat.CombatAssignmentType;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
+import com.fs.starfarer.api.combat.CombatEntityAPI;
+import com.fs.starfarer.api.combat.DamageAPI;
+import com.fs.starfarer.api.combat.DamagingProjectileAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipCommand;
 import com.fs.starfarer.api.combat.ShipSystemAPI;
 import com.fs.starfarer.api.combat.ShipwideAIFlags;
 import com.fs.starfarer.api.combat.ShipwideAIFlags.AIFlags;
 import data.shipsystems.scripts.phase.Moci_ExcelsiorPhaseStats;
+import com.fs.starfarer.api.combat.listeners.ApplyDamageResultAPI;
+import com.fs.starfarer.api.combat.listeners.DamageListener;
+import com.fs.starfarer.api.combat.listeners.DamageTakenModifier;
 import org.lazywizard.lazylib.combat.AIUtils;
+import org.lwjgl.util.vector.Vector2f;
 
 import static data.subsystems.excelsior.Moci_ExcelsiorDoctrine.Approach;
 import static data.subsystems.excelsior.Moci_ExcelsiorDoctrine.Response;
 
 /** Per-flight tactical layer. The host AI still owns orders, aiming, paths and collision avoidance. */
-final class Moci_ExcelsiorTactics {
+final class Moci_ExcelsiorTactics implements DamageTakenModifier, DamageListener {
     private final ShipAPI ship;
     private final Moci_ExcelsiorThreats field = new Moci_ExcelsiorThreats();
     private final Moci_ExcelsiorAttackRun run = new Moci_ExcelsiorAttackRun();
@@ -25,7 +32,8 @@ final class Moci_ExcelsiorTactics {
     private Response response = Response.NONE;
     private boolean reverse, controlled;
     private float nextScan, lastPulse = -1f, lastOrder = -1f, lastUpdate = -1f;
-    private float previousHull, recentLoss;
+    private float previousHull, recentLoss, recentDirectLoss, explosionDamage;
+    private boolean explosionHit;
     private float phaseStart = -1f, collectUntil, nextArmorCheck;
     private boolean servicing, crossing, commit, awaitingCloak;
     private ShipAPI target;
@@ -40,13 +48,29 @@ final class Moci_ExcelsiorTactics {
         this.ship = ship;
     }
 
+    @Override
+    public String modifyDamageTaken(Object param, CombatEntityAPI target, DamageAPI damage,
+                                    Vector2f point, boolean shieldHit) {
+        // Only the modifier sees the actual projectile. The damage report names its firing ship.
+        explosionHit = controlled && target == ship && !shieldHit && param instanceof DamagingProjectileAPI p
+                && (p.getExplosionSpecIfExplosion() != null || Moci_ExcelsiorThreats.proximityRound(p));
+        return null;
+    }
+
+    @Override
+    public void reportDamageApplied(Object source, CombatEntityAPI target, ApplyDamageResultAPI result) {
+        if (target != ship) return;
+        if (explosionHit && result != null) explosionDamage += Math.max(0f, result.getDamageToHull());
+        explosionHit = false;
+    }
+
     void release() {
         if (!controlled) return;
         controlled = false;
         pursuit = target = field.nearest = field.second = field.emitter = field.opening = null;
         run.clear();
         flank.clear();
-        nextScan = collectUntil = recentLoss = nextArmorCheck = 0f;
+        nextScan = collectUntil = recentLoss = recentDirectLoss = explosionDamage = nextArmorCheck = 0f;
         field.breached = false;
         servicing = crossing = commit = awaitingCloak = false;
         route.reset();
@@ -82,8 +106,15 @@ final class Moci_ExcelsiorTactics {
         float hull = ship.getHullLevel();
         if (controlled) {
             float elapsed = now - lastUpdate;
-            recentLoss = Math.max(0f, recentLoss - elapsed * .23f) + Math.max(0f, previousHull - hull);
+            float lost = Math.max(0f, previousHull - hull);
+            // Keep the retreat/phase response to actual hull loss. An explosion that already
+            // hit bare hull must not reappear as a reason to roll on the following frame.
+            float blast = explosionDamage > 0f ? explosionDamage / Math.max(1f, ship.getMaxHitpoints()) : 0f;
+            recentLoss = Math.max(0f, recentLoss - elapsed * .23f) + lost;
+            recentDirectLoss = Math.max(0f, recentDirectLoss - elapsed * .23f) + Math.max(0f, lost - blast);
         }
+        explosionDamage = 0f;
+        explosionHit = false;
         previousHull = hull;
         lastUpdate = now;
         controlled = true;
@@ -135,6 +166,8 @@ final class Moci_ExcelsiorTactics {
         boolean critical = flags.hasFlag(AIFlags.IN_CRITICAL_DPS_DANGER) || arcThreat;
         float flux = ship.getCurrFlux();
         boolean takingHits = arcThreat || Moci_ExcelsiorDoctrine.breakContact(hull, recentLoss, critical);
+        field.blastPressure = takingHits && !arcThreat
+                && !Moci_ExcelsiorDoctrine.breakContact(hull, recentDirectLoss, critical);
         boolean ready = !overloaded && !ship.isPhased() && now - lastPulse >= .12f
                 && system.getState() == ShipSystemAPI.SystemState.IDLE && !system.isOutOfAmmo()
                 && AIUtils.canUseSystemThisFrame(ship);
@@ -170,23 +203,23 @@ final class Moci_ExcelsiorTactics {
         if (overloaded) return;
         weapons.advance(ship, target, now, mode == Approach.BREAK,
                 field.closeHostiles >= 2 || takingHits || fragile || critical, retreat);
-        // A pulse cannot absorb a ship explosion. Protect the roll-to-phase handoff even
-        // if overlap or a last-second course change has already ended the attack run.
+        // A native ship explosion misses a rolling ship, but a cloak can outlast a delayed kill.
         boolean nearBlast = !retreat && target != null && !ship.isPhased()
                 && Moci_ExcelsiorDoctrine.avoidBlast(target.getHullLevel(), run.distance, run.closing,
                 target.getShipExplosionRadius());
-        boolean canShelter = nearBlast && flux > 680f && cloak.getState() == ShipSystemAPI.SystemState.IDLE;
         if (!maneuver && !pulsePending && nearBlast) {
-            if (rollReady) response = Response.ROLL;
-            else if (canShelter) response = Response.PHASE;
+            if (cloak.getState() == ShipSystemAPI.SystemState.IDLE && cloak.canBeActivated()
+                    && Moci_ExcelsiorPhaseStats.hasStartFuel(cloak, flux)) {
+                response = Response.PHASE;
+            } else if (rollReady) response = Response.ROLL;
         }
 
         if (maneuver) {
             // The roll prevents collisions, but it need not waste an entire salvo passing overhead.
-            if (ready && !canShelter && Moci_ExcelsiorDoctrine.collectDuringRoll(field.gain, field.trailing, field.guided,
+            if (ready && !nearBlast && Moci_ExcelsiorDoctrine.collectDuringRoll(field.gain, field.trailing, field.guided,
                     flux, system.getAmmo() == 1 && field.reloadDelay > 1.1f)
                     && Moci_ExcelsiorDoctrine.canCollect(field, ship.getMaxFlux() - flux, true)) pulse(now);
-            recentLoss = 0f;
+            recentLoss = recentDirectLoss = 0f;
             return;
         }
         if (pulsePending) {
@@ -212,7 +245,7 @@ final class Moci_ExcelsiorTactics {
                 && field.beams < 100f && !system.isChargeup()) {
             reverse = turnReady && mode != Approach.BREAK && now >= crossfireUntil && !flags.hasFlag(AIFlags.AVOIDING_BORDER)
                     && shouldReverse(ship, target);
-            if (!reverse && commit && rollReady && field.closeHostiles <= 1 && !field.crowded && field.emitter == null
+            if (!reverse && !nearBlast && commit && rollReady && field.closeHostiles <= 1 && !field.crowded && field.emitter == null
                     && Moci_ExcelsiorAttackRun.boostIntercept(run.gap, run.closing, run.alignment, flux,
                     cloak.getState() == ShipSystemAPI.SystemState.IDLE, hull)) {
                 response = Response.ROLL;
@@ -320,7 +353,7 @@ final class Moci_ExcelsiorTactics {
             return;
         }
         if (ship.isPhased() || cloak.isOn()) {
-            recentLoss = 0f;
+            recentLoss = recentDirectLoss = 0f;
             if (phaseStart < 0f) {
                 phaseStart = now;
                 route.reset();
