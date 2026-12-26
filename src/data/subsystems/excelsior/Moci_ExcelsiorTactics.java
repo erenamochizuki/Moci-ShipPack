@@ -37,7 +37,8 @@ final class Moci_ExcelsiorTactics implements DamageTakenModifier, DamageListener
     private float phaseStart = -1f, collectUntil, nextArmorCheck;
     private boolean servicing, crossing, commit, awaitingCloak;
     private ShipAPI target;
-    private ShipAPI pursuit;
+    private ShipAPI pursuit, contact;
+    private float nextContactCheck;
     private float pursueUntil;
     private float lastContact = -10f, nextOrderCheck;
     private boolean freeToPursue, freeToSwitch;
@@ -67,7 +68,8 @@ final class Moci_ExcelsiorTactics implements DamageTakenModifier, DamageListener
     void release() {
         if (!controlled) return;
         controlled = false;
-        pursuit = target = field.nearest = field.second = field.emitter = field.opening = null;
+        nextContactCheck = 0f;
+        contact = pursuit = target = field.nearest = field.second = field.emitter = field.opening = null;
         run.clear();
         flank.clear();
         nextScan = collectUntil = recentLoss = recentDirectLoss = explosionDamage = nextArmorCheck = 0f;
@@ -297,8 +299,21 @@ final class Moci_ExcelsiorTactics implements DamageTakenModifier, DamageListener
             holdTargetUntil = lastUpdate + .85f;
             return field.opening;
         }
+        // Do not wait for the host to select a distant carrier while its fighters are closing.
+        // Restrict the earlier approach to small fights and ships that are free to choose targets.
+        if (!maySwitch || field.opening != null || field.obstacle || field.overlap
+                || ship.getHullLevel() < .60f || recentLoss > .04f || ship.getFluxTracker().isOverloadedOrVenting()) {
+            contact = null;
+        } else if (lastUpdate >= nextContactCheck) {
+            nextContactCheck = lastUpdate + .25f;
+            contact = Moci_ExcelsiorThreats.smallEngagement(engine, ship, fog);
+        }
         if (valid) return locked;
         if (Moci_ExcelsiorThreats.valid(ship, assigned, fog)) return assigned;
+        if (Moci_ExcelsiorThreats.valid(ship, contact, fog)) {
+            ship.setShipTarget(contact);
+            return contact;
+        }
         if (flags.getCustom(AIFlags.MANEUVER_TARGET) instanceof ShipAPI t
                 && Moci_ExcelsiorThreats.valid(ship, t, fog)) return t;
         return field.nearest;
@@ -421,13 +436,16 @@ final class Moci_ExcelsiorTactics implements DamageTakenModifier, DamageListener
         boolean exposed = target.getFluxTracker().isOverloadedOrVenting()
                 || target.getFluxLevel() > .82f || target.getHullLevel() < .27f;
         boolean close = run.gap < 1380f;
+        boolean approachContact = !close && contact == target && run.distance <= Moci_ExcelsiorThreats.CONTACT_RANGE
+                && freeToSwitch && ship.getHullLevel() >= .60f && recentLoss <= .04f
+                && !flags.hasFlag(AIFlags.DO_NOT_PURSUE);
         if (close) lastContact = lastUpdate;
         boolean follow = !close && Moci_ExcelsiorDoctrine.pursue(run.distance * run.distance, lastUpdate - lastContact,
                 flux, ship.getHullLevel(), exposed) && !flags.hasFlag(AIFlags.DO_NOT_PURSUE);
         boolean pressure = field.closeHostiles > 1 || field.incoming > 85f || field.beams > 115f;
         boolean risky = overloaded || field.overlap || !maneuver && (recentLoss > .14f
                 || field.closeHostiles >= 3 && flux < 720f && ship.getHullLevel() < .6f);
-        mode = Moci_ExcelsiorDoctrine.approach(mode, close || follow, pressure, exposed,
+        mode = Moci_ExcelsiorDoctrine.approach(mode, close || follow || approachContact, pressure, exposed,
                 maneuver, flux, ship.getHullLevel(), risky);
         if (!freeToPursue || flags.hasFlag(AIFlags.AVOIDING_BORDER) || flags.hasFlag(AIFlags.ESCORT_OTHER_SHIP)
                 || field.obstacle) return;
@@ -455,6 +473,10 @@ final class Moci_ExcelsiorTactics implements DamageTakenModifier, DamageListener
         flags.setFlag(AIFlags.HARASS_MOVE_IN, .16f);
         if (follow || exposed || run.gap > 650f) flags.setFlag(AIFlags.PURSUING, .16f);
         if (flank.active()) return;
+        if (approachContact) {
+            if (!ship.isPhased()) run.closeOnContact(ship);
+            return;
+        }
         if (!ship.isPhased()) run.commit(ship, target, maneuver, exposed, flux < 900f && !ship.getSystem().canBeActivated(),
                 field, flank.orbitSide(ship, target, lastUpdate));
         run.face(ship);

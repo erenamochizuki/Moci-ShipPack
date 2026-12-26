@@ -5,6 +5,7 @@ import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.BeamAPI;
 import com.fs.starfarer.api.combat.CollisionClass;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
+import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipCommand;
 import com.fs.starfarer.api.combat.ShipwideAIFlags;
@@ -25,6 +26,7 @@ import static data.subsystems.excelsior.Moci_ExcelsiorPose.Clip;
 /** Dual controls share one per-ship pose. No mutable state is stored on the hullmod prototype. */
 public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
     private static final String KEY = "moci.excelsior.flight";
+    private static final int SIGHT_BONUS = 2000;
     private static final String ROLL_NAME = "桶滚";
     private static final String TURN_NAME = "响尾蛇机动";
     private static final int ROLL_SECONDS = 1, ROLL_COOLDOWN = 6, TURN_COOLDOWN = 5;
@@ -35,6 +37,11 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
             Moci_ExcelsiorBoost.SHIP_TIME + "倍",
             Moci_ExcelsiorBoost.WORLD_TIME + "倍"
     };
+
+    @Override
+    public void applyEffectsBeforeShipCreation(ShipAPI.HullSize size, MutableShipStatsAPI stats, String id) {
+        stats.getSightRadiusMod().modifyFlat(id, SIGHT_BONUS);
+    }
 
     @Override
     public String getDescriptionParam(int index, ShipAPI.HullSize hullSize) {
@@ -55,6 +62,7 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
+        tooltip.addPara("战场视野半径增加 %s 点。", pad, good, String.valueOf(SIGHT_BONUS));
         tooltip.addPara("主动机动期间航速与机动性提高 %s ，自身时间流速 %s 。",
                 pad, new Color[]{good, good},
                 Moci_ExcelsiorBoost.AGILITY_BONUS + "%",

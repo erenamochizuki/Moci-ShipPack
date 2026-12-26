@@ -18,6 +18,7 @@ import org.lwjgl.util.vector.Vector2f;
 
 /** Reused by the drive and both flight subsystems. All distances are in world units. */
 final class Moci_ExcelsiorThreats {
+    static final float CONTACT_RANGE = 3200f;
     private final Vector2f velocity = new Vector2f();
     float gain, entering, incoming, interceptable, imminent, beams, bypass;
     float kinetic;
@@ -162,6 +163,28 @@ final class Moci_ExcelsiorThreats {
             }
             beams += (active + .25f * stats.getEmpPerSecond()) * beam.getBrightness();
         }
+    }
+
+    /** A separate, infrequent ship-only query. Expanding the projectile scan to sight range
+     * would charge every nearby projectile for a decision that only needs visible ships. */
+    static ShipAPI smallEngagement(CombatEngineAPI engine, ShipAPI ship, FogOfWarAPI fog) {
+        Vector2f here = ship.getLocation();
+        var nearby = engine.getShipGrid().getCheckIterator(here, CONTACT_RANGE * 2f, CONTACT_RANGE * 2f);
+        ShipAPI best = null;
+        float closest = CONTACT_RANGE * CONTACT_RANGE;
+        int count = 0;
+        while (nearby.hasNext()) {
+            if (!(nearby.next() instanceof ShipAPI other) || !valid(ship, other, fog)) continue;
+            float dx = other.getLocation().x - here.x, dy = other.getLocation().y - here.y;
+            float d2 = dx * dx + dy * dy;
+            if (d2 > CONTACT_RANGE * CONTACT_RANGE) continue;
+            if (++count > 2 || other.isCapital() || other.isStation() || other.isStationModule()) return null;
+            if (d2 <= closest) {
+                closest = d2;
+                best = other;
+            }
+        }
+        return best;
     }
 
     /** Read the actual round, not a PD hint, damage type or a name containing "flak". */

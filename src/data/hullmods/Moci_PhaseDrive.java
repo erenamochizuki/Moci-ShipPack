@@ -1,17 +1,20 @@
 package data.hullmods;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseHullMod;
+import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
 import java.util.HashSet;
 import java.util.Set;
-import data.scripts.util.Moci_TextLoader;
 import org.magiclib.util.MagicIncompatibleHullmods;
 
 public class Moci_PhaseDrive extends BaseHullMod {
-    private static final String TEXT_ID = "Moci_PhaseDrive";
+    private static final String CLOSE_ID = "Moci_phasedrive_close";
+    private static final int CLOSE_RANGE = 400;
+    private static final int MAX_BONUS = 50;
 
     public static float PHASE_COOLDOWN_REDUCTION = 25f;
 
@@ -24,7 +27,7 @@ public class Moci_PhaseDrive extends BaseHullMod {
     @Override
     public void applyEffectsBeforeShipCreation(ShipAPI.HullSize hullSize, MutableShipStatsAPI stats, String id) {
         stats.getPhaseCloakCooldownBonus().modifyMult(id, 1f - (PHASE_COOLDOWN_REDUCTION / 100f));
-        if (stats == null || stats.getVariant() == null) {
+        if (stats.getVariant() == null) {
             return;
         }
 
@@ -33,6 +36,49 @@ public class Moci_PhaseDrive extends BaseHullMod {
                 MagicIncompatibleHullmods.removeHullmodWithWarning(stats.getVariant(), tmp, spec.getId());
             }
         }
+    }
+
+    // Only the closest live enemy ship counts. Use center distance so hull size does not
+    // change the curve, and a phase pass through the center can reach the full bonus.
+    private static float closeBonus(CombatEngineAPI engine, ShipAPI ship) {
+        var center = ship.getLocation();
+        float nearestSq = CLOSE_RANGE * CLOSE_RANGE;
+        var nearby = engine.getShipGrid().getCheckIterator(center, CLOSE_RANGE * 2f, CLOSE_RANGE * 2f);
+        while (nearby.hasNext()) {
+            if (!(nearby.next() instanceof ShipAPI other) || other == ship
+                    || other.getOwner() == ship.getOwner() || other.getOwner() == 100
+                    || other.isFighter() || other.isShuttlePod() || !other.isAlive()
+                    || other.isHulk() || other.isExpired() || !engine.isEntityInPlay(other)) continue;
+            float dx = other.getLocation().x - center.x, dy = other.getLocation().y - center.y;
+            float d2 = dx * dx + dy * dy;
+            if (d2 < nearestSq) nearestSq = d2;
+        }
+        if (nearestSq >= CLOSE_RANGE * CLOSE_RANGE) return 0f;
+        return (MAX_BONUS / 100f) * (1f - (float) Math.sqrt(nearestSq) / CLOSE_RANGE);
+    }
+
+    @Override
+    public void advanceInCombat(ShipAPI ship, float amount) {
+        CombatEngineAPI engine = Global.getCombatEngine();
+        if (engine == null || engine.isPaused()) return;
+        MutableShipStatsAPI stats = ship.getMutableStats();
+        float bonus = ship.isPhased() && ship.isAlive() && engine.isEntityInPlay(ship)
+                ? closeBonus(engine, ship) : 0f;
+        if (bonus <= 0f) {
+            clearCloseBonus(stats);
+            return;
+        }
+        // Native negative phase upkeep consumes fuel. Do not refund it as soft flux.
+        stats.getPhaseCloakUpkeepCostBonus().modifyMult(CLOSE_ID, 1f - bonus);
+        stats.getMaxSpeed().modifyMult(CLOSE_ID, 1f + bonus);
+    }
+
+    /** The cloak can unphase after this frame's hullmod callback. Release both modifiers immediately. */
+    public static void clearCloseBonus(MutableShipStatsAPI stats) {
+        if (stats.getPhaseCloakUpkeepCostBonus().getMultBonus(CLOSE_ID) == null
+                && stats.getMaxSpeed().getMultStatMod(CLOSE_ID) == null) return;
+        stats.getPhaseCloakUpkeepCostBonus().unmodifyMult(CLOSE_ID);
+        stats.getMaxSpeed().unmodifyMult(CLOSE_ID);
     }
 
     @Override
@@ -55,6 +101,11 @@ public class Moci_PhaseDrive extends BaseHullMod {
         tooltip.addPara("相位冷却时间缩短 %s 。",
                 pad, Misc.getPositiveHighlightColor(),
                 (int) Math.round(PHASE_COOLDOWN_REDUCTION) + "%");
+        tooltip.addPara("相位中，距最近敌舰 %s 点以内时，越靠近效果越强。", pad,
+                Misc.getHighlightColor(), String.valueOf(CLOSE_RANGE));
+        tooltip.addPara("相位维持消耗最多降低 %s ，最高航速最多提高 %s 。", pad,
+                Misc.getPositiveHighlightColor(), MAX_BONUS + "%", MAX_BONUS + "%");
+        tooltip.addPara("按舰心距离计算，重合时达到最大效果。忽略战机，效果不叠加。", pad);
         tooltip.addPara("无法与 %s 同时安装。",
                 pad, Misc.getNegativeHighlightColor(),
                 Moci_HullmodTooltip.getModName("adaptive_coils", "自适应相位线圈"));
