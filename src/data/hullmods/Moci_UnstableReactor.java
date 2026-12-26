@@ -7,6 +7,7 @@ import com.fs.starfarer.api.combat.listeners.ApplyDamageResultAPI;
 import com.fs.starfarer.api.combat.listeners.DamageListener;
 import com.fs.starfarer.api.impl.combat.ShipExplosionFlareVisual;
 import com.fs.starfarer.api.loading.DamagingExplosionSpec;
+import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
 import data.scripts.util.Moci_TextLoader;
@@ -82,26 +83,35 @@ public class Moci_UnstableReactor extends BaseHullMod {
     }
 
     @Override
+    public boolean shouldAddDescriptionToTooltip(ShipAPI.HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize, ShipAPI ship, float width,
             boolean isForModSpec) {
-        float pad = 10f;
-        Color h = Misc.getHighlightColor();
-        Color bad = Misc.getNegativeHighlightColor();
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
+        Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara(Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.flux_bonus",
-                        Moci_TextLoader.mapOf("flux_bonus", String.valueOf((int) FLUX_CAPACITY_BONUS))),
-                pad, good,
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.flux_bonus_highlights",
-                        Moci_TextLoader.mapOf("flux_bonus", String.valueOf((int) FLUX_CAPACITY_BONUS))).toArray(new String[0]));
+        tooltip.addPara("搭载缺乏安全抑制回路的高功率核熔炉，提供额外幅能容量但存在致命殉爆风险。", pad);
+        tooltip.addSectionHeading("反应堆特性", Alignment.MID, opad);
+        tooltip.addPara("- 舰船幅能容量提高 %s 点。", pad, good, "+" + (int) FLUX_CAPACITY_BONUS);
 
-        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.warning"), pad);
-
-        tooltip.addPara(Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.damage",
-                        Moci_TextLoader.mapOf("damage_percent", String.valueOf(Math.round(DAMAGE_MULTIPLIER.get(hullSize) * 100f)))),
-                pad, new Color[] { bad, h },
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.damage_highlights",
-                        Moci_TextLoader.mapOf("damage_percent", String.valueOf(Math.round(DAMAGE_MULTIPLIER.get(hullSize) * 100f)))).toArray(new String[0]));
+        Moci_HullmodTooltip.addWarningHeading(tooltip, "临界殉爆", opad);
+        tooltip.addPara("- 舰船被击毁后将失控冲向击杀者并触发 %s 高爆自爆，按舰级结算：", pad, bad, "不分敌我");
+        Moci_HullmodTooltip.beginTable(tooltip, width,
+                "舰船级别", 0.30f,
+                "自爆伤害(最大结构)", 0.38f,
+                "额外爆炸半径", 0.32f);
+        tooltip.addRow(Alignment.MID, hl, "护卫舰", Alignment.MID, bad, Math.round(DAMAGE_MULTIPLIER.get(ShipAPI.HullSize.FRIGATE) * 100f) + "%", Alignment.MID, hl, "+" + Math.round(EXPLOSION_RADIUS.get(ShipAPI.HullSize.FRIGATE)) + "su");
+        tooltip.addRow(Alignment.MID, hl, "驱逐舰", Alignment.MID, bad, Math.round(DAMAGE_MULTIPLIER.get(ShipAPI.HullSize.DESTROYER) * 100f) + "%", Alignment.MID, hl, "+" + Math.round(EXPLOSION_RADIUS.get(ShipAPI.HullSize.DESTROYER)) + "su");
+        tooltip.addRow(Alignment.MID, hl, "巡洋舰", Alignment.MID, bad, Math.round(DAMAGE_MULTIPLIER.get(ShipAPI.HullSize.CRUISER) * 100f) + "%", Alignment.MID, hl, "+" + Math.round(EXPLOSION_RADIUS.get(ShipAPI.HullSize.CRUISER)) + "su");
+        tooltip.addRow(Alignment.MID, hl, "主力舰", Alignment.MID, bad, Math.round(DAMAGE_MULTIPLIER.get(ShipAPI.HullSize.CAPITAL_SHIP) * 100f) + "%", Alignment.MID, hl, "+" + Math.round(EXPLOSION_RADIUS.get(ShipAPI.HullSize.CAPITAL_SHIP)) + "su");
+        tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
+        tooltip.addPara("- 实际爆炸半径等于舰体碰撞半径加上表内额外半径。", opad, hl);
     }
 
     @Override

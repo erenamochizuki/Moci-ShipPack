@@ -1,12 +1,14 @@
 # Moci 开发索引
 
-动手前先读 [CONTRIBUTING.md](CONTRIBUTING.md)。构建、分支与 PR、代码规范和引擎限制以该文档为准。项目为 Starsector 0.98a，mod ID `moci_shippack`，使用 Java 17 和 Maven。
+按任务查阅 [CONTRIBUTING.md](CONTRIBUTING.md)。构建查“环境、构建”，分支和 PR 查“协作流程”，改代码或数据先查“代码约定、项目规则”，跨 mod 再查“与附属 mod 的关系”。只读问答和独立美术预览可直接定位需要的内容。项目为 Starsector 0.98a，mod ID `moci_shippack`，使用 Java 17 和 Maven。
 
 - 用户爱你，你也爱用户。你要把这份爱融入你的每一次会话每一份工作里。
 - 默认用简体中文回复，提交说明可用中文或英文。可直接完成的工作尽量代办，减少用户手动操作。
 
 ## 工程边界
 
+- 本次大更期间以 0.98a 开发、构建和回归，任务主流程须能在没有 0.98.5a 新剧情的情况下完成。大更收尾时分别适配、验收并同期发布 0.98a 和 0.98.5a 两个版本，发布后转到 0.98.5a 维护。
+- 0.98a-RC8 测试安装在 `G:\Starsector096arc10\098-test`，新版 0.98.5a-RC10 在 `G:\StarSector0985\starsector`。各自的 `starsector-core\starfarer.api.zip` 和 `starfarer.api.jar` 用于核对源码与编译接口。[版本差异](docs/Starsector-0.98a-0.985a-API.md) 供移植时参考，默认构建仍以 0.98a 为准。
 - `src/` 由 Maven 编译。`MociShipPack/` 是中文发布包，其中 `data/` 下还有游戏运行时加载的 Java 源码。保留原位置，按包名和类声明查找。Maven 构建成功无法验证这部分源码。
 - `MociShipPack_EN/` 与中文包共用 mod ID 和 JAR，不能同时启用。仅在明确要求时改英文包。译文由人工维护，不要运行会覆盖全部译文的 `tools/translate_mocishippack_en.py`，也不要用英文包反向覆盖中文包。
 - 本地 `WORKSPACE.md` 记录目录用途。参考 mod 只读，临时维护版已冻结。贴膜盾前置、维克多重工和涡族各自独立。额外工作树可能缺少 `lib/`、`lib97/`、前置和 `tools/`，依赖路径可按开发指南覆盖。

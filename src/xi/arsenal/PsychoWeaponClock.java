@@ -1,6 +1,7 @@
 package xi.arsenal;
 
 import com.fs.starfarer.api.combat.*;
+import data.scripts.weapons.wingman.Moci_FunnelRecharge;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,6 +15,7 @@ public final class PsychoWeaponClock implements EveryFrameWeaponEffectPluginWith
     private static final int FRAME_BUDGET = 4;
     private static final float MAX_CARRY = 2f;
     private WeaponAPI boundWeapon;
+    private Moci_FunnelRecharge recharge;
     private PsychoSalvoCoordinator coordinator;
     private PsychoSalvoProfile profile;
     private int remaining, roundShots, capacity;
@@ -26,6 +28,8 @@ public final class PsychoWeaponClock implements EveryFrameWeaponEffectPluginWith
     @Override public void advance(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
         if (engine == null || engine.isPaused() || amount <= 0f || !Float.isFinite(amount)) return;
         bind(engine, weapon);
+        // 仅调整原生弹仓恢复，不改变扫描、预充能或齐射计时。
+        recharge.advance();
         // 光学收尾的所有者由这把武器自己创建，不再是全局插件。
         PsychoArmamentVisuals.ensure(engine);
         PsychoTelemetry.clock(engine, weapon, amount);
@@ -122,6 +126,7 @@ public final class PsychoWeaponClock implements EveryFrameWeaponEffectPluginWith
             if (!PsychoSalvoProfile.ownsWeapon(weapon.getId()))
                 throw new IllegalArgumentException("Psycho clock requires an exact owned weapon ID: " + weapon.getId());
             boundWeapon = weapon;
+            recharge = new Moci_FunnelRecharge(weapon);
             profile = PsychoSalvoProfile.forShip(weapon.getShip());
             coordinator = PsychoSalvoCoordinator.get(engine, weapon.getShip());
         } else if (boundWeapon != weapon)

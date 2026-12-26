@@ -22,7 +22,7 @@
     "Moci_antibeamcoating",
     "Moci_MobileSuits",
     "Moci_GNShield",
-    "Moci_RX_104FF_high_mobility",
+    "advanced_ground_support",
     "moci_panoramic_cockpit"
   ],
   "builtInWeapons": {

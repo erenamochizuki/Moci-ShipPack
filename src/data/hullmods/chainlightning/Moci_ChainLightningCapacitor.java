@@ -82,7 +82,7 @@ public class Moci_ChainLightningCapacitor extends BaseHullMod {
 
     @Override
     public String getUnapplicableReason(ShipAPI ship) {
-        return isApplicableToShip(ship) ? null : Moci_TextLoader.getText("code_Moci_ChainLightningCapacitor", "t001", "需要第八战斗群-隐匿实验室");
+        return isApplicableToShip(ship) ? null : "需要安装" + Moci_HullmodTooltip.getModName(Moci_ShroudedLaboratory.ID, "第八战斗群-隐匿实验室");
     }
 
     @Override

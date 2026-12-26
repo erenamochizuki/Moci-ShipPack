@@ -31,6 +31,27 @@ final class RifleUnifiedGroup implements AutoCloseable {
     private boolean closed;
     final WeaponGroupAPI group, pulseGroup, chargeGroup;
 
+    /** 引擎可能给未列入装配分组的内置光束自动补组。AI 保持其余分组、自动开火和选组不变。 */
+    static void unlistBeam(ShipAPI ship, WeaponAPI beam, UnicornMagnumGroups.Access access) {
+        WeaponGroupAPI group = ship.getWeaponGroupFor(beam);
+        if (group == null) return;
+        List<WeaponAPI> members = group.getWeaponsCopy();
+        int index = members.indexOf(beam);
+        if (index < 0) return;
+        WeaponGroupAPI selected = ship.getSelectedGroupAPI();
+        group.removeWeapon(index);
+        if (members.size() == 1) {
+            if (access == null) access = nativeAccess(ship);
+            access.groups().remove(group);
+            if (selected == group) ship.resetSelectedGroup();
+            else if (selected != null && selected != ship.getSelectedGroupAPI()) {
+                int previous = access.groups().indexOf(selected);
+                if (previous >= 0) ship.giveCommand(ShipCommand.SELECT_GROUP, null, previous);
+            }
+            access.refresh();
+        }
+    }
+
     RifleUnifiedGroup(ShipAPI ship, WeaponAPI pulse, WeaponAPI beam) {
         this(ship, pulse, beam, nativeAccess(ship));
     }

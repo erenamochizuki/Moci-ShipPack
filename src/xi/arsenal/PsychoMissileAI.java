@@ -14,6 +14,7 @@ import com.fs.starfarer.api.combat.ShipCommand;
 import java.util.Iterator;
 import java.util.Map;
 import org.lwjgl.util.vector.Vector2f;
+import org.moci.mechlib.api.FunnelAPI;
 
 /**
  * Three-stage guidance: disperse, curved interception with local bullet avoidance, terminal intercept.
@@ -30,6 +31,8 @@ public final class PsychoMissileAI implements MissileAIPlugin, GuidedMissileAI {
     private static final int MAX_TARGET_OBJECTS = 128;
     private static final float ORPHAN_LIFETIME = 3f;
     private static final String GUIDANCE_MODIFIER = "xi.arsenal.penelopeGuidance";
+    private static final String SORTIE_SPEED = "xi.arsenal.funnelSpeed";
+    private float sortieSpeed = 1f;
 
     private final CombatEngineAPI engine;
     private final MissileAPI missile;
@@ -133,6 +136,7 @@ public final class PsychoMissileAI implements MissileAIPlugin, GuidedMissileAI {
         if (engine.isPaused() || amount <= 0f || !Float.isFinite(amount)) return;
         if (missile.isExpired() || missile.wasRemoved() || missile.isFading()
                 || missile.isFizzling() || missile.didDamage()) return;
+        updateSortieSpeed();
         age += amount;
         targetCheck -= amount;
         avoidanceCheck -= amount;
@@ -169,7 +173,7 @@ public final class PsychoMissileAI implements MissileAIPlugin, GuidedMissileAI {
             boolean missed = profile == PsychoSalvoProfile.PENELOPE && missedTarget != null;
             desiredAngle = missed ? angle(missile.getVelocity().x, missile.getVelocity().y)
                     : (float) Math.toRadians(launchFacing + outwardAngle * 0.7f);
-            desiredSpeed = missed ? missile.getMaxSpeed() : Math.min(700f, missile.getMaxSpeed());
+            desiredSpeed = missed ? missile.getMaxSpeed() : Math.min(700f * sortieSpeed, missile.getMaxSpeed());
             stage = missed ? "missed-coast" : "search";
             // An overshot Penelope missile coasts for its original native finite
             // flight time. It never turns around or acquires the same ship again.
@@ -199,7 +203,7 @@ public final class PsychoMissileAI implements MissileAIPlugin, GuidedMissileAI {
                 float blend = age / dispersionTime;
                 float outward = (float) Math.toRadians(launchFacing + outwardAngle);
                 desiredAngle = outward + shortest(outward, desiredAngle) * blend * 0.45f;
-                desiredSpeed = Math.min(maxSpeed, launchSpeed + age * launchAcceleration);
+                desiredSpeed = Math.min(maxSpeed, (launchSpeed + age * launchAcceleration) * sortieSpeed);
             } else {
                 float terminalBlend = clamp((edgeDistance - 180f) / 350f, 0f, 1f);
                 if (terminalBlend < 1f) {
@@ -230,6 +234,21 @@ public final class PsychoMissileAI implements MissileAIPlugin, GuidedMissileAI {
 
         steer(desiredAngle, desiredSpeed, amount);
         observe(stage, distance, amount);
+    }
+
+    // Only the individual missile's speed cap changes. Keep the guidance, braking and turn limits.
+    private void updateSortieSpeed() {
+        var launcher = missile.getWeapon();
+        float next = launcher != null && launchingShip != null && launcher.getShip() == launchingShip
+                && missile.getOwner() == launchingShip.getOwner() && launchingShip.isAlive() && !launchingShip.wasRemoved()
+                ? FunnelAPI.getSortieStats(launcher).moveSpeedMult() : 1f;
+        if (next == sortieSpeed) return;
+        MutableShipStatsAPI engineStats = missile.getEngineStats();
+        if (engineStats == null) return;
+        if (next == 1f) engineStats.getMaxSpeed().unmodifyMult(SORTIE_SPEED);
+        else engineStats.getMaxSpeed().modifyMult(SORTIE_SPEED, next);
+        missile.updateMaxSpeed();
+        sortieSpeed = next;
     }
 
     private void advanceScanned(float dt) {

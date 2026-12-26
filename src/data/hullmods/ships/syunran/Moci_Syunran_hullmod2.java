@@ -79,7 +79,9 @@ public class Moci_Syunran_hullmod2 extends BaseHullMod {
         tooltip.addPara("- 结构受损造成的船员伤亡降低 %s 。",
                 pad, good, (int) CASUALTY_REDUCTION + "%");
         tooltip.addPara("- 无法与 %s 、 %s 同时安装。",
-                pad, new Color[]{bad, bad}, "强化舱壁", "防爆舱门");
+                pad, new Color[]{bad, bad},
+                Moci_HullmodTooltip.getModName(HullMods.REINFORCEDHULL, "强化舱壁"),
+                Moci_HullmodTooltip.getModName(HullMods.BLAST_DOORS, "防爆气密门"));
     }
 
     @Override
@@ -93,10 +95,10 @@ public class Moci_Syunran_hullmod2 extends BaseHullMod {
         // 检查是否与冲突的船插同时存在
         if (ship != null && ship.getVariant() != null) {
             if (ship.getVariant().hasHullMod(HullMods.REINFORCEDHULL)) {
-                return Moci_TextLoader.getText(TEXT_ID, "description.conflict_reinforced_hull");
+                return "无法与" + Moci_HullmodTooltip.getModName(HullMods.REINFORCEDHULL, "强化舱壁") + "同时安装";
             }
             if (ship.getVariant().hasHullMod(HullMods.BLAST_DOORS)) {
-                return Moci_TextLoader.getText(TEXT_ID, "description.conflict_blast_doors");
+                return "无法与" + Moci_HullmodTooltip.getModName(HullMods.BLAST_DOORS, "防爆气密门") + "同时安装";
             }
         }
         return null;

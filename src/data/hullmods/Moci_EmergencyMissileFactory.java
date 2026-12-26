@@ -115,52 +115,28 @@ public class Moci_EmergencyMissileFactory extends BaseHullMod {
 
     @Override
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
-        float pad = 3f;
-        float opad = 10f;
-        Color h = Misc.getHighlightColor();
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.intro"), opad);
+        tooltip.addPara("改装部分弹药舱为战地导弹制造单元，以缩减备弹上限换取持续战地补弹能力。", pad);
 
-        tooltip.addPara(
-                Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.ammo_reduction",
-                        Moci_TextLoader.mapOf("ammo_reduction", String.valueOf((int) (MISSILE_AMMO_REDUCTION * 100)))),
-                pad,
-                bad,
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.ammo_reduction_highlights",
-                        Moci_TextLoader.mapOf("ammo_reduction", String.valueOf((int) (MISSILE_AMMO_REDUCTION * 100)))).toArray(new String[0])
-        );
-        tooltip.addPara(
-                Moci_TextLoader.getText(TEXT_ID, "description.incompatible"),
-                pad,
-                h,
-                Moci_TextLoader.getHighlights(TEXT_ID, "description.incompatible_highlights").toArray(new String[0])
-        );
-        tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.reload_heading"), Alignment.MID, opad);
-        tooltip.addPara(
-                Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.small_reload",
-                        Moci_TextLoader.mapOf("small_interval", String.valueOf((int) SMALL_RELOAD_INTERVAL))),
-                opad,
-                h,
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.small_reload_highlights",
-                        Moci_TextLoader.mapOf("small_interval", String.valueOf((int) SMALL_RELOAD_INTERVAL))).toArray(new String[0])
-        );
-        tooltip.addPara(
-                Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.medium_reload",
-                        Moci_TextLoader.mapOf("medium_interval", String.valueOf((int) MEDIUM_RELOAD_INTERVAL))),
-                pad,
-                h,
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.medium_reload_highlights",
-                        Moci_TextLoader.mapOf("medium_interval", String.valueOf((int) MEDIUM_RELOAD_INTERVAL))).toArray(new String[0])
-        );
-        tooltip.addPara(
-                Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.large_reload",
-                        Moci_TextLoader.mapOf("large_interval", String.valueOf((int) LARGE_RELOAD_INTERVAL))),
-                pad,
-                h,
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.large_reload_highlights",
-                        Moci_TextLoader.mapOf("large_interval", String.valueOf((int) LARGE_RELOAD_INTERVAL))).toArray(new String[0])
-        );
+        tooltip.addSectionHeading("导弹自动补弹周期", Alignment.MID, opad);
+        Moci_HullmodTooltip.beginTable(tooltip, width,
+                "导弹槽位", 0.35f,
+                "补弹周期", 0.35f,
+                "单次回复", 0.30f);
+        tooltip.addRow(Alignment.MID, hl, "小型导弹", Alignment.MID, good, (int) SMALL_RELOAD_INTERVAL + "秒", Alignment.MID, good, "+1发");
+        tooltip.addRow(Alignment.MID, hl, "中型导弹", Alignment.MID, good, (int) MEDIUM_RELOAD_INTERVAL + "秒", Alignment.MID, good, "+1发");
+        tooltip.addRow(Alignment.MID, hl, "大型导弹", Alignment.MID, good, (int) LARGE_RELOAD_INTERVAL + "秒", Alignment.MID, good, "+1发");
+        tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
+
+        tooltip.addPara("- 所有导弹武器最大备弹量降低 %s 。",
+                opad, bad, Math.round(MISSILE_AMMO_REDUCTION * 100f) + "%");
+        tooltip.addPara("- 无法与 %s 同时安装。",
+                pad, bad, Moci_HullmodTooltip.getModName("missleracks", "扩展发射架"));
     }
     
     @Override
@@ -168,7 +144,7 @@ public class Moci_EmergencyMissileFactory extends BaseHullMod {
         if (ship == null) return null;
 
         if (ship.getVariant().hasHullMod("missleracks"))
-                return Moci_TextLoader.getText(TEXT_ID, "description.unapplicable_reason");
+                return "无法与" + Moci_HullmodTooltip.getModName("missleracks", "扩展发射架") + "同时安装";
         return null;
     }
     

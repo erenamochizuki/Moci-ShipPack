@@ -4,6 +4,11 @@ import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.impl.hullmods.BaseLogisticsHullMod;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+
+import java.awt.Color;
 
 public class Moci_AntiBeamCoating extends BaseLogisticsHullMod {
 
@@ -46,7 +51,25 @@ public class Moci_AntiBeamCoating extends BaseLogisticsHullMod {
 	 * @return 格式化后的参数值
 	 */
 	public String getDescriptionParam(int index, HullSize hullSize) {
-		if (index == 0) return "" + BEAM_DAMAGE_MULT * 100 + "%"; // 光束抵抗
+		if (index == 0) return "" + Math.round(BEAM_DAMAGE_MULT * 100f) + "%"; // 光束抵抗
 		return null;
+	}
+
+	@Override
+	public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+		return false;
+	}
+
+	@Override
+	public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize,
+										  ShipAPI ship, float width, boolean isForModSpec) {
+		float pad = Moci_HullmodTooltip.PAD;
+		float opad = Moci_HullmodTooltip.OPAD;
+		Color good = Misc.getPositiveHighlightColor();
+
+		tooltip.addPara("在舰体表面涂覆特种抗光束折射涂层，显著削弱高能光束与恒星辐射威慑。", pad);
+		tooltip.addSectionHeading("涂层效果", Alignment.MID, opad);
+		tooltip.addPara("- 舰船受到的光束武器伤害降低 %s 。", pad, good, Math.round(BEAM_DAMAGE_MULT * 100f) + "%");
+		tooltip.addPara("- 完全免疫 %s 与太阳风暴等恒星环境伤害。", pad, good, "日冕");
 	}
 }

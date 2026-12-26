@@ -45,6 +45,9 @@ public final class PsycommuCannonRegression {
     }
 
     public static void main(String[] args) {
+        if (coolingDown(false, false, true, .7f) || coolingDown(true, true, true, .98f)
+                || !coolingDown(false, false, false, .99f) || coolingDown(false, false, false, 0f))
+            throw new AssertionError("RX cannon: active charge, fade or interrupted cooldown confused");
         int scenarios = 0;
         for (float dps : new float[]{8000f, 4700f, 10000f}) {
             for (int i = 0; i < 16; i++) for (float f : new float[]{0f, .2f, .5f, .8f, 1f}) {

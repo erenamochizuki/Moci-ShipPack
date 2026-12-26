@@ -227,7 +227,7 @@ public final class PsychoSalvoCoordinator {
         // A cancellation's current native input was already captured before our
         // callback. Let its queued no-fire and closing pose settle before any
         // newly observed charge can commit another round.
-        if (!active() && FullSalvoPose.isBlockingRifle(ship)) return false;
+        if (!active() && (FullSalvoPose.isBlockingRifle(ship) || BeamRifleModes.aiBeamActive(ship))) return false;
         if (mounts.isEmpty() || invalidReason() != null) return false;
         if (scanner!=null) return mounts.stream().anyMatch(m -> available(m.weapon));
         for (Mount mount : mounts) {

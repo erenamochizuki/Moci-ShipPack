@@ -7,6 +7,10 @@ import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.combat.listeners.AdvanceableListener;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+import java.awt.Color;
 
 import data.scripts.util.Moci_FluxRiftLightningUtil;
 
@@ -19,7 +23,7 @@ public class Moci_FluxRiftVent extends BaseHullMod {
 
     @Override
     public String getUnapplicableReason(ShipAPI ship) {
-        return isApplicableToShip(ship) ? null : Moci_TextLoader.getText("code_Moci_FluxRiftVent", "t001", "需要第八战斗群-隐匿实验室");
+        return isApplicableToShip(ship) ? null : "需要安装" + Moci_HullmodTooltip.getModName(Moci_ShroudedLaboratory.ID, "第八战斗群-隐匿实验室");
     }
 
     @Override
@@ -47,6 +51,33 @@ public class Moci_FluxRiftVent extends BaseHullMod {
             return "" + (int) Moci_FluxRiftLightningUtil.EMP_DAMAGE;
         }
         return null;
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
+
+        tooltip.addPara("将主动排幅释放的高能废热导入裂隙发射器，在排散期间持续反击近身目标。", pad);
+        tooltip.addSectionHeading("排幅反击", Alignment.MID, opad);
+        tooltip.addPara("- 主动排幅时，每排出 %s 点幅能自动释放一道 %s 。",
+                pad, new Color[]{hl, good}, "" + (int) Moci_FluxRiftLightningUtil.FLUX_PER_ARC, "裂隙电弧");
+        tooltip.addPara("- 优先锁定 %s 范围内最近的敌方舰船、战机或导弹。",
+                pad, hl, (int) Moci_FluxRiftLightningUtil.TARGET_RANGE + "su");
+        tooltip.addPara("- 每道电弧造成 %s 能量伤害与 %s EMP伤害。",
+                pad, new Color[]{good, good},
+                "" + (int) Moci_FluxRiftLightningUtil.DAMAGE,
+                "" + (int) Moci_FluxRiftLightningUtil.EMP_DAMAGE);
+        tooltip.addPara("- 仅限配备 %s 的舰船安装。",
+                pad, hl, Moci_HullmodTooltip.getModName(Moci_ShroudedLaboratory.ID, "第八战斗群-隐匿实验室"));
     }
 
     public static class FluxRiftVentListener implements AdvanceableListener {

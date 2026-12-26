@@ -60,7 +60,9 @@ public class Moci_Yamato_hullmod3 extends BaseHullMod {
         tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
         tooltip.addPara("- 受到的 %s 伤害降低 %s 。", pad, new Color[]{hl, good}, "EMP", EMP_DECREASE + "%");
         tooltip.addPara("- 战斗中武器与引擎修复时间缩短 %s 。", pad, good, REPAIR + "%");
-        tooltip.addPara("- 无法与 %s 、 %s 同时安装。", pad, new Color[]{bad, bad}, "抗性幅能导管", "自动化修理单元");
+        tooltip.addPara("- 无法与 %s 、 %s 同时安装。", pad, new Color[]{bad, bad},
+                Moci_HullmodTooltip.getModName(HullMods.FLUXBREAKERS, "幅散管道扩容"),
+                Moci_HullmodTooltip.getModName(HullMods.AUTOREPAIR, "自动修复单元"));
     }
 
 }

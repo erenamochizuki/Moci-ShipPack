@@ -286,9 +286,12 @@ public class Moci_bounty_plugin extends BaseModPlugin {
             case "Moci_MS_06R_ammo_right":
                 return new PluginPick<AutofireAIPlugin>(null, PickPriority.HIGHEST);
             case "Moci_RX_105_beam_rifle":
+            case "Moci_RX_104FF_beam_rifle":
+                return new PluginPick<>(new xi.arsenal.BeamRifleAutofireAI(weapon), PickPriority.MOD_SPECIFIC);
             case "Moci_RX_105_rifle_charge":
             case "Moci_RX_104FF_rifle_charge":
-                return pickBeamRifleAutofire(weapon);
+                // 引擎可能为未编组的内置武器临时建组。照射只接受步枪控制器的指令。
+                return new PluginPick<AutofireAIPlugin>(null, PickPriority.HIGHEST);
             case "Moci_NZ_666_beam_saber":
                 return new PluginPick<AutofireAIPlugin>(new xi.arsenal.KshatriyaSaberAutofireAI(weapon),
                         CampaignPlugin.PickPriority.MOD_SPECIFIC);
@@ -300,22 +303,6 @@ public class Moci_bounty_plugin extends BaseModPlugin {
             // PickPriority.HIGHEST);
         }
         return null;
-    }
-
-    /**
-     * 三把「臂炮 + 蓄力枪」的武器 AI。星域没有可替换的 WeaponAI 接口，但 BaseModPlugin
-     * 提供了 pickWeaponAutofireAI：引擎在「该武器归 AI 管」时逐帧问 shouldFire()。
-     * AI 舰走这条路，玩家舰在 shouldFire() 里恒为 false，手动蓄力/处决完全不受影响。
-     */
-    private PluginPick<AutofireAIPlugin> pickBeamRifleAutofire(WeaponAPI weapon) {
-        try {
-            return new PluginPick<AutofireAIPlugin>(new xi.arsenal.BeamRifleAutofireAI(weapon),
-                    CampaignPlugin.PickPriority.MOD_SPECIFIC);
-        } catch (RuntimeException | LinkageError failure) {
-            log.warn(XI_SEAM_TAG + "BeamRifleAutofireAI 构造失败，该武器回退原生 AI："
-                    + (weapon == null ? "null" : weapon.getId()), failure);
-            return null;
-        }
     }
 
     @Override

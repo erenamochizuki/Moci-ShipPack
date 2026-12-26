@@ -56,13 +56,14 @@ public class Moci_PhaseDrive extends BaseHullMod {
                 pad, Misc.getPositiveHighlightColor(),
                 (int) Math.round(PHASE_COOLDOWN_REDUCTION) + "%");
         tooltip.addPara("无法与 %s 同时安装。",
-                pad, Misc.getNegativeHighlightColor(), "自适应相位线圈");
+                pad, Misc.getNegativeHighlightColor(),
+                Moci_HullmodTooltip.getModName("adaptive_coils", "自适应相位线圈"));
     }
 
     @Override
     public String getUnapplicableReason(ShipAPI ship) {
         if ((ship != null) && ship.getVariant().hasHullMod("adaptive_coils")) {
-            return Moci_TextLoader.getText(TEXT_ID, "description.unapplicable_adaptive_coils");
+            return "无法与" + Moci_HullmodTooltip.getModName("adaptive_coils", "自适应相位线圈") + "同时安装";
         }
         return super.getUnapplicableReason(ship);
     }

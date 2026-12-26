@@ -9,6 +9,7 @@ import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
 import data.scripts.util.Moci_TextLoader;
 
 /**
@@ -60,45 +61,30 @@ public class Moci_BTS extends BaseHullMod {
 	
 	
 	@Override
+	public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+		return false;
+	}
+
+	@Override
 	public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
-		float pad = 6f;
-		float opad = 5f;
-		Color highlight = Misc.getHighlightColor();
+		float pad = Moci_HullmodTooltip.PAD;
+		float opad = Moci_HullmodTooltip.OPAD;
+		Color hl = Misc.getHighlightColor();
 		Color good = Misc.getPositiveHighlightColor();
-		
-		// 主要效果说明
-		tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.heading"), Alignment.MID, opad);
-		tooltip.addPara(
-				Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.main",
-						Moci_TextLoader.mapOf("damage_bonus", String.valueOf((int) DAMAGE_BONUS))),
-				pad, good,
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.main_highlights",
-						Moci_TextLoader.mapOf("damage_bonus", String.valueOf((int) DAMAGE_BONUS))).toArray(new String[0]));
-		
-		// 具体效果表格
-		tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.detail_heading"), Alignment.MID, opad);
-		
-		// 创建表格
-		float[] columnWidths = {width * 0.3f, width * 0.7f};
-		tooltip.beginTable(
-				Misc.getBasePlayerColor(),
-				Misc.getDarkPlayerColor(), 
-				Misc.getBrightPlayerColor(),
-				20f,
-				Moci_TextLoader.getText(TEXT_ID, "description.table_ship_type"), columnWidths[0],
-				Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.table_bonus_targets",
-						Moci_TextLoader.mapOf("damage_bonus", String.valueOf((int) DAMAGE_BONUS))), columnWidths[1]
-		);
-		
-		// 添加表格行
-		tooltip.addRow(highlight, Moci_TextLoader.getText(TEXT_ID, "description.table_frigate"), Moci_TextLoader.getText(TEXT_ID, "description.table_frigate_targets"));
-		tooltip.addRow(highlight, Moci_TextLoader.getText(TEXT_ID, "description.table_destroyer"), Moci_TextLoader.getText(TEXT_ID, "description.table_destroyer_targets"));  
-		tooltip.addRow(highlight, Moci_TextLoader.getText(TEXT_ID, "description.table_cruiser"), Moci_TextLoader.getText(TEXT_ID, "description.table_cruiser_targets"));
-		tooltip.addRow(Misc.getGrayColor(), Moci_TextLoader.getText(TEXT_ID, "description.table_capital"), Moci_TextLoader.getText(TEXT_ID, "description.table_capital_targets"));
-		
-		tooltip.addTable("", 0, pad);
-		
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.note"),
-				pad, highlight);
+		Color gray = Misc.getGrayColor();
+		String dmg = "+" + (int) Math.round(DAMAGE_BONUS) + "%";
+
+		tooltip.addPara("经王牌协同作战训练，擅长锁定更大体型目标的弱点并予以致命打击。", pad);
+		tooltip.addSectionHeading("越级伤害加成", Alignment.MID, opad);
+		Moci_HullmodTooltip.beginTable(tooltip, width,
+				"自身舰级", 0.30f,
+				"生效目标", 0.45f,
+				"伤害加成", 0.25f);
+		tooltip.addRow(Alignment.MID, hl, "护卫舰", Alignment.MID, hl, "驱逐 / 巡洋 / 主力", Alignment.MID, good, dmg);
+		tooltip.addRow(Alignment.MID, hl, "驱逐舰", Alignment.MID, hl, "巡洋 / 主力", Alignment.MID, good, dmg);
+		tooltip.addRow(Alignment.MID, hl, "巡洋舰", Alignment.MID, hl, "主力舰", Alignment.MID, good, dmg);
+		tooltip.addRow(Alignment.MID, gray, "主力舰", Alignment.MID, gray, "无更高级目标", Alignment.MID, gray, "0%");
+		tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
+		tooltip.addPara("- 仅对舰级严格高于自身的敌方常规舰船生效。", opad, hl);
 	}
 } 

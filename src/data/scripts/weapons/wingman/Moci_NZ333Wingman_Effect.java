@@ -167,6 +167,7 @@ public class Moci_NZ333Wingman_Effect implements EveryFrameWeaponEffectPlugin, O
             ShipAPI drone = createDrone(projectile, engine, hullId, weaponId);
             
             if (drone != null) {
+                Moci_FunnelDroneSortie.onLaunch(weapon, drone);
                 // 添加到活跃列表
                 activeDrones.add(drone);
             }

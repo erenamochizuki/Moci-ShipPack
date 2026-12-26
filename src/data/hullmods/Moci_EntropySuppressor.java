@@ -31,23 +31,24 @@ public class Moci_EntropySuppressor extends BaseHullMod {
     }
 
     @Override
-    public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
-        // 定义间距常量
-        float pad = 3f;   // 小间距
+    public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
 
-        // 获取高亮颜色
-        Color h = Misc.getHighlightColor();
-        // 获取负面效果颜色
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        // 添加详细描述内容
-
-        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.repair"), pad, h,
-                Moci_TextLoader.getHighlights(TEXT_ID, "description.repair_highlights").toArray(new String[0]));
-        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.armor_penalty"), pad, bad,
-                Moci_TextLoader.getHighlights(TEXT_ID, "description.armor_penalty_highlights").toArray(new String[0]));
-        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.flux_penalty"), pad, bad,
-                Moci_TextLoader.getHighlights(TEXT_ID, "description.flux_penalty_highlights").toArray(new String[0]));
-
+        tooltip.addPara("逆向工程自不明舰船的小型熵抑制器，大幅抑制战损停机但挤占了原有装甲与电容空间。", pad);
+        tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
+        tooltip.addPara("- 战斗中武器与引擎修复时间缩短 %s 。",
+                pad, good, Math.round(WEAPON_RECOVERY_BONUS * 100f) + "%");
+        tooltip.addPara("- 舰体装甲值降低 %s ，幅能容量上限降低 %s 。",
+                pad, new Color[]{bad, bad},
+                Math.round((1f - ARMOR_MULT) * 100f) + "%",
+                Math.round((1f - FLUX_CAPACITY_MULT) * 100f) + "%");
     }
 }

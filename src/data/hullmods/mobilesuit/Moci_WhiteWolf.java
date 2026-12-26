@@ -10,6 +10,7 @@ import com.fs.starfarer.api.combat.listeners.AdvanceableListener;
 import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
 import data.scripts.util.Moci_TextLoader;
 
 /**
@@ -73,76 +74,39 @@ public class Moci_WhiteWolf extends BaseHullMod {
 	
 	
 	@Override
+	public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+		return false;
+	}
+
+	@Override
 	public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
-		float pad = 6f;
-		float opad = 5f;
-		Color highlight = Misc.getHighlightColor();
+		float pad = Moci_HullmodTooltip.PAD;
+		float opad = Moci_HullmodTooltip.OPAD;
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
-		
-		// 基础效果说明
-		tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.base_heading"), Alignment.MID, opad);
-		tooltip.addPara(
-				Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.armor_bonus",
-						Moci_TextLoader.mapOf("armor_flat", String.valueOf((int) ARMOR_FLAT_BONUS),
-								"armor_percent", String.valueOf((int) ARMOR_PERCENT_BONUS))),
+
+		tooltip.addPara("王牌重装狙击特化改装，强化装甲防护并在战术系统期间转为高精度重火力姿态。", pad);
+
+		tooltip.addSectionHeading("常驻特性", Alignment.MID, opad);
+		tooltip.addPara("- 装甲值提高 %s 点，并额外提升总装甲 %s 。",
 				pad, new Color[]{good, good},
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.armor_bonus_highlights",
-						Moci_TextLoader.mapOf("armor_flat", String.valueOf((int) ARMOR_FLAT_BONUS),
-								"armor_percent", String.valueOf((int) ARMOR_PERCENT_BONUS))).toArray(new String[0]));
-		tooltip.addPara(
-				Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.maneuver_penalty",
-						Moci_TextLoader.mapOf("maneuver_penalty", String.valueOf((int) MANEUVER_PENALTY))),
-				pad, bad,
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.maneuver_penalty_highlights",
-						Moci_TextLoader.mapOf("maneuver_penalty", String.valueOf((int) MANEUVER_PENALTY))).toArray(new String[0]));
-		
-		// 战术系统效果说明
-		tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.system_heading"), Alignment.MID, opad);
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.system_intro"),
-				pad, Misc.getTextColor());
-		
-		// 防御增强
-		tooltip.addPara(
-				Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.damage_reduction",
-						Moci_TextLoader.mapOf("damage_reduction", String.valueOf((int) SYSTEM_DAMAGE_REDUCTION))),
-				pad, good,
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.damage_reduction_highlights",
-						Moci_TextLoader.mapOf("damage_reduction", String.valueOf((int) SYSTEM_DAMAGE_REDUCTION))).toArray(new String[0]));
-		
-		// 机动惩罚
-		tooltip.addPara(
-				Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.speed_penalty",
-						Moci_TextLoader.mapOf("speed_penalty", String.valueOf((int) SYSTEM_SPEED_PENALTY))),
-				pad, bad,
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.speed_penalty_highlights",
-						Moci_TextLoader.mapOf("speed_penalty", String.valueOf((int) SYSTEM_SPEED_PENALTY))).toArray(new String[0]));
-		
-		// 火力变化
-		tooltip.addPara(
-				Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.rof_penalty",
-						Moci_TextLoader.mapOf("rof_penalty", String.valueOf((int) SYSTEM_ROF_PENALTY))),
-				pad,bad,
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.rof_penalty_highlights",
-						Moci_TextLoader.mapOf("rof_penalty", String.valueOf((int) SYSTEM_ROF_PENALTY))).toArray(new String[0]));
-		tooltip.addPara(
-				Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.range_bonus",
-						Moci_TextLoader.mapOf("range_bonus", String.valueOf((int) SYSTEM_RANGE_BONUS))),
-				pad, good,
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.range_bonus_highlights",
-						Moci_TextLoader.mapOf("range_bonus", String.valueOf((int) SYSTEM_RANGE_BONUS))).toArray(new String[0]));
-		tooltip.addPara(
-				Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.weapon_damage",
-						Moci_TextLoader.mapOf("weapon_damage", String.valueOf((int) SYSTEM_WEAPON_DAMAGE_BONUS))),
-				pad, good,
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.weapon_damage_highlights",
-						Moci_TextLoader.mapOf("weapon_damage", String.valueOf((int) SYSTEM_WEAPON_DAMAGE_BONUS))).toArray(new String[0]));
-		tooltip.addPara(
-				Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.projectile_speed",
-						Moci_TextLoader.mapOf("projectile_speed", String.valueOf((int) SYSTEM_PROJECTILE_SPEED_BONUS))),
-				pad, good,
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.projectile_speed_highlights",
-						Moci_TextLoader.mapOf("projectile_speed", String.valueOf((int) SYSTEM_PROJECTILE_SPEED_BONUS))).toArray(new String[0]));
+				"+" + (int) Math.round(ARMOR_FLAT_BONUS),
+				(int) Math.round(ARMOR_PERCENT_BONUS) + "%");
+		tooltip.addPara("- 机动性(加减速与转向)降低 %s 。",
+				pad, bad, (int) Math.round(MANEUVER_PENALTY) + "%");
+
+		tooltip.addSectionHeading("战术系统激活期间", Alignment.MID, opad);
+		tooltip.addPara("- 护盾、装甲、结构与EMP承伤均降低 %s 。",
+				pad, good, (int) Math.round(SYSTEM_DAMAGE_REDUCTION) + "%");
+		tooltip.addPara("- 全武器射程提高 %s ，实弹与能量伤害提高 %s ，弹丸速度提高 %s 。",
+				pad, new Color[]{good, good, good},
+				(int) Math.round(SYSTEM_RANGE_BONUS) + "%",
+				(int) Math.round(SYSTEM_WEAPON_DAMAGE_BONUS) + "%",
+				(int) Math.round(SYSTEM_PROJECTILE_SPEED_BONUS) + "%");
+		tooltip.addPara("- 最高航速与机动性降低 %s ，全武器射速降低 %s 。",
+				pad, new Color[]{bad, bad},
+				(int) Math.round(SYSTEM_SPEED_PENALTY) + "%",
+				(int) Math.round(SYSTEM_ROF_PENALTY) + "%");
 	}
 
 	public static class WhiteWolfSystemListener implements AdvanceableListener {

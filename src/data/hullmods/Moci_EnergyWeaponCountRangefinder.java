@@ -211,87 +211,67 @@ public class Moci_EnergyWeaponCountRangefinder extends BaseHullMod {
 	 */
 	@Override
 	public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
-		float opad = 8f;    // 标准间距
-		Color h = Misc.getHighlightColor();      // 高亮颜色
-		Color bad = Misc.getNegativeHighlightColor();      // 负面颜色
+		float pad = Moci_HullmodTooltip.PAD;
+		float opad = Moci_HullmodTooltip.OPAD;
+		Color hl = Misc.getHighlightColor();
 		Color good = Misc.getPositiveHighlightColor();
-		Color g = Misc.getGrayColor();           // 灰色
-		
-		int[] weaponCounts = countEnergyWeapons(ship); // 获取武器数量
-		
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.intro"),
-				opad, h,
-				Moci_TextLoader.getHighlights(TEXT_ID, "description.intro_highlights").toArray(new String[0]));
-		
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.current_loadout"),
-				opad, new Color[]{h,h,h}, "" + weaponCounts[0], "" + weaponCounts[1], "" + weaponCounts[2]);
-		
-		tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.range_heading"), Alignment.MID, opad);
-		
-		// 大型武器效果说明
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.large_rule"), opad, h,
-				Moci_TextLoader.getHighlights(TEXT_ID, "description.large_rule_highlights").toArray(new String[0]));
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.large_rule_value"), opad, new Color[]{h,bad},
-				Moci_TextLoader.getHighlights(TEXT_ID, "description.large_rule_value_highlights").toArray(new String[0]));
-		
-		// 中型武器效果说明
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.medium_rule"), opad, h,
-				Moci_TextLoader.getHighlights(TEXT_ID, "description.medium_rule_highlights").toArray(new String[0]));
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.medium_rule_large"), opad, new Color[]{h,bad},
-				Moci_TextLoader.getHighlights(TEXT_ID, "description.medium_rule_large_highlights").toArray(new String[0]));
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.medium_rule_small"), opad, new Color[]{h,bad},
-				Moci_TextLoader.getHighlights(TEXT_ID, "description.medium_rule_small_highlights").toArray(new String[0]));
-		
-		// 小型武器效果说明
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.small_rule"), opad, h,
-				Moci_TextLoader.getHighlights(TEXT_ID, "description.small_rule_highlights").toArray(new String[0]));
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.small_rule_value"), opad, new Color[]{h,bad},
-				Moci_TextLoader.getHighlights(TEXT_ID, "description.small_rule_value_highlights").toArray(new String[0]));
-		
-		tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.current_heading"), Alignment.MID, opad);
-		
-		// 显示当前配置下的具体加成值
-		if (weaponCounts[0] + weaponCounts[1] + weaponCounts[2] > 0) {
-			float largeBonus = 0f;
-			float mediumBonus = 0f; 
-			float smallBonus = 0f;
-			
-			// 计算大型武器获得的加成
-			if (weaponCounts[1] > 0) {
-				largeBonus += Math.max(0, MEDIUM_TO_LARGE_BASE - (weaponCounts[1] - 1) * MEDIUM_DIMINISH_RATE);
+		Color bad = Misc.getNegativeHighlightColor();
+		Color gray = Misc.getGrayColor();
+
+		int[] weaponCounts = countEnergyWeapons(ship);
+		tooltip.addPara("不同尺寸的 %s 相互测距协同，按混合装配比例提升基础射程(不含点防武器)。", pad, hl, "能量武器");
+
+		tooltip.addSectionHeading("跨尺寸射程协同", Alignment.MID, opad);
+		Moci_HullmodTooltip.beginTable(tooltip, width,
+				"协同来源", 0.22f,
+				"受加成目标", 0.30f,
+				"基础射程", 0.24f,
+				"超额递减", 0.24f);
+		tooltip.addRow(Alignment.MID, hl, "大型能量", Alignment.MID, hl, "中/小型",
+				Alignment.MID, good, "+" + (int) LARGE_TO_MEDIUM_BASE + "su",
+				Alignment.MID, bad, "-" + (int) LARGE_DIMINISH_RATE + "/门");
+		tooltip.addRow(Alignment.MID, hl, "中型能量", Alignment.MID, hl, "大型 / 小型",
+				Alignment.MID, good, "+" + (int) MEDIUM_TO_LARGE_BASE + "/+" + (int) MEDIUM_TO_SMALL_BASE + "su",
+				Alignment.MID, bad, "-" + (int) MEDIUM_DIMINISH_RATE + "/门");
+		tooltip.addRow(Alignment.MID, hl, "小型能量", Alignment.MID, hl, "大/中型",
+				Alignment.MID, good, "+" + (int) SMALL_TO_LARGE_BASE + "su",
+				Alignment.MID, bad, "-" + (int) SMALL_DIMINISH_RATE + "/门");
+		tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
+		tooltip.addPara("- 每种尺寸首门提供满额基础加成，同尺寸每多装 1 门按上表递减(最低降至 0 )。", opad);
+
+		if (ship != null) {
+			tooltip.addSectionHeading("当前装配实测", Alignment.MID, opad);
+			if (weaponCounts[0] + weaponCounts[1] + weaponCounts[2] > 0) {
+				int largeBonus = 0;
+				int mediumBonus = 0;
+				int smallBonus = 0;
+				if (weaponCounts[1] > 0) largeBonus += Math.max(0, (int) (MEDIUM_TO_LARGE_BASE - (weaponCounts[1] - 1) * MEDIUM_DIMINISH_RATE));
+				if (weaponCounts[2] > 0) largeBonus += Math.max(0, (int) (SMALL_TO_LARGE_BASE - (weaponCounts[2] - 1) * SMALL_DIMINISH_RATE));
+				if (weaponCounts[0] > 0) mediumBonus += Math.max(0, (int) (LARGE_TO_MEDIUM_BASE - (weaponCounts[0] - 1) * LARGE_DIMINISH_RATE));
+				if (weaponCounts[2] > 0) mediumBonus += Math.max(0, (int) (SMALL_TO_MEDIUM_BASE - (weaponCounts[2] - 1) * SMALL_DIMINISH_RATE));
+				if (weaponCounts[0] > 0) smallBonus += Math.max(0, (int) (LARGE_TO_SMALL_BASE - (weaponCounts[0] - 1) * LARGE_DIMINISH_RATE));
+				if (weaponCounts[1] > 0) smallBonus += Math.max(0, (int) (MEDIUM_TO_SMALL_BASE - (weaponCounts[1] - 1) * MEDIUM_DIMINISH_RATE));
+
+				Moci_HullmodTooltip.beginTable(tooltip, width,
+						"武器尺寸", 0.34f,
+						"有效数量", 0.33f,
+						"基础射程加成", 0.33f);
+				tooltip.addRow(Alignment.MID, hl, "大型能量", Alignment.MID, hl, weaponCounts[0] + "门",
+						Alignment.MID, largeBonus > 0 ? good : gray, "+" + largeBonus + "su");
+				tooltip.addRow(Alignment.MID, hl, "中型能量", Alignment.MID, hl, weaponCounts[1] + "门",
+						Alignment.MID, mediumBonus > 0 ? good : gray, "+" + mediumBonus + "su");
+				tooltip.addRow(Alignment.MID, hl, "小型能量", Alignment.MID, hl, weaponCounts[2] + "门",
+						Alignment.MID, smallBonus > 0 ? good : gray, "+" + smallBonus + "su");
+				tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
+			} else {
+				tooltip.addPara("- 当前未装配可参与协同的非点防能量武器。", pad, gray);
 			}
-			if (weaponCounts[2] > 0) {
-				largeBonus += Math.max(0, SMALL_TO_LARGE_BASE - (weaponCounts[2] - 1) * SMALL_DIMINISH_RATE);
-			}
-			
-			// 计算中型武器获得的加成
-			if (weaponCounts[0] > 0) {
-				mediumBonus += Math.max(0, LARGE_TO_MEDIUM_BASE - (weaponCounts[0] - 1) * LARGE_DIMINISH_RATE);
-			}
-			if (weaponCounts[2] > 0) {
-				mediumBonus += Math.max(0, SMALL_TO_MEDIUM_BASE - (weaponCounts[2] - 1) * SMALL_DIMINISH_RATE);
-			}
-			
-			// 计算小型武器获得的加成
-			if (weaponCounts[0] > 0) {
-				smallBonus += Math.max(0, LARGE_TO_SMALL_BASE - (weaponCounts[0] - 1) * LARGE_DIMINISH_RATE);
-			}
-			if (weaponCounts[1] > 0) {
-				smallBonus += Math.max(0, MEDIUM_TO_SMALL_BASE - (weaponCounts[1] - 1) * MEDIUM_DIMINISH_RATE);
-			}
-			
-			tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.current_large"), opad,
-					largeBonus > 0 ? good : g, "+" + (int)largeBonus);
-			tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.current_medium"), opad,
-					mediumBonus > 0 ? good : g, "+" + (int)mediumBonus);
-			tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.current_small"), opad,
-					smallBonus > 0 ? good : g, "+" + (int)smallBonus);
-		} else {
-			tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.no_weapon"), opad, g);
 		}
-		
-		tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.interaction_heading"), Alignment.MID, opad + 7f);
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.interaction"), opad);
+
+		tooltip.addSectionHeading("适用限制", Alignment.MID, opad);
+		tooltip.addPara("- 仅作用于基础射程，可与其他射程修正正常叠加；无法安装于 %s 。", pad, bad, "主力舰");
+		tooltip.addPara("- 无法与 %s 同时安装。", pad, bad,
+				Moci_HullmodTooltip.getModName("Moci_ballisticweaponcountrangefinder", "实弹武器协调系统"));
 	}
 	
 	/**
@@ -319,7 +299,7 @@ public class Moci_EnergyWeaponCountRangefinder extends BaseHullMod {
 	public String getUnapplicableReason(ShipAPI ship) {
 		// 检查是否已安装实弹版本
 		if (ship != null && ship.getVariant().hasHullMod("Moci_ballisticweaponcountrangefinder")) {
-			return Moci_TextLoader.getText(TEXT_ID, "description.unapplicable_conflict");
+			return "无法与" + Moci_HullmodTooltip.getModName("Moci_ballisticweaponcountrangefinder", "实弹武器协调系统") + "同时安装";
 		}
         
 		if (ship != null && 

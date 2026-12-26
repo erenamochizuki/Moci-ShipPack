@@ -72,36 +72,18 @@ public class Moci_WideAreaRadar extends BaseHullMod {
     @Override
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width,
             boolean isForModSpec) {
-        float pad = 3f;
-        float opad = 10f;
-        Color h = Misc.getHighlightColor();
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.intro"), pad);
-        tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.effect_heading"), com.fs.starfarer.api.ui.Alignment.MID, pad);
-        tooltip.addPara(Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.sight_bonus",
-                Moci_TextLoader.mapOf("sight_bonus", String.valueOf((int) SIGHT_RADIUS_BONUS))),
-                pad, good,
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.sight_bonus_highlights",
-                        Moci_TextLoader.mapOf("sight_bonus", String.valueOf((int) SIGHT_RADIUS_BONUS))).toArray(new String[0]));
-        tooltip.addPara(Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.fighter_bonus",
-                Moci_TextLoader.mapOf("fighter_bonus", String.valueOf((int) FIGHTER_RANGE_BONUS))),
-                pad, good,
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.fighter_bonus_highlights",
-                        Moci_TextLoader.mapOf("fighter_bonus", String.valueOf((int) FIGHTER_RANGE_BONUS))).toArray(new String[0]));
+        tooltip.addPara("拆除原有防御与排幅管线以加装超大型广域引导雷达，令舰载机具备超视距打击能力。", pad);
+        tooltip.addSectionHeading("雷达增幅", Alignment.MID, opad);
+        tooltip.addPara("- 战场视野范围扩大 %s ，舰载机交战距离提高 %s 。",
+                pad, new Color[]{good, good}, (int) SIGHT_RADIUS_BONUS + "%", (int) FIGHTER_RANGE_BONUS + "%");
 
-        tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.limit_heading"),
-                new Color(255, 150, 150, 255), // 文字颜色
-                new Color(200, 0, 0, 150), // 背景颜色
-                Alignment.MID, // 文字位置
-                opad); // 与其他元素之间的间距
-        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.limit_intro"), pad);
-        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.disable_zero_flux"), pad, bad,
-                Moci_TextLoader.getHighlights(TEXT_ID, "description.disable_zero_flux_highlights").toArray(new String[0]));
-        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.disable_shield"), pad, bad,
-                Moci_TextLoader.getHighlights(TEXT_ID, "description.disable_shield_highlights").toArray(new String[0]));
-        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.disable_vent"), pad, bad,
-                Moci_TextLoader.getHighlights(TEXT_ID, "description.disable_vent_highlights").toArray(new String[0]));
+        Moci_HullmodTooltip.addWarningHeading(tooltip, "限制", opad);
+        tooltip.addPara("- 完全禁用 %s 、 %s 与 %s 。",
+                pad, new Color[]{bad, bad, bad}, "护盾", "主动排幅", "零幅能加速");
     }
 }

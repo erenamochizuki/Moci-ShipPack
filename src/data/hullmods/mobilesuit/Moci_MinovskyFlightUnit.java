@@ -7,8 +7,13 @@ import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.impl.campaign.ids.HullMods;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
 import data.scripts.util.Moci_TextLoader;
 
+import java.awt.Color;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -163,5 +168,31 @@ public class Moci_MinovskyFlightUnit extends BaseHullMod {
         }
         
         return null;
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color good = Misc.getPositiveHighlightColor();
+        Color bad = Misc.getNegativeHighlightColor();
+
+        tooltip.addPara("搭载米诺夫斯基粒子浮空推进装置，兼顾战舰机动、星际巡航与登陆突袭支援。", pad);
+        tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
+        tooltip.addPara("- 具备%s，在支持此适性的战斗中免受大气层造成的机动性惩罚。", pad, good, "大气层适性");
+        tooltip.addPara("- 舰船机动性(加减速与转向性能)提高 %s 。", pad, good, (int) MANEUVER_BONUS + "%");
+        tooltip.addPara("- 最大宇宙航速提高 %s ，殖民地突袭有效强度提高 %s (不超过所携陆战队员总数)。",
+                pad, new Color[]{good, good}, "+" + BURN_LEVEL_BONUS, "+" + (int) GROUND_SUPPORT_BONUS);
+        tooltip.addPara("- 无法与 %s 、 %s 、 %s 同时安装。",
+                pad, new Color[]{bad, bad, bad},
+                Moci_HullmodTooltip.getModName("converted_hangar", "改装机库"),
+                Moci_HullmodTooltip.getModName("pointdefenseai", "整合点防御AI"),
+                Moci_HullmodTooltip.getModName("surveying_equipment", "勘探设备"));
     }
 }

@@ -77,6 +77,10 @@ public final class PsychoframeHiNuSupport {
         public void fireRequested(){fireRequests++;}
         public void record(ShipAPI drone,WeaponAPI source,WeaponAPI gun,String stage,int point,int attackCount,
                            float returnCooldown){
+            record(drone,source,gun,stage,point,attackCount,returnCooldown,1f);
+        }
+        public void record(ShipAPI drone,WeaponAPI source,WeaponAPI gun,String stage,int point,int attackCount,
+                           float returnCooldown,float sortieSpeedMult){
             boolean bright=gun!=null&&gun.getBeams().stream().anyMatch(beam->beam.getBrightness()>EPS);
             if(bright&&!wasBright){beamPulses++;event("native-beam-bright-edge",stage,drone);}wasBright=bright;
             if(!Objects.equals(stage,previousStage)){event("stage",stage,drone);previousStage=stage;}
@@ -87,7 +91,7 @@ public final class PsychoframeHiNuSupport {
             facts.put("provenanceValid",motherFor(drone)==Moci_WingmanSupport.resolveRootMothership(mother));
             facts.put("x",drone.getLocation().x);facts.put("y",drone.getLocation().y);facts.put("facing",drone.getFacing());
             facts.put("effectLevel",effectLevel(mother));facts.put("movementMult",movementMult(mother));facts.put("turnMult",turnMult(mother));
-            facts.put("effectiveScriptSpeed",600*movementMult(mother));facts.put("effectiveScriptTurn",720*turnMult(mother));
+            facts.put("effectiveScriptSpeed",600*movementMult(mother)*sortieSpeedMult);facts.put("effectiveScriptTurn",720*turnMult(mother));
             facts.put("clock","original amount * mother.timeMult.getMult; no owned time multiplier");
             facts.put("motherTimeMult",mother.getMutableStats().getTimeMult().getMult());facts.put("originalReturnCooldown",returnCooldown);
             facts.put("originalAttackCount",attackCount);facts.put("nativeBeamPulseCount",beamPulses);

@@ -10,6 +10,8 @@ import org.lazywizard.lazylib.MathUtils;
 import org.lazywizard.lazylib.VectorUtils;
 import org.lazywizard.lazylib.combat.AIUtils;
 import org.lwjgl.util.vector.Vector2f;
+import org.moci.mechlib.api.FunnelAPI;
+import org.moci.mechlib.api.FunnelSortieStats;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.AmmoTrackerAPI;
@@ -232,8 +234,9 @@ public class Moci_HSITunnelController_new_RX93 implements EveryFrameWeaponEffect
 
         checkAsteroidHitAndStop(weapon);
 
+        FunnelSortieStats sortie = FunnelAPI.getSortieStats(weapon);
         for (HSITunnelScript drone : drones) {
-            drone.advance(amount);
+            drone.advance(amount, sortie);
             if (end) {
                 drone.notifyEnd();
                 continue;
@@ -341,6 +344,7 @@ public class Moci_HSITunnelController_new_RX93 implements EveryFrameWeaponEffect
         w.setShipAI(null);
 
         drones.add(new HSITunnelScript(w, weapon, point));
+        FunnelAPI.bindDrone(w, weapon.getShip());
         Moci_PsycommuDroneGlow.attach(w, weapon.getShip());
     }
 
@@ -383,7 +387,8 @@ public class Moci_HSITunnelController_new_RX93 implements EveryFrameWeaponEffect
         
         // 攻击次数
         private int attackCount = 0;
-        private final int maxAttackCount = 5;
+        private static final int BASE_ATTACKS = 5;
+        private int maxAttackCount = BASE_ATTACKS;
         private float attackAngleOffset = 0f;
         
         // 传送相关变量
@@ -425,6 +430,10 @@ public class Moci_HSITunnelController_new_RX93 implements EveryFrameWeaponEffect
         float CD = 0;
 
         public void advance(float amount) {
+            advance(amount, FunnelAPI.getSortieStats(source));
+        }
+
+        private void advance(float amount, FunnelSortieStats sortie) {
             if (ended)
                 return;
 
@@ -469,11 +478,12 @@ public class Moci_HSITunnelController_new_RX93 implements EveryFrameWeaponEffect
 
             float toFace = drone.getFacing();
             float mult = 1f;
+            float effectiveMaxSpeed = maxSpeed * sortie.moveSpeedMult();
             
             switch (stage) {
                 case IN_CD:
                     if (CD > 0) {
-                        CD -= amount * timeMult;
+                        CD -= amount * timeMult * sortie.rechargeRateMult();
                     } else {
                         setStage(AIStage.WAITING_ORDER);
                     }
@@ -528,7 +538,7 @@ public class Moci_HSITunnelController_new_RX93 implements EveryFrameWeaponEffect
                     }
 
                     mult = 2.5f;
-                    float moveDistance = maxSpeed * mult * amount * timeMult;
+                    float moveDistance = effectiveMaxSpeed * mult * amount * timeMult;
                     accumulatedDistance += moveDistance;
                     bezierProgress = Math.min(1f, accumulatedDistance / totalBezierDistance);
 
@@ -668,7 +678,7 @@ public class Moci_HSITunnelController_new_RX93 implements EveryFrameWeaponEffect
                             fired = false;
                         } else {
                             // 攻击次数达到上限，结束攻击
-                            CD = attackCount * ((float) 5 / maxAttackCount);
+                            CD = 5f; // 充能时长独立于本轮攻击次数
                             attackCount = 0;
                             shipTarget = null;
                             attackAngleOffset = 0f;
@@ -721,11 +731,15 @@ public class Moci_HSITunnelController_new_RX93 implements EveryFrameWeaponEffect
 
                 Vector2f diff = Vector2f.sub(expectedLocation, drone.getLocation(), null);
 
-                if (diff.length() != 0) {
+                float distanceSquared = diff.lengthSquared();
+                if (distanceSquared > 0f) {
                     if (!stage.equals(AIStage.WAITING_ORDER) && !stage.equals(AIStage.IN_CD)) {
                         float effectiveAmount = amount * timeMult;
-                        if (diff.length() > maxSpeed * effectiveAmount) {
-                            diff.scale(maxSpeed * mult * effectiveAmount / diff.length());
+                        float step = effectiveMaxSpeed * mult * effectiveAmount;
+                        // 有移速修正时按实际步长截停，避免高速越过停靠点。原速保留既有移动阈值。
+                        float limit = sortie.moveSpeedMult() == 1f ? effectiveMaxSpeed * effectiveAmount : step;
+                        if (distanceSquared > limit * limit) {
+                            diff.scale(step / (float) Math.sqrt(distanceSquared));
                         }
                         drone.getEngineController().forceShowAccelerating();
                         drone.giveCommand(ShipCommand.ACCELERATE, drone.getMouseTarget(), 0);
@@ -776,6 +790,10 @@ public class Moci_HSITunnelController_new_RX93 implements EveryFrameWeaponEffect
         }
 
         public void setStage(AIStage stage) {
+            // 仅在离架时确定本次出击的攻击上限，转火及重复指令沿用本轮额度。
+            if (this.stage == AIStage.WAITING_ORDER && stage == AIStage.MOVE) {
+                maxAttackCount = FunnelAPI.getSortieStats(source).attackCount(BASE_ATTACKS);
+            }
             this.stage = stage;
         }
 

@@ -9,7 +9,13 @@ import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.combat.WeaponAPI.WeaponType;
 import com.fs.starfarer.api.impl.campaign.ids.Ranks;
 import com.fs.starfarer.api.impl.campaign.ids.Skills;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
 import data.scripts.util.Moci_TextLoader;
+
+import java.awt.Color;
 
 public class Moci_AutoFighter extends BaseHullMod {
 	private static final String TEXT_ID = "Moci_autofighter";
@@ -67,5 +73,26 @@ public class Moci_AutoFighter extends BaseHullMod {
 		if (index == 0) return Moci_TextLoader.getText(TEXT_ID, "description.param_auto_ai_fighter");
 		if (index == 1) return Moci_TextLoader.getText(TEXT_ID, "description.param_gamma_core");
 		return null;
+	}
+
+	@Override
+	public boolean shouldAddDescriptionToTooltip(ShipAPI.HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+		return false;
+	}
+
+	@Override
+	public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize,
+										  ShipAPI ship, float width, boolean isForModSpec) {
+		float pad = Moci_HullmodTooltip.PAD;
+		float opad = Moci_HullmodTooltip.OPAD;
+		Color hl = Misc.getHighlightColor();
+		Color good = Misc.getPositiveHighlightColor();
+
+		tooltip.addPara("高度集成化的舰载机无人智控网络，彻底免除飞行员伤亡并强化单机作战精度。", pad);
+		tooltip.addSectionHeading("升级效果", Alignment.MID, opad);
+		tooltip.addPara("- 所有舰载机改装为 %s ，出击战损不再造成 %s 。",
+				pad, new Color[]{hl, good}, "自动AI战机", "船员伤亡");
+		tooltip.addPara("- 每架舰载机内置一枚 %s (附带目标分析、舵手技术、持久作战精英技能)。",
+				pad, good, "伽马AI核心");
 	}
 }

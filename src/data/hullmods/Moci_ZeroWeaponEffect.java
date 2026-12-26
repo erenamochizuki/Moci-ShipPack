@@ -3,6 +3,11 @@ package data.hullmods;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.combat.listeners.WeaponBaseRangeModifier;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+
+import java.awt.Color;
 
 public class Moci_ZeroWeaponEffect extends BaseHullMod {
     // 最小射程保证
@@ -25,6 +30,27 @@ public class Moci_ZeroWeaponEffect extends BaseHullMod {
         // 参数2: 最小射程（提升后的值，与参数1相同）
         if (index == 2) return "" + (int)MIN_WEAPON_RANGE;
         return null;
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
+
+        tooltip.addPara("零式原型火控与协同供弹模块，全面提升全武备射速并补齐近程射程短板。", pad);
+        tooltip.addSectionHeading("武装特性", Alignment.MID, opad);
+        tooltip.addPara("- 所有实弹、能量与导弹武器射速提高 %s 。", pad, good, (int) WEAPON_BONUS + "%");
+        tooltip.addPara("- 基础射程低于 %s 的武器，其基础射程直接提升至 %s 。",
+                pad, new Color[]{hl, good}, (int) MIN_WEAPON_RANGE + "su", (int) MIN_WEAPON_RANGE + "su");
+        tooltip.addPara("- 战斗中具备 %s 碰撞判定，可自由穿越友方常规舰船。", pad, good, "战机级");
     }
 
     @Override

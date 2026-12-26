@@ -2,11 +2,17 @@ package data.hullmods;
 
 import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
+import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+
+import java.awt.Color;
 
 public class Moci_legion_VIII extends BaseHullMod {
 
-	// 第14领域战斗群 - 能量武器专精型改装
+	// 第八战斗群 - 能量武器与护盾专精型改装
 	private static final float ENERGY_RANGE_BONUS = 10f;  // 能量武器射程加成
 	private static final float ARMOR_PENALTY = -200f;  // 装甲减少
 	private static final float SHIELD_DAMAGE_REDUCTION = 0.2f;  // 护盾伤害减免
@@ -35,4 +41,28 @@ public class Moci_legion_VIII extends BaseHullMod {
 		return null;
 	}
 
+	@Override
+	public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+		return false;
+	}
+
+	@Override
+	public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize,
+										  ShipAPI ship, float width, boolean isForModSpec) {
+		float pad = 3f;
+		float opad = 10f;
+		Color good = Misc.getPositiveHighlightColor();
+		Color bad = Misc.getNegativeHighlightColor();
+
+		tooltip.addPara("第八战斗群高能反应堆改装规格，专精能量投射与护盾防线。", pad);
+		tooltip.addSectionHeading("改装效果", Alignment.MID, opad);
+		tooltip.addPara("- 能量武器射程提高 %s ，幅能容量与幅能耗散提高 %s 。",
+				pad, new Color[]{good, good},
+				(int) Math.round(ENERGY_RANGE_BONUS) + "%",
+				(int) Math.round((CAPACITY_MULT - 1f) * 100f) + "%");
+		tooltip.addPara("- 护盾受到的所有伤害降低 %s 。",
+				pad, good, (int) Math.round(SHIELD_DAMAGE_REDUCTION * 100f) + "%");
+		tooltip.addPara("- 舰体基础装甲值降低 %s 。",
+				pad, bad, (int) Math.round(-ARMOR_PENALTY) + "点");
+	}
 }

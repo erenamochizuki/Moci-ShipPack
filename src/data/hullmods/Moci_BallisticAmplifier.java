@@ -2,7 +2,13 @@ package data.hullmods;
 
 import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
+import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+
+import java.awt.Color;
 
 /**
  * 实弹增幅器
@@ -53,5 +59,30 @@ public class Moci_BallisticAmplifier extends BaseHullMod {
         if (index == 0) return "" + (int)((1f - SMOD_FIRE_RATE_MULT) * 100f) + "%";
         if (index == 1) return "" + (int)( SMOD_RANGE_MULT ) + "%";
         return null;
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color good = Misc.getPositiveHighlightColor();
+        Color bad = Misc.getNegativeHighlightColor();
+
+        tooltip.addPara("加压改造实弹炮膛，以射速与幅能代价换取更高的单发威力与初速。", pad);
+        tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
+        tooltip.addPara("- 实弹武器单发伤害提高 %s ，弹丸速度提高 %s 。",
+                pad, new Color[]{good, good},
+                Math.round((DAMAGE_MULT - 1f) * 100f) + "%",
+                Math.round((PROJ_SPEED_MULT - 1f) * 100f) + "%");
+        tooltip.addPara("- 实弹武器射速降低 %s ，幅能消耗提高 %s 。",
+                pad, new Color[]{bad, bad},
+                Math.round((1f - FIRE_RATE_MULT) * 100f) + "%",
+                Math.round((FLUX_GEN_MULT - 1f) * 100f) + "%");
     }
 }

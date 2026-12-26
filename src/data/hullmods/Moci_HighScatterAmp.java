@@ -72,9 +72,9 @@ public class Moci_HighScatterAmp extends BaseHullMod {
 	@Override
 	public String getUnapplicableReason(ShipAPI ship) {
 		if (ship.getVariant().hasHullMod("advancedoptics"))
-			return Moci_TextLoader.getText(TEXT_ID, "description.unapplicable_advanced_optics");
+			return "无法与" + Moci_HullmodTooltip.getModName("advancedoptics", "先进光学器件") + "同时安装";
 		if (ship.getVariant().hasHullMod("high_scatter_amp"))
-			return Moci_TextLoader.getText(TEXT_ID, "description.unapplicable_high_scatter_amp");
+			return "无法与" + Moci_HullmodTooltip.getModName("high_scatter_amp", "高散射增幅器") + "同时安装";
 		return Moci_TextLoader.getText(TEXT_ID, "description.unapplicable_unknown");
 	}
 
@@ -107,7 +107,9 @@ public class Moci_HighScatterAmp extends BaseHullMod {
 				pad, new Color[]{good, good}, Math.round(VENT_BONUS) + "%", "100%硬幅能");
 		tooltip.addPara("- 光束武器转向速度降低 %s 。", pad, bad, Math.round(BEAM_TURN_PENALTY) + "%");
 		tooltip.addPara("- 无法与 %s 、 %s 同时安装。",
-				pad, new Color[]{bad, bad}, "先进光学器件", "高散射增幅器");
+				pad, new Color[]{bad, bad},
+				Moci_HullmodTooltip.getModName("advancedoptics", "先进光学器件"),
+				Moci_HullmodTooltip.getModName("high_scatter_amp", "高散射增幅器"));
 	}
 }
 

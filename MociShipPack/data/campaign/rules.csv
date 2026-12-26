@@ -247,3 +247,32 @@ Moci_StoryOfficerCommand prepareRecruit teresa moci_teresa_recruit",,20:moci_ter
 MociNergalTeresaRecruitSelected,DialogOptionSelected,$option == moci_teresa_recruit,"Moci_CampaignTextCommand ""addText"" ""rules.teresa_recruit_accept""
 Moci_StoryOfficerCommand recruit teresa",,0:cutCommLink:离开,,,
 ,,,,,,,,
+# 酒吧暗线与舰队通讯：猎杀雄狮事件链（需完成原版“篡位者们”）,,,,,,,,
+MociHuntLionBarEvent,AddBarEvents,"$hasMarket
+Moci_HuntTheLionCommand canShowBar","Moci_CampaignTextCommand ""addBarEvent"" ""moci_hunt_lion_bar_selected"" ""hunt_lion.bar_option"" ""hunt_lion.bar_prompt"" ""highlight""",,,,,
+MociHuntLionBarEventSelected,DialogOptionSelected,$option == moci_hunt_lion_bar_selected,"Moci_HuntTheLionCommand ""openBar""",,,,,
+MociHuntLionCourierComms,OpenCommLink,"$entity.moci_hunt_lion_courier score:2000
+Moci_HuntTheLionCommand canContactCourier","Moci_CampaignTextCommand ""addText"" ""hunt_lion.comm_courier_greeting""
+SetStoryOption moci_hunt_lion_courier_deceive 1 avoidCargoScan ui_char_spent_story_point ""借用内安部核查口令诈取勤务船航程记录""",,"5:moci_hunt_lion_courier_deceive:报出内安部的内部核查口令诈唬对方
+10:moci_hunt_lion_courier_spook:用霸主军用频段对其进行强行主动扫描
+100:moci_hunt_lion_courier_engage:切断通讯，直接接战",,,
+MociHuntLionCourierDeceiveSel,DialogOptionSelected,$option == moci_hunt_lion_courier_deceive,"Moci_CampaignTextCommand ""addText"" ""hunt_lion.comm_courier_deceived""
+Moci_HuntTheLionCommand courierDeceive",,0:cutCommLinkNoText:继续,,,
+MociHuntLionCourierSpookSel,DialogOptionSelected,$option == moci_hunt_lion_courier_spook,"Moci_CampaignTextCommand ""addText"" ""hunt_lion.comm_courier_spooked""
+Moci_HuntTheLionCommand courierSpook",,0:cutCommLinkNoText:继续,,,
+MociHuntLionCourierEngageSel,DialogOptionSelected,$option == moci_hunt_lion_courier_engage,"EndConversation NO_CONTINUE
+Moci_HuntTheLionCommand engageCourier",,,,,
+MociHuntLionOuterFlagshipComms,OpenCommLink,$entity.moci_hunt_lion_outer_flagship score:2000,"Moci_CampaignTextCommand ""addText"" ""hunt_lion.comm_outer_flagship""
+SetShortcut cutCommLink ESCAPE",,100:cutCommLink:切断通讯链接,,,
+MociHuntLionOuterRearguardComms,OpenCommLink,$entity.moci_hunt_lion_rearguard score:2000,"Moci_CampaignTextCommand ""addText"" ""hunt_lion.comm_outer_rearguard""
+SetShortcut cutCommLink ESCAPE",,100:cutCommLink:切断通讯链接,,,
+MociHuntLionCapitalFlagshipComms,OpenCommLink,$entity.moci_hunt_lion_capital_flagship score:2000,"Moci_HuntTheLionCommand showBroadcast
+Moci_CampaignTextCommand ""addText"" ""hunt_lion.comm_capital_flagship""
+SetShortcut cutCommLink ESCAPE",,100:cutCommLink:切断通讯链接,,,
+MociHuntLionPursuitComms,OpenCommLink,"$entity.moci_hunt_lion_pursuit score:2000
+$faction.id != ML_bounty","Moci_CampaignTextCommand ""addText"" ""hunt_lion.comm_pursuit_fleet""
+SetShortcut cutCommLink ESCAPE",,100:cutCommLink:切断通讯链接,,,
+MociHuntLionExilePursuitComms,OpenCommLink,"$entity.moci_hunt_lion_pursuit score:2000
+$faction.id == ML_bounty","Moci_CampaignTextCommand ""addText"" ""hunt_lion.comm_pursuit_exile""
+SetShortcut cutCommLink ESCAPE",,100:cutCommLink:切断通讯链接,,,
+,,,,,,,,

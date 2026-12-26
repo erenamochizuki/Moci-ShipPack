@@ -14,6 +14,7 @@ import org.boxutil.units.standard.entity.SegmentEntity;
 import org.lazywizard.lazylib.MathUtils;
 import org.lazywizard.lazylib.VectorUtils;
 import org.lwjgl.util.vector.Vector2f;
+import org.moci.mechlib.api.FunnelAPI;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.CollisionClass;
@@ -46,8 +47,6 @@ import de.unkrig.commons.nullanalysis.NotNull;
  */
 public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugin {
     private static final int RANGE_THRESHOLD = 1000; // 触发模块分离的距离阈值
-    private static final float DEFAULT_RETURN_DELAY = 20f; // 默认模块自由活动时间（秒）
-    private static final String TAG_PREFIX = "MOCI_LINEBIT_"; // 活动时间标签前缀
 
     // 连线效果参数配置
     private static final Color CURVE_CORE_COLOR_START = new Color(250, 250, 250, 255);
@@ -81,13 +80,7 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
     ShipAPI module = null;
     private ShipAPI parentModule = null;
     private boolean weaponDisabled = false;
-    private boolean isRepairing = false;
     private boolean hasLaunched = false; // 模块是否已经发射过（发射后引擎就不再隐藏）
-
-    // 静态Map用于跟踪模块修复状态
-    private static final java.util.Map<String, Boolean> MODULE_REPAIR_STATUS = new java.util.HashMap<>();
-    private static final java.util.Map<String, Float> MODULE_COOLDOWN_REMAINING = new java.util.HashMap<>();
-    private static final float POST_RETURN_COOLDOWN = 2f;
 
     public Moci_MSN_02_LineBit_Advanced() {
     }
@@ -124,13 +117,7 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
         // 同步能量武器伤害加成
         syncEnergyDamageFromParent(weapon);
 
-        // 检查修复状态
-        String moduleKey = getModuleKey(weapon);
-        Boolean repairStatus = MODULE_REPAIR_STATUS.get(moduleKey);
-        isRepairing = (repairStatus != null) ? repairStatus : false;
-        float cooldownRemaining = tickModuleCooldown(moduleKey, amount);
-
-        if (isRepairing || cooldownRemaining > 0f) {
+        if (Moci_LineBitSortie.recovering(module, weapon, amount)) {
             return;
         }
 
@@ -231,25 +218,6 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
     }
 
     /**
-     * 获取模块键值
-     */
-    private String getModuleKey(WeaponAPI weapon) {
-        if (module.getStationSlot() != null) {
-            return module.getStationSlot().getId();
-        }
-
-        String weaponSlotId = weapon.getSlot().getId();
-        if (weaponSlotId.endsWith("_L")) {
-            String prefix = weaponSlotId.substring(0, weaponSlotId.length() - 2);
-            return prefix + "_WPL";
-        } else if (weaponSlotId.endsWith("_R")) {
-            String prefix = weaponSlotId.substring(0, weaponSlotId.length() - 2);
-            return prefix + "_WPR";
-        }
-        return null;
-    }
-
-    /**
      * 获取光束目标
      */
     private CombatEntityAPI getBeamTarget(WeaponAPI weapon) {
@@ -291,10 +259,8 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
                     // 标记模块已发射，停止隐藏引擎
                     hasLaunched = true;
                     
-                    float returnDelay = getReturnDelayFromTags(weapon);
-                    
                     moduleController controller = new moduleController(id, module, source, weapon,
-                            targetShip, returnDelay, this);
+                            targetShip, this);
                     module.addListener(controller);
                 } else if (dist <= RANGE_THRESHOLD && inShipArc) {
                     float moduleTargetAngle = VectorUtils.getAngle(module.getLocation(), targetShip.getLocation());
@@ -313,58 +279,6 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
                     }
                 }
             }
-        }
-    }
-
-    /**
-     * 从武器tags中获取模块活动时间
-     */
-    private float getReturnDelayFromTags(WeaponAPI weapon) {
-        if (weapon == null || weapon.getSpec() == null || weapon.getSpec().getTags() == null) {
-            return DEFAULT_RETURN_DELAY;
-        }
-
-        for (String tag : weapon.getSpec().getTags()) {
-            if (tag != null && tag.startsWith(TAG_PREFIX)) {
-                try {
-                    String timeStr = tag.substring(TAG_PREFIX.length());
-                    float time = Float.parseFloat(timeStr);
-                    
-                    if (time >= 1f && time <= 60f) {
-                        return time;
-                    }
-                } catch (NumberFormatException e) {
-                    // 继续查找
-                }
-            }
-        }
-
-        return DEFAULT_RETURN_DELAY;
-    }
-
-    private static float tickModuleCooldown(String moduleKey, float amount) {
-        if (moduleKey == null) {
-            return 0f;
-        }
-
-        Float remaining = MODULE_COOLDOWN_REMAINING.get(moduleKey);
-        if (remaining == null) {
-            return 0f;
-        }
-
-        float next = remaining - amount;
-        if (next <= 0f) {
-            MODULE_COOLDOWN_REMAINING.remove(moduleKey);
-            return 0f;
-        }
-
-        MODULE_COOLDOWN_REMAINING.put(moduleKey, next);
-        return next;
-    }
-
-    private static void startModuleCooldown(String moduleKey) {
-        if (moduleKey != null) {
-            MODULE_COOLDOWN_REMAINING.put(moduleKey, POST_RETURN_COOLDOWN);
         }
     }
 
@@ -465,7 +379,7 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
         private final SegmentEntity connectionLine;
         private final int curveDirection;
         private final int strafeDirection;
-        private final float returnDelay;
+        private final Moci_LineBitSortie sortie;
         private final Moci_MSN_02_LineBit_Advanced parentInstance; // 外部类实例引用
 
         private boolean speedBoosted = false;
@@ -476,15 +390,14 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
         private float snakeAnimationTimer = 0f; // 蛇形动画计时器
         private boolean snakeAnimationActive = true; // 蛇形动画是否激活
 
-        private moduleController(String id, ShipAPI ship, ShipAPI source, WeaponAPI weapon, ShipAPI target, 
-                float returnDelay, Moci_MSN_02_LineBit_Advanced parentInstance) {
+        private moduleController(String id, ShipAPI ship, ShipAPI source, WeaponAPI weapon, ShipAPI target,
+                Moci_MSN_02_LineBit_Advanced parentInstance) {
             this.id = id;
             this.ship = ship;
             this.source = source;
             this.weapon = weapon;
             this.target = target;
             this.originAI = ship.getShipAI();
-            this.returnDelay = returnDelay;
             this.parentInstance = parentInstance; // 保存外部类实例引用
 
             String weaponSlotId = weapon.getSlot().getId();
@@ -505,6 +418,8 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
             ship.setCollisionClass(CollisionClass.FIGHTER);
             ship.setLayer(CombatEngineLayers.FIGHTERS_LAYER);
             ship.setStationSlot(null);
+            FunnelAPI.bindDrone(ship, source);
+            sortie = new Moci_LineBitSortie(ship, weapon);
             ship.setShipAI(null);
 
             // 设置武器自动开火
@@ -520,7 +435,7 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
                 ship.giveCommand(ShipCommand.SELECT_GROUP, i, i);
             }
 
-            this.timer = returnDelay;
+            this.timer = sortie.activeSeconds();
 
             // 启用引擎渲染（模块发射后显示引擎）
             ship.setRenderEngines(true);
@@ -543,7 +458,7 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
          */
         private void applyLaunchImpulse() {
             float facing = ship.getFacing();
-            float speedAmount = LAUNCH_SPEED;
+            float speedAmount = LAUNCH_SPEED * sortie.moveSpeedMult();
             
             // 计算朝向方向的速度向量
             Vector2f velocity = new Vector2f(
@@ -567,6 +482,7 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
             if (returned) {
                 return;
             }
+            sortie.updateSpeed();
 
             // 更新蛇形动画计时器
             if (snakeAnimationActive) {
@@ -809,8 +725,8 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
 
                     float rangeProgress = clamp(distToSlot / RETURN_DOCKING_RANGE, 0f, 1f);
                     float currentSpeed = ship.getVelocity().length();
-                    float assistedSpeed = Math.max(RETURN_MAX_APPROACH_SPEED, currentSpeed * 0.75f);
-                    float vel = Misc.interpolate(RETURN_MIN_APPROACH_SPEED, assistedSpeed, rangeProgress) * amount;
+                    float assistedSpeed = Math.max(RETURN_MAX_APPROACH_SPEED * sortie.moveSpeedMult(), currentSpeed * 0.75f);
+                    float vel = Misc.interpolate(RETURN_MIN_APPROACH_SPEED * sortie.moveSpeedMult(), assistedSpeed, rangeProgress) * amount;
                     float alignAssist = 1f - rangeProgress;
                     float assistedRotation = MathUtils.getShortestRotation(facing, targetFacing) * alignAssist;
                     facing += assistedRotation;
@@ -907,8 +823,9 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
             Vector2f currentVel = new Vector2f(ship.getVelocity());
             float maxSpeed = ship.getMaxSpeed();
             float dockingProgress = 1f - clamp(distToSlot / RETURN_DOCKING_RANGE, 0f, 1f);
-            float forceStrength = Math.max(RETURN_PULL_ACCELERATION, maxSpeed * (5f + dockingProgress * 3f));
-            forceStrength = Math.min(forceStrength, Math.max(RETURN_PULL_ACCELERATION, maxSpeed * 8f));
+            float pull = RETURN_PULL_ACCELERATION * sortie.moveSpeedMult();
+            float forceStrength = Math.max(pull, maxSpeed * (5f + dockingProgress * 3f));
+            forceStrength = Math.min(forceStrength, Math.max(pull, maxSpeed * 8f));
 
             Vector2f forceVel = new Vector2f(toSlot);
             forceVel.scale(forceStrength * amount);
@@ -928,8 +845,8 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
             }
 
             if (dockingProgress > 0f && approachSpeed > 0f) {
-                float allowedApproachSpeed = Misc.interpolate(RETURN_MIN_APPROACH_SPEED,
-                        Math.max(RETURN_MAX_APPROACH_SPEED, maxSpeed * 0.9f),
+                float allowedApproachSpeed = Misc.interpolate(RETURN_MIN_APPROACH_SPEED * sortie.moveSpeedMult(),
+                        Math.max(RETURN_MAX_APPROACH_SPEED * sortie.moveSpeedMult(), maxSpeed * 0.9f),
                         clamp(distToSlot / RETURN_DOCKING_RANGE, 0f, 1f));
                 if (approachSpeed > allowedApproachSpeed) {
                     float approachDamp = clamp(amount * (6f + dockingProgress * 8f), 0f, 1f);
@@ -941,7 +858,7 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
             approachVel.scale(approachSpeed);
             Vector2f.add(approachVel, lateralVel, currentVel);
 
-            float maxReturnSpeed = Math.max(maxSpeed * 1.15f, RETURN_MAX_APPROACH_SPEED);
+            float maxReturnSpeed = Math.max(maxSpeed * 1.15f, RETURN_MAX_APPROACH_SPEED * sortie.moveSpeedMult());
             if (currentVel.length() > maxReturnSpeed) {
                 currentVel.normalise();
                 currentVel.scale(maxReturnSpeed);
@@ -1027,6 +944,8 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
             if (returned) {
                 return;
             }
+            sortie.clearSpeed();
+            FunnelAPI.unbindDrone(ship);
 
             if (ship.isAlive()) {
                 removeReturnSpeedBoost();
@@ -1042,7 +961,7 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
                 ship.removeListener(this);
 
                 if (reason.equals("正常返回对接")) {
-                    startModuleRepair();
+                    Moci_LineBitSortie.docked(ship);
                 }
             }
 
@@ -1055,53 +974,6 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
             }
 
             returned = true;
-        }
-
-        /**
-         * 启动模块修复
-         */
-        private void startModuleRepair() {
-            String moduleKey = ship.getStationSlot() != null ? ship.getStationSlot().getId() : null;
-
-            if (!needsRepair(ship)) {
-                startModuleCooldown(moduleKey);
-                return;
-            }
-
-            if (moduleKey != null) {
-                MODULE_REPAIR_STATUS.put(moduleKey, true);
-            }
-
-            ModuleRepairListener repairListener = new ModuleRepairListener(ship, moduleKey);
-            ship.addListener(repairListener);
-        }
-
-        /**
-         * 检查模块是否需要修复
-         */
-        private boolean needsRepair(ShipAPI module) {
-            float currentHp = module.getHitpoints();
-            float maxHp = module.getMaxHitpoints();
-            boolean hpFull = (currentHp >= maxHp * 0.99f);
-
-            boolean armorFull = true;
-            float maxArmor = module.getArmorGrid().getMaxArmorInCell();
-
-            for (int x = 0; x < module.getArmorGrid().getGrid().length; x++) {
-                for (int y = 0; y < module.getArmorGrid().getGrid()[x].length; y++) {
-                    float currentArmor = module.getArmorGrid().getArmorValue(x, y);
-                    if (currentArmor < maxArmor * 0.99f) {
-                        armorFull = false;
-                        break;
-                    }
-                }
-                if (!armorFull)
-                    break;
-            }
-
-            boolean needsRepair = !hpFull || !armorFull;
-
-            return needsRepair;
         }
 
         /**
@@ -1218,75 +1090,6 @@ public class Moci_MSN_02_LineBit_Advanced implements EveryFrameWeaponEffectPlugi
                 timer[0] = 2;
             } else if (timer[0] >= 0 && timer[0] < 1) {
                 timer[0] = 2 + (1 - timer[0]);
-            }
-        }
-    }
-
-    /**
-     * 模块修复监听器
-     */
-    private static class ModuleRepairListener implements AdvanceableListener {
-        private final ShipAPI module;
-        private final String moduleKey;
-        private final float maxHitpoints;
-        private final float maxArmor;
-        private float repairTimer = 1.0f;
-        private boolean repairCompleted = false;
-
-        public ModuleRepairListener(ShipAPI module, String moduleKey) {
-            this.module = module;
-            this.moduleKey = moduleKey;
-            this.maxHitpoints = module.getMaxHitpoints();
-            this.maxArmor = module.getArmorGrid().getMaxArmorInCell();
-        }
-
-        @Override
-        public void advance(float amount) {
-            if (repairCompleted || !module.isAlive()) {
-                if (moduleKey != null) {
-                    MODULE_REPAIR_STATUS.remove(moduleKey);
-                }
-                module.removeListener(this);
-                return;
-            }
-
-            repairTimer -= amount;
-
-            if (repairTimer > 0) {
-                float repairProgress = (1.0f - repairTimer);
-
-                float currentHp = module.getHitpoints();
-                float targetHp = maxHitpoints * repairProgress;
-                if (currentHp < targetHp) {
-                    module.setHitpoints(Math.min(targetHp, maxHitpoints));
-                }
-
-                for (int x = 0; x < module.getArmorGrid().getGrid().length; x++) {
-                    for (int y = 0; y < module.getArmorGrid().getGrid()[x].length; y++) {
-                        float currentArmor = module.getArmorGrid().getArmorValue(x, y);
-                        float targetArmor = maxArmor * repairProgress;
-                        if (currentArmor < targetArmor) {
-                            module.getArmorGrid().setArmorValue(x, y, Math.min(targetArmor, maxArmor));
-                        }
-                    }
-                }
-
-            } else {
-                module.setHitpoints(maxHitpoints);
-
-                for (int x = 0; x < module.getArmorGrid().getGrid().length; x++) {
-                    for (int y = 0; y < module.getArmorGrid().getGrid()[x].length; y++) {
-                        module.getArmorGrid().setArmorValue(x, y, maxArmor);
-                    }
-                }
-
-                if (moduleKey != null) {
-                    MODULE_REPAIR_STATUS.remove(moduleKey);
-                    startModuleCooldown(moduleKey);
-                }
-
-                repairCompleted = true;
-                module.removeListener(this);
             }
         }
     }

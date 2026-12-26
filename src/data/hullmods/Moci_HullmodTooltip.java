@@ -1,13 +1,19 @@
 package data.hullmods;
 
 import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.loading.HullModSpecAPI;
 import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
 
 import java.awt.Color;
 
-/** Shared helpers for Moci hullmod tooltips (null-sector safe table theme and standard warning bar). */
+/**
+ * Shared helpers for Moci hullmod tooltips:
+ * - Null-sector safe player colors, section headings, and native tables
+ * - Standard red warning heading
+ * - Live localized display-name lookup for vanilla and mod hullmods
+ */
 public final class Moci_HullmodTooltip {
     public static final float PAD = 3f;
     public static final float OPAD = 10f;
@@ -22,21 +28,58 @@ public final class Moci_HullmodTooltip {
 
     private Moci_HullmodTooltip() {}
 
+    public static Color getPlayerBaseColor() {
+        return hasPlayerFaction() ? Misc.getBasePlayerColor() : FALLBACK_BASE;
+    }
+
+    public static Color getPlayerDarkColor() {
+        return hasPlayerFaction() ? Misc.getDarkPlayerColor() : FALLBACK_DARK;
+    }
+
+    public static Color getPlayerBrightColor() {
+        return hasPlayerFaction() ? Misc.getBrightPlayerColor() : FALLBACK_BRIGHT;
+    }
+
+    private static boolean hasPlayerFaction() {
+        return Global.getSector() != null && Global.getSector().getPlayerFaction() != null;
+    }
+
     public static void addWarningHeading(TooltipMakerAPI tooltip, String title, float pad) {
         tooltip.addSectionHeading(title, WARN_TEXT, WARN_BG, Alignment.MID, pad);
     }
 
+    public static void addPlayerSectionHeading(TooltipMakerAPI tooltip, String title, float pad) {
+        tooltip.addSectionHeading(title, getPlayerBaseColor(), getPlayerDarkColor(), Alignment.MID, pad);
+    }
+
     /** Pairs of (String header, float widthFraction), safe in title/mission/codex screens where Sector is null. */
     public static void beginTable(TooltipMakerAPI tooltip, float width, Object... headersAndFractions) {
-        boolean hasPlayer = Global.getSector() != null && Global.getSector().getPlayerFaction() != null;
-        Color base = hasPlayer ? Misc.getBasePlayerColor() : FALLBACK_BASE;
-        Color dark = hasPlayer ? Misc.getDarkPlayerColor() : FALLBACK_DARK;
-        Color bright = hasPlayer ? Misc.getBrightPlayerColor() : FALLBACK_BRIGHT;
+        Color base = getPlayerBaseColor();
+        Color dark = getPlayerDarkColor();
+        Color bright = getPlayerBrightColor();
         Object[] cols = new Object[headersAndFractions.length];
         for (int i = 0; i < headersAndFractions.length; i += 2) {
             cols[i] = headersAndFractions[i];
             cols[i + 1] = width * ((Number) headersAndFractions[i + 1]).floatValue();
         }
         tooltip.beginTable(base, dark, bright, ROW_HEIGHT, cols);
+    }
+
+    /**
+     * Reads the live localized display name of a vanilla or mod hullmod from game specs.
+     * Falls back safely when Global.getSettings() is unavailable or the hullmod is not loaded.
+     */
+    public static String getModName(String hullModId, String fallback) {
+        if (hullModId != null && !hullModId.isEmpty() && Global.getSettings() != null) {
+            try {
+                HullModSpecAPI spec = Global.getSettings().getHullModSpec(hullModId);
+                if (spec != null && spec.getDisplayName() != null && !spec.getDisplayName().trim().isEmpty()) {
+                    return spec.getDisplayName().trim();
+                }
+            } catch (Exception ignored) {
+                // Unknown/optional hullmod id or headless stub without loaded specs
+            }
+        }
+        return (fallback != null && !fallback.isEmpty()) ? fallback : (hullModId != null ? hullModId : "");
     }
 }

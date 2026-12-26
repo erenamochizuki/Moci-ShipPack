@@ -108,16 +108,16 @@ public class Moci_ArmorToHull extends BaseHullMod {
     public String getUnapplicableReason(ShipAPI ship) {
         // 返回提示信息告诉玩家为什么不能安装
         if (ship.getVariant().hasHullMod("ablative_armor")) {
-            return Moci_TextLoader.getText(TEXT_ID, "description.unapplicable_ablative");
+            return "无法安装在配备" + Moci_HullmodTooltip.getModName("ablative_armor", "烧蚀装甲") + "的舰船上";
         }
         if (ship.getVariant().hasHullMod("Moci_LivingShip")) {
             return Moci_TextLoader.getText(TEXT_ID, "description.unapplicable_living");
         }
         if (ship.getVariant().hasHullMod("heavyarmor")) {
-            return Moci_TextLoader.getText(TEXT_ID, "description.unapplicable_heavy");
+            return "无法与" + Moci_HullmodTooltip.getModName("heavyarmor", "重型装甲") + "同时安装";
         }
         if (ship.getVariant().hasHullMod("armoredweapons")) {
-            return Moci_TextLoader.getText(TEXT_ID, "description.unapplicable_armoredweapons");
+            return "无法与" + Moci_HullmodTooltip.getModName("armoredweapons", "炮塔装甲") + "同时安装";
         }
         return null;
     }
@@ -131,11 +131,9 @@ public class Moci_ArmorToHull extends BaseHullMod {
         Color highlight = Misc.getHighlightColor();
         Color warning = Misc.getTextColor();
         
-        // 添加小标题
-        tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.current_heading"), 
-            Misc.getBasePlayerColor(), 
-            Misc.getDarkPlayerColor(), 
-            com.fs.starfarer.api.ui.Alignment.MID, 
+        // 添加小标题（无 Sector 时安全兜底配色）
+        Moci_HullmodTooltip.addPlayerSectionHeading(tooltip,
+            Moci_TextLoader.getText(TEXT_ID, "description.current_heading"),
             pad);
         
         // 获取原始装甲值

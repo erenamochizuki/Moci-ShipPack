@@ -4,7 +4,11 @@ import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
-import com.fs.starfarer.api.impl.campaign.ids.HullMods;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+
+import java.awt.Color;
 
 public class Moci_guidance_radar extends BaseHullMod {
 	
@@ -23,15 +27,38 @@ public class Moci_guidance_radar extends BaseHullMod {
 		stats.getMissileMaxTurnRateBonus().modifyPercent(id, SPEED_BONUS);	//导弹最大转向速度
 		stats.getMissileTurnAccelerationBonus().modifyPercent(id, SPEED_BONUS);	//导弹转向加速度	
 		stats.getMissileWeaponDamageMult().modifyPercent(id, DAMAGE_BONUS);		//导弹类武器伤害
-        }
+	}
 		
 	public String getDescriptionParam(int index, HullSize hullSize) {
 		if (index == 0) return "" + 10*(int)Math.round(RANGE_BONUS);
-		if (index == 1) return "" + 10*(int)Math.round(RANGE_BONUS)+ "%";
+		if (index == 1) return "" + 10*(int)Math.round(RANGE_BONUS);
 		if (index == 2) return "" + (int)Math.round(SPEED_BONUS)+ "%";
 		if (index == 3) return "" + (int)Math.round(DAMAGE_BONUS)+ "%";
 		return null;
 	}
 
+	@Override
+	public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+		return false;
+	}
+
+	@Override
+	public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize,
+										  ShipAPI ship, float width, boolean isForModSpec) {
+		float pad = 3f;
+		float opad = 10f;
+		Color good = Misc.getPositiveHighlightColor();
+
+		tooltip.addPara("大型高精度导弹制导雷达阵列，同步拓展战场侦察能力与导弹引导精度。", pad);
+		tooltip.addSectionHeading("雷达效果", Alignment.MID, opad);
+		tooltip.addPara("- 探测强度提高 %s ，战场视野范围扩大 %s 。",
+				pad, new Color[]{good, good},
+				"+" + (10 * Math.round(RANGE_BONUS)),
+				"+" + (10 * Math.round(RANGE_BONUS)));
+		tooltip.addPara("- 导弹射程与机动性提高 %s ，导弹伤害提高 %s 。",
+				pad, new Color[]{good, good},
+				Math.round(SPEED_BONUS) + "%",
+				Math.round(DAMAGE_BONUS) + "%");
+	}
 }
 

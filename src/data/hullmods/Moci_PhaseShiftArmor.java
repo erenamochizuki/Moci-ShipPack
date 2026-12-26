@@ -17,6 +17,7 @@ import com.fs.starfarer.api.combat.listeners.DamageTakenModifier;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.impl.hullmods.BaseLogisticsHullMod;
 import com.fs.starfarer.api.loading.DamagingExplosionSpec;
+import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
 import data.scripts.util.Moci_TextLoader;
@@ -146,42 +147,24 @@ public class Moci_PhaseShiftArmor extends BaseLogisticsHullMod {
 	@Override
 	public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width,
 			boolean isForModSpec) {
-		float pad = 3f;
-		Color h = Misc.getHighlightColor();
+		float pad = Moci_HullmodTooltip.PAD;
+		float opad = Moci_HullmodTooltip.OPAD;
 		Color good = Misc.getPositiveHighlightColor();
 
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.intro"), pad);
-
-		tooltip.addPara(
-				Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.sensor_profile",
-						Moci_TextLoader.mapOf("sensor_profile", String.valueOf(Math.round((1f - SENSOR_PROFILE_MULT) * 100f)))),
-				pad, h,
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.sensor_profile_highlights",
-						Moci_TextLoader.mapOf("sensor_profile", String.valueOf(Math.round((1f - SENSOR_PROFILE_MULT) * 100f)))).toArray(new String[0]));
-		tooltip.addPara(
-				Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.hard_flux",
-						Moci_TextLoader.mapOf("hard_flux", String.valueOf(HARD_FLUX_DISSIPATION_PERCENT))),
-				pad, h,
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.hard_flux_highlights",
-						Moci_TextLoader.mapOf("hard_flux", String.valueOf(HARD_FLUX_DISSIPATION_PERCENT))).toArray(new String[0]));
-		
+		tooltip.addPara("以高维相位畸变装甲包覆舰体，兼顾隐蔽性能、开盾硬幅能排散与物理冲击免疫。", pad);
+		tooltip.addSectionHeading("防壁特性", Alignment.MID, opad);
+		tooltip.addPara("- 开启护盾时，仍能以 %s 正常耗散速率排散硬幅能。",
+				pad, good, HARD_FLUX_DISSIPATION_PERCENT + "%");
+		tooltip.addPara("- 舰船传感器特征降低 %s 。",
+				pad, good, Math.round((1f - SENSOR_PROFILE_MULT) * 100f) + "%");
 		if (ENABLE_COLLISION_IMMUNITY && ENABLE_EXPLOSION_IMMUNITY) {
-			tooltip.addPara(
-					Moci_TextLoader.getText(TEXT_ID, "description.immunity_both"),
-					pad, good,
-					Moci_TextLoader.getHighlights(TEXT_ID, "description.immunity_both_highlights").toArray(new String[0]));
+			tooltip.addPara("- 完全免疫 %s 与舰船 %s 伤害，战损后 %s 可打捞。",
+					pad, new Color[]{good, good, good}, "碰撞", "殉爆", "必定");
 		} else if (ENABLE_COLLISION_IMMUNITY) {
-			tooltip.addPara(
-					Moci_TextLoader.getText(TEXT_ID, "description.immunity_collision"),
-					pad, good,
-					Moci_TextLoader.getHighlights(TEXT_ID, "description.immunity_collision_highlights").toArray(new String[0]));
+			tooltip.addPara("- 完全免疫 %s 伤害，战损后 %s 可打捞。", pad, new Color[]{good, good}, "碰撞", "必定");
 		} else if (ENABLE_EXPLOSION_IMMUNITY) {
-			tooltip.addPara(
-					Moci_TextLoader.getText(TEXT_ID, "description.immunity_explosion"),
-					pad, good,
-					Moci_TextLoader.getHighlights(TEXT_ID, "description.immunity_explosion_highlights").toArray(new String[0]));
+			tooltip.addPara("- 完全免疫舰船 %s 伤害，战损后 %s 可打捞。", pad, new Color[]{good, good}, "殉爆", "必定");
 		}
-
 	}
 
 	/**

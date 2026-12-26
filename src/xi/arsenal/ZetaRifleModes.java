@@ -42,6 +42,8 @@ public final class ZetaRifleModes implements AutoCloseable {
     interface PoseDriver extends AutoCloseable{void advance(RifleFiringPose.Stage stage,float dt);boolean ready();void firstLight();void clear();float aim(float nativeAngle);}
     private final Thread owner=Thread.currentThread();private final ShipAPI ship;private final CombatEngineAPI engine;
     private final WeaponAPI msBurst,msBeam,wrBurst,wrBeam;private final List<WeaponAPI> weapons;private final ZetaRifleMagazine ammo;
+    private BeamRifleAutofireAI rapidAim;
+    private double nextAiRapid;
     private final PoseDriver pose;private final WeaponRangeModifier rangeModifier;
     private Mode mode=Mode.BURST,pending;private Phase phase=Phase.IDLE;private Form form=Form.MS,shotForm;private WeaponAPI shotBeam;
     private boolean closed,fireDown,wasLocal,mappedInput,confirmed,rapidHeld,rapidShot,overdriveWas,tapPending;private int groupSyncFrames;
@@ -70,7 +72,7 @@ public final class ZetaRifleModes implements AutoCloseable {
             pose=new PoseDriver(){public void advance(RifleFiringPose.Stage stage,float dt){RifleFiringPose.advance(ship,stage,dt);}public boolean ready(){return RifleFiringPose.readyForBeam(ship);}public void firstLight(){RifleFiringPose.onNativeFirstLight(ship);}public void clear(){RifleFiringPose.clear(ship);}public float aim(float angle){return RifleFiringPose.gunAimAngle(msBurst,angle);}public void close()throws Exception{lease.close();}};
         }
         rangeModifier=new WeaponRangeModifier(){public float getWeaponRangePercentMod(ShipAPI s,WeaponAPI w){return 0;}public float getWeaponRangeFlatMod(ShipAPI s,WeaponAPI w){return 0;}public float getWeaponRangeMultMod(ShipAPI s,WeaponAPI w){return s==ship&&(w==msBeam||w==wrBeam)?range:1;}};
-        ship.addListener(rangeModifier);wasLocal=engine.getPlayerShip()==ship;form=readForm(ship);ship.setCustomData(KEY+".owner",this);prime();publish();
+        ship.addListener(rangeModifier);wasLocal=engine.getPlayerShip()==ship&&ship.getShipAI()==null;form=readForm(ship);ship.setCustomData(KEY+".owner",this);prime();publish();
     }
     public static Charge estimate(float seconds){if(!Float.isFinite(seconds)||seconds<0)throw new IllegalArgumentException("Invalid Zeta held charge");float q=Math.max(0,Math.min(1,(seconds-MIN_HOLD)/(FULL_HOLD-MIN_HOLD)));return new Charge(MIN_DURATION+(MAX_DURATION-MIN_DURATION)*q,1+(MAX_DAMAGE-1)*q,1f,MIN_WIDTH+(BASE_WIDTH-MIN_WIDTH)*q);}
     /** Only the outer actor may create native groups. Firing callbacks never edit a live group iterator. */
@@ -78,6 +80,7 @@ public final class ZetaRifleModes implements AutoCloseable {
     public Request requestMode(Mode wanted){check();Objects.requireNonNull(wanted);if(combo!=null)return no("钢索连携正在独占步枪");if(!live())return no("机体失效");if(wanted!=mode)cancel("手动切换步枪模式");mode=wanted;pending=null;groupSyncFrames=4;if(form!=Form.TRANSITION)selectMode();publish();return new Request(true,"已请求原生步枪组");}
     public Request requestFire(boolean down){
         check();if(combo!=null&&!comboCall)return no("钢索连携正在独占步枪");updateForm(false);
+        if (combo==null && !gestureOwned()) return no("当前由AI驾驶");
         if(combo==null&&overdrive()&&mode==Mode.BURST){if(!down){rapidHeld=false;return new Request(true,"停止超载连射");}String block=blocked();if(!block.isEmpty())return no(block);rapidHeld=true;tryRapid();publish();return new Request(true,"超载照射连发");}
         if(combo==null&&down&&!fireDown){if(selectedMode()==null)return no("未选择步枪组");if(tapPending)return no("等待本次点射结束");mode=Mode.SNIPER;}
         if (down) {
@@ -127,7 +130,7 @@ public final class ZetaRifleModes implements AutoCloseable {
         ammo.observe();if(ammo.pending())return new ReloadResult(false,"等待照射首亮确认后再更换E-cap",0);
         int added=ammo.refill();publish();return new ReloadResult(added>0,added>0?"E-cap已补满共享弹匣":"共享弹匣已满",added);
     }
-    public void processInput(List<InputEventAPI> events){check();if(events==null||engine.getPlayerShip()!=ship||authority!=null||combo!=null)return;
+    public void processInput(List<InputEventAPI> events){check();if(events==null||engine.getPlayerShip()!=ship||ship.getShipAI()!=null||authority!=null||combo!=null)return;
         for(InputEventAPI event:events){if(event==null||event.isConsumed()||event.isRepeat())continue;
             // A refused press left nothing to release: stay quiet so the reason it was refused for stays on screen.
             if(event.isControlUpEvent("SHIP_FIRE")&&(fireDown||rapidHeld||mappedInput)){if(fireDown||rapidHeld||waitingForCooldown)requestFire(false);mappedInput=false;event.consume();}
@@ -135,11 +138,15 @@ public final class ZetaRifleModes implements AutoCloseable {
     }
     public void advance(float localStep,boolean completeWr){
         check();if(!Float.isFinite(localStep)||localStep<0)throw new IllegalArgumentException("Invalid Zeta rifle local time");frames++;elapsed+=localStep;ammo.observe();stancePolicy.update(ship.getVelocity().length());updateForm(true);confirm();
-        boolean local=engine.getPlayerShip()==ship;if(authority==null&&wasLocal&&!local)cancel("驾驶机体已切换");wasLocal=local;
+        boolean local=engine.getPlayerShip()==ship && ship.getShipAI()==null;
+        if(authority==null&&wasLocal!=local)cancel("驾驶机体已切换");
+        wasLocal=local;
         boolean overloaded=overdrive();if(overdriveWas!=overloaded){if(combo==null){cancel("超载武装状态切换");mode=Mode.BURST;groupSyncFrames=3;}overdriveWas=overloaded;}
         if(combo==null&&groupSyncFrames>0&&form!=Form.TRANSITION){selectMode();groupSyncFrames--;}
         else if(!activeCharge()&&combo==null)refreshSelection();
-        else if(combo==null&&activeCharge()&&form!=Form.TRANSITION&&groupSyncFrames==0&&ship.getSelectedGroupAPI()!=null&&selectedMode()!=(rapidShot?Mode.BURST:Mode.SNIPER))cancel("原生武器组已切换");
+        else if(gestureOwned()&&combo==null&&activeCharge()&&form!=Form.TRANSITION&&groupSyncFrames==0&&ship.getSelectedGroupAPI()!=null&&selectedMode()!=(rapidShot?Mode.BURST:Mode.SNIPER))cancel("原生武器组已切换");
+        if (aiOverdrive()) advanceAiRapid(localStep);
+        else rapidAim = null;
         if(activeCharge()){String block=blocked();if(!block.isEmpty())cancel(block);}
         if(tapPending&&selectedMode()==null)cancel("切组取消待发点射");
         if(phase==Phase.HOLDING){hold+=localStep;apply(estimate(hold));}
@@ -167,7 +174,7 @@ public final class ZetaRifleModes implements AutoCloseable {
         advanceExecution(localStep);updateBrace(localStep);align();prime();publish();hud();
     }
     private void updateBrace(float dt){
-        boolean owned=authority==null?engine.getPlayerShip()==ship:authority.getAsBoolean();
+        boolean owned=authority==null?engine.getPlayerShip()==ship&&ship.getShipAI()==null:authority.getAsBoolean();
         boolean wanted=owned&&ZetaRifleMount.slot(ship,"ARM_L")!=null&&ZetaRifleMount.slot(ship,"BODY")!=null&&form==Form.MS&&combo==null&&phase!=Phase.PRESENTING&&phase!=Phase.WAITING_FORM&&!overdrive()&&!stancePolicy.flying()
             &&selectedMode()!=null&&!ship.getCustomData().containsKey(ARM_ACTION_KEY)&&!ship.getCustomData().containsKey(RifleFiringPose.KEY)
             &&!ZetaTetherPose.blocksGuard(ship)&&!ZetaBeamDeflection.isBlockingRifle(ship)&&RifleFiringPose.blockedReason(ship).isEmpty();
@@ -191,6 +198,21 @@ public final class ZetaRifleModes implements AutoCloseable {
     private void arm(){if(form==Form.TRANSITION)return;if(!ammo.reserveBeam()){cancel("步枪弹仓为空");return;}shotForm=form;shotBeam=beam();phase=Phase.RELEASING;wait=0;reason="等待原生照射首亮";}
     private void confirm(){if(phase!=Phase.RELEASING||shotBeam==null||dark(shotBeam))return;if(!ammo.pending())throw new IllegalStateException("Zeta native beam lacks its ammunition reservation");ammo.confirmBeam();confirmed=true;phase=Phase.FIRING;fired=0;firstLight=elapsed;shots++;if(shotForm==Form.MS&&!rapidShot){if(combo!=null)combo.rig.onNativeFirstLight();else if(whipRelease)pose.firstLight();}reason="照射中";if(Global.getSoundPlayer()!=null)Global.getSoundPlayer().playSound("moci_wpn_magnum_03",1,.25f,shotBeam.getFirePoint(0),ship.getVelocity());publish();}
     private boolean overdrive(){return ZetaOverdriveLifecycle.immune(ship);}
+    private boolean aiOverdrive() {
+        return authority == null && combo == null && ship.getShipAI() != null && overdrive();
+    }
+
+    /** 超载会锁住普通三连射。AI 同样走原有短照射、扣弹和首亮流程，不模拟玩家按键。 */
+    private void advanceAiRapid(float dt) {
+        if (form == Form.TRANSITION || !blocked().isEmpty()) return;
+        if (rapidAim == null || rapidAim.getWeapon() != burst()) rapidAim = new BeamRifleAutofireAI(burst());
+        rapidAim.update(engine, beam(), dt, true, null);
+        if (form == Form.MS) rapidAim.trackIfNeeded(dt);
+        if (phase == Phase.IDLE && elapsed >= nextAiRapid && rapidAim.canHit(engine, beam().getRange())) {
+            tryRapid();
+            if (phase == Phase.RELEASING) nextAiRapid = elapsed + BeamRifleModes.AI_PULSE_INTERVAL;
+        }
+    }
     /** Short actual continuous-beam pulses reuse the installed beam, its native flux costs and
      * shared magazine. Dark/charge-down is mandatory; there is no extra scripted refire timer. */
     private void tryRapid(){if(combo!=null||!overdrive()||mode!=Mode.BURST||form==Form.TRANSITION||phase!=Phase.IDLE||!blocked().isEmpty()||!dark(msBeam)||!dark(wrBeam)||cycleActive(msBurst)||cycleActive(wrBurst))return;
@@ -200,8 +222,10 @@ public final class ZetaRifleModes implements AutoCloseable {
     private void apply(Charge charge){duration=charge.duration();scale=charge.damageScale();range=charge.rangeMultiplier();width=charge.width();}
     private boolean activeCharge(){return phase==Phase.HOLDING||phase==Phase.WAITING_FORM||phase==Phase.PRESENTING||phase==Phase.RELEASING||phase==Phase.FIRING;}
     private String blocked(){if(closed||!live()||Global.getCombatEngine()!=engine)return "机体或战场失效";if(engine.isPaused()||ship.controlsLocked())return "机体控制已暂停";
-        if(authority==null&&engine.getPlayerShip()!=ship)return "不是当前本地驾驶机体";if(authority!=null&&!authority.getAsBoolean())return "远端驾驶代次失效";
-        if(combo==null&&selectedMode()==null)return "未选择步枪组";
+        if(!aiOverdrive()){
+            if(authority==null&&engine.getPlayerShip()!=ship)return "不是当前本地驾驶机体";if(authority!=null&&!authority.getAsBoolean())return "远端驾驶代次失效";
+            if(combo==null&&selectedMode()==null)return "未选择步枪组";
+        }else if(ship.isPhased())return "相位中";
         if(authority==null&&mappedInput&&!org.lwjgl.opengl.Display.isActive())return "窗口失焦，取消本地蓄力";
         if(authority==null&&(engine.isUIShowingDialog()||engine.getCombatUI()!=null&&(engine.getCombatUI().isShowingCommandUI()||engine.getCombatUI().isShowingDeploymentDialog())))return "界面正在占用输入";
         if(ship.getFluxTracker().isOverloadedOrVenting())return "过载或排幅取消蓄力";

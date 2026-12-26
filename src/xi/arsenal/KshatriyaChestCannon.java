@@ -101,6 +101,17 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
         return (KshatriyaChestCannon)ship.getCustomData().get(KEY);
     }
     public boolean posesArms() { return charge>.001f || relax>.005f; }
+    /** 原生武器可能已经开始蓄力，而双臂姿态要到本次武器回调才建立。冷却期的残余 charge 不占用双臂。 */
+    static boolean usingArms(ShipAPI ship) {
+        KshatriyaChestCannon cannon = current(ship);
+        return cannon != null && cannon.fixedPorts != null && (cannon.posesArms()
+                || cannon.gun.isFiring() && !cannon.cooling && cannon.gun.getChargeLevel() > 0f);
+    }
+    // 排幅/过载会先清掉 emitted，结束后原生 charge 仍可能从接近 1 开始倒数。
+    // 冷却时武器不在开火，不能再播放一遍蓄力动作或锁住双臂。
+    static boolean coolingDown(boolean emitted, boolean bright, boolean firing, float raw) {
+        return !bright && raw > .001f && (!firing || emitted && raw < .999f);
+    }
     public float braceYaw(boolean left,float previous,float dt) {
         float weight=Math.max(charge,relax);
         float fold=smooth(charge/.53f), open=emitted?1f:smooth((charge-OPEN_START)/(1f-OPEN_START));
@@ -143,10 +154,19 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
                 || gun.isDisabled() || combo!=null && combo.active();
         if(blocked){gun.setForceNoFireOneFrame(true);gun.stopFiring();}
         float raw=gun.getChargeLevel();
+        // 步枪首亮和导弹齐射只能推迟尚未开始的米加炮。原生蓄力一旦开始，双臂归米加炮。
+        if (fixedPorts != null && ship.getShipAI() != null && raw <= 0f
+                && (BeamRifleModes.aiBeamActive(ship) || FullSalvoPose.ownsArms(ship))) {
+            gun.setForceNoFireOneFrame(true);
+        }
         boolean bright=false;
         for(BeamAPI beam:gun.getBeams())if(beam.getBrightness()>.005f){bright=true;break;}
-        if(emitted && raw<.999f && !bright)cooling=true;
-        if(raw<=.001f && !bright)cooling=false;
+        if (fixedPorts != null) {
+            cooling = coolingDown(emitted, bright, gun.isFiring(), raw);
+        } else {
+            if(emitted && raw<.999f && !bright)cooling=true;
+            if(raw<=.001f && !bright)cooling=false;
+        }
         if(cooling || blocked || raw<=.001f && !bright){latched=false;emitted=false;}
         charge=blocked || cooling ? 0f : raw;
         if (endpoints != null && !engine.isInFastTimeAdvance()) advanceChargeAudio(raw, blocked);

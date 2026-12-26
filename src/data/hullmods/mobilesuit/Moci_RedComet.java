@@ -13,6 +13,7 @@ import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
 import data.scripts.util.Moci_TextLoader;
 
 /**
@@ -65,41 +66,28 @@ public class Moci_RedComet extends BaseHullMod {
     }
 	
 	@Override
+	public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+		return false;
+	}
+
+	@Override
 	public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
-		float pad = 6f;
-		float opad = 5f;
-		Color highlight = Misc.getHighlightColor();
+		float pad = Moci_HullmodTooltip.PAD;
+		float opad = Moci_HullmodTooltip.OPAD;
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
-		
-		tooltip.addPara(
-				Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.speed_bonus",
-						Moci_TextLoader.mapOf("speed_bonus", String.valueOf((int) SPEED_BONUS))),
-				pad, good,
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.speed_bonus_highlights",
-						Moci_TextLoader.mapOf("speed_bonus", String.valueOf((int) SPEED_BONUS))).toArray(new String[0]));
-		tooltip.addPara(
-				Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.maneuver_bonus",
-						Moci_TextLoader.mapOf("maneuver_bonus", String.valueOf((int) MANEUVER_BONUS))),
-				pad, good,
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.maneuver_bonus_highlights",
-						Moci_TextLoader.mapOf("maneuver_bonus", String.valueOf((int) MANEUVER_BONUS))).toArray(new String[0]));
-		
-		tooltip.addPara(
-				Moci_TextLoader.getText(TEXT_ID, "description.zero_flux"),
-				pad, good,
-				Moci_TextLoader.getHighlights(TEXT_ID, "description.zero_flux_highlights").toArray(new String[0]));
-		
-		tooltip.addPara(
-				Moci_TextLoader.getText(TEXT_ID, "description.incompatible"),
-				pad, bad,
-				Moci_TextLoader.getHighlights(TEXT_ID, "description.incompatible_highlights").toArray(new String[0]));
-		
-		// 红色彗星传说
-		tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.legend_heading"), Alignment.MID, opad);
-		tooltip.addPara(
-				Moci_TextLoader.getText(TEXT_ID, "description.legend_text"),
-				pad, new Color(255, 100, 100),
-				Moci_TextLoader.getHighlights(TEXT_ID, "description.legend_text_highlights").toArray(new String[0]));
+
+		tooltip.addPara("王牌专属引擎调校，解锁推进系统全部上限并全程保持最高战速。", pad);
+		tooltip.addSectionHeading("王牌特化", Alignment.MID, opad);
+		tooltip.addPara("- 最高航速提高 %s ，机动性(加减速与转向)提高 %s 。",
+				pad, new Color[]{good, good},
+				(int) Math.round(SPEED_BONUS) + "%",
+				(int) Math.round(MANEUVER_BONUS) + "%");
+		tooltip.addPara("- 任意幅能水平下始终触发 %s 。", pad, good, "零幅能加速");
+		tooltip.addPara("- 无法与 %s 同时安装。", pad, bad,
+				Moci_HullmodTooltip.getModName("safetyoverrides", "安全协议超驰"));
+
+		tooltip.addSectionHeading("赤色彗星的传说", Alignment.MID, opad);
+		tooltip.addPara("那个红色的家伙，速度比我们快 %s !", pad, new Color(255, 100, 100), "三倍");
 	}
 } 

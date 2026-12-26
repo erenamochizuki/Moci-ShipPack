@@ -16,11 +16,10 @@ public final class BeamRifleChargeEffect implements EveryFrameWeaponEffectPlugin
     private boolean loggedRenderFailure;
     /** 通用开火环：光束亮起的那一帧炸一圈。 */
     private final Moci_RifleFireRing.BeamEdge fireRing=new Moci_RifleFireRing.BeamEdge();
-    /** 所有权契约：只有本地驾驶机体的蓄力枪需要预先禁火、等玩家输入驱动原生首亮；
-     *  AI 载机的原生开火指令不归 xi 语义接管（否则会永久哑火）。 */
-    @Override public void init(WeaponAPI weapon){if(bound!=null&&bound!=weapon)throw new IllegalStateException("Charge rifle callback shared between weapons");if(!BeamRifleModes.isCharge(weapon))throw new IllegalArgumentException("Owned charge rifle required");bound=weapon;weapon.ensureClonedSpec();for(var offsets:List.of(weapon.getSpec().getTurretFireOffsets(),weapon.getSpec().getHardpointFireOffsets(),weapon.getSpec().getHiddenFireOffsets()))for(int i=0;i<offsets.size();i++)offsets.set(i,new Vector2f(offsets.get(i)));if(BeamRifleModes.controlOwned(weapon.getShip()))weapon.setForceNoFireOneFrame(true);}
+    /** 隔离每台机体的枪口偏移。控制器安装前不能自行照射。 */
+    @Override public void init(WeaponAPI weapon){if(bound!=null&&bound!=weapon)throw new IllegalStateException("Charge rifle callback shared between weapons");if(!BeamRifleModes.isCharge(weapon))throw new IllegalArgumentException("Owned charge rifle required");bound=weapon;weapon.ensureClonedSpec();for(var offsets:List.of(weapon.getSpec().getTurretFireOffsets(),weapon.getSpec().getHardpointFireOffsets(),weapon.getSpec().getHiddenFireOffsets()))for(int i=0;i<offsets.size();i++)offsets.set(i,new Vector2f(offsets.get(i)));weapon.setForceNoFireOneFrame(true);}
     @Override public void advance(float amount,CombatEngineAPI engine,WeaponAPI weapon){if(bound==null)init(weapon);if(closed||engine==null||engine.isPaused())return;this.engine=engine;visualTime+=Math.max(0,amount);
-        // AI 由原生武器组扣扳机；控制器只否决未到节拍的射击。两种驾驶模式都安装光学层。
+        // 隐藏光束也会收到原生武器回调，不需要加入点射组。
         BeamRifleHost.ensure(weapon.getShip());
         BeamRifleModes.beforeWeapon(weapon);
         fireRing.advance(engine,weapon,1.3f,BeamRifleModes.firingScale(weapon));
@@ -63,20 +62,10 @@ public final class BeamRifleChargeEffect implements EveryFrameWeaponEffectPlugin
          *  与 RifleFiringPose.gunTranslation 都可能抛；整体由 render() 兜住，只记一次日志。 */
         private void renderBody(BeamRifleModes own,ViewportAPI viewport){
             BeamRiflePalette palette=palette(bound);Map<String,Object> state=own.status();String phase=String.valueOf(state.get("phase"));
-            boolean ai=Boolean.TRUE.equals(state.get("aiMode"));
-            float held,charge,fired;boolean gathering;
-            if(ai){
-                // AI 的读数来自节奏机：蓄满 AI_CHARGE_SECONDS 才进 FIRE 段，之前都是「还在蓄」。
-                held=((Number)state.getOrDefault("aiChargeSeconds",0f)).floatValue();
-                charge=((Number)state.getOrDefault("aiChargeRatio",0f)).floatValue();
-                boolean firing=Boolean.TRUE.equals(state.get("aiChargeFiring"));
-                fired=firing?held:-1;
-                gathering=charge>0f&&!firing;
-            }else{
-                held=((Number)state.getOrDefault("heldLocal",0f)).floatValue();charge=held/BeamRifleModes.MAX_HOLD;
-                fired="FIRING".equals(phase)?((Number)state.getOrDefault("firedLocal",0f)).floatValue():-1;
-                gathering="HOLDING".equals(phase)||"PRESENTING".equals(phase);
-            }
+            float held=((Number)state.getOrDefault("heldLocal",0f)).floatValue();
+            float charge=BeamRifleModes.chargeRatio(bound);
+            float fired="FIRING".equals(phase)?BeamRifleModes.firingElapsed(bound):-1f;
+            boolean gathering="HOLDING".equals(phase)||"PRESENTING".equals(phase);
             float overlimit=((Number)state.getOrDefault("overlimitPower",0f)).floatValue(),lockoutAge=((Number)state.getOrDefault("lockoutAge",-1f)).floatValue();
             java.awt.Color primary=RifleChargeOptics.mix(palette.primary,RifleChargeOptics.ELECTRIC,overlimit*.52f);
             java.awt.Color inner=RifleChargeOptics.mix(palette.inner,RifleChargeOptics.ELECTRIC_CORE,overlimit*.45f);
