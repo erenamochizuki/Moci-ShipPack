@@ -180,7 +180,7 @@ final class Moci_ExcelsiorTactics implements DamageTakenModifier, DamageListener
             response = Moci_ExcelsiorDoctrine.defend(field, flux, ship.getMaxFlux() - flux, system.getAmmo(),
                     ready, rollReady, cloak.getState() == ShipSystemAPI.SystemState.IDLE, fragile, critical, takingHits);
             if (ready && response != Response.SHUNT && !takingHits && !critical
-                    && Moci_ExcelsiorPurge.accept(ship, engine, field,
+                    && Moci_ExcelsiorPurge.candidate(field, ship.getMaxFlux() - flux,
                     rollReady || cloak.getState() == ShipSystemAPI.SystemState.IDLE && flux > 460f)) {
                 response = Response.SHUNT;
             }
@@ -257,6 +257,8 @@ final class Moci_ExcelsiorTactics implements DamageTakenModifier, DamageListener
     }
 
     private void pulse(float now) {
+        float room = ship.getMaxFlux() - ship.getCurrFlux() - field.pulseCost;
+        Moci_ExcelsiorFireControl.reserveShunt(ship, room - field.gain - field.entering);
         ship.useSystem();
         lastPulse = now;
         nextScan = now;

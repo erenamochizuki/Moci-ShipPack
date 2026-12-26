@@ -37,6 +37,8 @@ import com.fs.starfarer.api.combat.DamageType;
 import com.fs.starfarer.api.combat.DamagingProjectileAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipCommand;
+import com.fs.starfarer.api.combat.ShipAIPlugin;
+import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.loading.ProjectileSpawnType;
 import data.scripts.util.Moci_ExcelsiorUtil;
 import data.scripts.weapons.misc.Moci_FluxShuntOnFireEffect;
@@ -882,13 +884,90 @@ public final class ExcelsiorRegression {
         }
     }
 
+    private static void shuntBudget() {
+        class Gun {
+            boolean held;
+            final WeaponAPI weapon;
+            Gun(float cost) {
+                weapon = mock(WeaponAPI.class, (o, m, a) -> switch (m.getName()) {
+                    case "getFluxCostToFire" -> cost;
+                    case "isDisabled", "isForceDisabled", "isDecorative", "usesAmmo" -> false;
+                    case "isForceNoFireOneFrame" -> held;
+                    case "getCooldownRemaining" -> 0f;
+                    case "setForceNoFireOneFrame" -> { held = (boolean) a[0]; yield null; }
+                    default -> throw new AssertionError(m);
+                });
+            }
+        }
+        var first = new Gun(1000f);
+        var second = new Gun(1000f);
+        var cannon = new Gun(0f);
+        var stats = mock(MutableShipStatsAPI.class, (o, m, a) -> switch (m.getName()) {
+            case "getFluxCapacity" -> new MutableStat(5000f);
+            case "getSystemRangeBonus" -> new StatBonus();
+            default -> throw new AssertionError(m);
+        });
+        var ai = mock(ShipAIPlugin.class, (o, m, a) -> { throw new AssertionError(m); });
+        var ship = mock(ShipAPI.class, (o, m, a) -> switch (m.getName()) {
+            case "getAllWeapons" -> List.of(first.weapon, cannon.weapon, second.weapon);
+            case "getLocation" -> new Vector2f(300f, 0f);
+            case "getShipAI" -> ai;
+            case "getOwner" -> 0;
+            case "getCurrFlux" -> 6400f;
+            case "getMaxFlux" -> 7000f;
+            case "getMutableStats" -> stats;
+            default -> throw new AssertionError(m);
+        });
+        Moci_ExcelsiorFireControl.reserveShunt(ship, 7000f - 5700f - 250f - 500f);
+        check(first.held && second.held && !cannon.held, "protect a shunt from a concurrent AMSRM");
+        first.held = second.held = false;
+        Moci_ExcelsiorFireControl.reserveShunt(ship, 1200f);
+        check(!first.held && second.held && !cannon.held, "two launchers share the same remaining room");
+        first.held = second.held = false;
+        Moci_ExcelsiorFireControl.reserveShunt(ship, 2100f);
+        check(!first.held && !second.held && !cannon.held, "no blanket firing lock during a safe pulse");
+
+        // Two real shunt values of 345 each: either fits, together they exceed the 600 left
+        // after activation. Fail on any attempt to absorb, remove or draw even the first one.
+        var owner = ship(1);
+        var packets = List.of(shot(owner, "a", 5f, 180f), shot(owner, "b", -5f, 180f));
+        int[] scans = {0};
+        var grid = mock(CollisionGridAPI.class, (o, m, a) -> {
+            if (!m.getName().equals("getCheckIterator")) throw new AssertionError(m);
+            scans[0]++;
+            return packets.iterator();
+        });
+        var engine = mock(CombatEngineAPI.class, (o, m, a) -> {
+            if (m.getName().equals("getAllObjectGrid")) return grid;
+            throw new AssertionError("unsafe pulse side effect: " + m);
+        });
+        var systemStats = mock(MutableShipStatsAPI.class, (o, m, a) -> {
+            if (m.getName().equals("getEntity")) return ship;
+            throw new AssertionError(m);
+        });
+        var previous = Global.getCombatEngine();
+        try {
+            Global.setCombatEngine(engine);
+            check(Moci_ExcelsiorUtil.shuntTargets(ship, 300f).size() == 2, "both rounds eligible");
+            var pulse = new Moci_PhaseShuntDriveStats();
+            pulse.apply(systemStats, "shunt", State.IN, .1f);
+            pulse.apply(systemStats, "shunt", State.ACTIVE, 1f);
+            pulse.apply(systemStats, "shunt", State.OUT, .5f);
+            check(scans[0] == 2, "rejected pulse never resamples in ACTIVE or plays a capture sound");
+        } finally {
+            Global.setCombatEngine(previous);
+        }
+    }
+
     private static void escapeAndFlank() {
         var field = new Moci_ExcelsiorThreats();
         field.pulseCost = 250f;
         field.gain = field.guided = 2250f;
         field.seekers = 3;
         check(!canCollect(field, 2482f, true), "include native system pulse cost");
-        check(Moci_ExcelsiorPurge.candidate(field, 2482f, true), "clear persistent homing threat");
+        check(!Moci_ExcelsiorPurge.candidate(field, 2478f, true), "4522 + 250 + three Harpoons must not overload");
+        check(!Moci_ExcelsiorPurge.candidate(field, 2500f, true), "emergency shunt needs headroom even at exact capacity");
+        check(Moci_ExcelsiorPurge.candidate(field, 2700f, true), "clear affordable persistent homing threat");
         field.pursuit = 750f;
         check(defend(field, 5350f, 1650f, 0, false, false, true, false, false, false) == Response.PHASE,
                 "seeker on curved path, no charges");
@@ -898,28 +977,25 @@ public final class ExcelsiorRegression {
         check(defend(field, 5000f, 2000f, 2, true, true, true, false, false, false) == Response.PHASE,
                 "make space for a following pack instead of rolling too early");
         field.friendlyFire = true;
-        check(!Moci_ExcelsiorPurge.candidate(field, 2482f, false), "no allied fire in emergency pulse");
+        check(!Moci_ExcelsiorPurge.candidate(field, 2700f, false), "no allied fire in emergency pulse");
         field.friendlyFire = false;
         field.residual = 750f;
-        check(!Moci_ExcelsiorPurge.candidate(field, 2482f, false), "missile outside pulse");
+        check(!Moci_ExcelsiorPurge.candidate(field, 2700f, false), "missile outside pulse");
         field.residual = 0f;
         field.beams = 3f;
-        check(!Moci_ExcelsiorPurge.candidate(field, 2482f, false), "unsafe beam exposure");
+        check(!Moci_ExcelsiorPurge.candidate(field, 2700f, false), "unsafe beam exposure");
         field.beams = 0f;
         field.seekers = 0;
         field.guided = 0f;
         field.interceptable = field.imminent = 1035f;
-        check(!Moci_ExcelsiorPurge.candidate(field, 2482f, true), "roll beats overload for straight shots");
-        check(Moci_ExcelsiorPurge.candidate(field, 2482f, false), "unavoidable point blank volley");
-        check(Moci_ExcelsiorPurge.estimate(-5f, 50f, .5f) == 0f, "pulse within capacity");
-        check(Moci_ExcelsiorPurge.estimate(100f, 50f, .5f) == 4f, "measured overload");
-        check(Moci_ExcelsiorPurge.estimate(18f, 50f, 1f) > 4f, "no overload reduction");
-        check(Moci_ExcelsiorPurge.estimate(70f, 50f, .25f) < 2f, "additional protection");
-        check(Moci_ExcelsiorPurge.survivable(2.4f, 750f, 1f, 1f), "small controlled excess");
-        check(!Moci_ExcelsiorPurge.survivable(2.4f, 400f, 1f, 1f), "unhealthy hull");
-        check(!Moci_ExcelsiorPurge.survivable(2.4f, 750f, .67f, 1f), "unhealthy armor");
-        check(!Moci_ExcelsiorPurge.survivable(4f, 750f, 1f, 1f), "long overload");
-        check(!Moci_ExcelsiorPurge.survivable(2.4f, 750f, 1f, 1.4f), "amplified arc damage");
+        check(!Moci_ExcelsiorPurge.candidate(field, 2700f, true), "roll beats last-resort shunt for straight shots");
+        check(Moci_ExcelsiorPurge.candidate(field, 2700f, false), "unavoidable affordable point blank volley");
+        check(!Moci_ExcelsiorPurge.candidate(field, 2482f, false), "no deliberate overload on a straight volley");
+        check(Moci_PhaseShuntDriveStats.fitsAutoShunt(2322f, 2250f), "minimum residual room after native fee");
+        check(!Moci_PhaseShuntDriveStats.fitsAutoShunt(2321f, 2250f), "reject even one point below reserve");
+        check(!Moci_PhaseShuntDriveStats.fitsAutoShunt(2000f, Float.NaN), "invalid shunt value");
+        check(!Moci_PhaseShuntDriveStats.fitsAutoShunt(550f, 1000f), "launcher conflicts with incoming shot");
+        check(Moci_PhaseShuntDriveStats.fitsAutoShunt(2100f, 1000f), "affordable simultaneous shot");
         check(Moci_ExcelsiorFlank.enough(4.85f, 410f, 130f, 249f, 185f), "fund a pass and an exit");
         check(!Moci_ExcelsiorFlank.enough(2.5f, 410f, 130f, 249f, 185f), "no fuel for rear");
         check(!Moci_ExcelsiorFlank.enough(4f, 710f, 350f, 249f, 0f), "too large to traverse");
@@ -1279,6 +1355,7 @@ public final class ExcelsiorRegression {
         tacticalDecisions();
         fireControl();
         boostAndFuel();
+        shuntBudget();
         escapeAndFlank();
         JSONObject file = new JSONObject(Files.readString(Path.of(args[0])));
         for (var clip : Moci_ExcelsiorPose.Clip.values()) {

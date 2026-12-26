@@ -61,7 +61,9 @@
 
 * [威胁扫描](../src/data/subsystems/excelsior/Moci_ExcelsiorThreats.java) 通过 `getAllObjectGrid().getCheckIterator()` 查询附近实体，用弹丸相对速度预测交点。能吸收的弹、无法吸收的攻击、持续光束、追踪导弹和友方火力分开计算。
 * 对舰近炸弹按弹体行为 `PROXIMITY_FUSE` 和对舰触发距离识别。单管与双联 Flak 仍计入分流和相位决策，桶滚只计算同批来袭中的其他威胁。只对战机或导弹近炸、对舰触发距离为零的弹丸仍按直击威胁处理。已生成的爆炸交给退相路线判断。爆炸造成的结构损失仍影响撤离与入相，避免爆炸结束后才用桶滚。
-* [防御决策](../src/data/subsystems/excelsior/Moci_ExcelsiorDoctrine.java) 不再看到第一颗小弹就用掉最后一次分流。区分装甲破口、受击、低结构与下一次充能时间。对还没逼近的普通直射弹持续复查，晚一点桶滚或入相，把更多保护时间留给同一轮后续弹。不会强制触发导弹武器，也不会无条件过载吸收。
+* [防御决策](../src/data/subsystems/excelsior/Moci_ExcelsiorDoctrine.java) 不再看到第一颗小弹就用掉最后一次分流。区分装甲破口、受击、低结构与下一次充能时间。对还没逼近的普通直射弹持续复查，晚一点桶滚或入相，把更多保护时间留给同一轮后续弹。保留武器 AI 的发射决定。
+* 自动驾驶的普通分流、桶滚中分流、退相补能和[紧急分流](../src/data/subsystems/excelsior/Moci_ExcelsiorPurge.java)都会预留原生启动费，吸收后至少留出 72 点幅能空间。紧急分流不再用预估过载时长判断能否承受自伤。下令当帧若发射导弹等武器会挤占这笔空间，[火控](../src/data/subsystems/excelsior/Moci_ExcelsiorFireControl.java)仅在这一帧阻止冲突的发射。
+* 分流实际生效时，引擎已经收取启动费。自动驾驶会在移除第一枚弹之前重新核算整批目标，若空间已经不足就取消整批吸收，启动费与次数不退还。玩家手动分流保留原来的过载风险。
 * [攻击航线](../src/data/subsystems/excelsior/Moci_ExcelsiorAttackRun.java) 在两敌交错时尽量让当前目标遮挡第二艘。自由攻击时短暂记住受损、高幅能或失去防御的目标，目标不可见时不跟踪射击。临近击沉时按相对接近速度、制动能力和爆炸半径提前刹车。刚离开交叉火力时不急着使用锁枪掉头。
 * [相位出口](../src/data/subsystems/excelsior/Moci_ExcelsiorPhaseRoute.java) 对比当前位置与多种机动后的风险、吸收收益和掩护冷却。[绕后](../src/data/subsystems/excelsior/Moci_ExcelsiorFlank.java) 先估算目标的火力盲区、剩余相位时间以及出口是否被其他舰挡住。自动驾驶不为了反应堆电弧主动排空幅能，手动排散的效果保留。
 * 分流耗尽、桶滚冷却、相位也无法及时救场时，不等对方的炮弹出膛才开始加速。近距离保持一个侧移方向，必要时倒车拉开距离，仍然跟踪目标。若已在相位内，会比较退相时各候选点在敌舰预估朝向上的暴露程度，避免把当前没有弹丸当成安全。控制优先级仍让位给玩家、舰队命令、边界避让和弹道紧急规避。
