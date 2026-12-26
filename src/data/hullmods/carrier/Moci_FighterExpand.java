@@ -18,6 +18,7 @@ import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.IntervalUtil;
 import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
 import data.scripts.util.Moci_TextLoader;
 
 public class Moci_FighterExpand extends BaseHullMod {
@@ -73,21 +74,29 @@ public class Moci_FighterExpand extends BaseHullMod {
     }
 
     @Override
+    public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width,
             boolean isForModSpec) {
-        float pad = 10f;
-        float opad = 10f;
-        Color highlight = Misc.getHighlightColor();
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color good = Misc.getPositiveHighlightColor();
+        Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.limit_heading"),
-                new Color(255, 150, 150, 255), // 文字颜色
-                new Color(200, 0, 0, 150), // 背景颜色
-                Alignment.MID, // 文字位置
-                opad); // 与其他元素之间的间距
+        tooltip.addPara("重新设计的密集机库允许各中队倍增出击规模，但显著加重塔台调度与整备负担。", pad);
+        tooltip.addSectionHeading("甲板效果", Alignment.MID, opad);
+        tooltip.addPara("- 每个舰载机联队可同时部署的战机数量提升至 %s (开局快速补齐)。",
+                pad, good, FIGHTER_COUNT_MULTIPLIER + "倍");
+        tooltip.addPara("- 舰载机作战范围缩短 %s ，甲板整备率下降速度加快 %s 。",
+                pad, new Color[]{bad, bad},
+                Math.round((1f - RANGE_MULTIPLIER) * 100f) + "%",
+                Math.round((REPLACEMENT_RATE_MULT - 1f) * 100f) + "%");
 
-        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.limit_main"),
-                pad, highlight,
-                Moci_TextLoader.getHighlights(TEXT_ID, "description.limit_main_highlights").toArray(new String[0]));
+        Moci_HullmodTooltip.addWarningHeading(tooltip, "注意", opad);
+        tooltip.addPara("- 仅适用于拥有 %s 的舰船。", pad, Misc.getHighlightColor(), "飞行甲板");
     }
 
     public static class MociDeckListener implements AdvanceableListener {

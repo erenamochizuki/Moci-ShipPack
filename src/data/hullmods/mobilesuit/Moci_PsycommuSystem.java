@@ -20,6 +20,7 @@ import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.IntervalUtil;
 import com.fs.starfarer.api.util.Misc;
 
+import data.hullmods.Moci_HullmodTooltip;
 import data.scripts.combat.Moci_CollisionStateManager;
 import data.scripts.util.Moci_TextLoader;
 import data.scripts.visual.Moci_PsycommuGlowVisual;
@@ -487,72 +488,36 @@ public class Moci_PsycommuSystem extends BaseHullMod {
 
     @Override
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
-        float pad = 3f;
-        float opad = 10f;
-        Color h = Misc.getHighlightColor();
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
+        float mult = getEffectMult();
+        int speedBonus = Math.round(CAPITAL_SPEED_BONUS * mult);
+        int weaponBonus = Math.round(50f * mult);
 
-        tooltip.addPara(Moci_TextLoader.getText(getTextId(), "description.intro"), opad);
-        tooltip.addSectionHeading(Moci_TextLoader.getText(getTextId(), "description.heading"),
-                getHeadingTextColor(), //文字颜色
-                getHeadingBackgroundColor(), //背景颜色
-                Alignment.MID, // 文字位置
-                opad); // 与其他元素之间的间距
+        String intro = mult < 1f
+                ? "由活性神经组织与舰载传感器构建的准塞克谬接口，可在战术系统启动时同步放大驾驶员神经信号。"
+                : "通过脑波增幅装置将驾驶员意念直接转化为火控与机动指令，释放常规操控难以企及的极限机动。";
+        tooltip.addPara(intro, pad);
+        tooltip.addSectionHeading("战术系统启动时生效", getHeadingTextColor(), getHeadingBackgroundColor(), Alignment.MID, opad);
 
-        // 检查是否为主力舰
-        boolean isCapitalShip = hullSize == HullSize.CAPITAL_SHIP;
-        
-        if (isCapitalShip) {
-            // 主力舰获得机动性和速度加成
-            tooltip.addPara(
-                    Moci_TextLoader.getTextWithReplacements(getTextId(), "description.capital_speed",
-                            Moci_TextLoader.mapOf("speed_bonus", String.valueOf(Math.round(CAPITAL_SPEED_BONUS * getEffectMult())))),
-                    pad, good,
-                    Moci_TextLoader.getHighlightsWithReplacements(getTextId(), "description.capital_speed_highlights",
-                            Moci_TextLoader.mapOf("speed_bonus", String.valueOf(Math.round(CAPITAL_SPEED_BONUS * getEffectMult())))).toArray(new String[0]));
-            tooltip.addPara(
-                    Moci_TextLoader.getText(getTextId(), "description.capital_maneuver"),
-                    pad, good,
-                    Moci_TextLoader.getHighlights(getTextId(), "description.capital_maneuver_highlights").toArray(new String[0]));
+        if (hullSize == HullSize.CAPITAL_SHIP) {
+            tooltip.addPara("- 舰船最大航速提高 %s ，整体机动性同步提升。",
+                    pad, good, "+" + speedBonus);
         } else {
-            // 非主力舰获得射速、幅能消耗降低和穿越能力
-            tooltip.addPara(
-                    Moci_TextLoader.getText(getTextId(), "description.rof_bonus"),
-                    pad, good,
-                    Moci_TextLoader.getHighlights(getTextId(), "description.rof_bonus_highlights").toArray(new String[0]));
-            tooltip.addPara(
-                    Moci_TextLoader.getText(getTextId(), "description.flux_reduction"),
-                    pad, good,
-                    Moci_TextLoader.getHighlights(getTextId(), "description.flux_reduction_highlights").toArray(new String[0]));
-            
-            // 检查是否为护卫舰且安装了机动兵器ID卡
-            boolean isFrigateWithIDCard = (hullSize == HullSize.FRIGATE) && 
-                                         (ship != null && ship.getVariant() != null && 
-                                          ship.getVariant().hasHullMod("Moci_MobileSuits"));
-            
-            // 只有非护卫舰或未安装机动兵器ID卡的护卫舰才显示穿越能力
+            tooltip.addPara("- 武器射速提高 %s ，武器幅能消耗降低 %s 。",
+                    pad, new Color[]{good, good}, weaponBonus + "%", weaponBonus + "%");
+
+            boolean isFrigateWithIDCard = (hullSize == HullSize.FRIGATE)
+                    && (ship != null && ship.getVariant() != null && ship.getVariant().hasHullMod("Moci_MobileSuits"));
             if (!isFrigateWithIDCard) {
-                tooltip.addPara(
-                        Moci_TextLoader.getText(getTextId(), "description.phase_collision"),
-                        pad, h,
-                        Moci_TextLoader.getHighlights(getTextId(), "description.phase_collision_highlights").toArray(new String[0]));
+                tooltip.addPara("- 期间获得 %s 碰撞判定，可穿越友方舰船与障碍物。",
+                        pad, hl, "战机级");
             }
         }
 
-        tooltip.addPara(
-                Moci_TextLoader.getText(getTextId(), "description.newtype_time"),
-                pad, good,
-                Moci_TextLoader.getHighlights(getTextId(), "description.newtype_time_highlights").toArray(new String[0]));
-
-/*
-        if (!isForModSpec && ship != null) {
-            if (!ship.getCaptain().isDefault()) {
-                tooltip.addPara("该舰船已有军官，可以获得上述效果。", opad, good);
-            } else {
-                tooltip.addPara("该舰船没有军官，无法激活精神感应框架系统。", opad, Misc.getNegativeHighlightColor());
-            }
-        }
-
- */
+        tooltip.addPara("- 若驾驶员具备 %s 资质，系统生效期间额外获得 %s 本舰时流加速。",
+                pad, new Color[]{hl, good}, "新人类", String.format("%.1f倍", NEWTYPE_TIME_MULT));
     }
 }

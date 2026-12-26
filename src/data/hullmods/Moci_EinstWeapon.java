@@ -11,6 +11,8 @@ import com.fs.starfarer.api.combat.ArmorGridAPI;
 import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
 import data.scripts.util.Moci_TextLoader;
 
@@ -143,6 +145,27 @@ public class Moci_EinstWeapon extends BaseHullMod {
         return null;
     }
     
+    @Override
+    public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color good = Misc.getPositiveHighlightColor();
+
+        tooltip.addPara("经原生种异化改造的类生物舰体，受损装甲与结构会在战斗中自主再生。", pad);
+        tooltip.addSectionHeading("再生特性", Alignment.MID, opad);
+        tooltip.addPara("- 战斗中每秒自动修复 %s 最大结构值与 %s 装甲。",
+                pad, new Color[]{good, good},
+                String.format("%.1f%%", HULL_REPAIR_RATE),
+                String.format("%.1f%%", ARMOR_REPAIR_RATE));
+        tooltip.addPara("- 舰船战损后 %s 可打捞回收。", pad, good, "必定");
+    }
+
     @Override
     public boolean isApplicableToShip(ShipAPI ship) {
         return ship != null;

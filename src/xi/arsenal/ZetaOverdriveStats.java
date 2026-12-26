@@ -1,5 +1,7 @@
 package xi.arsenal;
 
+import data.scripts.combat.Moci_ProjectileVisuals;
+
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.listeners.CombatListenerManagerAPI;
@@ -22,7 +24,7 @@ public final class ZetaOverdriveStats implements AutoCloseable,DamageTakenModifi
     public static final String HULL_ID="Moci_MSZ_006",SABRE_ID="Moci_MSZ_006_arm_left_gun_Sabre",RAM_ID="Moci_MSZ_006_shield_ram";
     public static final float DAMAGE=1.35f,RANGE=1.5f,AIM_TURN=2f,SPREAD=.45f,VISUAL_WIDTH=1.7f,BEAM_TAKEN=.5f;
     private static final float SABER_RANGE_MULTIPLIER = 2.4f;
-    private static final int MAX_WEAPONS=256,MAX_BEAMS=256,MAX_RAYS=64,MAX_PROJECTILES=4096;
+    private static final int MAX_WEAPONS=256,MAX_BEAMS=256,MAX_RAYS=64;
     private static final float EPS=.0001f;
     private static final String ORIGINAL_BIOSENSOR="Moci_BioSensor";
     private final ShipAPI ship;
@@ -70,7 +72,9 @@ public final class ZetaOverdriveStats implements AutoCloseable,DamageTakenModifi
     private void bindDamageRouter(){
         CombatEngineAPI current=Global.getCombatEngine();if(current==null)return;
         if(boundEngine!=null&&boundEngine!=current)throw new IllegalStateException("Zeta overdrive helper cannot cross native battles");
-        if(damageListeners==null){boundEngine=current;damageListeners=current.getListenerManager();damageListeners.addListener(this);}
+        if(damageListeners==null){boundEngine=current;damageListeners=current.getListenerManager();damageListeners.addListener(this);
+            Moci_ProjectileVisuals.world(current, new RayCoating());
+        }
     }
     /** Cancel only the original F's physical RoF/cost entries, retaining their keys and foreign mods. */
     private void compensatePhysicalBioSensor(){
@@ -188,13 +192,6 @@ public final class ZetaOverdriveStats implements AutoCloseable,DamageTakenModifi
                 GL11.glColor4f(.8f,.28f,1,alpha*(1-phase)*.3f);GL11.glBegin(GL11.GL_LINE_LOOP);
                 float angle=(float)Math.toRadians(ship.getFacing());for(int n=0;n<64;n++){double a=n*Math.PI*2/64;float x=(float)Math.cos(a)*radius*(waveRider?1.4f:1),y=(float)Math.sin(a)*radius*(waveRider?.7f:1);
                     GL11.glVertex2f(ship.getLocation().x+x*(float)Math.cos(angle)-y*(float)Math.sin(angle),ship.getLocation().y+x*(float)Math.sin(angle)+y*(float)Math.cos(angle));}GL11.glEnd();}
-            int scanned=0,drawn=0;for(DamagingProjectileAPI projectile:engine.getProjectiles()){
-                if(scanned++>=MAX_PROJECTILES||drawn>=MAX_RAYS)break;
-                if(projectile.getSource()!=ship||!isOpticalWeapon(projectile.getWeapon())||projectile.getSpawnType()!=ProjectileSpawnType.BALLISTIC_AS_BEAM||projectile.isExpired())continue;
-                Vector2f from=projectile.getTailEnd(),to=projectile.getLocation();float dx=to.x-from.x,dy=to.y-from.y,len=(float)Math.hypot(dx,dy);if(!Float.isFinite(len)||len<=0)continue;
-                float width=projectile.getProjectileSpec()==null?15:projectile.getProjectileSpec().getWidth();
-                ribbon(from,to,-dy/len,dx/len,width*blend(VISUAL_WIDTH,effect),alpha*clamp(projectile.getBrightness())*.18f);drawn++;
-            }
         }finally{GL20.glUseProgram(program);GL13.glActiveTexture(texture);GL11.glPopAttrib();}
     }
     void renderLoweredBackpack(SpriteAPI sprite,float x,float y,float angle,ViewportAPI viewport){
@@ -202,6 +199,49 @@ public final class ZetaOverdriveStats implements AutoCloseable,DamageTakenModifi
         ZetaOverdriveCoating.renderBackpack(sprite,x,y,angle,ship.getCombinedAlphaMult(),effect,
                 viewport.getAlphaMult(),boundEngine.getTotalElapsedTime(false));
     }
+    private final class RayCoating extends Moci_ProjectileVisuals.Effect {
+        @Override public boolean isExpired() { return closed || !ship.isAlive() || ship.wasRemoved(); }
+
+        @Override public void render(CombatEngineLayers layer, ViewportAPI viewport) {
+            if (effect <= 0f || boundEngine == null) return;
+            List<DamagingProjectileAPI> shots = Moci_ProjectileVisuals.rays(boundEngine, ship);
+            if (shots.isEmpty()) return;
+            float alpha = effect * clamp(viewport.getAlphaMult());
+            int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+            int texture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+            GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
+            try {
+                GL20.glUseProgram(0);
+                GL13.glActiveTexture(GL13.GL_TEXTURE0);
+                GL11.glDisable(GL11.GL_TEXTURE_2D);
+                GL11.glDisable(GL11.GL_ALPHA_TEST);
+                GL11.glDisable(GL11.GL_DEPTH_TEST);
+                GL11.glDepthMask(false);
+                GL11.glEnable(GL11.GL_BLEND);
+                GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+                GL11.glShadeModel(GL11.GL_SMOOTH);
+                int drawn = 0;
+                for (int i = 0; i < shots.size() && drawn < MAX_RAYS; i++) {
+                    DamagingProjectileAPI projectile = shots.get(i);
+                    if (projectile.getSource() != ship || !isOpticalWeapon(projectile.getWeapon())
+                            || projectile.getSpawnType() != ProjectileSpawnType.BALLISTIC_AS_BEAM || projectile.isExpired()) continue;
+                    Vector2f from = projectile.getTailEnd(), to = projectile.getLocation();
+                    float dx = to.x - from.x, dy = to.y - from.y, lengthSq = dx * dx + dy * dy;
+                    if (!Float.isFinite(lengthSq) || lengthSq <= 0f) continue;
+                    float inv = 1f / (float) Math.sqrt(lengthSq);
+                    float width = projectile.getProjectileSpec() == null ? 15 : projectile.getProjectileSpec().getWidth();
+                    ribbon(from, to, -dy * inv, dx * inv, width * blend(VISUAL_WIDTH, effect),
+                            alpha * clamp(projectile.getBrightness()) * .18f);
+                    drawn++;
+                }
+            } finally {
+                GL20.glUseProgram(program);
+                GL13.glActiveTexture(texture);
+                GL11.glPopAttrib();
+            }
+        }
+    }
+
     private static void ribbon(Vector2f a,Vector2f b,float nx,float ny,float width,float alpha){
         float half=width*.5f;GL11.glBegin(GL11.GL_QUAD_STRIP);
         // Transparent outer edges retain the native bright core without a hard rectangular band.

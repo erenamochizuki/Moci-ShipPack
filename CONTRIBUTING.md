@@ -1,7 +1,7 @@
 # 参与开发指南
 
 「Moci的随意之作」（mod id `moci_shippack`）的协作说明：环境搭建、构建、分支流程和项目规则。
-使用 AI 编程工具的话，请让它先读本文件（Codex 等工具会自动读根目录的 `AGENTS.md`，那里指向本文件）。
+使用 AI 编程工具的话，请让它按任务查阅本文件的相关章节（Codex 等工具会自动读根目录的 `AGENTS.md`，那里指向本文件）。
 
 ## 仓库里有什么
 
@@ -19,7 +19,7 @@
 
 - **JDK 17**（`release 17`）。用 JDK 21 编译产物也能运行，但会少一批 `Outer$1` 合成类，和正式发布的 jar 不一致，建议统一用 17。
 - **Maven 3.8+**。
-- **[MechLib 1.2.0](https://github.com/erenamochizuki/MechLib/releases/tag/v1.2.0) 或兼容后续版**。船包使用 `AtmosphereAPI` 和 `FunnelAPI`。先构建同级 `../MechLib` 工程，或将相应的 `MechLib.jar` 放入 `lib/`。可用 `-Dmoci.mechlib.jar=D:/path/to/MechLib.jar` 覆盖。游戏安装时同时更新 MechLib 的 JAR 和数据。内容注册见 `MociShipPack/data/config/mechlib/`，详见 MechLib 的 `docs/接入指南.md`。
+- **[MechLib 1.3.1](https://github.com/erenamochizuki/MechLib/releases/tag/v1.3.1) 或兼容后续版**。船包使用 `AtmosphereAPI`、`FunnelAPI` 和 `FunnelSortieStats`。先构建同级 `../MechLib` 工程，或将相应的 `MechLib.jar` 放入 `lib/`。可用 `-Dmoci.mechlib.jar=D:/path/to/MechLib.jar` 覆盖。游戏安装时同时更新 MechLib 的 JAR 和数据。内容注册见 `MociShipPack/data/config/mechlib/`，详见 MechLib 的 `docs/接入指南.md`。
 - **Starsector 0.98a**，并安装这些前置 mod：LazyLib、MagicLib、LunaLib、GraphicsLib、BoxUtil、Nexerelin、**独立版 Moci的贴膜盾前置 1.0.0**（`moci_filmshield`，须包含 `ShieldProfile.Builder.nativeShieldArc` 接口）。
 
 ## 构建
@@ -68,6 +68,8 @@ mvn package
 
 ## 项目规则
 
+- **自绘弹体与手动尾迹共用一个管理器。** 按[弹体特效规范](docs/Moci_弹体特效规范.md)区分随弹层和路径余迹，都交给 `Moci_ProjectileVisuals`。MagicLib 的 CSV 自动尾迹保持原有入口。崇高无匹两门超分流武器由 Java 手动发射尾迹，纳入统一管理。
+- 编写玩家可见的船插说明时，按[船插说明设计规范](docs/hullmod-tooltip-guide.md)处理三色高亮、表格和 `%s` 两侧的空格。
 - **内置武器的 `hints` 必须包含 `SYSTEM`。** 新增或修改舰体、皮肤、内置槽装配方案或脚本注册的内置武器时，核对本 mod 的 `data/weapons/weapon_data.csv`，保留原有瞄准、点防御和开火提示。可自由拆装的预装武器使用普通武器 ID；同一火炮兼有内置和可拆装用途时，内置版单独注册 ID，可复用贴图和弹体。
 - **禁止用 `devMode` 当开关。** 不要用 `Global.getSettings().isDevMode()`（或 `ENABLE_DEBUG_LOGS || devMode`）控制功能、关键逻辑或排查日志。需要常驻排查日志时，用项目内的明确开关或专用日志前缀（例如 `[MOCI-ENGINE]`）。
 - **反射能不用尽量不用。** 先找公开 API 的做法。游戏会拦截 mod 使用 `java.lang.reflect`（编译能过，进游戏才报 `SecurityException: File access and reflection are not allowed to scripts`）。非用不可时走 `java.lang.invoke.MethodHandles`（`Moci_Util` 里有现成写法），并做好查找失败时的降级，不能让战斗崩溃。

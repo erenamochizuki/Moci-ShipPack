@@ -1,18 +1,14 @@
 package data.scripts.weapons.misc;
 
-import com.fs.starfarer.api.Global;
+import data.scripts.combat.Moci_ProjectileVisuals;
+
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.util.IntervalUtil;
 import org.lazywizard.lazylib.MathUtils;
 import org.lazywizard.lazylib.VectorUtils;
-import org.lazywizard.lazylib.combat.CombatUtils;
 import org.lwjgl.util.vector.Vector2f;
 
 import java.awt.*;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 public class Moci_Weapon3Effect implements EveryFrameWeaponEffectPlugin, OnFireEffectPlugin {
 
@@ -25,9 +21,6 @@ public class Moci_Weapon3Effect implements EveryFrameWeaponEffectPlugin, OnFireE
     // 开火特效范围
     private static final float FIRE_EFFECT_RANGE = 50f;
 
-    private final IntervalUtil arcTimer = new IntervalUtil(ARC_INTERVAL, ARC_INTERVAL);
-    // 存储弹体和它们的历史位置
-    private final Map<DamagingProjectileAPI, Vector2f> projectileHistory = new HashMap<DamagingProjectileAPI, Vector2f>();
     // 充能阶段参数
     private static final float CHARGE_ARC_INTERVAL = 0.1f; // 充能电弧间隔
     private static final int CHARGE_ARC_COUNT = 4; // 充能阶段电弧生成次数
@@ -82,73 +75,58 @@ public class Moci_Weapon3Effect implements EveryFrameWeaponEffectPlugin, OnFireE
             effectLevel = 0f;
             chargeArcTimer.setElapsed(0f);
         }
-        // 更新电弧计时器
-        arcTimer.advance(amount);
+    }
 
-        // 获取所有属于该武器的弹体
-        List<DamagingProjectileAPI> projectiles = new ArrayList<DamagingProjectileAPI>();
-        for (DamagingProjectileAPI proj : CombatUtils.getProjectilesWithinRange(weapon.getLocation(), 1000f)) {
-            if (weapon == proj.getWeapon() && engine.isEntityInPlay(proj) && !proj.isExpired()) {
-                projectiles.add(proj);
-            }
+    private static final class ArcTrail extends Moci_ProjectileVisuals.Emitter {
+        private final DamagingProjectileAPI proj;
+        private final CombatEngineAPI engine;
+        private Vector2f lastPos;
+        private float clock;
+
+        ArcTrail(CombatEngineAPI engine, DamagingProjectileAPI proj) {
+            this.proj = proj;
+            this.engine = engine;
+            this.lastPos = new Vector2f(proj.getLocation());
         }
 
-        // 生成电弧效果
-        if (arcTimer.intervalElapsed()) {
-            for (DamagingProjectileAPI proj : projectiles) {
-                Vector2f currentPos = new Vector2f(proj.getLocation());
-                Vector2f lastPos = projectileHistory.get(proj);
+        @Override public void advance(float amount) {
+            if (proj.getWeapon() == null || !MathUtils.isWithinRange(proj.getWeapon().getLocation(), proj.getLocation(), 1000f)) return;
+            clock += amount;
+            if (clock < ARC_INTERVAL) return;
+            clock %= ARC_INTERVAL;
+            Vector2f currentPos = proj.getLocation();
+            for (int i = 0; i < ARC_COUNT; i++) {
+                // 使用线性插值计算路径上的点
+                float lerp = MathUtils.getRandomNumberInRange(0f, 1f);
+                Vector2f arcPos = new Vector2f(
+                        lastPos.x + (currentPos.x - lastPos.x) * lerp,
+                        lastPos.y + (currentPos.y - lastPos.y) * lerp
+                );
 
-                if (lastPos == null) {
-                    projectileHistory.put(proj, currentPos);
-                    continue;
-                }
+                // 添加随机偏移，使用世界坐标而非相对坐标
+                Vector2f randomOffset = MathUtils.getRandomPointInCircle(
+                        new Vector2f(0, 0),
+                        MathUtils.getRandomNumberInRange(10f, ARC_RANDOM_OFFSET)
+                );
+                arcPos = Vector2f.add(arcPos, randomOffset, null);
 
-                for (int i = 0; i < ARC_COUNT; i++) {
-                    // 使用线性插值计算路径上的点
-                    float lerp = MathUtils.getRandomNumberInRange(0f, 1f);
-                    Vector2f arcPos = new Vector2f(
-                            lastPos.x + (currentPos.x - lastPos.x) * lerp,
-                            lastPos.y + (currentPos.y - lastPos.y) * lerp
-                    );
-
-                    // 添加随机偏移，使用世界坐标而非相对坐标
-                    Vector2f randomOffset = MathUtils.getRandomPointInCircle(
-                            new Vector2f(0, 0),
-                            MathUtils.getRandomNumberInRange(10f, ARC_RANDOM_OFFSET)
-                    );
-                    arcPos = Vector2f.add(arcPos, randomOffset, null);
-
-                    // 生成电弧视觉效果
-                    engine.spawnEmpArcVisual(
-                            lastPos, null, // 不再绑定到舰船
-                            arcPos, null,  // 不再绑定到舰船
-                            MathUtils.getRandomNumberInRange(5f, 15f),
-                            new Color(255, 100, 100, 100),
-                            new Color(255, 255, 255, 150)
-                    );
-                }
-
-                projectileHistory.put(proj, currentPos);
+                // 生成电弧视觉效果
+                engine.spawnEmpArcVisual(
+                        lastPos, null, // 不再绑定到舰船
+                        arcPos, null,  // 不再绑定到舰船
+                        MathUtils.getRandomNumberInRange(5f, 15f),
+                        new Color(255, 100, 100, 100),
+                        new Color(255, 255, 255, 150)
+                );
             }
-        }
-
-        // 清理已销毁的弹体记录
-        List<DamagingProjectileAPI> toRemove = new ArrayList<DamagingProjectileAPI>();
-        for (DamagingProjectileAPI proj : projectileHistory.keySet()) {
-            if (!engine.isEntityInPlay(proj) || proj.isExpired()) {
-                toRemove.add(proj);
-            }
-        }
-        for (DamagingProjectileAPI proj : toRemove) {
-            projectileHistory.remove(proj);
+            lastPos = new Vector2f(currentPos);
         }
     }
 
     @Override
     public void onFire(DamagingProjectileAPI projectile, WeaponAPI weapon, CombatEngineAPI engine) {
         // 初始化弹体历史位置
-        projectileHistory.put(projectile, new Vector2f(projectile.getLocation()));
+        Moci_ProjectileVisuals.attach(engine, projectile, new ArcTrail(engine, projectile));
 
         // 在武器发射点周围生成电弧特效
         Vector2f firePoint = new Vector2f(projectile.getLocation());

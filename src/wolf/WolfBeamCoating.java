@@ -4,6 +4,11 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.listeners.DamageTakenModifier;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
+import java.awt.Color;
 import org.lwjgl.util.vector.Vector2f;
 
 /** Passive optical armor on the Lupus Rex. The native armor grid resolves the transmitted damage. */
@@ -27,6 +32,30 @@ public final class WolfBeamCoating extends BaseHullMod {
         if(ship.isAlive() && "Moci_ASW_G_08".equals(ship.getHullSpec().getBaseHullId())
                 && !ship.isDoNotRenderSprite() && !ship.getCustomData().containsKey(WolfControls.CONTROLLER))
             WolfArmorOutline.resting(ship);
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(ShipAPI.HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
+        Color bad = Misc.getNegativeHighlightColor();
+
+        tooltip.addPara("覆于装甲表层的被动光学纳米层压涂层，专精偏折光束与电磁冲击。", pad);
+        tooltip.addSectionHeading("涂层效果", Alignment.MID, opad);
+        tooltip.addPara("- 光束照射装甲时， %s 能量沿甲面偏折，仅余 %s 由装甲与结构承受。",
+                pad, new Color[]{good, hl}, "93.5%", "5%");
+        tooltip.addPara("- 另有 %s 光束能量被吸收并转化为 %s (不会直接触发过载)。",
+                pad, new Color[]{bad, hl}, "1.5%", "软幅能");
+        tooltip.addPara("- 免疫 %s 伤害与 %s 环境影响，且在 %s 期间涂层持续生效。",
+                pad, new Color[]{good, good, good}, "EMP", "日冕", "过载");
     }
 
     private static final class BeamHeat implements DamageTakenModifier {

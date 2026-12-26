@@ -73,13 +73,13 @@ final class Moci_NZ666FunnelOrbit {
         if (!offsets.isEmpty()) offsets.set(0, muzzle);
     }
 
-    void assign(Moci_NZ666FunnelControl.Sortie sortie, CombatEntityAPI enemy, Vector2f origin) {
+    void assign(Moci_NZ666FunnelControl.Sortie sortie, CombatEntityAPI enemy, Vector2f origin, float speedMult) {
         surrounding = enemy instanceof ShipAPI ship && !ship.isFighter();
         if (!surrounding) return;
         slot = sortie.nextPosition(enemy);
         rotation = sortie.rotation;
         Vector2f p = enemy.getLocation();
-        float travel = (float) Math.hypot(p.x - origin.x, p.y - origin.y) * (1f / Moci_NZ666Funnel.TRANSIT_SPEED);
+        float travel = (float) Math.hypot(p.x - origin.x, p.y - origin.y) / (Moci_NZ666Funnel.TRANSIT_SPEED * speedMult);
         // The first four form two opposing pairs, even on a short command. Later
         // groups share a clock so the near side waits briefly for the far side.
         firstStrike = sortie.departure + travel + .46f + .13f * ((slot >> 2) % 3);
@@ -101,7 +101,7 @@ final class Moci_NZ666FunnelOrbit {
         return y * (float) Math.sin(tilt);
     }
 
-    boolean choose(Moci_NZ666Funnel craft, Moci_NZ666FunnelControl control, float range) {
+    boolean choose(Moci_NZ666Funnel craft, Moci_NZ666FunnelControl control, float range, float transitSpeed) {
         Vector2f p = craft.drone.getLocation(), goal = craft.goal;
         CombatEntityAPI target = craft.target;
         float size = Moci_NZ666FunnelStop.targetRadius(target);
@@ -113,7 +113,7 @@ final class Moci_NZ666FunnelOrbit {
             goal.translate(center.x, center.y);
             if (!control.stops.allowed(goal, craft.drone, target, range, control.engine)) continue;
             // Lead once. A fresh clearance check on arrival protects a moving target.
-            float travel = (float) Math.hypot(goal.x - p.x, goal.y - p.y) * (1.04f / Moci_NZ666Funnel.TRANSIT_SPEED);
+            float travel = (float) Math.hypot(goal.x - p.x, goal.y - p.y) * (1.04f / transitSpeed);
             Vector2f v = target.getVelocity();
             goal.translate(v.x * travel, v.y * travel);
             beginLeg(p, goal, height);

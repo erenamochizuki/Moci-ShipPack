@@ -56,34 +56,23 @@ public class Moci_HighEnergyFocus extends BaseHullMod {
 
 
     @Override
+    public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
-
-        float pad = 8f;
-        float opad = 5f;
-
-        Color h = Misc.getHighlightColor();
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        // 添加详细描述内容
-        tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.warning_heading"),
-                new Color(255,150,150,255), //文字颜色
-                new Color(200,0,0,150), //背景颜色
-                Alignment.MID, // 文字位置
-                opad); // 与其他元素之间的间距
+        tooltip.addPara("将战术系统供能线路常驻并入能量武器总线，令能量火力大幅暴涨。", pad);
+        tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
+        tooltip.addPara("- 所有能量武器伤害提高 %s 。", pad, good, Math.round(ENERGY_DAMAGE_BONUS * 100f) + "%");
 
-        tooltip.addPara(Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.damage_bonus",
-                        Moci_TextLoader.mapOf("damage_bonus", String.valueOf((int)(ENERGY_DAMAGE_BONUS * 100)))),
-                pad, h,
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.damage_bonus_highlights",
-                        Moci_TextLoader.mapOf("damage_bonus", String.valueOf((int)(ENERGY_DAMAGE_BONUS * 100)))).toArray(new String[0]));
-        tooltip.addPara(Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.flux_penalty",
-                        Moci_TextLoader.mapOf("flux_penalty", String.valueOf((int)((ENERGY_FLUX_MULT - 1) * 100)))),
-                pad, bad,
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.flux_penalty_highlights",
-                        Moci_TextLoader.mapOf("flux_penalty", String.valueOf((int)((ENERGY_FLUX_MULT - 1) * 100)))).toArray(new String[0]));
-        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.disable_system"), pad, bad,
-                Moci_TextLoader.getHighlights(TEXT_ID, "description.disable_system_highlights").toArray(new String[0]));
-
-
+        Moci_HullmodTooltip.addWarningHeading(tooltip, "注意", opad);
+        tooltip.addPara("- 所有能量武器幅能消耗增加 %s 。", pad, bad, Math.round((ENERGY_FLUX_MULT - 1f) * 100f) + "%");
+        tooltip.addPara("- 舰船的 %s 将被完全禁用。", pad, bad, "战术系统");
     }
 }

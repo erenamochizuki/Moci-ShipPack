@@ -965,8 +965,22 @@ public final class ExcelsiorRegression {
         String[] slots = {"WS0001", "WS0002", "WS0006", "WS0005"};
         for (int i = 0; i < slots.length; i++) check(Moci_ExcelsiorPose.port(slots[i]) == 2 * i, slots[i]);
         check(Moci_ExcelsiorPose.port("blah") < 0, "fake weapon");
+        check((Moci_ExcelsiorBand.ARC.color(false).getRGB() & 0xffffff) == 0xa46fff, "violet rail");
+        check((Moci_ExcelsiorBand.SURGE.color(false).getRGB() & 0xffffff) == 0xff3e5f, "rose rail");
+        check((Moci_ExcelsiorBand.SURGE.core(false).getRGB() & 0xffffff) == 0xffcbd4, "rose core");
+        check((Moci_ExcelsiorBand.SURGE.tail(false).getRGB() & 0xffffff) == 0xcd1949, "rose trail");
+        check((Moci_ExcelsiorBand.SURGE.color(true).getRGB() & 0xffffff) == 0xff1810, "rotary unchanged");
         int[] bands = {0, 400, 1200, 2400, 4000, 6000};
+        float[] lengths = {173.6f, 241.28f, 308.96f, 376.64f, 444.32f, 512f};
+        float[] ripples = {0f, 0f, 0f, .5f, .75f, 1f};
         for (int i = 0; i < bands.length; i++) {
+            var rail = Moci_ExcelsiorBand.at(i);
+            float speed = 1000f + 120f * i;
+            for (float v : new float[]{speed, speed * 1.25f, 0f}) {
+                float distance = rail.cannonTrailLife(v) * (v > 0f ? v : speed);
+                check(Math.abs(distance - lengths[i]) < .001f, "rail trail distance " + i);
+            }
+            check(rail.cannonDistortionScale() == ripples[i], "Mjolnir flight ripple " + i);
             check(Moci_FluxShuntOnFireEffect.tier(bands[i]) == i, "lower bound");
             check(Moci_FluxShuntOnFireEffect.tier(bands[i] - .01f) == Math.max(i - 1, 0), "upper bound");
             for (boolean mg : new boolean[]{false, true}) {

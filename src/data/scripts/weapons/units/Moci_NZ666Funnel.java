@@ -14,7 +14,8 @@ final class Moci_NZ666Funnel {
     static final String HULL = "Moci_NZ_666_funnel";
     static final float TRANSIT_SPEED = 1300f;
     enum Phase { DOCKED, CLEARING, MANEUVER, FIRE_HOLD, RETURN }
-    private static final int BURSTS = 3;
+    private static final int BASE_BURSTS = 3;
+    private static final float BASE_FLIGHT_TIME = 12f;
     private static final float BURST_TIME = .17f;
     private static final float IDLE_FLAME_LENGTH = 4f, FULL_FLAME_LENGTH = 84f;
     final Moci_NZ666FunnelBay bay;
@@ -33,6 +34,8 @@ final class Moci_NZ666Funnel {
     float settleTime, fireAt, entryFacing;
     Moci_NZ666FunnelOrbit orbit;
     int bursts;
+    int burstLimit = BASE_BURSTS;
+    float flightLimit = BASE_FLIGHT_TIME;
     private final Vector2f lastShotPosition = new Vector2f();
     private boolean hasLastShot, pulseStarted;
     private float pulseStartAge;
@@ -78,6 +81,9 @@ final class Moci_NZ666Funnel {
             orbit.launch(drone, gun);
         }
         sortie = order;
+        // One launch fixes the attack budget and time limit, including any later target reassignment.
+        burstLimit = bay.sortieStats.attackCount(BASE_BURSTS);
+        flightLimit = BASE_FLIGHT_TIME * bay.sortieStats.activeTimeMult();
         assign(enemy);
         outboard();
         drone.setFacing(bearing(dock, goal));
@@ -97,8 +103,8 @@ final class Moci_NZ666Funnel {
     private void assign(CombatEntityAPI enemy) {
         target = enemy;
         bursts = 0;
-        if (orbit != null) orbit.assign(sortie, enemy, bay.cover.getShip().getLocation());
-        crossingBurst = enemy instanceof ShipAPI hull && !hull.isFighter() ? sortie.variation.nextInt(BURSTS) : -1;
+        if (orbit != null) orbit.assign(sortie, enemy, bay.cover.getShip().getLocation(), bay.sortieStats.moveSpeedMult());
+        crossingBurst = enemy instanceof ShipAPI hull && !hull.isFighter() ? sortie.variation.nextInt(burstLimit) : -1;
         beginManeuver();
     }
 
@@ -121,7 +127,7 @@ final class Moci_NZ666Funnel {
     private boolean chooseStop(Moci_NZ666FunnelControl control, float transitSpeed) {
         Random random = sortie.variation;
         float range = gun.getRange();
-        if (orbit != null && orbit.surrounding && orbit.choose(this, control, range)) return true;
+        if (orbit != null && orbit.surrounding && orbit.choose(this, control, range, transitSpeed)) return true;
         // Fighters, missiles and obstructed formations keep free, individually checked stops.
         float extent = range + Moci_NZ666FunnelStop.targetRadius(target);
         Vector2f center = target.getLocation();
@@ -160,7 +166,10 @@ final class Moci_NZ666Funnel {
     }
 
     void remove(CombatEngineAPI engine) {
-        if (drone != null && engine.isEntityInPlay(drone)) engine.removeEntity(drone);
+        if (drone != null) {
+            FunnelAPI.unbindDrone(drone);
+            if (engine.isEntityInPlay(drone)) engine.removeEntity(drone);
+        }
         drone = null;
         target = null;
         gun = null;
@@ -175,7 +184,7 @@ final class Moci_NZ666Funnel {
         if (phase == Phase.DOCKED) {
             if (bay.online()) {
                 float rate = Moci_NZ666Psycommu.cycleRate(control.ship) * (control.nightingale ? 2f : 1f);
-                recharge = Math.max(0, recharge - dt * rate);
+                recharge = Math.max(0, recharge - dt * rate * bay.sortieStats.rechargeRateMult());
             }
             return;
         }
@@ -185,14 +194,14 @@ final class Moci_NZ666Funnel {
         }
         lifetime += dt;
         age += dt;
-        boolean canAttack = lifetime <= 12f && control.hostile(target);
+        boolean canAttack = lifetime <= flightLimit && control.hostile(target);
         if (phase == Phase.FIRE_HOLD && (!canAttack
                 || !control.stops.allowed(firePosition,drone,target,gun.getRange(),control.engine))) {
             gun.stopFiring();
             beginManeuver();
         }
         if (phase != Phase.RETURN && !canAttack) {
-            CombatEntityAPI next = lifetime <= 12f ? sortie.replacement(control) : null;
+            CombatEntityAPI next = lifetime <= flightLimit ? sortie.replacement(control) : null;
             if (next == null) phase = Phase.RETURN;
             else { boolean clearing = phase == Phase.CLEARING; assign(next); if (clearing) phase = Phase.CLEARING; }
         }
@@ -200,7 +209,8 @@ final class Moci_NZ666Funnel {
         float oldX = p.x, oldY = p.y, facing = drone.getFacing();
         float oldDepth = orbit == null ? 0f : orbit.depth();
         // These drones move by script, so the mother's psychoframe bonus must scale their world displacement.
-        float speedMult = control.nightingale ? PsychoframeHiNuSupport.movementMult(control.ship) : 1f;
+        float speedMult = bay.sortieStats.moveSpeedMult()
+                * (control.nightingale ? PsychoframeHiNuSupport.movementMult(control.ship) : 1f);
         float travelStep = dt * speedMult;
         boolean firing = false;
         switch (phase) {
@@ -269,7 +279,7 @@ final class Moci_NZ666Funnel {
                 }
                 if (complete
                         && !gun.isFiring() && gun.getChargeLevel() <= .001f) {
-                    if (++bursts == BURSTS) nextTargetOrReturn(sortie.overflow(control));
+                    if (pulseStarted && ++bursts >= burstLimit) nextTargetOrReturn(sortie.overflow(control));
                     else beginManeuver();
                 }
             }
@@ -277,7 +287,12 @@ final class Moci_NZ666Funnel {
                 outboard();
                 if (finalApproach) goal.set(dock);
                 facing = bearing(p, goal);
-                if (move(p, goal, (finalApproach ? 850 : TRANSIT_SPEED)*travelStep)) {
+                float returnStep = (finalApproach ? 850 : TRANSIT_SPEED) * travelStep;
+                if (speedMult < 1f) {
+                    // A slowing effect must not leave a returning unit permanently behind a moving carrier.
+                    returnStep = Math.max(returnStep, (control.ship.getVelocity().length() + 60f) * dt);
+                }
+                if (move(p, goal, returnStep)) {
                     if (finalApproach) { remove(control.engine); return; }
                     finalApproach = true;
                 }

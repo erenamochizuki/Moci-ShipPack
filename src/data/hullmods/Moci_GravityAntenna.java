@@ -33,7 +33,7 @@ public class Moci_GravityAntenna extends BaseLogisticsHullMod {
     public String getUnapplicableReason(ShipAPI ship) {
         // 检查是否已经安装了重力波接收器
         if (ship != null && ship.getVariant().hasHullMod("Moci_GravityReceiver")) {
-            return Moci_TextLoader.getText(TEXT_ID, "description.unapplicable_reason");
+            return "无法与" + Moci_HullmodTooltip.getModName("Moci_GravityReceiver", "重力波接收器") + "同时安装";
         }
         return null;
     }
@@ -66,10 +66,11 @@ public class Moci_GravityAntenna extends BaseLogisticsHullMod {
 
         tooltip.addPara("将相转移引擎产生的重力波远距辐射至友军机体，实现战场无线供能。", pad);
         tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
+        String receiverName = Moci_HullmodTooltip.getModName("Moci_GravityReceiver", "重力波接收器");
         tooltip.addPara("- 覆盖范围内装备 %s 的友舰将维持峰值与战备，并持续回复 %s 。",
-                pad, new Color[]{hl, good}, "重力波接收器", "备弹");
+                pad, new Color[]{hl, good}, receiverName, "备弹");
         tooltip.addPara("- 高度集成化设计使本舰最低船员需求降低 %s 。",
                 pad, good, Math.round((1f - CREW_REDUCTION_MULT) * 100f) + "%");
-        tooltip.addPara("- 无法与 %s 同时安装。", pad, bad, "重力波接收器");
+        tooltip.addPara("- 无法与 %s 同时安装。", pad, bad, receiverName);
     }
 }

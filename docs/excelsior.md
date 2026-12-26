@@ -2,6 +2,25 @@
 
 [舰体](../MociShipPack/data/hulls/Moci_excelsior.ship) · [分流原型](../MociShipPack/data/variants/Moci_excelsior_Prototype.variant) · [武器表](../MociShipPack/data/weapons/weapon_data.csv) · [舰船表](../MociShipPack/data/hulls/ship_data.csv)
 
+## 加农炮与分流标记
+
+弹芯使用原生弹体，附加画面经 [Moci_ExcelsiorTrails](../src/data/scripts/everyframe/Moci_ExcelsiorTrails.java) 登记到 [Moci_ProjectileVisuals](../src/data/scripts/combat/Moci_ProjectileVisuals.java)。00 档与机枪保留原有 MagicLib 光带。01 至 05 档见 [Moci_ExcelsiorRailFx](../src/data/scripts/everyframe/Moci_ExcelsiorRailFx.java)，弹体退场后由世界坐标采样点继续绘制余迹。
+
+| 档位 | 随弹 | 路径余迹 | 主迹长度（游戏单位） | 雷神扭曲 |
+|---|---|---|---:|---:|
+| 00 针弹 | 原生弹芯 | MagicLib 细光带 | 173.6 | 无 |
+| 01 双脉冲 | 两处短闪 | 窄曳光 | 241.28 | 无 |
+| 02 雷神螺旋 | 保留双闪 | 四股光带向外展开，间有短电弧 | 308.96 | 无 |
+| 03 火焰彗星 | 蓝紫色热焰 | 八股火舌和独立漂移的火星 | 376.64 | 50% |
+| 04 雷枪 | 紫色十字星芒 | 带分叉的闪电 | 444.32 | 75% |
+| 05 光束麦格农 | 玫红光核、三股贴身电弧 | 缠绕放电，沿途留下原地扩张的激波环 | 512 | 100% |
+
+[Moci_ExcelsiorBand](../src/data/scripts/weapons/misc/Moci_ExcelsiorBand.java) 的 `cannonTrailLife` 以原 01、05 档的主迹长度为两端，按距离等分，开火时用弹速换算采样点寿命。表中长度指直线匀速飞行时，最新点到即将完全淡出的最早点的距离。03 的火星最多留到主迹的 1.09 倍，约 411 单位，05 的激波环最远仍是 672 单位。
+
+03 至 05 档的 `cannonDistortionScale` 以 GraphicsLib 对 `mjolnir_shot` 的 `WaveDistortion` 为基准。[attachMjolnir](../src/data/scripts/combat/Moci_ProjectileDistortionPlugin.java) 固定尺寸 50 和 `flip(true)`，强度依次为 2.5、3.75、5。波心随实弹移动，命中或开始淡出后停在末次位置，用 0.2 秒消散。机枪和 00 至 02 档加农炮不挂飞行波。枪口与命中波纹另行处理。
+
+05 档加农炮的颜色要同时核对枚举、`Moci_excelsiorcannon_shot_60.proj` 和 `Moci_light_data.csv`。机枪使用独立配色。分流锁定框属于玩家 HUD，由 [Moci_ExcelsiorLights](../src/data/subsystems/excelsior/Moci_ExcelsiorLights.java) 按目标记录入场时间，四角在 0.28 秒内收拢，内环持续旋转。资格、范围和尺寸沿用原来的 `shuntTargets`、`range` 和 `indicatorPixels`。
+
 ## 改伤害和消耗
 
 在 `weapon_data.csv` 搜索 `Moci_excelsiorcannon_`（左侧加农炮）或 `Moci_excelsiormg_`（右侧机枪）。每个后缀是一把用于生成实际弹丸的武器。**改对应行的 `damage/shot` 和 `energy/shot` 即可；后者填正数，表示每发从现有幅能中扣除多少点。** 二者独立，改伤害不会意外改变续航。
@@ -65,7 +84,7 @@
 
 * [姿态控制](../src/data/subsystems/excelsior/Moci_ExcelsiorPose.java) 读 [帧数据](../MociShipPack/data/config/Moci_Excelsior.json)。桶滚 48 帧，响尾蛇 60 帧。巡航侧倾来自桶滚中性姿态两侧各两帧。通过 `SpriteAPI` 选择图集区域，`ShipAPI.setSprite()` 换舰体，`ShaderLib.overrideShipTexture()` 换配套法线。四个发射点使用船内坐标投影到武器自己的偏移副本，结束恢复。
 * [每舰一个分层渲染器](../src/data/subsystems/excelsior/Moci_ExcelsiorLights.java) 复用 `BaseCombatLayeredRenderingPlugin`：下层喷焰、上层机身发光/相位扫光/左炮闪光、指示层的玩家准星。相位按 5 种倾角选行，在 8 个发光帧间插值；开火时按当前桶滚帧选择对应的 5 个炮身闪光样本。船离场后 `isExpired` 终止绘制。
-* 不为本船额外注册全局 `EveryFrameCombatPlugin`。只有涉及跨船共享、离场清理的 [机动与相位时钟](../src/data/subsystems/excelsior/Moci_ExcelsiorBoost.java) 和 [弹道拖尾](../src/data/scripts/everyframe/Moci_ExcelsiorTrails.java) 使用项目已有的 [CombatBus](../src/data/scripts/combat/Moci_CombatBus.java)。二者按需注册，每场各至多一个 `Moci_CombatSink`，不按舰船或子弹新增。战斗结束由总线调用 `close()`。拖尾只处理登记过的在飞弹丸。
+* 不为本船额外注册全局 `EveryFrameCombatPlugin`。只有涉及跨船共享、离场清理的 [机动与相位时钟](../src/data/subsystems/excelsior/Moci_ExcelsiorBoost.java) 和 [弹体视觉管理器](../src/data/scripts/combat/Moci_ProjectileVisuals.java) 使用项目已有的 [CombatBus](../src/data/scripts/combat/Moci_CombatBus.java)。二者按需注册，每场各至多一个 `Moci_CombatSink`，不按舰船或子弹新增。战斗结束由总线调用 `close()`。附着层只处理登记过的在飞弹丸。路径余迹独立计时，最后一段消退后回收。
 
 ## 文件入口
 

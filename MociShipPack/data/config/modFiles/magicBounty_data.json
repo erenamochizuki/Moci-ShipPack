@@ -100,7 +100,7 @@
 	"Moci_Limarch_LG": {
 	
         "trigger_memKeys_all": {
-            "$Moci_BountyExtension_unable": true,  #仅当此键为true时显示
+            "$Moci_LegacyLimarchLGBounty_Enabled": true,  #已升级为酒吧暗线事件链“猎杀雄狮”，旧版静态悬赏默认关闭
         },
 
 		"trigger_marketFaction_any": ["pirates","hegemony","sindrian_diktat", "independent", "tritachyon","luddic_church"],

@@ -9,6 +9,8 @@ import com.fs.starfarer.api.util.Misc;
 import data.scripts.util.Moci_TextLoader;
 import data.shipsystems.scripts.deepdive.Moci_DeepDiveWeaponControl;
 
+import java.awt.Color;
+
 public class Moci_PhaseSubLaunch extends BaseHullMod {
     public static final String HULLMOD_ID = "Moci_PhaseSubLaunch";
     private static final String TEXT_ID = HULLMOD_ID;
@@ -49,20 +51,25 @@ public class Moci_PhaseSubLaunch extends BaseHullMod {
     }
 
     @Override
-    public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
-        float pad = 10f;
+    public boolean shouldAddDescriptionToTooltip(ShipAPI.HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
 
-        tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.title"), Alignment.MID, pad);
-        tooltip.addPara(
-                Moci_TextLoader.getText(TEXT_ID, "description.effect_1"),
-                4f,
-                Misc.getHighlightColor(),
-                Moci_TextLoader.getHighlights(TEXT_ID, "description.effect_1_highlights").toArray(new String[0])
-        );
-        java.util.Map<String, String> bonusValues = Moci_TextLoader.mapOf(
-                "launch_bonus", String.valueOf(Math.round((SUB_LAUNCH_BONUS - 1f) * 100f)));
-        tooltip.addPara(Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.launch_bonus", bonusValues),
-                4f, Misc.getHighlightColor(),
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.launch_bonus_highlights", bonusValues).toArray(new String[0]));
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
+        Color bad = Misc.getNegativeHighlightColor();
+        int bonusPct = Math.round((SUB_LAUNCH_BONUS - 1f) * 100f);
+
+        tooltip.addPara("非常规深潜相位发射架构，进入相位深潜时隐匿雷达信号并支持水下式隐蔽潜射。", pad);
+        tooltip.addSectionHeading("相位潜射机制", Alignment.MID, opad);
+        tooltip.addPara("- 处于 %s 时，由内置或隐藏挂点发射的导弹同步进入 %s 潜航，逼近敌舰后再脱离现形。",
+                pad, new Color[]{hl, good}, "深潜状态", "相位");
+        tooltip.addPara("- 深潜期间发射的导弹，飞行速度与最大续航时间各提高 %s (脱离潜航后继续保留)。",
+                pad, good, bonusPct + "%");
+        tooltip.addPara("- 深潜期间，非内置或隐藏挂点的外置武器 %s 。", pad, bad, "无法开火");
     }
 }

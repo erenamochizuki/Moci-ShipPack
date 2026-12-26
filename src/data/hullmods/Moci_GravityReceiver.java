@@ -12,10 +12,12 @@ import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.impl.hullmods.BaseLogisticsHullMod;
 import com.fs.starfarer.api.input.InputEventAPI;
+import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.IntervalUtil;
 import com.fs.starfarer.api.util.Misc;
 import data.scripts.util.Moci_TextLoader;
+import data.scripts.weapons.wingman.Moci_FunnelDroneSortie;
 
 /**
  * 重力波接收器
@@ -56,7 +58,7 @@ public class Moci_GravityReceiver extends BaseLogisticsHullMod {
     public String getUnapplicableReason(ShipAPI ship) {
         // 检查是否已经安装了重力波天线
         if (ship != null && ship.getVariant().hasHullMod("Moci_GravityAntenna")) {
-            return Moci_TextLoader.getText(TEXT_ID, "description.unapplicable_reason");
+            return "无法与" + Moci_HullmodTooltip.getModName("Moci_GravityAntenna", "重力波天线") + "同时安装";
         }
         return null;
     }
@@ -69,6 +71,10 @@ public class Moci_GravityReceiver extends BaseLogisticsHullMod {
     
     @Override
     public void applyEffectsAfterShipCreation(ShipAPI ship, String id) {
+        // 蒲公英使用原生联队和通用轨道炮，按浮游单元本身识别，避免影响同型普通武器。
+        if (ship.getHullSpec() != null && "Moci_Aestivalis_bit".equals(ship.getHullSpec().getHullId())) {
+            Moci_FunnelDroneSortie.attachWingMember(ship);
+        }
         // 注册全局重力波管理器（单例）
         CombatEngineAPI engine = Global.getCombatEngine();
         if (engine != null) {
@@ -216,64 +222,35 @@ public class Moci_GravityReceiver extends BaseLogisticsHullMod {
     @Override
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width,
             boolean isForModSpec) {
-        float pad = 3f;
-        Color h = Misc.getHighlightColor();
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
-        
-        // 获取作用范围
-        float range;
-        String reloadPercent;
-        boolean sMod = ship != null && ship.getVariant().getSModdedBuiltIns().contains("Moci_GravityReceiver");
-        if (ship != null) {
-            range = getRequiredRange(hullSize, ship);
-            boolean isNelgar = isNelgarManufacturer(ship);
-            reloadPercent = (isNelgar || sMod) ? "50%" : "20%";
-        } else {
-            // 如果ship为null，显示基础范围
-            switch (hullSize) {
-                case FIGHTER: range = FIGHTER_RANGE; break;
-                case FRIGATE: range = FRIGATE_RANGE; break;
-                case DESTROYER: range = DESTROYER_RANGE; break;
-                case CRUISER: range = CRUISER_RANGE; break;
-                case CAPITAL_SHIP: range = CAPITAL_RANGE; break;
-                default: range = FRIGATE_RANGE; break;
-            }
-            reloadPercent = "50%";
-        }
-        
-        tooltip.addPara(
-                Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.main",
-                        Moci_TextLoader.mapOf("range", String.valueOf((int) range),
-                                "interval", String.valueOf((int) AMMO_RELOAD_INTERVAL),
-                                "reload_percent", reloadPercent)),
-                pad,
-                new Color[]{h, good, good, good, h, good},
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.main_highlights",
-                        Moci_TextLoader.mapOf("range", String.valueOf((int) range),
-                                "interval", String.valueOf((int) AMMO_RELOAD_INTERVAL),
-                                "reload_percent", reloadPercent)).toArray(new String[0]));
-        
+        String antennaName = Moci_HullmodTooltip.getModName("Moci_GravityAntenna", "重力波天线");
+
+        boolean sMod = ship != null && ship.getVariant() != null
+                && ship.getVariant().getSModdedBuiltIns().contains("Moci_GravityReceiver");
+        boolean isNelgar = ship == null || isNelgarManufacturer(ship);
+        float range = (ship != null) ? getRequiredRange(hullSize, ship) : getRequiredRange(hullSize, null);
+        String reloadPercent = (isNelgar || sMod) ? "50%" : "20%";
+
+        tooltip.addPara("接收来自 %s 辐射的重力波无线供能，实现战场续航维持与弹药自补。", pad, hl, antennaName);
+        tooltip.addSectionHeading("接收效果", Alignment.MID, opad);
+        tooltip.addPara("- 战备(CR)衰减速率常驻降低 %s 。", pad, good, Math.round(CR_DECAY_REDUCTION * 100f) + "%");
+        tooltip.addPara("- 处于友方 %s 周围 %s 范围内时，峰值与战备停止衰减，每 %s 为全武器回复 %s 备弹。",
+                pad, new Color[]{hl, good, hl, good},
+                antennaName, (int) range + "su", (int) AMMO_RELOAD_INTERVAL + "秒", reloadPercent);
+
         if (!sMod) {
-            tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.manufacturer_penalty"),
-                    pad,
-                    new Color[]{h, bad},
-                    Moci_TextLoader.getHighlights(TEXT_ID, "description.manufacturer_penalty_highlights").toArray(new String[0]));
+            tooltip.addPara("- 非 %s 设计的舰体，有效接收距离与补弹比例均衰减至 %s 。",
+                    pad, new Color[]{hl, bad}, "尼尔加重工", "40%");
+        } else if (isNelgar) {
+            tooltip.addPara("- 内置强化：处于供能范围内时获得 %s 。", pad, good, "零幅能加速常驻");
         } else {
-            // 内置效果说明
-            boolean isNelgar = ship != null && isNelgarManufacturer(ship);
-            if (isNelgar) {
-                tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.smod_nelgar"),
-                        pad,
-                        new Color[]{good},
-                        Moci_TextLoader.getHighlights(TEXT_ID, "description.smod_nelgar_highlights").toArray(new String[0]));
-            } else {
-                tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.smod_other"),
-                        pad,
-                        new Color[]{good},
-                        Moci_TextLoader.getHighlights(TEXT_ID, "description.smod_other_highlights").toArray(new String[0]));
-            }
+            tooltip.addPara("- 内置强化： %s 。", pad, good, "免除非尼尔加制造的衰减惩罚");
         }
+        tooltip.addPara("- 无法与 %s 同时安装。", pad, bad, antennaName);
     }
     
     /**

@@ -1,5 +1,7 @@
 package data.scripts.weapons.units;
 
+import data.scripts.combat.Moci_ProjectileVisuals;
+
 import com.fs.starfarer.api.combat.*;
 import org.lwjgl.util.vector.Vector2f;
 import java.util.IdentityHashMap;
@@ -39,7 +41,7 @@ public abstract class Moci_PsycommuScan extends BaseEveryFrameCombatPlugin {
         visuals = new Moci_NZ666FunnelVisuals(this);
     }
     protected void drawPayloadTrails(CombatEngineLayers layer,com.fs.starfarer.api.graphics.SpriteAPI texture) { }
-    protected final void installVisuals() { engine.addLayeredRenderingPlugin(visuals); }
+    protected final void installVisuals() { Moci_ProjectileVisuals.world(engine, visuals); }
     protected final void beginWave(boolean all, Vector2f aim) {
         origin.set(ship.getLocation());
         direction = all ? 0 : Moci_NZ666Funnel.bearing(origin, aim);

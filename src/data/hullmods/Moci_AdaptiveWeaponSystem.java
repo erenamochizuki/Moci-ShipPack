@@ -9,6 +9,7 @@ import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.impl.campaign.ids.Personalities;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
+import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
 import data.scripts.util.Moci_TextLoader;
@@ -70,34 +71,27 @@ public class Moci_AdaptiveWeaponSystem extends BaseHullMod {
     }
 
     @Override
+    public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
-        float pad = 3f;
-        Color h = Misc.getHighlightColor();
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
-        
-        tooltip.addPara(Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.op_reduction",
-                        Moci_TextLoader.mapOf("op_reduction", String.valueOf((int)LARGE_ENERGY_OP_REDUCTION))),
-                pad, good,
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.op_reduction_highlights",
-                        Moci_TextLoader.mapOf("op_reduction", String.valueOf((int)LARGE_ENERGY_OP_REDUCTION))).toArray(new String[0]));
-        
-        tooltip.addPara(Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.so_range",
-                        Moci_TextLoader.mapOf("range_threshold", String.valueOf((int)(450f + SAFETY_OVERRIDES_RANGE_BOOST)))),
-                pad, 
-                new Color[]{h, good, h},
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.so_range_highlights",
-                        Moci_TextLoader.mapOf("range_threshold", String.valueOf((int)(450f + SAFETY_OVERRIDES_RANGE_BOOST)))).toArray(new String[0]));
-        
-        tooltip.addPara(Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.penalty",
-                        Moci_TextLoader.mapOf("cr_penalty", String.valueOf((int)CR_DEGRADATION_PENALTY))),
-                pad,new Color[]{bad, h},
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.penalty_highlights",
-                        Moci_TextLoader.mapOf("cr_penalty", String.valueOf((int)CR_DEGRADATION_PENALTY))).toArray(new String[0]));
-        
-        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.note"),
-                pad, h,
-                Moci_TextLoader.getHighlights(TEXT_ID, "description.note_highlights").toArray(new String[0]));
+        String soName = Moci_HullmodTooltip.getModName("safetyoverrides", "安全协议超驰");
+
+        tooltip.addPara("智能火控针对超频工况进行了专项调校，即使解除安全协议也能维持远程火力压制。", pad);
+        tooltip.addSectionHeading("火控效果", Alignment.MID, opad);
+        tooltip.addPara("- 所有大型能量武器的装配点需求降低 %s 。",
+                pad, good, (int) LARGE_ENERGY_OP_REDUCTION + "点");
+        tooltip.addPara("- 同时装备 %s 时，武器射程衰减阈值提高至 %s 。",
+                pad, new Color[]{hl, good}, soName, (int) (450f + SAFETY_OVERRIDES_RANGE_BOOST) + "su");
+        tooltip.addPara("- 装备 %s 期间，超时后的战备(CR)衰减速率增加 %s ，AI性格强制转为 %s 。",
+                pad, new Color[]{hl, bad, hl}, soName, (int) CR_DEGRADATION_PENALTY + "%", "鲁莽");
     }
 
     @Override

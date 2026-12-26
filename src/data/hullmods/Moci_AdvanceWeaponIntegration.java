@@ -8,7 +8,12 @@ import com.fs.starfarer.api.combat.listeners.FighterOPCostModifier;
 import com.fs.starfarer.api.combat.listeners.WeaponOPCostModifier;
 import com.fs.starfarer.api.loading.FighterWingSpecAPI;
 import com.fs.starfarer.api.loading.WeaponSpecAPI;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
 import data.scripts.util.Moci_TextLoader;
+
+import java.awt.Color;
 
 public class Moci_AdvanceWeaponIntegration extends BaseHullMod implements WeaponOPCostModifier, FighterOPCostModifier {
     private static final String TEXT_ID = "Moci_advance_weaponIntegration";
@@ -85,5 +90,25 @@ public class Moci_AdvanceWeaponIntegration extends BaseHullMod implements Weapon
     @Override
     public boolean affectsOPCosts() {
         return true;
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(ShipAPI.HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
+
+        tooltip.addPara("先进模块化挂架与机库整备架构，大幅压低重型武备的装配负担。", pad);
+        tooltip.addSectionHeading("装配效果", Alignment.MID, opad);
+        tooltip.addPara("- 所有装配点超过 %s 的 %s 与 %s ，装配点上限均锁定为 %s 。",
+                pad, new Color[]{hl, hl, hl, good},
+                (int) OP_CAP + "点", "大型武器", "舰载机联队", (int) OP_CAP + "点");
     }
 }

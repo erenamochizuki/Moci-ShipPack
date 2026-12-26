@@ -25,13 +25,24 @@ def text(path):
 
 def data():
     weapons, ships = rows("weapons/weapon_data.csv"), rows("hulls/ship_data.csv")
+    for key, row in weapons.items():
+        if key.startswith(("Moci_RX_105_psycho_missile", "Moci_RX_104FF_psycho_missile")):
+            assert {"mechlib_funnel", "mechlib_funnel_launcher"} <= {
+                tag.strip() for tag in row["tags"].split(",")
+            }, key
+    for key in ("Moci_NZ_666_funnel_control", "Moci_MSN_04_2_wing_left", "Moci_RX_93_wing",
+                "Moci_RX_93_v2_wing_right", "Moci_AMX_004_bitbackpack", "Moci_NZ_333_bit_backpack",
+                "Moci_MSN_02_Arm_LinerBit_Control_L", "Moci_NZ_333_LinerBit_Control_R"):
+        assert "mechlib_funnel_launcher" in weapons[key]["tags"], key
     for hull, count in (("Moci_RX_105", 44), ("Moci_RX_104FF", 64)):
         spec = json.loads(text(DATA / "hulls" / (hull + ".ship")))
         fit = json.loads(text(DATA / "variants" / (hull + "_Standard.variant")))
         assert spec["hullId"] == fit["hullId"] == hull
         assert fit["variantId"] == hull + "_Standard"
         assert ships[hull]["system id"] == hull + "_minovsky_flight"
-        assert {hull + "_high_mobility", "moci_panoramic_cockpit"} <= set(spec["builtInMods"])
+        assert hull + "_high_mobility" not in spec["builtInMods"]
+        assert spec["builtInMods"].count("advanced_ground_support") == 1
+        assert {"moci_panoramic_cockpit", "Moci_MobilitySubsystemHullmod"} <= set(spec["builtInMods"])
         slots = {w["id"]: w for w in spec["weaponSlots"]}
         loadout = spec["builtInWeapons"]
         assert len(slots) == len(spec["weaponSlots"])
@@ -42,6 +53,9 @@ def data():
             source = text(DATA / "weapons" / (weapon + ".wpn"))
             assert re.search(r'"size"\s*:\s*"?' + slots[slot]["size"] + r'\b', source), slot
         assert loadout["ARSENAL_RIFLE_CHARGE"] == hull + "_rifle_charge"
+        assert slots["ARSENAL_RIFLE_CHARGE"]["mount"] == "HIDDEN"
+        assert all("ARSENAL_RIFLE_CHARGE" not in g["weapons"] for g in fit["weaponGroups"])
+        assert any("ARM_R_SOURCE" in g["weapons"] for g in fit["weaponGroups"])
         assert sum(int(weapons[w]["ammo"]) for w in loadout.values() if "_psycho_missile_" in w) == count
         for group in fit["weaponGroups"]:
             for slot, weapon in group["weapons"].items():
@@ -79,7 +93,11 @@ def main():
     jar = MOD / "jars/MociShipPack.jar"
     if not javac or not jar.is_file():
         raise SystemExit("Set JAVA_HOME to JDK 17 and build the workspace JAR first.")
-    tests = ["xi.arsenal.PsycommuCannonRegression", "data.scripts.weapons.units.FunnelOrbitRegression",
+    tests = ["xi.arsenal.PsycommuCannonRegression", "xi.arsenal.XiRifleRegression",
+             "data.scripts.weapons.units.FunnelOrbitRegression",
+             "data.scripts.weapons.animation.HSISortieRegression",
+             "data.scripts.weapons.wingman.LineBitSortieRegression",
+             "data.scripts.weapons.wingman.FunnelDroneSortieRegression",
              "data.shipsystems.scripts.PenelopeRollRegression"]
     with tempfile.TemporaryDirectory(prefix="moci-psycommu-") as out:
         cp = os.pathsep.join(map(str, [out, jar, ROOT.parent / "MechLib/jars/MechLib.jar", ROOT / "lib/*",

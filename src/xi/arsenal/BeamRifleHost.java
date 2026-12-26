@@ -41,8 +41,7 @@ public final class BeamRifleHost implements Moci_CombatSink {
         Object existing = ship.getCustomData().get(KEY);
         if (existing instanceof BeamRifleHost host) return host.closed ? null : host;
         if (Boolean.TRUE.equals(ship.getCustomData().get(UNAVAILABLE))) return null;
-        // P1 修复点 1：装配门槛只问「装没装齐」；这条船该走哪套语义由控制器自己决定
-        // （本地驾驶机体 = xi 语义；AI 载机 = 只做禁火/放行的原生语义）。
+        // 只检查装配和机体状态，具体驾驶模式在安装控制器时确定。
         if (!BeamRifleModes.hostEligible(ship)) return null;
         BeamRifleHost created = new BeamRifleHost(ship, engine);
         // Native Ship.advance is iterating weapon groups here. Queue ownership only;
@@ -50,12 +49,6 @@ public final class BeamRifleHost implements Moci_CombatSink {
         ship.getCustomData().put(KEY, created);
         Moci_CombatBus.register(created);
         return created;
-    }
-
-    /** While a safe bus-phase install is pending, prevent a cold-start uncharged beam; failed installs retain native fallback. */
-    static boolean pending(ShipAPI ship){
-        Object value=ship==null?null:ship.getCustomData().get(KEY);
-        return value instanceof BeamRifleHost host&&!host.closed&&host.modes==null;
     }
 
     /** 日志用的稳定短标识：船体 id + 舰船名。 */

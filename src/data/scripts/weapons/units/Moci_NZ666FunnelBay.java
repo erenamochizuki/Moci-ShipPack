@@ -4,6 +4,7 @@ import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 import data.hullmods.mobilesuit.Moci_IField;
 import org.lwjgl.util.vector.Vector2f;
+import org.moci.mechlib.api.FunnelSortieStats;
 
 /** Six cells beneath the animated binder. Coordinates are pixel centers on the left-front master. */
 public class Moci_NZ666FunnelBay {
@@ -20,6 +21,7 @@ public class Moci_NZ666FunnelBay {
     };
     final WeaponAPI cover;
     final WeaponAPI command;
+    FunnelSortieStats sortieStats = FunnelSortieStats.DEFAULT;
     WeaponAPI weapon;
     // Each native weapon is paired with exactly one destructible station module.
 

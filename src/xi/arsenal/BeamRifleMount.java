@@ -30,7 +30,7 @@ public class BeamRifleMount implements EveryFrameWeaponEffectPluginWithAdvanceAf
         detach(weapon.getSpec().getTurretFireOffsets());
         detach(weapon.getSpec().getHardpointFireOffsets());
         detach(weapon.getSpec().getHiddenFireOffsets());
-        // 所有权契约：只有本地驾驶机体才把可见枪口写进原生 fireOffsets；AI 载机保留原生弹道起点。
+        // 柯西 AI 的姿态和枪口在控制器安装后同步。
         if (BeamRifleModes.controlOwned(weapon.getShip())) synchronize(); else syncVisual();
     }
 
@@ -40,22 +40,19 @@ public class BeamRifleMount implements EveryFrameWeaponEffectPluginWithAdvanceAf
         if (!rendererInstalled) { engine.addLayeredRenderingPlugin(new AttachedVisuals()); rendererInstalled = true; }
         if (engine.isPaused() || amount <= 0f) return;
         flashAge = Math.min(FLASH_SECONDS, flashAge + amount); // 枪口闪光衰减：AI 的原生开火同样会点亮枪口。
-        // 所有权契约：AI 载机同样建控制器，但只走「AI 语义」——控制器只提供禁火/放行，
-        // 不接管姿态、不写 fireOffsets、不碰武器组/弹仓/HUD；可见枪口动画依旧照旧。
         ShipAPI ship = weapon.getShip();
         if (!BeamRifleModes.hostEligible(ship)) { syncVisual(); return; }
         // 步枪模式的所有者由这把武器自己创建；必须在 beforeWeapon 之前，否则首帧会被强制禁火。
         BeamRifleHost.ensure(ship);
         BeamRifleModes.beforeWeapon(weapon);
-        if (!BeamRifleModes.controlOwned(ship, engine)) { syncVisual(); return; } // AI：弹道起点留给原生 spec。
+        if (!BeamRifleModes.controlOwned(ship, engine)) { syncVisual(); return; }
         FullSalvoPose.beforeWeaponUpdate(weapon);
         synchronize(); // Before the native trigger: the projectile is born at the visible pre-shot aperture.
     }
 
     @Override public void advanceAfter(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
         if (engine.isPaused()) return;
-        // 所有权契约：非本机载机不做 pose/fireOffset 同步，弹道起点交还原生 spec；枪口动画照旧。
-        // 但 AI 仍然要跑 afterWeapon：原生首亮确认（confirm）与「抬枪→释放」的相位推进都在那里。
+        // AI 同样需要在原生瞄准后把照射对准可见枪口。
         if (!BeamRifleModes.controlOwned(weapon.getShip(), engine)) { syncVisual(); BeamRifleModes.afterWeapon(weapon); ChestCannonBrace.apply(weapon); return; }
         synchronize(); // Native cooldown and aiming have now advanced; match the displayed recoil pose.
         FullSalvoPose.applyWeaponPose(weapon);
@@ -73,8 +70,7 @@ public class BeamRifleMount implements EveryFrameWeaponEffectPluginWithAdvanceAf
         setOffsets(bound.getSpec().getHiddenFireOffsets(), local);
     }
 
-    /** 只摆可见炮管的位置（原生后坐 + 姿态位移），绝不写 fireOffsets。
-     *  AI 载机只走这一步：枪口动画照旧，弹道起点交还原生 spec。 */
+    /** 只摆可见炮管的位置（原生后坐 + 姿态位移）。 */
     private SpriteAPI syncVisual() {
         SpriteAPI barrel = visibleGunSprite(bound);
         // SUSPEND_RECOIL only stops the native renderer overwriting this centre.

@@ -24,7 +24,6 @@ import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.loading.WeaponGroupSpec;
 import com.fs.starfarer.api.loading.WeaponGroupType;
 import org.lwjgl.util.vector.Vector2f;
-import org.moci.mechlib.api.FunnelAPI;
 
 /**
  * MSN03 浮游炮效果类
@@ -169,9 +168,7 @@ public class Moci_MSN03Wingman_Effect implements EveryFrameWeaponEffectPlugin, O
             ShipAPI drone = createDrone(projectile, engine, hullId, weaponId);
             
             if (drone != null) {
-                if (FunnelAPI.isFunnelLauncher(weapon)) {
-                    FunnelAPI.bindDrone(drone, Moci_WingmanSupport.resolveWeaponMothership(weapon));
-                }
+                Moci_FunnelDroneSortie.onLaunch(weapon, drone);
                 // 添加到活跃列表
                 activeDrones.add(drone);
             }

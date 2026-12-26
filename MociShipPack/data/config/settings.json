@@ -361,7 +361,6 @@
         "mociGNShieldDiagnostics": "data.scripts.gn.Moci_GNShieldDiagnostics",
         "mociTailCombatPlugin": "data.scripts.tail.Moci_TailCombatPlugin",
 		"mociShroudedDragonTailCombatPlugin": "data.scripts.tail.Moci_ShroudedDragonTailCombatPlugin",
-		"mociProjectileDistortionPlugin": "data.scripts.combat.Moci_ProjectileDistortionPlugin",
 		"mociProjectileConvergenceCombatPlugin": "data.scripts.combat.Moci_ProjectileConvergenceCombatPlugin",
 		"moci_combat_bus": "data.scripts.combat.Moci_CombatBusPlugin"
     }

@@ -28,8 +28,8 @@ public enum Moci_ExcelsiorBand {
     HELIX("_24", 0x8472ff, 0xff6612, 0xcab9ff, 0xffba62, 0x602ae6, 0xf12601),
     /** 第 4 档：幅能 &gt;= 4000 */
     ARC("_40", 0xa46fff, 0xff4014, 0xd7b5ff, 0xff9350, 0x7546ec, 0xe30c06),
-    /** 第 5 档（最高档）：幅能 &gt;= 6000（紫/赤红） */
-    SURGE("_60", 0xc668ff, 0xff1810, 0xebc2ff, 0xff6a38, 0x8756e6, 0xc90708);
+    /** 第 5 档（最高档）：幅能 &gt;= 6000（玫红/赤红） */
+    SURGE("_60", 0xff3e5f, 0xff1810, 0xffcbd4, 0xff6a38, 0xcd1949, 0xc90708);
 
     /** 缓存全部枚举值数组，避免高频按档位下标查询时反复调用 {@code values()} 分配新数组。 */
     private static final Moci_ExcelsiorBand[] BANDS = values();
@@ -120,6 +120,23 @@ public enum Moci_ExcelsiorBand {
     public float cannonScale(DamagingProjectileAPI shot) {
         var spec = shot.getProjectileSpec();
         return spec == null ? 1f : Math.max(.35f, Math.min(3f, spec.getWidth() / (9f + 2f * ordinal())));
+    }
+
+    /** 主迹按距离等分，保留原 01、05 的最短和最长距离。只在开火时按弹速换算一次。 */
+    public float cannonTrailLife(float speed) {
+        float length = 173.6f + (512f - 173.6f) * ordinal() / (BANDS.length - 1);
+        // 刚生成的弹丸若尚未写入速度，使用 weapon_data.csv 的本档基础弹速。
+        return length / (speed > 0f && Float.isFinite(speed) ? speed : 1000f + 120f * ordinal());
+    }
+
+    /** 相对于 GraphicsLib 原版雷神炮的随弹扭曲强度，独立于枪口及命中波纹。 */
+    public float cannonDistortionScale() {
+        return switch (this) {
+            case HELIX -> .5f;
+            case ARC -> .75f;
+            case SURGE -> 1f;
+            default -> 0f;
+        };
     }
 
     /** 加农炮命中无盾船体时触发额外 EMP 电弧的概率（0.20～1.00）。 */

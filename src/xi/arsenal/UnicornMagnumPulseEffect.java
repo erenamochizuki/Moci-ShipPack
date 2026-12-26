@@ -1,5 +1,7 @@
 package xi.arsenal;
 
+import data.scripts.combat.Moci_ProjectileVisuals;
+
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.graphics.SpriteAPI;
@@ -26,27 +28,27 @@ public final class UnicornMagnumPulseEffect implements EveryFrameWeaponEffectPlu
         flashAge+=amount;
         // 无引擎外资源：close() 只有 closed=true；Masks 里的 SpriteAPI 来自 Global.getSettings().getSprite()
         // 的缓存，不持有 GL 句柄；渲染插件由 Visuals.isExpired() 判 closed / 船亡 / 引擎换人。
-        if(!installed){this.engine=engine;engine.addLayeredRenderingPlugin(new Visuals());installed=true;}
+        if(!installed){this.engine=engine;Moci_ProjectileVisuals.world(engine, new Visuals());installed=true;}
     }
     @Override public void advanceAfter(float amount,CombatEngineAPI engine,WeaponAPI weapon){if(!closed&&engine!=null&&!engine.isPaused())UnicornMagnumModes.afterWeapon(weapon);}
     static void nativeShot(WeaponAPI weapon){
         if(!(weapon.getEffectPlugin() instanceof UnicornMagnumPulseEffect effect))throw new IllegalStateException("Missing native Magnum pulse callback");effect.flashAge=0;
     }
-    private final class Visuals extends BaseCombatLayeredRenderingPlugin {
+    private final class Visuals extends Moci_ProjectileVisuals.Effect {
         final Masks masks=new Masks();
         @Override public EnumSet<CombatEngineLayers> getActiveLayers(){return EnumSet.of(CombatEngineLayers.ABOVE_SHIPS_AND_MISSILES_LAYER);}
         @Override public float getRenderRadius(){return 3500;}
         @Override public boolean isExpired(){return closed||bound.getShip()==null||!bound.getShip().isAlive()||bound.getShip().wasRemoved()||Global.getCombatEngine()!=engine;}
-        @Override public void advance(float dt){if(entity!=null)entity.getLocation().set(bound.getLocation());}
+        @Override public Vector2f center(){return bound.getLocation();}
         @Override public void render(CombatEngineLayers layer,ViewportAPI viewport){
             if(isExpired()||bound.getShip().isPhased())return;
             try(Masks.State guard=new Masks.State()){
-                int scanned=0,drawn=0;
-                for(DamagingProjectileAPI p:engine.getProjectiles()){
-                    if(scanned++>=4096||drawn>=64)break;
+                int drawn=0;
+                for(DamagingProjectileAPI p:Moci_ProjectileVisuals.rays(engine, bound.getShip())){
+                    if(drawn>=64)break;
                     if(p.getWeapon()!=bound||p.getSource()!=bound.getShip()||!PROJECTILE_ID.equals(p.getProjectileSpecId())||p.getSpawnType()!=ProjectileSpawnType.BALLISTIC_AS_BEAM||p.isExpired())continue;
-                    Vector2f from=p.getTailEnd(),to=p.getLocation();float length=Vector2f.sub(to,from,null).length();
-                    if(!Float.isFinite(length)||length<=.001f||!viewport.isNearViewport(p.getLocation(),250))continue;
+                    Vector2f from=p.getTailEnd(),to=p.getLocation();float lengthSq=org.lazywizard.lazylib.MathUtils.getDistanceSquared(from,to);
+                    if(!Float.isFinite(lengthSq)||lengthSq<=.000001f||!viewport.isNearViewport(p.getLocation(),250))continue;
                     float alpha=clamp(p.getBrightness())*clamp(viewport.getAlphaMult());
                     masks.segment(from,to,150f,alpha);drawn++;
                 }

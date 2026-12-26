@@ -15,6 +15,7 @@ import org.lazywizard.lazylib.MathUtils;
 import org.lazywizard.lazylib.VectorUtils;
 import org.lwjgl.util.vector.Vector2f;
 import org.moci.mechlib.api.FunnelAPI;
+import data.scripts.weapons.wingman.Moci_LineBitSortie;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BeamAPI;
@@ -43,8 +44,6 @@ import de.unkrig.commons.nullanalysis.NotNull;
  */
 public class Moci_NZ333BeamEffect implements BeamEffectPlugin, EveryFrameWeaponEffectPlugin {
     private static final int RANGE_THRESHOLD = 1000; // 触发模块分离的距离阈值
-    private static final float DEFAULT_RETURN_DELAY = 20f; // 默认模块自由活动时间（秒）
-    private static final String TAG_PREFIX = "MOCI_LINEBIT_"; // 活动时间标签前缀
 
     // 连线效果参数配置
     private static final Color CURVE_CORE_COLOR_START = new Color(250, 250, 250, 255);
@@ -61,17 +60,11 @@ public class Moci_NZ333BeamEffect implements BeamEffectPlugin, EveryFrameWeaponE
     ShipAPI module = null; // 目标模块引用
     private ShipAPI parentModule = null; // 父级模块引用（MODULE_RIGHT/LEFT）
     private boolean weaponDisabled = false; // 武器是否已禁用
-    private boolean isRepairing = false; // 模块是否正在修复中
 
     // 两个接口之间的共享数据（使用静态Map在不同实例间共享）
     private static final java.util.Map<String, CombatEntityAPI> SHARED_TARGETS = new java.util.HashMap<>();
     private CombatEntityAPI currentTarget = null; // 当前光束目标
     private WeaponAPI currentWeapon = null; // 当前武器引用
-
-    // 静态Map用于跟踪模块修复状态
-    private static final java.util.Map<String, Boolean> MODULE_REPAIR_STATUS = new java.util.HashMap<>();
-    private static final java.util.Map<String, Float> MODULE_COOLDOWN_REMAINING = new java.util.HashMap<>();
-    private static final float POST_RETURN_COOLDOWN = 2f;
 
     static {
     }
@@ -201,20 +194,7 @@ public class Moci_NZ333BeamEffect implements BeamEffectPlugin, EveryFrameWeaponE
         // 同步母舰的能量武器伤害加成到模块
         syncEnergyDamageFromParent(weapon);
 
-        // 检查模块是否正在修复中
-        String moduleKey = null;
-        if (module.getStationSlot() != null) {
-            moduleKey = module.getStationSlot().getId();
-        } else {
-            // 模块分离状态时，使用武器槽位ID作为标识
-            moduleKey = weapon.getSlot().getId().replace("MDWP_", "MD_");
-        }
-        Boolean repairStatus = MODULE_REPAIR_STATUS.get(moduleKey);
-        isRepairing = (repairStatus != null) ? repairStatus : false;
-        float cooldownRemaining = tickModuleCooldown(moduleKey, amount);
-
-        // 如果模块正在修复或回收冷却中，不响应出击指令
-        if (isRepairing || cooldownRemaining > 0f) {
+        if (Moci_LineBitSortie.recovering(module, weapon, amount)) {
             return;
         }
 
@@ -257,12 +237,9 @@ public class Moci_NZ333BeamEffect implements BeamEffectPlugin, EveryFrameWeaponE
                     if (dist > RANGE_THRESHOLD || !inShipArc) {
                         source.setCustomData(id, true); // 标记已触发
                         
-                        // 从武器tags获取活动时间
-                        float returnDelay = getReturnDelayFromTags(weapon);
-                        
                         // 创建模块控制器并添加监听器
                         moduleController controller = new moduleController(id, module, source, weapon,
-                                targetShip, returnDelay);
+                                targetShip);
                         module.addListener(controller);
                     } else if (dist <= RANGE_THRESHOLD && inShipArc) {
                         // 目标在射程范围内且在射击角度内时，让模块朝向目标方向
@@ -286,65 +263,6 @@ public class Moci_NZ333BeamEffect implements BeamEffectPlugin, EveryFrameWeaponE
                     }
                 }
             }
-        }
-    }
-
-    /**
-     * 从武器tags中获取模块活动时间
-     * 查找格式为 MOCI_LINEBIT_X 的tag，其中X为秒数
-     * 例如：MOCI_LINEBIT_5 表示5秒，MOCI_LINEBIT_10 表示10秒
-     * 如果未找到或解析失败，返回默认值20秒
-     */
-    private float getReturnDelayFromTags(WeaponAPI weapon) {
-        if (weapon == null || weapon.getSpec() == null || weapon.getSpec().getTags() == null) {
-            return DEFAULT_RETURN_DELAY;
-        }
-
-        // 遍历武器的所有tags
-        for (String tag : weapon.getSpec().getTags()) {
-            if (tag != null && tag.startsWith(TAG_PREFIX)) {
-                try {
-                    // 提取数字部分
-                    String timeStr = tag.substring(TAG_PREFIX.length());
-                    float time = Float.parseFloat(timeStr);
-                    
-                    // 验证时间范围（1-60秒）
-                    if (time >= 1f && time <= 60f) {
-                        return time;
-                    }
-                } catch (NumberFormatException e) {
-                    // 解析失败，继续查找下一个tag
-                }
-            }
-        }
-
-        // 未找到有效的tag，返回默认值
-        return DEFAULT_RETURN_DELAY;
-    }
-
-    private static float tickModuleCooldown(String moduleKey, float amount) {
-        if (moduleKey == null) {
-            return 0f;
-        }
-
-        Float remaining = MODULE_COOLDOWN_REMAINING.get(moduleKey);
-        if (remaining == null) {
-            return 0f;
-        }
-
-        float next = remaining - amount;
-        if (next <= 0f) {
-            MODULE_COOLDOWN_REMAINING.remove(moduleKey);
-            return 0f;
-        }
-
-        MODULE_COOLDOWN_REMAINING.put(moduleKey, next);
-        return next;
-    }
-
-    private static void startModuleCooldown(String moduleKey) {
-        if (moduleKey != null) {
-            MODULE_COOLDOWN_REMAINING.put(moduleKey, POST_RETURN_COOLDOWN);
         }
     }
 
@@ -467,24 +385,21 @@ public class Moci_NZ333BeamEffect implements BeamEffectPlugin, EveryFrameWeaponE
         private final SegmentEntity connectionLine; // 连接线视觉效果（SegmentEntity也支持曲线！）
         private final int curveDirection; // 连线弯曲方向：1为右弯，-1为左弯
         private final int strafeDirection; // 侧移方向：1为左侧移，-1为右侧移
-        private final float returnDelay; // 模块自由活动时间（从武器tags读取）
+        private final Moci_LineBitSortie sortie;
 
         private boolean speedBoosted = false; // 是否已应用速度加成
 
         /**
          * 模块控制器构造函数
          * 初始化模块分离状态，设置AI、碰撞、武器自动开火等
-         * 
-         * @param returnDelay 模块自由活动时间（秒），从武器tags中读取
          */
-        private moduleController(String id, ShipAPI ship, ShipAPI source, WeaponAPI weapon, ShipAPI target, float returnDelay) {
+        private moduleController(String id, ShipAPI ship, ShipAPI source, WeaponAPI weapon, ShipAPI target) {
             this.id = id;
             this.ship = ship;
             this.source = source;
             this.weapon = weapon;
             this.target = target;
             this.originAI = ship.getShipAI(); // 保存原始AI
-            this.returnDelay = returnDelay; // 保存活动时间
 
             // 根据武器槽位确定连线弯曲方向和侧移方向
             String weaponSlotId = weapon.getSlot().getId();
@@ -506,6 +421,7 @@ public class Moci_NZ333BeamEffect implements BeamEffectPlugin, EveryFrameWeaponE
             ship.setLayer(CombatEngineLayers.FIGHTERS_LAYER); // 设置渲染层级
             ship.setStationSlot(null); // 脱离停靠位置
             FunnelAPI.bindDrone(ship, source);
+            sortie = new Moci_LineBitSortie(ship, weapon);
             ship.setShipAI(null); // 移除AI控制
 
             // 设置所有武器组为自动开火
@@ -523,7 +439,7 @@ public class Moci_NZ333BeamEffect implements BeamEffectPlugin, EveryFrameWeaponE
                 ship.giveCommand(ShipCommand.SELECT_GROUP, i, i);
             }
 
-            this.timer = returnDelay; // 设置自由活动计时器（从武器tags读取）
+            this.timer = sortie.activeSeconds();
 
             // 创建连接线效果（恢复曲线效果）
             this.connectionLine = this.createConnectionLine();
@@ -552,6 +468,7 @@ public class Moci_NZ333BeamEffect implements BeamEffectPlugin, EveryFrameWeaponE
             if (returned) {
                 return;
             }
+            sortie.updateSpeed();
 
             // 更新连接线位置（带曲线效果）（仅在BoxUtil可用且连接线存在时）
             if (data.scripts.Moci_bounty_plugin.isBoxUtilAvailable() && connectionLine != null) {
@@ -675,7 +592,7 @@ public class Moci_NZ333BeamEffect implements BeamEffectPlugin, EveryFrameWeaponE
                     }
 
                     // 根据距离调整速度
-                    float vel = Misc.interpolate(75, ship.getVelocity().length(), dist / 200) * amount;
+                    float vel = Misc.interpolate(75f * sortie.moveSpeedMult(), ship.getVelocity().length(), dist * .005f) * amount;
 
                     // 距离足够近时完成对接
                     if (dist <= vel * 30) {
@@ -683,7 +600,7 @@ public class Moci_NZ333BeamEffect implements BeamEffectPlugin, EveryFrameWeaponE
                     }
 
                     // 插值移动到目标位置（与物理力结合实现吸附效果）
-                    float p = Math.max(0, (dist - vel) / dist);
+                    float p = dist > 0f ? Math.max(0f, (dist - vel) / dist) : 0f;
                     ship.setFacing(facing);
 
                     // 保持原有的插值移动逻辑（不减少强度）
@@ -841,6 +758,7 @@ public class Moci_NZ333BeamEffect implements BeamEffectPlugin, EveryFrameWeaponE
             if (returned) {
                 return; // 避免重复清理
             }
+            sortie.clearSpeed();
             FunnelAPI.unbindDrone(ship);
 
             // 恢复模块状态（如果模块还存活）
@@ -854,7 +772,7 @@ public class Moci_NZ333BeamEffect implements BeamEffectPlugin, EveryFrameWeaponE
 
                 // 如果是正常对接返回，启动生命值和护甲恢复
                 if (reason.equals("正常返回对接")) {
-                    startModuleRepair();
+                    Moci_LineBitSortie.docked(ship);
                 }
             }
 
@@ -873,63 +791,6 @@ public class Moci_NZ333BeamEffect implements BeamEffectPlugin, EveryFrameWeaponE
             }
 
             returned = true; // 标记已清理
-        }
-
-        /**
-         * 启动模块修复
-         * 在对接成功后的1秒内恢复模块的生命值和护甲
-         */
-        private void startModuleRepair() {
-            String moduleKey = ship.getStationSlot() != null ? ship.getStationSlot().getId() : null;
-
-            // 检查模块是否需要修复
-            if (!needsRepair(ship)) {
-                startModuleCooldown(moduleKey);
-                return;
-            }
-
-            // 标记模块为修复中状态
-            if (moduleKey != null) {
-                MODULE_REPAIR_STATUS.put(moduleKey, true);
-            }
-
-            // 创建修复监听器
-            ModuleRepairListener repairListener = new ModuleRepairListener(ship, moduleKey);
-            ship.addListener(repairListener);
-        }
-
-        /**
-         * 检查模块是否需要修复
-         * 
-         * @param module 要检查的模块
-         * @return true如果需要修复，false如果已满状态
-         */
-        private boolean needsRepair(ShipAPI module) {
-            // 检查生命值是否满
-            float currentHp = module.getHitpoints();
-            float maxHp = module.getMaxHitpoints();
-            boolean hpFull = (currentHp >= maxHp * 0.99f); // 允许1%的误差
-
-            // 检查护甲是否满
-            boolean armorFull = true;
-            float maxArmor = module.getArmorGrid().getMaxArmorInCell();
-
-            // 遍历所有护甲格子检查是否都接近满值
-            for (int x = 0; x < module.getArmorGrid().getGrid().length; x++) {
-                for (int y = 0; y < module.getArmorGrid().getGrid()[x].length; y++) {
-                    float currentArmor = module.getArmorGrid().getArmorValue(x, y);
-                    if (currentArmor < maxArmor * 0.99f) { // 允许1%的误差
-                        armorFull = false;
-                        break;
-                    }
-                }
-                if (!armorFull)
-                    break;
-            }
-
-            boolean needsRepair = !hpFull || !armorFull;
-
-            return needsRepair;
         }
 
         /**
@@ -1190,82 +1051,4 @@ public class Moci_NZ333BeamEffect implements BeamEffectPlugin, EveryFrameWeaponE
     public boolean controlRemoveBasedTimer(@NotNull RenderDataAPI renderEntity) {
         return true;
     }
-
-    /**
-     * 模块修复监听器
-     * 在模块对接成功后的1秒内逐渐恢复生命值和护甲
-     */
-    private static class ModuleRepairListener implements AdvanceableListener {
-        private final ShipAPI module;
-        private final String moduleKey;
-        private final float maxHitpoints;
-        private final float maxArmor;
-        private float repairTimer = 1.0f; // 修复持续时间1秒
-        private boolean repairCompleted = false;
-
-        public ModuleRepairListener(ShipAPI module, String moduleKey) {
-            this.module = module;
-            this.moduleKey = moduleKey;
-            this.maxHitpoints = module.getMaxHitpoints();
-            this.maxArmor = module.getArmorGrid().getMaxArmorInCell();
-        }
-
-        @Override
-        public void advance(float amount) {
-            if (repairCompleted || !module.isAlive()) {
-                // 修复完成或模块死亡时移除监听器并清除修复状态
-                if (moduleKey != null) {
-                    MODULE_REPAIR_STATUS.remove(moduleKey);
-                }
-                module.removeListener(this);
-                return;
-            }
-
-            repairTimer -= amount;
-
-            if (repairTimer > 0) {
-                // 修复进行中：逐渐恢复生命值和护甲
-                float repairProgress = (1.0f - repairTimer); // 0到1的修复进度
-
-                // 恢复生命值
-                float currentHp = module.getHitpoints();
-                float targetHp = maxHitpoints * repairProgress;
-                if (currentHp < targetHp) {
-                    module.setHitpoints(Math.min(targetHp, maxHitpoints));
-                }
-
-                // 恢复护甲（遍历所有护甲格子）
-                for (int x = 0; x < module.getArmorGrid().getGrid().length; x++) {
-                    for (int y = 0; y < module.getArmorGrid().getGrid()[x].length; y++) {
-                        float currentArmor = module.getArmorGrid().getArmorValue(x, y);
-                        float targetArmor = maxArmor * repairProgress;
-                        if (currentArmor < targetArmor) {
-                            module.getArmorGrid().setArmorValue(x, y, Math.min(targetArmor, maxArmor));
-                        }
-                    }
-                }
-
-            } else {
-                // 修复完成：确保完全恢复
-                module.setHitpoints(maxHitpoints);
-
-                // 完全恢复所有护甲
-                for (int x = 0; x < module.getArmorGrid().getGrid().length; x++) {
-                    for (int y = 0; y < module.getArmorGrid().getGrid()[x].length; y++) {
-                        module.getArmorGrid().setArmorValue(x, y, maxArmor);
-                    }
-                }
-
-                // 清除修复状态
-                if (moduleKey != null) {
-                    MODULE_REPAIR_STATUS.remove(moduleKey);
-                    startModuleCooldown(moduleKey);
-                }
-
-                repairCompleted = true;
-                module.removeListener(this);
-            }
-        }
-    }
-
 }

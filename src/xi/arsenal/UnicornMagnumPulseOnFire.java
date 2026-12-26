@@ -1,5 +1,7 @@
 package xi.arsenal;
 
+import data.scripts.combat.Moci_ProjectileVisuals;
+
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.listeners.ApplyDamageResultAPI;
@@ -13,6 +15,7 @@ public final class UnicornMagnumPulseOnFire implements OnFireEffectPlugin,OnHitE
     @Override public void onFire(DamagingProjectileAPI projectile,WeaponAPI weapon,CombatEngineAPI engine){
         if(!UnicornMagnumPulseEffect.WEAPON_ID.equals(weapon.getId()))throw new IllegalArgumentException("Exact Magnum pulse required");
         if(Boolean.TRUE.equals(projectile.getCustomData().get(KEY+".fire")))return;projectile.setCustomData(KEY+".fire",true);
+        Moci_ProjectileVisuals.observeRay(engine, projectile);
         UnicornMagnumModes.nativePulseShot(weapon);UnicornMagnumPulseEffect.nativeShot(weapon);
         projectile.getDamage().setForceHardFlux(true);
         Vector2f at=projectile.getSpawnLocation(),inherited=weapon.getShip().getVelocity();

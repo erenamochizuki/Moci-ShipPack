@@ -7,8 +7,10 @@ import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.listeners.FighterOPCostModifier;
 import com.fs.starfarer.api.loading.FighterWingSpecAPI;
+import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
 import data.scripts.util.Moci_TextLoader;
 
 public class Moci_OpenMaintenanceGantry extends BaseHullMod implements FighterOPCostModifier {
@@ -64,32 +66,27 @@ public class Moci_OpenMaintenanceGantry extends BaseHullMod implements FighterOP
     }
 
     @Override
+    public boolean shouldAddDescriptionToTooltip(ShipAPI.HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
-        float pad = 3f;
-        float opad = 10f;
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.limit_heading"), com.fs.starfarer.api.ui.Alignment.MID, opad);
-
-        tooltip.addPara(
-                Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.main",
-                        Moci_TextLoader.mapOf(
-                                "repair_bonus", String.valueOf((int) (REPAIR_BONUS * 100)),
-                                "cr_recovery_bonus", String.valueOf((int) (CR_RECOVERY_BONUS * 100)),
-                                "supply_reduction", String.valueOf((int) (SUPPLY_REDUCTION * 100)),
-                                "fighter_op", String.valueOf(FIGHTER_OP_INCREASE))),
-                pad, new Color[]{good, good, good, bad},
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.main_highlights",
-                        Moci_TextLoader.mapOf(
-                                "repair_bonus", String.valueOf((int) (REPAIR_BONUS * 100)),
-                                "cr_recovery_bonus", String.valueOf((int) (CR_RECOVERY_BONUS * 100)),
-                                "supply_reduction", String.valueOf((int) (SUPPLY_REDUCTION * 100)),
-                                "fighter_op", String.valueOf(FIGHTER_OP_INCREASE))).toArray(new String[0]));
-        tooltip.addPara(
-                Moci_TextLoader.getText(TEXT_ID, "description.stack_limit"),
-                pad, Misc.getHighlightColor(),
-                Moci_TextLoader.getHighlights(TEXT_ID, "description.stack_limit_highlights").toArray(new String[0]));
-
+        tooltip.addPara("开放式大型后勤港口兼作飞行甲板，显著增强全舰队维修整备能力。", pad);
+        tooltip.addSectionHeading("舰队后勤与限制", Alignment.MID, opad);
+        tooltip.addPara("- 舰队每有一艘配备本插件的舰船，全舰队维修速度提高 %s ，战备回复提高 %s ，补给消耗降低 %s 。",
+                pad, new Color[]{good, good, good},
+                Math.round(REPAIR_BONUS * 100f) + "%",
+                Math.round(CR_RECOVERY_BONUS * 100f) + "%",
+                Math.round(SUPPLY_REDUCTION * 100f) + "%");
+        tooltip.addPara("- 搭载舰载机联队时，其装配点消耗最低提高至 %s 。",
+                pad, bad, FIGHTER_OP_INCREASE + "点");
+        tooltip.addPara("- 舰队内后勤增益存在叠加封顶，具体上限以舰队面板为准。", pad, hl);
     }
 }

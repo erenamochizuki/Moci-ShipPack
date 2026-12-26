@@ -4,6 +4,11 @@ import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+
+import java.awt.Color;
 
 public class Moci_SuperAlloyArmor extends BaseHullMod {
     // 装甲最低值增加量
@@ -20,6 +25,24 @@ public class Moci_SuperAlloyArmor extends BaseHullMod {
             return String.format("%d", (int)MIN_ARMOR_BONUS);
         }
         return null;
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color good = Misc.getPositiveHighlightColor();
+
+        tooltip.addPara("以特殊结晶超合金锻造的机体装甲，即使表层严重损毁仍能维持极高防线。", pad);
+        tooltip.addSectionHeading("装甲特性", Alignment.MID, opad);
+        tooltip.addPara("- 最低装甲值提高 %s 。", pad, good, "+" + (int) MIN_ARMOR_BONUS);
+        tooltip.addPara("- 舰船战损后 %s 可打捞回收。", pad, good, "必定");
     }
     
     @Override

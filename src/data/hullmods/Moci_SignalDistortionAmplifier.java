@@ -7,6 +7,10 @@ import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.combat.ShipSystemAPI;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
+import java.awt.Color;
 
 public class Moci_SignalDistortionAmplifier extends BaseHullMod {
     
@@ -72,5 +76,25 @@ public class Moci_SignalDistortionAmplifier extends BaseHullMod {
         if (index == 2) return "" + (int) SYSTEM_FLUX_COST_REDUCTION + "%";  // 幅能消耗减少
         
         return null;
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color good = Misc.getPositiveHighlightColor();
+
+        tooltip.addPara("搭载巨型量子电子战阵列，大幅突破舰船战术系统的运转极限。", pad);
+        tooltip.addSectionHeading("系统增幅", Alignment.MID, opad);
+        tooltip.addPara("- 战术系统射程提高 %s ，冷却时间缩短 %s 。",
+                pad, new Color[]{good, good}, (int) SYSTEM_RANGE_BONUS + "%", (int) SYSTEM_COOLDOWN_BONUS + "%");
+        tooltip.addPara("- 战术系统激活时的幅能消耗降低 %s 。",
+                pad, good, (int) SYSTEM_FLUX_COST_REDUCTION + "%");
     }
 }

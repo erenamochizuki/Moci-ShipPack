@@ -1,5 +1,7 @@
 package data.scripts.weapons.onhit;
 
+import data.scripts.combat.Moci_ProjectileVisuals;
+
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -21,9 +23,9 @@ import data.scripts.util.Moci_BoxBasedUtil;
  * Not related to the Cryoflux Transducer ship system.
  * 
  * IMPORTANT: will be multiple instances of this, as this doubles as the every frame effect and the on fire effect (same instance)
- * But also as the visual for each individual shot (created via onFire, using the non-default constructor)
+ * The non-default constructor creates visual data for the shared projectile manager.
  */
-public class Moci_Tpc_Flamer_OnHitEffect extends BaseCombatLayeredRenderingPlugin implements OnFireEffectPlugin,
+public class Moci_Tpc_Flamer_OnHitEffect extends Moci_ProjectileVisuals.Effect implements OnFireEffectPlugin,
 																					OnHitEffectPlugin,
 																					EveryFrameWeaponEffectPlugin {
 
@@ -168,8 +170,7 @@ public class Moci_Tpc_Flamer_OnHitEffect extends BaseCombatLayeredRenderingPlugi
 		DamagingProjectileAPI prev = (DamagingProjectileAPI) engine.getCustomData().get(prevKey);
 		
 		Moci_Tpc_Flamer_OnHitEffect trail = new Moci_Tpc_Flamer_OnHitEffect(projectile, prev);
-		CombatEntityAPI e = engine.addLayeredRenderingPlugin(trail);
-		e.getLocation().set(projectile.getLocation());
+		Moci_ProjectileVisuals.attach(engine, projectile, trail);
 		
 		engine.getCustomData().put(prevKey, projectile);
 		
@@ -288,14 +289,11 @@ public class Moci_Tpc_Flamer_OnHitEffect extends BaseCombatLayeredRenderingPlugi
 	}
 
 
-	public void init(CombatEntityAPI entity) {
-		super.init(entity);
-	}
 	
 	public void advance(float amount) {
 		if (Global.getCombatEngine().isPaused()) return;
 		
-		entity.getLocation().set(proj.getLocation());
+
 		
 		for (ParticleData p : particles) {
 			p.advance(amount);
@@ -308,8 +306,8 @@ public class Moci_Tpc_Flamer_OnHitEffect extends BaseCombatLayeredRenderingPlugi
 	}
 
 	public void render(CombatEngineLayers layer, ViewportAPI viewport) {
-		float x = entity.getLocation().x;
-		float y = entity.getLocation().y;
+		float x = proj.getLocation().x;
+		float y = proj.getLocation().y;
 	
 		//Color color = new Color(100,150,255,50);
 		Color color = proj.getProjectileSpec().getFringeColor();

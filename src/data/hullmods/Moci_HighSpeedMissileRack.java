@@ -185,8 +185,13 @@ public class Moci_HighSpeedMissileRack extends BaseHullMod {
 
 	@Override
 	public String getUnapplicableReason(ShipAPI ship) {
-		if (hasIncompatibleHullMod(ship)) {
-			return Moci_TextLoader.getText(TEXT_ID, "description.unapplicable_vector_design");
+		if (ship != null && ship.getVariant() != null) {
+			if (ship.getVariant().hasHullMod("missile_autoloader")) {
+				return "无法与" + Moci_HullmodTooltip.getModName("missile_autoloader", "导弹自动装填器") + "同时安装";
+			}
+			if (hasIncompatibleHullMod(ship)) {
+				return "无法与" + Moci_HullmodTooltip.getModName(HULLMOD_ID, "维克多工业设计") + "同时安装";
+			}
 		}
 		return null;
 	}
@@ -221,49 +226,39 @@ public class Moci_HighSpeedMissileRack extends BaseHullMod {
 	 * @param isForModSpec 是否用于mod规范
 	 */
 	@Override
-	public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
-		// 定义间距常量
-		float pad = 3f;   // 小间距
-		float opad = 10f; // 大间距
+	public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+		return false;
+	}
 
-		// 获取高亮颜色
-		Color h = Misc.getHighlightColor();
-		// 获取负面效果颜色
+	@Override
+	public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
+		float pad = Moci_HullmodTooltip.PAD;
+		float opad = Moci_HullmodTooltip.OPAD;
+		Color hl = Misc.getHighlightColor();
+		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
 
-		// 添加详细描述内容
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.intro"), opad);
-		tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.effect_heading"), Alignment.MID, opad);
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.flux_intro"), pad);
-		tooltip.addPara(Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.flux_small",
-				Moci_TextLoader.mapOf("small_flux", String.valueOf((int)(FLUX_PERCENT_SMALL * 100)))),
-				pad, h,
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.flux_small_highlights",
-						Moci_TextLoader.mapOf("small_flux", String.valueOf((int)(FLUX_PERCENT_SMALL * 100)))).toArray(new String[0]));
-		tooltip.addPara(Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.flux_medium",
-				Moci_TextLoader.mapOf("medium_flux", String.valueOf((int)(FLUX_PERCENT_MEDIUM * 100)))),
-				pad, h,
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.flux_medium_highlights",
-						Moci_TextLoader.mapOf("medium_flux", String.valueOf((int)(FLUX_PERCENT_MEDIUM * 100)))).toArray(new String[0]));
-		tooltip.addPara(Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.flux_large",
-				Moci_TextLoader.mapOf("large_flux", String.valueOf((int)(FLUX_PERCENT_LARGE * 100)))),
-				pad, h,
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.flux_large_highlights",
-						Moci_TextLoader.mapOf("large_flux", String.valueOf((int)(FLUX_PERCENT_LARGE * 100)))).toArray(new String[0]));
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.cooldown"), pad);
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.diminish"), pad, bad,
-				Moci_TextLoader.getHighlights(TEXT_ID, "description.diminish_highlights").toArray(new String[0]));
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.ammo_reduction"), pad, bad,
-				Moci_TextLoader.getHighlights(TEXT_ID, "description.ammo_reduction_highlights").toArray(new String[0]));
+		tooltip.addPara("以高功率装弹机与高速挂架重构导弹供弹回路，以硬幅能与备弹量为代价换取极速齐射。", pad);
 
-		tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.limit_heading"),
-				new Color(255,150,150,255), //文字颜色
-				new Color(200,0,0,150), //背景颜色
-				Alignment.MID, // 文字位置
-				opad); // 与其他元素之间的间距
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.limit_auto"), pad);
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.limit_incompatible"), pad, bad,
-				Moci_TextLoader.getHighlights(TEXT_ID, "description.limit_incompatible_highlights").toArray(new String[0]));
+		tooltip.addSectionHeading("高速齐射与代价", Alignment.MID, opad);
+		Moci_HullmodTooltip.beginTable(tooltip, width,
+				"导弹尺寸", 0.30f,
+				"单次硬幅能", 0.35f,
+				"连射递减窗口", 0.35f);
+		tooltip.addRow(Alignment.MID, hl, "小型导弹", Alignment.MID, bad, "2.5%最大幅能", Alignment.MID, hl, "0.5秒");
+		tooltip.addRow(Alignment.MID, hl, "中型导弹", Alignment.MID, bad, "5%最大幅能", Alignment.MID, hl, "1秒");
+		tooltip.addRow(Alignment.MID, hl, "大型导弹", Alignment.MID, bad, "10%最大幅能", Alignment.MID, hl, "1.25秒");
+		tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
+
+		tooltip.addPara("- 首次发射将导弹冷却缩短至基础值的 %s ；窗口内连续发射会逐次回调至最高 %s 。",
+				opad, new Color[]{good, bad}, "10%", "50%");
+		tooltip.addPara("- 所有导弹武器最大备弹量降低 %s 。",
+				pad, bad, Math.round((1f - AMMO_REDUCTION) * 100f) + "%");
+
+		Moci_HullmodTooltip.addWarningHeading(tooltip, "限制", opad);
+		tooltip.addPara("- 对可 %s 的导弹武器不生效。", pad, hl, "自动装填弹药");
+		tooltip.addPara("- 无法与 %s 同时安装。", pad, bad,
+				Moci_HullmodTooltip.getModName("missile_autoloader", "导弹自动装填器"));
 	}
 
 	private static boolean hasIncompatibleHullMod(ShipAPI ship) {

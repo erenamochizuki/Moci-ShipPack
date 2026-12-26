@@ -83,16 +83,10 @@ public class Moci_MissileReload extends BaseHullMod {
         // 添加装填容量分段标题
         tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.target_heading"), Alignment.MID, opad);
 
-        // 创建表格
-        float[] columnWidths = {width * 0.4f, width * 0.6f}; // 两列宽度比例
-        tooltip.beginTable(
-                Misc.getBasePlayerColor(),
-                Misc.getDarkPlayerColor(),
-                Misc.getBrightPlayerColor(),
-                20f,
-                Moci_TextLoader.getText(TEXT_ID, "description.table_ship_size"), columnWidths[0],
-                Moci_TextLoader.getText(TEXT_ID, "description.table_replenish_ratio"), columnWidths[1]
-        );
+        // 创建表格（无 Sector 时安全兜底配色）
+        Moci_HullmodTooltip.beginTable(tooltip, width,
+                Moci_TextLoader.getText(TEXT_ID, "description.table_ship_size"), 0.4f,
+                Moci_TextLoader.getText(TEXT_ID, "description.table_replenish_ratio"), 0.6f);
 
         // 添加表格行
         tooltip.addRow(highlight, Moci_TextLoader.getText(TEXT_ID, "description.table_frigate"), "" + (int)(AMMO_REPLENISH.get(HullSize.FRIGATE)*100) + "%");
@@ -100,10 +94,10 @@ public class Moci_MissileReload extends BaseHullMod {
         tooltip.addRow(highlight, Moci_TextLoader.getText(TEXT_ID, "description.table_cruiser"), "" + (int)(AMMO_REPLENISH.get(HullSize.CRUISER)*100) + "%");
         tooltip.addRow(highlight, Moci_TextLoader.getText(TEXT_ID, "description.table_capital"), "" + (int)(AMMO_REPLENISH.get(HullSize.CAPITAL_SHIP)*100) + "%");
 
-        tooltip.addTable("", 0, pad); // 结束表格
+        tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD); // 结束表格
 
         // 添加其他说明
-        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.effect_limited"), pad);
+        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.effect_limited"), Moci_HullmodTooltip.OPAD);
         tooltip.addPara(
                 Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.repair_penalty",
                         Moci_TextLoader.mapOf("repair_penalty", String.valueOf((int)((REPAIR_TIME_MULT - 1) * 100)))),

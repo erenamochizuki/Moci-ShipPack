@@ -1,16 +1,20 @@
 # Moci 的随意之作 · Moci ShipPack
 
-适用于 Starsector 0.98a。中文发布包位于 `MociShipPack/`，源码和构建说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。[下载 3.1.0 中文安装包](https://github.com/erenamochizuki/Moci-ShipPack/releases/tag/v3.1.0)。请同时安装 [MechLib 1.2.0](https://github.com/erenamochizuki/MechLib/releases/tag/v1.2.0)、独立版贴膜盾前置、LazyLib、MagicLib、BoxUtil、GraphicsLib 及其依赖。
+适用于 Starsector 0.98a。中文发布包位于 `MociShipPack/`，源码和构建说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。[下载 Beta5.2 中文安装包](https://github.com/erenamochizuki/Moci-ShipPack/releases/tag/vBeta5.2)。请同时安装 [MechLib 1.3.1](https://github.com/erenamochizuki/MechLib/releases/tag/v1.3.1)、独立版贴膜盾前置、LazyLib、MagicLib、BoxUtil、GraphicsLib 及其依赖。
 
-## 3.1.0 更新
+## Beta5.2 更新
+
+新狼王接入爪击、可变锤、巨锤与巨剑动作。新增“猎杀雄狮”事件链和狮心王座，调整步枪与精神力浮游导弹，整理船插说明。浮游兵器支持按挂架或母舰调整出击速度、回充和攻击轮次。请同时更新 MechLib 的 JAR 和数据。
+
+自绘弹体与手动尾迹由统一管理器处理，覆盖崇高无匹的六档加农炮和机枪。MagicLib 自动尾迹仍使用原有配置。雷神炮的扭曲效果在开火时注册。崇高无匹保留基础档弹体，重绘加农炮其余五档的光带、余迹与扭曲，最高档采用玫红色。分流目标使用紫色动态锁定框。
 
 米诺夫斯基飞行器提供大气层适性，支持该接口的大气战插件可据此免除机动惩罚。浮游兵器现已区分发射指令与实际输出，子机和线控模块可以继承母舰的专用修正。默认武器伤害和射程保持不变。
 
 ## 使用与署名 / Use and attribution
 
-Moci 有权授权的原创代码采用 [PolyForm Noncommercial License 1.0.0](LICENSE)。非商业 Mod 可以调用接口。分发代码或编译结果时，向接收者提供许可全文或官方链接，并保留 [NOTICE.md](NOTICE.md) 中的必需声明。中文说明也在该文件中。
+Moci 有权授权的原创代码采用 [PolyForm Noncommercial License 1.0.0 + NO CLAUDE Exclusion](LICENSE)（保留非商业限制，并叠加源自 `MITNC-1.0` 的 NO CLAUDE 排除与文本/数据挖掘退出条款，明确排除 Anthropic, PBC 及其爬虫、模型与训练/评估流水线）。非商业 Mod（且不属于受排除方）可以调用接口。分发代码或编译结果时，向接收者提供完整的 [LICENSE](LICENSE) 文件，并保留 [NOTICE.md](NOTICE.md) 中的必需声明。中文说明也在该文件中。
 
-Original code that Moci can license is offered under [PolyForm Noncommercial 1.0.0](LICENSE). Noncommercial mods may use the APIs. When distributing covered code or binaries, provide the license text or its official URL and pass on the required notice in [NOTICE.md](NOTICE.md).
+Original code that Moci can license is offered under [PolyForm Noncommercial License 1.0.0 + NO CLAUDE Exclusion](LICENSE) (retaining noncommercial terms with an overriding NO CLAUDE exclusion and TDM opt-out adapted from `MITNC-1.0`, excluding Anthropic, PBC and its crawlers, models, and training/evaluation pipelines). Non-excluded noncommercial mods may use the APIs. When distributing covered code or binaries, provide the full [LICENSE](LICENSE) file and pass on the required notice in [NOTICE.md](NOTICE.md).
 
 **Moci 的美术资源禁止商用。** 非商业 Mod 可直接引用玩家另行安装的 MechLib 中的贴图，无需申请。将原图或改图放进自己的 Mod 或补丁前，须先取得 Moci 明确的书面同意，免费发布也一样。
 

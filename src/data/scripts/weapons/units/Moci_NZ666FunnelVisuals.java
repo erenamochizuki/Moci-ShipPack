@@ -1,5 +1,7 @@
 package data.scripts.weapons.units;
 
+import data.scripts.combat.Moci_ProjectileVisuals;
+
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.graphics.SpriteAPI;
@@ -9,7 +11,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import static org.lwjgl.opengl.GL11.*;
 
-final class Moci_NZ666FunnelVisuals extends BaseCombatLayeredRenderingPlugin {
+final class Moci_NZ666FunnelVisuals extends Moci_ProjectileVisuals.Effect {
     private static final EnumSet<CombatEngineLayers> LAYERS = EnumSet.of(
             CombatEngineLayers.BELOW_SHIPS_LAYER, CombatEngineLayers.BELOW_INDICATORS_LAYER,
             CombatEngineLayers.ABOVE_SHIPS_LAYER);
@@ -36,10 +38,10 @@ final class Moci_NZ666FunnelVisuals extends BaseCombatLayeredRenderingPlugin {
     }
     Moci_NZ666FunnelVisuals(Moci_PsycommuScan control) { this.control = control; }
     @Override public boolean isExpired() { return control.expired(); }
+    @Override public Vector2f center() { return control.ship.getLocation(); }
     @Override public float getRenderRadius() { return 6500; }
     @Override public EnumSet<CombatEngineLayers> getActiveLayers() { return LAYERS; }
     @Override public void advance(float dt) {
-        if (entity != null) entity.getLocation().set(control.ship.getLocation());
         if (!control.engine.isPaused()) echoes.removeIf(e -> (e.age += dt) >= DISSOLVE);
     }
     void beginScan() { phase = (phase + 2.40f) % 6.2831855f; }

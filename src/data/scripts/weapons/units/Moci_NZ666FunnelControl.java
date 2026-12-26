@@ -10,6 +10,7 @@ import com.fs.starfarer.api.loading.WeaponGroupType;
 import org.lwjgl.util.vector.Vector2f;
 import org.lwjgl.opengl.Display;
 import org.lazywizard.lazylib.MathUtils;
+import org.moci.mechlib.api.FunnelAPI;
 import java.util.*;
 
 /** One controller per mother ship. Input requests launch a scan; only wave contacts authorize a sortie. */
@@ -55,7 +56,7 @@ public final class Moci_NZ666FunnelControl extends Moci_PsycommuScan {
             Moci_NZ666FunnelControl control = new Moci_NZ666FunnelControl(engine, owner, night);
             owner.setCustomData(KEY, control);
             engine.addPlugin(control);
-            engine.addLayeredRenderingPlugin(control.visuals);
+            control.installVisuals();
         }
     }
 
@@ -287,7 +288,11 @@ public final class Moci_NZ666FunnelControl extends Moci_PsycommuScan {
             return;
         }
         if (engine.isPaused() || dt <= 0) return;
-        for (var bay : bays) bay.update(ship, dt);
+        for (var bay : bays) {
+            // A wing shares one command weapon. Refresh once before launching or charging its cells.
+            bay.sortieStats = FunnelAPI.getSortieStats(bay.command);
+            bay.update(ship, dt);
+        }
         locks.replaceAll((s,life) -> life-dt);
         locks.entrySet().removeIf(e -> e.getValue() <= 0 || !hostile(e.getKey()));
         if (pressed) {

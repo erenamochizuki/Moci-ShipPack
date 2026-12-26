@@ -20,6 +20,7 @@ import com.fs.starfarer.api.combat.listeners.DamageTakenModifier;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.impl.hullmods.BaseLogisticsHullMod;
 import com.fs.starfarer.api.loading.DamagingExplosionSpec;
+import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
 import data.scripts.util.Moci_TextLoader;
@@ -65,7 +66,7 @@ public class Moci_Electro_Magnetic_Fluid_Control extends BaseLogisticsHullMod {
     public String getUnapplicableReason(ShipAPI ship) {
         if (ship != null && ship.getVariant() != null
                 && ship.getVariant().hasHullMod(INCOMPATIBLE_HULLMOD_ID)) {
-            return Moci_TextLoader.getText("code_Moci_Electro_Magnetic_Fluid_Control", "t001", "与自适应相位线圈不兼容");
+            return "无法与" + Moci_HullmodTooltip.getModName(INCOMPATIBLE_HULLMOD_ID, "自适应相位线圈") + "同时安装";
         }
         return super.getUnapplicableReason(ship);
     }
@@ -204,46 +205,31 @@ public class Moci_Electro_Magnetic_Fluid_Control extends BaseLogisticsHullMod {
 	@Override
 	public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width,
 			boolean isForModSpec) {
-		float pad = 3f;
-		Color h = Misc.getHighlightColor();
+		float pad = Moci_HullmodTooltip.PAD;
+		float opad = Moci_HullmodTooltip.OPAD;
+		Color hl = Misc.getHighlightColor();
 		Color good = Misc.getPositiveHighlightColor();
+		Color bad = Misc.getNegativeHighlightColor();
 
-		tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.intro"), pad);
-        java.util.Map<String, String> phaseValues = Moci_TextLoader.mapOf(
-                "phase_min", String.valueOf(Math.round(PHASE_MOBILITY_MIN_PERCENT)),
-                "phase_max", String.valueOf(Math.round(PHASE_MOBILITY_MAX_PERCENT)));
-        tooltip.addPara(Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.phase_mobility", phaseValues), pad, h,
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.phase_mobility_highlights", phaseValues).toArray(new String[0]));
-        tooltip.addPara(Moci_TextLoader.getText("code_Moci_Electro_Magnetic_Fluid_Control", "t004", "与}%s}不兼容。"), pad, Misc.getNegativeHighlightColor(), Moci_TextLoader.getText("code_Moci_Electro_Magnetic_Fluid_Control", "t005", "自适应相位线圈"));
-
-		tooltip.addPara(
-				Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.sensor_profile",
-						Moci_TextLoader.mapOf("sensor_profile", String.valueOf(Math.round((1f - SENSOR_PROFILE_MULT) * 100f)))),
-				pad, h,
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.sensor_profile_highlights",
-						Moci_TextLoader.mapOf("sensor_profile", String.valueOf(Math.round((1f - SENSOR_PROFILE_MULT) * 100f)))).toArray(new String[0]));
-		tooltip.addPara(
-				Moci_TextLoader.getText(TEXT_ID, "description.environment_immunity"),
-				pad, h,
-				Moci_TextLoader.getHighlights(TEXT_ID, "description.environment_immunity_highlights").toArray(new String[0]));
-		
+		tooltip.addPara("以高导磁流体与静默表层重构舰体隐身与相位推进控制回路。", pad);
+		tooltip.addSectionHeading("系统特性", Alignment.MID, opad);
+		tooltip.addPara("- 相位或深潜期间，最大航速与机动性额外提高 %s 至 %s (随硬幅能占比线性增长)。",
+				pad, new Color[]{good, good},
+				Math.round(PHASE_MOBILITY_MIN_PERCENT) + "%",
+				Math.round(PHASE_MOBILITY_MAX_PERCENT) + "%");
+		tooltip.addPara("- 舰船传感器特征降低 %s ，完全免疫 %s 等恒星环境伤害。",
+				pad, new Color[]{good, good},
+				Math.round((1f - SENSOR_PROFILE_MULT) * 100f) + "%", "日冕");
 		if (ENABLE_COLLISION_IMMUNITY && ENABLE_EXPLOSION_IMMUNITY) {
-			tooltip.addPara(
-					Moci_TextLoader.getText(TEXT_ID, "description.immunity_both"),
-					pad, good,
-					Moci_TextLoader.getHighlights(TEXT_ID, "description.immunity_both_highlights").toArray(new String[0]));
+			tooltip.addPara("- 完全免疫 %s 与舰船 %s 伤害，战损后 %s 可打捞。",
+					pad, new Color[]{good, good, good}, "碰撞", "殉爆", "必定");
 		} else if (ENABLE_COLLISION_IMMUNITY) {
-			tooltip.addPara(
-					Moci_TextLoader.getText(TEXT_ID, "description.immunity_collision"),
-					pad, good,
-					Moci_TextLoader.getHighlights(TEXT_ID, "description.immunity_collision_highlights").toArray(new String[0]));
+			tooltip.addPara("- 完全免疫 %s 伤害，战损后 %s 可打捞。", pad, new Color[]{good, good}, "碰撞", "必定");
 		} else if (ENABLE_EXPLOSION_IMMUNITY) {
-			tooltip.addPara(
-					Moci_TextLoader.getText(TEXT_ID, "description.immunity_explosion"),
-					pad, good,
-					Moci_TextLoader.getHighlights(TEXT_ID, "description.immunity_explosion_highlights").toArray(new String[0]));
+			tooltip.addPara("- 完全免疫舰船 %s 伤害，战损后 %s 可打捞。", pad, new Color[]{good, good}, "殉爆", "必定");
 		}
-
+		tooltip.addPara("- 无法与 %s 同时安装。", pad, bad,
+				Moci_HullmodTooltip.getModName(INCOMPATIBLE_HULLMOD_ID, "自适应相位线圈"));
 	}
 
 	/**

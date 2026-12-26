@@ -288,7 +288,9 @@ public class Moci_Ymato_ET_hullmods1 extends BaseHullMod {
 		tooltip.addPara("- 光束武器幅能消耗降低 %s 。",
 				pad, good, (int) BEAM_FLUX_COST_REDUCTION + "%");
 		tooltip.addPara("- 无法与 %s 、 %s 同时安装。",
-				pad, new Color[]{bad, bad}, "先进光学器件", "高散射增幅器");
+				pad, new Color[]{bad, bad},
+				Moci_HullmodTooltip.getModName(HullMods.ADVANCEDOPTICS, "先进光学器件"),
+				Moci_HullmodTooltip.getModName("high_scatter_amp", "高散射增幅器"));
 	}
 
 	@Override
@@ -301,10 +303,10 @@ public class Moci_Ymato_ET_hullmods1 extends BaseHullMod {
 		// 检查是否与冲突的船插同时存在
 		if (ship != null && ship.getVariant() != null) {
 			if (ship.getVariant().hasHullMod(HullMods.ADVANCEDOPTICS)) {
-				return Moci_TextLoader.getText(TEXT_ID, "description.conflict_advanced_optics");
+				return "无法与" + Moci_HullmodTooltip.getModName(HullMods.ADVANCEDOPTICS, "先进光学器件") + "同时安装";
 			}
 			if (ship.getVariant().hasHullMod("high_scatter_amp")) {
-				return Moci_TextLoader.getText(TEXT_ID, "description.conflict_high_scatter_amp");
+				return "无法与" + Moci_HullmodTooltip.getModName("high_scatter_amp", "高散射增幅器") + "同时安装";
 			}
 		}
 		return null;

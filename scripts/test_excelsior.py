@@ -124,20 +124,23 @@ def hull_and_weapons():
                     pid + " projectile, muzzle and impact lights")
             hue, saturation, _ = colorsys.rgb_to_hsv(*(v / 255 for v in rgb))
             if j == 0:
-                require(rgb[1] == (154, 132, 119, 114, 111, 104)[len(hues)], pid + " rail green")
+                require(rgb[1] == (154, 132, 119, 114, 111, 62)[len(hues)], pid + " rail green")
             else:
                 require(saturation > .60, pid + " washed out")
+            if j == 0 and suffix == "_60":
+                require(rgb == [255, 62, 95] and bullet["coreColor"] == [255, 203, 212, 255], "Rose rail palette")
             hues.append(hue * 360)
             types.add(bullet["onHitEffect"])
             values = [int(row[k]) for k in ("range", "proj speed", "damage/shot", "emp")]
             require(all(a < b for a, b in zip(prev, values)), pid + " non-increasing band")
             if j == 0:
+                require(values[1] == 1000 + 120 * (len(hues) - 1), pid + " rail fallback speed")
                 expected = round(48 + 352 * (len(hues) - 1) / 5)
                 require(values[2] == expected, pid + " rounded linear cannon damage")
             prev = values
         if j == 0:
-            require(200 < hues[0] < 220 and 270 < hues[-1] < 300 and
-                    all(a < b for a, b in zip(hues, hues[1:])), "Rail must progress blue to violet")
+            require(200 < hues[0] < 220 and 260 < hues[4] < 280 and 336 < hues[-1] < 353 and
+                    all(a < b for a, b in zip(hues, hues[1:])), "Rail must progress blue to violet then rose")
         else:
             require(46 < hues[0] < 60 and 0 <= hues[-1] < 6 and
                     all(a > b for a, b in zip(hues, hues[1:])), "Rotary must progress yellow to red")
@@ -320,7 +323,7 @@ def main():
     rail_flash()
     sounds()
     print("Excelsior data: 124 poses, 123 normal maps, 40 phase frames, 48 x 5 rail cells, "
-          "2 emitters, 12 rounds, reticle and 65 sounds passed")
+          "2 emitters, 12 rounds, legacy reticle asset and 65 sounds passed")
     home = os.environ.get("JAVA_HOME")
     compiler = shutil.which(str(Path(home) / "bin/javac") if home else "javac")
     if not compiler:

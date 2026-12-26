@@ -123,7 +123,12 @@ public final class ZetaWeaponGroups implements AutoCloseable {
     private boolean pure(WeaponGroup group,String kind){List<WeaponAPI> members=group.getWeaponsCopy();return !members.isEmpty()&&members.stream().allMatch(w->kind.equals(kinds.get(w)));}
     private boolean wanted(String kind){if("DEFLECTION".equals(kind))return ZetaOverdriveLifecycle.immune(ship);
         return "RAM".equals(kind)?ramEligible:waveRider?kind.startsWith("WR:"):kind.startsWith("MS:");}
-    private boolean manual(String kind){return "RAM".equals(kind)||"MS:TETHER".equals(kind)||"DEFLECTION".equals(kind)||(ship==com.fs.starfarer.api.Global.getCombatEngine().getPlayerShip()||Boolean.TRUE.equals(ship.getCustomData().get(BeamRifleModes.REMOTE_CONTROL)))&&(("MS:"+ZetaRifleModes.SOURCE_SLOT).equals(kind)||("WR:"+ZetaRifleModes.WR_SOURCE_SLOT).equals(kind));}
+    private boolean manual(String kind){
+        if ("RAM".equals(kind) || "MS:TETHER".equals(kind) || "DEFLECTION".equals(kind)) return true;
+        boolean pilot = ship == com.fs.starfarer.api.Global.getCombatEngine().getPlayerShip() && ship.getShipAI() == null;
+        return (pilot || Boolean.TRUE.equals(ship.getCustomData().get(BeamRifleModes.REMOTE_CONTROL)))
+                && (("MS:"+ZetaRifleModes.SOURCE_SLOT).equals(kind) || ("WR:"+ZetaRifleModes.WR_SOURCE_SLOT).equals(kind));
+    }
 
     /** The outer actor calls once per frame, after computing complete-WR and F eligibility.
      * No weapon is removed/recreated here; only real group references enter/leave the visible list. */

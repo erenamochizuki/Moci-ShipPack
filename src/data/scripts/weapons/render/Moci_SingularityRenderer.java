@@ -1,5 +1,7 @@
 package data.scripts.weapons.render;
 
+import data.scripts.combat.Moci_ProjectileVisuals;
+
 import java.awt.Color;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
@@ -17,7 +19,6 @@ import org.lwjgl.util.vector.Vector2f;
 import org.lwjgl.BufferUtils;
 
 import com.fs.starfarer.api.Global;
-import com.fs.starfarer.api.combat.BaseCombatLayeredRenderingPlugin;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.CombatEngineLayers;
 import com.fs.starfarer.api.combat.CombatEntityAPI;
@@ -32,7 +33,7 @@ import org.apache.log4j.Logger;
  * - 在 JUST_BELOW_WIDGETS 层统一渲染事件视界与引力透镜（无吸积盘）
  * - 可跟踪多枚投射物，按屏幕可见性与寿命进行增量更新
  */
-public final class Moci_SingularityRenderer extends BaseCombatLayeredRenderingPlugin {
+public final class Moci_SingularityRenderer extends Moci_ProjectileVisuals.Effect {
 
     public static final String RENDER_KEY = "Moci_SingularityRenderer";
     private static final Logger LOG = Global.getLogger(Moci_SingularityRenderer.class);
@@ -162,7 +163,7 @@ public final class Moci_SingularityRenderer extends BaseCombatLayeredRenderingPl
             return (Moci_SingularityRenderer) existing;
         }
         Moci_SingularityRenderer renderer = new Moci_SingularityRenderer();
-        engine.addLayeredRenderingPlugin(renderer);
+        Moci_ProjectileVisuals.world(engine, renderer);
         engine.getCustomData().put(RENDER_KEY, renderer);
         return renderer;
     }
@@ -641,11 +642,6 @@ public final class Moci_SingularityRenderer extends BaseCombatLayeredRenderingPl
 
     public Vector2f getLocation() {
         return renderAnchor;
-    }
-
-    @Override
-    public void init(CombatEntityAPI entity) {
-        // no-op
     }
 
     @Override

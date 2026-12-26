@@ -25,6 +25,7 @@ import org.lazywizard.lazylib.VectorUtils;
 import org.lazywizard.lazylib.combat.AIUtils;
 import org.lwjgl.util.vector.Vector2f;
 import org.moci.mechlib.api.FunnelAPI;
+import org.moci.mechlib.api.FunnelSortieStats;
 
 import com.fs.starfarer.api.Global;
 import xi.arsenal.PsychoframeHiNuSupport;
@@ -317,9 +318,10 @@ public class Moci_HSITunnelController implements EveryFrameWeaponEffectPlugin {
         checkAsteroidHitAndStop(weapon);
 
         // int i = 0;
+        FunnelSortieStats sortie = FunnelAPI.getSortieStats(weapon);
         for (HSITunnelScript drone : drones) {
-            drone.advance(amount);
-            drone.recordPsychoframe();
+            drone.advance(amount, sortie);
+            drone.recordPsychoframe(sortie);
             if (end) {
                 drone.notifyEnd();
                 continue;
@@ -497,15 +499,16 @@ public class Moci_HSITunnelController implements EveryFrameWeaponEffectPlugin {
         private boolean fired = false;
         private final PsychoframeHiNuSupport.Probe psychoframeProbe = new PsychoframeHiNuSupport.Probe();
         public Map<String,Object> psychoframeStatus() { return psychoframeProbe.status(); }
-        private void recordPsychoframe() {
-            psychoframeProbe.record(drone, source, mainWeapon, stage.name(), point, attackCount, CD);
+        private void recordPsychoframe(FunnelSortieStats sortie) {
+            psychoframeProbe.record(drone, source, mainWeapon, stage.name(), point, attackCount, CD, sortie.moveSpeedMult());
         }
 
 
         private WeaponAPI decoWeapon; // 新增：关联的装饰武器
         // 新增变量
         private int attackCount = 0; // 当前攻击次数
-        private final int maxAttackCount = 3; // 最大攻击次数
+        private static final int BASE_ATTACKS = 3;
+        private int maxAttackCount = BASE_ATTACKS;
         private float attackAngleOffset = 0f; // 新增：攻击角度偏移量
 
         private Vector2f controlPoint1 = null; // 贝塞尔曲线控制点1
@@ -567,6 +570,10 @@ public class Moci_HSITunnelController implements EveryFrameWeaponEffectPlugin {
         float CD = 0;
 
         public void advance(float amount) {
+            advance(amount, FunnelAPI.getSortieStats(source));
+        }
+
+        private void advance(float amount, FunnelSortieStats sortie) {
             if (ended)
                 return;
 
@@ -636,13 +643,13 @@ public class Moci_HSITunnelController implements EveryFrameWeaponEffectPlugin {
             float toFace = drone.getFacing();
             Vector2f speed = new Vector2f();
             float mult = 1f;
-            float effectiveMaxSpeed = maxSpeed * PsychoframeHiNuSupport.movementMult(source.getShip());
+            float effectiveMaxSpeed = maxSpeed * PsychoframeHiNuSupport.movementMult(source.getShip()) * sortie.moveSpeedMult();
             float effectiveTurnRate = turnRate * PsychoframeHiNuSupport.turnMult(source.getShip());
 
             switch (stage) {
                 case IN_CD:
                     if (CD > 0) {
-                        CD -= amount * timeMult; // 冷却时间也应用时流倍率
+                        CD -= amount * timeMult * sortie.rechargeRateMult(); // 冷却时间也应用时流倍率
                     } else {
                         setStage(AIStage.WAITING_ORDER);
                     }
@@ -813,11 +820,8 @@ public class Moci_HSITunnelController implements EveryFrameWeaponEffectPlugin {
                             fired = false;
                         } else {
                             // 攻击次数达到上限，结束攻击
-                            // attackCount = 0;
-                            // if(attackCount>0){
-                            CD = attackCount * ((float) 5 / maxAttackCount);
+                            CD = 5f; // 充能时长独立于本轮攻击次数
                             attackCount = 0;
-                            // }
                             shipTarget = null;
                             attackAngleOffset = 0f;
                             setStage(AIStage.GO_TO_LAND);
@@ -895,12 +899,16 @@ public class Moci_HSITunnelController implements EveryFrameWeaponEffectPlugin {
             // 计算移动向量
             Vector2f diff = Vector2f.sub(expectedLocation, drone.getLocation(), null);
 
-            if (diff.length() != 0) {
+            float distanceSquared = diff.lengthSquared();
+            if (distanceSquared > 0f) {
                 if (!stage.equals(AIStage.WAITING_ORDER) && !stage.equals(AIStage.IN_CD)) {
                     // 移动计算也应用时流倍率
                     float effectiveAmount = amount * timeMult;
-                    if (diff.length() > effectiveMaxSpeed * effectiveAmount) {
-                        diff.scale(effectiveMaxSpeed * mult * effectiveAmount / diff.length());
+                    float step = effectiveMaxSpeed * mult * effectiveAmount;
+                    // 有移速修正时按实际步长截停，避免高速越过停靠点。原速保留既有移动阈值。
+                    float limit = sortie.moveSpeedMult() == 1f ? effectiveMaxSpeed * effectiveAmount : step;
+                    if (distanceSquared > limit * limit) {
+                        diff.scale(step / (float) Math.sqrt(distanceSquared));
                     }
                     drone.getEngineController().forceShowAccelerating();
                     drone.giveCommand(ShipCommand.ACCELERATE, drone.getMouseTarget(), 0);
@@ -971,6 +979,10 @@ public class Moci_HSITunnelController implements EveryFrameWeaponEffectPlugin {
         }
 
         public void setStage(AIStage stage) {
+            // 仅在离架时确定本次出击的攻击上限，转火及重复指令沿用本轮额度。
+            if (this.stage == AIStage.WAITING_ORDER && stage == AIStage.MOVE) {
+                maxAttackCount = FunnelAPI.getSortieStats(source).attackCount(BASE_ATTACKS);
+            }
             this.stage = stage;
         }
 

@@ -86,7 +86,7 @@ public final class FullSalvoPose {
 
     /** The rifle remains blocked until the hands have returned to their normal pose. */
     public static boolean isBlockingRifle(ShipAPI ship) {
-        return ownsArms(ship) || ChestCannonBrace.active(ship);
+        return ownsArms(ship) || ChestCannonBrace.active(ship) || KshatriyaChestCannon.usingArms(ship);
     }
 
     /** This overlay's own claim on the arms, without the chest cannon brace. */

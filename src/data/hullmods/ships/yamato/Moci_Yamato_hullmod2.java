@@ -116,7 +116,8 @@ public class Moci_Yamato_hullmod2 extends BaseHullMod {
         if (!sMod) {
             tooltip.addPara("- 每月维护补给消耗增加 %s 。", pad, bad, SUPPLY_PM + "%");
         }
-        tooltip.addPara("- 无法与 %s 同时安装。", pad, bad, "辅助推进器");
+        tooltip.addPara("- 无法与 %s 同时安装。", pad, bad,
+                Moci_HullmodTooltip.getModName(HullMods.AUXILIARY_THRUSTERS, "辅助推进器"));
     }
 
     @Override

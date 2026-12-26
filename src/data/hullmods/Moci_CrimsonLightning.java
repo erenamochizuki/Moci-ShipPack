@@ -8,6 +8,7 @@ import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.combat.listeners.AdvanceableListener;
+import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
 import data.scripts.util.Moci_TextLoader;
@@ -118,39 +119,29 @@ public class Moci_CrimsonLightning extends BaseHullMod {
 	
 
 	@Override
+	public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+		return false;
+	}
+
+	@Override
 	public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
-		float pad = 6f;
-		float opad = 5f;
-		Color highlight = Misc.getHighlightColor();
+		float pad = Moci_HullmodTooltip.PAD;
+		float opad = Moci_HullmodTooltip.OPAD;
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
-		
-		tooltip.addPara(
-				Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.system_bonus",
-						Moci_TextLoader.mapOf("system_bonus", String.valueOf((int) SYSTEM_BONUS))),
-				opad, new Color[]{good, good},
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.system_bonus_highlights",
-						Moci_TextLoader.mapOf("system_bonus", String.valueOf((int) SYSTEM_BONUS))).toArray(new String[0]));
-		
-		tooltip.addPara(
-				Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.turn_rate",
-						Moci_TextLoader.mapOf("turn_rate_bonus", String.valueOf((int) WEAPON_TURN_RATE_BONUS))),
-				opad, good,
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.turn_rate_highlights",
-						Moci_TextLoader.mapOf("turn_rate_bonus", String.valueOf((int) WEAPON_TURN_RATE_BONUS))).toArray(new String[0]));
-		
-		tooltip.addPara(
-				Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.damage_taken",
-						Moci_TextLoader.mapOf("damage_penalty", String.valueOf((int) ((DAMAGE_TAKEN_MULT - 1f) * 100f)))),
-				opad, bad,
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.damage_taken_highlights",
-						Moci_TextLoader.mapOf("damage_penalty", String.valueOf((int) ((DAMAGE_TAKEN_MULT - 1f) * 100f)))).toArray(new String[0]));
-		
-		tooltip.addPara(
-				Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.ammo_reload",
-						Moci_TextLoader.mapOf("ammo_reload", String.valueOf((int) AMMO_RELOAD_PERCENT))),
-				opad, good,
-				Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.ammo_reload_highlights",
-						Moci_TextLoader.mapOf("ammo_reload", String.valueOf((int) AMMO_RELOAD_PERCENT))).toArray(new String[0]));
+
+		tooltip.addPara("王牌专属极端火力改装，舍弃多余防护以换取高频系统爆发与连续补弹。", pad);
+		tooltip.addSectionHeading("王牌特化", Alignment.MID, opad);
+		tooltip.addPara("- 战术系统最大充能、充能速率提高 %s ，冷却时间缩短 %s 。",
+				pad, new Color[]{good, good},
+				(int) Math.round(SYSTEM_BONUS) + "%",
+				(int) Math.round(SYSTEM_BONUS) + "%");
+		tooltip.addPara("- 激活战术系统时，为本舰及子模块全部有弹药武器回复 %s 最大备弹(最少 %s )。",
+				pad, new Color[]{good, good},
+				(int) Math.round(AMMO_RELOAD_PERCENT) + "%", "1发");
+		tooltip.addPara("- 所有武器转向速度提高 %s 度/秒。",
+				pad, good, "+" + (int) Math.round(WEAPON_TURN_RATE_BONUS));
+		tooltip.addPara("- 护盾、装甲与结构承受的伤害增加 %s 。",
+				pad, bad, (int) Math.round((DAMAGE_TAKEN_MULT - 1f) * 100f) + "%");
 	}
 } 
