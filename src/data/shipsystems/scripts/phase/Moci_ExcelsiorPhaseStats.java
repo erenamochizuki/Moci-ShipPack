@@ -9,6 +9,7 @@ import com.fs.starfarer.api.combat.ShipSystemAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.impl.combat.BaseShipSystemScript;
 import com.fs.starfarer.api.util.IntervalUtil;
+import data.hullmods.Moci_PhaseDrive;
 import data.scripts.util.Moci_ExcelsiorUtil;
 import data.subsystems.excelsior.Moci_ExcelsiorBoost;
 import data.subsystems.excelsior.Moci_ExcelsiorManeuvers;
@@ -231,6 +232,7 @@ public class Moci_ExcelsiorPhaseStats extends BaseShipSystemScript {
         releaseEngineTime(actualId, "unapply(actualId)");
         releaseEngineTime(id, "unapply(base id)");
 
+        Moci_PhaseDrive.clearCloseBonus(stats);
         ship.setPhased(false);
         ship.setExtraAlphaMult(1f);
     }

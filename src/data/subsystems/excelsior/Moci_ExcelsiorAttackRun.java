@@ -169,6 +169,17 @@ final class Moci_ExcelsiorAttackRun {
         return (float) Math.toDegrees(Math.atan2(port * distance - side * dt, forward * distance));
     }
 
+    /** Turn toward the first contact before committing thrust. Keep local evasions and
+     * the existing weapon lead, braking and orbit decisions for the actual attack run. */
+    void closeOnContact(ShipAPI ship) {
+        if (alignment > .75f && closing < ship.getMaxSpeed() + 60f) {
+            ship.blockCommandForOneFrame(ShipCommand.ACCELERATE_BACKWARDS);
+            ship.blockCommandForOneFrame(ShipCommand.DECELERATE);
+            ship.giveCommand(ShipCommand.ACCELERATE, null, 0);
+        }
+        steerNose(ship, (float) Math.toDegrees(Math.atan2(port, alignment)));
+    }
+
     /** Keep acquiring the mark through a phase pass, even when the mark has a PD drone. */
     void face(ShipAPI ship) {
         if (gap < 1650f) {
@@ -176,13 +187,17 @@ final class Moci_ExcelsiorAttackRun {
             int tier = Moci_ExcelsiorMomentum.firingTier(ship, paid);
             // Lead the two narrow hardpoints together, then let each barrel refine its own aim.
             float turn = leadAngle(distance, alignment, port, side, closing, 1125f + 108f * tier);
-            float w = ship.getAngularVelocity();
-            float stopping = .5f * w * Math.abs(w) / Math.max(1f, ship.getTurnDeceleration());
-            if (Math.abs(turn) > 4.5f && (turn * w < 0f || Math.abs(turn) > Math.abs(stopping) + 2.5f)) {
-                boolean left = Math.abs(turn) > 170f && Math.abs(w) > 10f ? w > 0f : turn > 0f;
-                ship.blockCommandForOneFrame(left ? ShipCommand.TURN_RIGHT : ShipCommand.TURN_LEFT);
-                ship.giveCommand(left ? ShipCommand.TURN_LEFT : ShipCommand.TURN_RIGHT, null, 0);
-            }
+            steerNose(ship, turn);
+        }
+    }
+
+    private static void steerNose(ShipAPI ship, float turn) {
+        float w = ship.getAngularVelocity();
+        float stopping = .5f * w * Math.abs(w) / Math.max(1f, ship.getTurnDeceleration());
+        if (Math.abs(turn) > 4.5f && (turn * w < 0f || Math.abs(turn) > Math.abs(stopping) + 2.5f)) {
+            boolean left = Math.abs(turn) > 170f && Math.abs(w) > 10f ? w > 0f : turn > 0f;
+            ship.blockCommandForOneFrame(left ? ShipCommand.TURN_RIGHT : ShipCommand.TURN_LEFT);
+            ship.giveCommand(left ? ShipCommand.TURN_LEFT : ShipCommand.TURN_RIGHT, null, 0);
         }
     }
 

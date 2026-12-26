@@ -48,10 +48,14 @@
 | [协同火控](../src/data/subsystems/excelsior/Moci_ExcelsiorFireControl.java) | 每艘船 | 按护盾覆盖、迎弹面装甲格、剩余结构、加农炮冷却、相位续航决定机枪是否停火。加农炮仍使用原生瞄准，只在自动驾驶时通过 `setForceNoFireOneFrame` 短暂让枪。导弹由原武器 AI 决策。 |
 | [分流](../MociShipPack/data/shipsystems/Moci_phaseshuntdrive.system) 与 [相位](../MociShipPack/data/shipsystems/Moci_excelsiorphase.system) 的 `aiScript` | 每艘船 | 两个 `CUSTOM` 入口都用 [ShipSystemAIScript](../src/data/shipsystems/scripts/ai/Moci_PhaseShuntDriveAI.java) 转给 [Tactics](../src/data/subsystems/excelsior/Moci_ExcelsiorTactics.java)，按战斗时间去重。通过 `ShipwideAIFlags`、`giveCommand`、`blockCommandForOneFrame`、`useSystem` 协调切入、防守和吸收。 |
 | [穿舰转向](../src/data/subsystems/excelsior/Moci_ExcelsiorTransit.java) | 只在相位穿舰时 | 日常保留原舰船 AI。穿越时用 `ShipAIPlugin` 临时代理，避免原生避碰阻止穿舰。结束后恢复保存的实例，手动接管优先。 |
-| [矢量机动组件](../src/data/subsystems/excelsior/Moci_ExcelsiorManeuvers.java) | 每艘船 | `BaseHullMod.applyEffectsAfterShipCreation` 注册两个 MagicLib 子系统，`shouldActivateAI` 读取同一套战术判断。桶滚临时切到 `CollisionClass.NONE`；响尾蛇禁火、以起始朝向为基准掉头。 |
+| [矢量机动组件](../src/data/subsystems/excelsior/Moci_ExcelsiorManeuvers.java) | 每艘船 | 战场视野半径固定增加 2000 点，沿用原版高精度传感器的战场视野属性，不影响战役探测。`BaseHullMod.applyEffectsAfterShipCreation` 注册两个 MagicLib 子系统，`shouldActivateAI` 读取同一套战术判断。桶滚临时切到 `CollisionClass.NONE`；响尾蛇禁火、以起始朝向为基准掉头。 |
 | [实验性反应堆](../src/data/hullmods/Moci_ExcelsiorReactor.java) | 每艘船 | 非相位时，舰载 `DamageTakenModifier` 只在无盾舰体被光束直击时补充硬幅能，达到 99% 停止。[分流脚本](../src/data/shipsystems/scripts/phase/Moci_PhaseShuntDriveStats.java) 使用局部空间查询吸收弹丸。分流也能产生硬幅能。进入相位不要求先有硬幅能。 |
 
-相位中，反应堆与 [I 力场](../src/data/hullmods/mobilesuit/Moci_IField.java) 共用光束求交。沿敌方光束查找最先命中的有效舰体，用精确轮廓截断。相位吸收按光束基础秒伤、伤害倍率、亮度和战场帧时长计算，只补充软幅能。满幅能仍会截断，溢出能量消散。反应堆不消耗 I 力场能量，也不显示额外能量条。[双弧汇流](../src/data/subsystems/excelsior/Moci_PhaseIntake.java) 由舰体灯光层绘制，最多同时显示六个接触点。更多光束照常截断和补能。
+相位中，反应堆与 [I 力场](../src/data/hullmods/mobilesuit/Moci_IField.java) 共用光束求交。沿敌方光束查找最先命中的有效舰体，用精确轮廓截断。相位吸收将光束基础秒伤乘伤害倍率、亮度和战场帧时长，按 100% 转化为软幅能。正常相位消耗和自然耗散仍单独结算。满幅能仍会截断，溢出能量消散。反应堆不消耗 I 力场能量，也不显示额外能量条。[双弧汇流](../src/data/subsystems/excelsior/Moci_PhaseIntake.java) 由舰体灯光层绘制，最多同时显示六个接触点。更多光束照常截断和补能。
+
+### 什么时候主动接敌
+
+自由选敌时，如果结构至少剩余 60%，近期没有明显结构损失，周围 3200 点内只有一两艘可见的常规敌舰，优先朝近处的敌舰接近。战机不计入舰数。遇到主力舰、空间站或更大的编队时沿用常规接敌逻辑。护航、撤退、禁止追击、边界避让和局部规避仍然优先。远处接敌只查舰船网格，每 0.25 秒最多一次，不扩大原有的高频弹丸扫描范围。
 
 ### 为什么有时会等一等再防御
 
@@ -78,6 +82,8 @@
 ### 相位与装甲
 
 在 `ship_data.csv` 的 `Moci_excelsior` 行改 `phase cost` 和 `phase upkeep`。**与武器表不同，这是引擎原生带符号的幅能变化。** 默认启动为 0，持续为 −0.25，即每秒消耗基础容量 5000 的 25%（按本舰时间计算，实测 1250 点/秒）。启动、退出门槛在 `Moci_excelsiorphase.system`，不是额外扣费。若改门槛也要更新 [说明](../MociShipPack/data/strings/descriptions.csv)。
+
+[相位驱动系统](../src/data/hullmods/Moci_PhaseDrive.java) 在相位期间取最近一艘存活敌舰的舰心距离。忽略战机、逃生舱、友方和残骸，多舰同时靠近只取最近一艘。在 400 点以内，每靠近 100 点，原生相位维持消耗降低 12.5%，当前最高航速提高 12.5%。两项上限均为 50%。离开范围或退相后清除这两项修正。此效果不改变启动门槛、自然耗散、时间流速或光束转化率。
 
 [相位脚本](../src/data/shipsystems/scripts/phase/Moci_ExcelsiorPhaseStats.java) 使用 `BaseShipSystemScript.apply/unapply`。续航读取 `getFluxPerUse()`、`getFluxPerSecond()`、自然耗散和当前软硬幅能；只有引擎扣除相位幅能。0.98a 可能暂时把硬幅能扣到零以下，脚本仅纠正这一栏。
 

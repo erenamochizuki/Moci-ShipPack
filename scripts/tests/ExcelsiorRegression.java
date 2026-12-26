@@ -19,6 +19,8 @@ import com.fs.starfarer.api.plugins.ShipSystemStatsScript.State;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.DynamicStatsAPI;
 import com.fs.starfarer.api.combat.CollisionClass;
+import com.fs.starfarer.api.combat.CollisionGridAPI;
+import com.fs.starfarer.api.combat.FogOfWarAPI;
 import com.fs.starfarer.api.combat.CombatAssignmentType;
 import com.fs.starfarer.api.combat.DamageAPI;
 import com.fs.starfarer.api.combat.MutableStat;
@@ -303,6 +305,120 @@ public final class ExcelsiorRegression {
             check(front.flux == 990f, "legacy 99 percent cutoff");
         } finally {
             Global.setCombatEngine(previous);
+        }
+    }
+
+    private static void closeQuarters() {
+        var sight = new StatBonus();
+        var upkeep = new StatBonus();
+        var cooldown = new StatBonus();
+        var speed = new MutableStat(200f);
+        var stats = mock(MutableShipStatsAPI.class, (o, m, a) -> switch (m.getName()) {
+            case "getSightRadiusMod" -> sight;
+            case "getPhaseCloakUpkeepCostBonus" -> upkeep;
+            case "getPhaseCloakCooldownBonus" -> cooldown;
+            case "getMaxSpeed" -> speed;
+            case "getVariant" -> null;
+            default -> throw new AssertionError(m);
+        });
+        var maneuvers = new Moci_ExcelsiorManeuvers();
+        var drive = new data.hullmods.Moci_PhaseDrive();
+        for (int i = 0; i < 2; i++) {
+            maneuvers.applyEffectsBeforeShipCreation(ShipAPI.HullSize.FRIGATE, stats, "maneuvers");
+            drive.applyEffectsBeforeShipCreation(ShipAPI.HullSize.FRIGATE, stats, "drive");
+        }
+        check(sight.computeEffective(1500f) == 3500f, "flat sight bonus, applied once");
+        check(cooldown.computeEffective(8f) == 6f, "existing phase cooldown");
+        class Unit {
+            final ShipAPI ship;
+            final Vector2f pos;
+            boolean phased, fighter, hulk, capital, visible = true, inPlay = true;
+            Unit(int owner, float x) {
+                pos = new Vector2f(x, 0f);
+                ship = mock(ShipAPI.class, (o, m, a) -> switch (m.getName()) {
+                    case "getOwner" -> owner;
+                    case "getLocation" -> pos;
+                    case "getMutableStats" -> stats;
+                    case "isAlive" -> !hulk;
+                    case "isHulk" -> hulk;
+                    case "isFighter" -> fighter;
+                    case "isPhased" -> phased;
+                    case "isCapital" -> capital;
+                    case "isExpired" -> !inPlay;
+                    case "isShuttlePod", "isStation", "isStationModule" -> false;
+                    default -> throw new AssertionError(m);
+                });
+            }
+        }
+        var hero = new Unit(0, 0);
+        var wing = new Unit(1, 10);
+        wing.fighter = true;
+        var wreck = new Unit(1, 20);
+        wreck.hulk = true;
+        var left = new Unit(1, 15);
+        left.inPlay = false;
+        var near = new Unit(1, 400);
+        var far = new Unit(1, 600);
+        var units = new java.util.ArrayList<>(List.of(hero, new Unit(0, 25), new Unit(100, 35),
+                wing, wreck, left, far, near));
+        var grid = mock(CollisionGridAPI.class, (o, m, a) -> {
+            if (!m.getName().equals("getCheckIterator")) throw new AssertionError(m);
+            return units.stream().map(u -> u.ship).iterator();
+        });
+        var fog = mock(FogOfWarAPI.class, (o, m, a) ->
+                units.stream().anyMatch(u -> u.ship == a[0] && u.visible));
+        boolean[] paused = {false};
+        var engine = mock(CombatEngineAPI.class, (o, m, a) -> switch (m.getName()) {
+            case "isPaused" -> paused[0];
+            case "isEntityInPlay" -> units.stream().anyMatch(u -> u.ship == a[0] && u.inPlay);
+            case "getShipGrid" -> grid;
+            default -> throw new AssertionError(m);
+        });
+        var original = Global.getCombatEngine();
+        try {
+            Global.setCombatEngine(engine);
+            hero.phased = true;
+            for (int d : new int[]{400, 300, 200, 100, 0, 500}) {
+                near.pos.x = d;
+                drive.advanceInCombat(hero.ship, .016f);
+                drive.advanceInCombat(hero.ship, .016f);
+                float bonus = Math.max(0, 400 - d) / 800f;
+                check(upkeep.computeEffective(-1250f) == -1250f * (1f - bonus), "negative upkeep at " + d);
+                check(speed.getModifiedValue() == 200f * (1f + bonus), "phase speed at " + d);
+            }
+            near.pos.set(120f, 160f);
+            far.pos.x = 300f;
+            drive.advanceInCombat(hero.ship, .016f);
+            check(speed.getModifiedValue() == 250f && upkeep.getMult() == .75f, "nearest center, no stacking");
+            paused[0] = true;
+            near.pos.set(0, 0);
+            drive.advanceInCombat(hero.ship, 0f);
+            check(speed.getModifiedValue() == 250f, "paused");
+            paused[0] = false;
+            hero.phased = false;
+            speed.modifyMult("other", 1.2f);
+            upkeep.modifyMult("other", .8f);
+            drive.advanceInCombat(hero.ship, .016f);
+            check(Math.abs(speed.getModifiedValue() - 240f) < .001f && upkeep.getMult() == .8f,
+                    "unphase clears only proximity modifiers");
+            near.pos.x = 2500f;
+            far.pos.x = 3100f;
+            check(Moci_ExcelsiorThreats.smallEngagement(engine, hero.ship, fog) == near.ship,
+                    "approach the nearer of two visible hulls, ignoring fighters");
+            near.visible = false;
+            check(Moci_ExcelsiorThreats.smallEngagement(engine, hero.ship, fog) == far.ship,
+                    "never lock through fog");
+            far.pos.x = 3201f;
+            check(Moci_ExcelsiorThreats.smallEngagement(engine, hero.ship, fog) == null, "outside contact range");
+            near.visible = true;
+            near.capital = true;
+            check(Moci_ExcelsiorThreats.smallEngagement(engine, hero.ship, fog) == null, "respect capitals");
+            near.capital = false;
+            far.pos.x = 2800f;
+            units.add(new Unit(1, 3000));
+            check(Moci_ExcelsiorThreats.smallEngagement(engine, hero.ship, fog) == null, "do not rush a formation");
+        } finally {
+            Global.setCombatEngine(original);
         }
     }
 
@@ -654,8 +770,10 @@ public final class ExcelsiorRegression {
             default -> throw new AssertionError(m.getName());
         });
         Map<String, MutableStat> values = new HashMap<>();
+        var upkeep = new StatBonus();
         var stats = mock(MutableShipStatsAPI.class, (o, m, a) -> switch (m.getName()) {
             case "getEntity" -> hull;
+            case "getPhaseCloakUpkeepCostBonus" -> upkeep;
             case "getDynamic" -> dynamic;
             case "getFluxCapacity" -> new MutableStat(5000f);
             case "getFluxDissipation" -> new MutableStat(50f);
@@ -704,7 +822,12 @@ public final class ExcelsiorRegression {
             now[0] += .016f;
             phase.apply(stats, "test", State.OUT, 1f);
             check(cells[11][0] == 0f && "正在退出相位".equals(duration[0]), "no repair on exit");
+            // A final hullmod tick may precede the native cloak's unapply.
+            upkeep.modifyMult("Moci_phasedrive_close", .5f);
+            stats.getMaxSpeed().modifyMult("Moci_phasedrive_close", 1.5f);
             phase.apply(stats, "test", State.COOLDOWN, 0f);
+            check(upkeep.getMult() == 1f && stats.getMaxSpeed().getMult() == 1f,
+                    "close bonuses released on the exact unphase tick");
             check(stats.getTimeMult().getModifiedValue() == 1f, "local time released");
         } finally {
             Global.setCombatEngine(original);
@@ -927,7 +1050,7 @@ public final class ExcelsiorRegression {
         String post = postDescription(effect);
         check(!post.contains("（") && !post.contains("）"), "use ASCII parentheses: " + post);
         if (effect instanceof Moci_ExcelsiorManeuvers) {
-            check(post.contains("30%") && post.contains("1.25倍") && post.contains("0.75倍")
+            check(post.contains("2000 点") && post.contains("30%") && post.contains("1.25倍") && post.contains("0.75倍")
                     && post.contains("[TABLE:机动|持续|冷却|特性|]")
                     && post.contains("桶滚|1秒|6秒|无视碰撞体积|")
                     && post.contains("响尾蛇机动|1.25秒|5秒|快速掉头180°|")
@@ -942,7 +1065,8 @@ public final class ExcelsiorRegression {
                     && post.contains("+1档") && post.contains("+2档") && post.contains("2/1"),
                     "reactor post section: " + post);
         } else if (effect instanceof data.hullmods.Moci_PhaseDrive) {
-            check(post.contains("25%") && post.contains("自适应相位线圈"),
+            check(post.contains("25%") && post.contains("400 点") && post.contains("降低 50%")
+                    && post.contains("提高 50%") && post.contains("自适应相位线圈"),
                     "phase drive post section: " + post);
         }
         check(post.contains(expected), "refit: " + post);
@@ -1151,6 +1275,7 @@ public final class ExcelsiorRegression {
         cruiseBank();
         proximityDefense();
         phaseInterception();
+        closeQuarters();
         tacticalDecisions();
         fireControl();
         boostAndFuel();
