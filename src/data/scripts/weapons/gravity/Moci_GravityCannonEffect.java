@@ -1,5 +1,7 @@
 package data.scripts.weapons.gravity;
 
+import data.scripts.combat.Moci_ProjectileVisuals;
+
 import org.lwjgl.util.vector.Vector2f;
 
 import com.fs.starfarer.api.Global;
@@ -42,7 +44,7 @@ public class Moci_GravityCannonEffect implements OnFireEffectPlugin, OnHitEffect
         ShipAPI ship = weapon.getShip();
         if (ship == null || !ship.isAlive() || ship.isHulk()) return;
 
-        // 充能阶段不附加可视插件；在 onFire 为每枚投射物创建独立插件
+        // 充能阶段不附加可视插件；在 onFire 登记投射物的视觉状态
     }
 
     @Override
@@ -64,10 +66,10 @@ public class Moci_GravityCannonEffect implements OnFireEffectPlugin, OnHitEffect
             LOG.info("[MOCI_SINGULARITY] projectile fired & tracked id=" + projectile.getProjectileSpecId());
         }
 
-        // 为每枚投射物创建独立的 Glow 插件，避免只对第一个投射物生效
+        // 逐发登记状态。坍塌晚于弹体退场结束，由效果自行判定寿命。
         Moci_GravityCannonChargeGlow glow = new Moci_GravityCannonChargeGlow(weapon);
-        engine.addLayeredRenderingPlugin(glow);
         glow.attachToProjectile(projectile);
+        Moci_ProjectileVisuals.world(engine, glow);
         if (projectile instanceof MissileAPI) {
             MissileAPI missile = (MissileAPI)projectile;
             missile.setMine(true);

@@ -1,5 +1,7 @@
 package data.scripts.weapons.render;
 
+import data.scripts.combat.Moci_ProjectileVisuals;
+
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -10,7 +12,6 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.util.vector.Vector2f;
 
 import com.fs.starfarer.api.Global;
-import com.fs.starfarer.api.combat.BaseCombatLayeredRenderingPlugin;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.CombatEngineLayers;
 import com.fs.starfarer.api.combat.DamagingProjectileAPI;
@@ -27,7 +28,7 @@ import org.apache.log4j.Logger;
  *   一圈参差的冲击光环和几道放射状碎屑向外扩散，最后一起消失。
  *   玩法上的扩散冲击（伤害、扭曲波纹）仍由 Moci_GravityCannonChargeGlow 负责，这里只是视觉。
  */
-public final class Moci_BlackHoleAccretionRenderer extends BaseCombatLayeredRenderingPlugin {
+public final class Moci_BlackHoleAccretionRenderer extends Moci_ProjectileVisuals.Effect {
 
     public static final String RENDER_KEY = "Moci_BlackHoleAccretionRenderer";
     private static final Logger LOG = Global.getLogger(Moci_BlackHoleAccretionRenderer.class);
@@ -115,7 +116,7 @@ public final class Moci_BlackHoleAccretionRenderer extends BaseCombatLayeredRend
             return (Moci_BlackHoleAccretionRenderer) existing;
         }
         Moci_BlackHoleAccretionRenderer renderer = new Moci_BlackHoleAccretionRenderer();
-        engine.addLayeredRenderingPlugin(renderer);
+        Moci_ProjectileVisuals.world(engine, renderer);
         engine.getCustomData().put(RENDER_KEY, renderer);
         return renderer;
     }

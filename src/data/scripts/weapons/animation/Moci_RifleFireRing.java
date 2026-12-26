@@ -1,5 +1,7 @@
 package data.scripts.weapons.animation;
 
+import data.scripts.combat.Moci_ProjectileVisuals;
+
 import xi.arsenal.*;
 
 import com.fs.starfarer.api.Global;
@@ -26,7 +28,7 @@ import org.lwjgl.util.vector.Vector2f;
  * 接入点：弹丸步枪在各自的 onFire 里调 {@link #projectileFired}，或者在 .proj 里直接写
  * {@code "onFireEffect":"data.scripts.weapons.animation.Moci_RifleFireRingOnFire"}；光束步枪在每帧回调里放一个 {@link BeamEdge}。</p>
  */
-public final class Moci_RifleFireRing extends BaseCombatLayeredRenderingPlugin {
+public final class Moci_RifleFireRing extends Moci_ProjectileVisuals.Effect {
     public static final String KEY = "xi.arsenal.rifleFireRing";
     /** 取不到弹丸/光束颜色时的默认色：偏冷的米诺夫斯基蓝。 */
     public static final Color DEFAULT_COLOR = new Color(120, 200, 255);
@@ -69,7 +71,7 @@ public final class Moci_RifleFireRing extends BaseCombatLayeredRenderingPlugin {
         if (existing instanceof Moci_RifleFireRing ring && ring.engine == engine) return ring;
         Moci_RifleFireRing created = new Moci_RifleFireRing(engine);
         engine.getCustomData().put(KEY, created);
-        engine.addLayeredRenderingPlugin(created);
+        Moci_ProjectileVisuals.world(engine, created);
         return created;
     }
 

@@ -68,6 +68,7 @@ mvn package
 
 ## 项目规则
 
+- **自绘弹体与手动尾迹共用一个管理器。** 按[弹体特效规范](docs/Moci_弹体特效规范.md)区分随弹层和路径余迹，都交给 `Moci_ProjectileVisuals`。MagicLib 的 CSV 自动尾迹保持原有入口。崇高无匹两门超分流武器由 Java 手动发射尾迹，纳入统一管理。
 - 编写玩家可见的船插说明时，按[船插说明设计规范](docs/hullmod-tooltip-guide.md)处理三色高亮、表格和 `%s` 两侧的空格。
 - **内置武器的 `hints` 必须包含 `SYSTEM`。** 新增或修改舰体、皮肤、内置槽装配方案或脚本注册的内置武器时，核对本 mod 的 `data/weapons/weapon_data.csv`，保留原有瞄准、点防御和开火提示。可自由拆装的预装武器使用普通武器 ID；同一火炮兼有内置和可拆装用途时，内置版单独注册 ID，可复用贴图和弹体。
 - **禁止用 `devMode` 当开关。** 不要用 `Global.getSettings().isDevMode()`（或 `ENABLE_DEBUG_LOGS || devMode`）控制功能、关键逻辑或排查日志。需要常驻排查日志时，用项目内的明确开关或专用日志前缀（例如 `[MOCI-ENGINE]`）。

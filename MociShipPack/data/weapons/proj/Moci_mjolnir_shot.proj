@@ -1,6 +1,7 @@
 {
 	"id":"Moci_mjolnir_shot",
 	"specClass":"projectile",
+	"onFireEffect": "data.scripts.combat.Moci_ProjectileDistortionPlugin",
 	#"spawnType":"BALLISTIC_AS_BEAM",
 	#"collisionClass":"RAY",
 	#"collisionClassByFighter":"RAY_FIGHTER",	

@@ -1,5 +1,7 @@
 package xi.arsenal;
 
+import data.scripts.combat.Moci_ProjectileVisuals;
+
 import data.scripts.weapons.animation.Moci_RifleFireRing;
 
 import com.fs.starfarer.api.Global;
@@ -29,16 +31,16 @@ public final class ZetaRifleWeaponEffect implements EveryFrameWeaponEffectPlugin
         ZetaRifleModes.beforeWeapon(weapon);
         if(sniper)fireRing.advance(engine,weapon,1.35f,ZetaRifleModes.firingScale(weapon));
         // 无引擎外资源：close() 只有 closed=true 并从舰船移除 OPTICS_KEY；渲染插件由 Visual.isExpired() 收尾。
-        if(!rendererInstalled&&sniper&&ZetaRifleModes.SNIPER_SLOT.equals(weapon.getSlot().getId())){engine.addLayeredRenderingPlugin(new Visual());rendererInstalled=true;}
+        if(!rendererInstalled&&sniper&&ZetaRifleModes.SNIPER_SLOT.equals(weapon.getSlot().getId())){Moci_ProjectileVisuals.world(engine, new Visual());rendererInstalled=true;}
     }
     @Override public void advanceAfter(float amount,CombatEngineAPI engine,WeaponAPI weapon){if(closed||engine==null||engine.isPaused()||sniper&&source==null)return;ZetaRifleModes.afterWeapon(weapon);}
     /** Idempotent end-of-bone pass. Never advances another callback or changes group membership. */
     public static void reconcile(WeaponAPI source){if(source!=null&&source.getEffectPlugin() instanceof ZetaRifleWeaponEffect effect&&effect.mount!=null)effect.mount.reconcile();}
-    private final class Visual extends BaseCombatLayeredRenderingPlugin {
+    private final class Visual extends Moci_ProjectileVisuals.Effect {
         @Override public EnumSet<CombatEngineLayers> getActiveLayers(){return EnumSet.of(CombatEngineLayers.ABOVE_SHIPS_AND_MISSILES_LAYER);}
         @Override public float getRenderRadius(){return bound==null?6000:Math.max(6000,Math.min(20000,bound.getRange()+512));}
         @Override public boolean isExpired(){return closed||bound==null||!bound.getShip().isAlive()||bound.getShip().wasRemoved()||Global.getCombatEngine()!=engine;}
-        @Override public void advance(float amount){if(entity!=null&&bound!=null)entity.getLocation().set(bound.getShip().getLocation());}
+        @Override public Vector2f center(){return bound.getShip().getLocation();}
         @Override public void render(CombatEngineLayers layer,ViewportAPI viewport){
             if(isExpired()||bound.getShip().isPhased())return;ShipAPI ship=bound.getShip();ZetaRifleModes own=ZetaRifleModes.instance(ship);if(own==null)return;
             Map<String,Object> state=own.status();String phase=String.valueOf(state.get("phase"));float held=((Number)state.get("heldLocal")).floatValue(),time=engine.getTotalElapsedTime(false),fired="FIRING".equals(phase)?((Number)state.get("firedLocal")).floatValue():-1;
@@ -51,8 +53,8 @@ public final class ZetaRifleWeaponEffect implements EveryFrameWeaponEffectPlugin
                 flares.add(new PsychoOpticalRenderer.Flare(from.x,from.y,weapon.getCurrAngle(),24+ray.getWidth()*.4f,ray.getBrightness()*.78f,colors.primary,colors.inner,false));
                 if(ray.getDamageTarget()!=null)flares.add(new PsychoOpticalRenderer.Flare(to.x,to.y,time*56,36+ray.getWidth()*.5f,ray.getBrightness()*.85f,colors.primary,colors.inner,true));
             }
-            int scanned=0,drawn=0;for(DamagingProjectileAPI projectile:engine.getProjectiles()){
-                if(scanned++>=4096||drawn>=64)break;if(projectile.getSource()!=ship||projectile.getWeapon()==null||!ZetaRifleModes.BURST.equals(projectile.getWeapon().getId())||projectile.getSpawnType()!=ProjectileSpawnType.BALLISTIC_AS_BEAM||projectile.isExpired())continue;
+            int drawn=0;for(DamagingProjectileAPI projectile:Moci_ProjectileVisuals.rays(engine, ship)){
+                if(drawn>=64)break;if(projectile.getSource()!=ship||projectile.getWeapon()==null||!ZetaRifleModes.BURST.equals(projectile.getWeapon().getId())||projectile.getSpawnType()!=ProjectileSpawnType.BALLISTIC_AS_BEAM||projectile.isExpired())continue;
                 Vector2f from=projectile.getTailEnd(),to=projectile.getLocation();float width=projectile.getProjectileSpec()==null?30:projectile.getProjectileSpec().getWidth();
                 segments.add(new PsychoOpticalRenderer.Segment(from.x,from.y,to.x,to.y,width*1.1f,Math.max(0,Math.min(1,projectile.getBrightness()))*.8f,time*8,colors.primary,colors.inner,false));drawn++;
             }

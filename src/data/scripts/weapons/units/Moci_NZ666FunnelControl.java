@@ -56,7 +56,7 @@ public final class Moci_NZ666FunnelControl extends Moci_PsycommuScan {
             Moci_NZ666FunnelControl control = new Moci_NZ666FunnelControl(engine, owner, night);
             owner.setCustomData(KEY, control);
             engine.addPlugin(control);
-            engine.addLayeredRenderingPlugin(control.visuals);
+            control.installVisuals();
         }
     }
 

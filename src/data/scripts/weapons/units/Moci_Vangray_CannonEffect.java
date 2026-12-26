@@ -1,11 +1,12 @@
 package data.scripts.weapons.units;
 
+import data.scripts.combat.Moci_ProjectileVisuals;
+
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.EmpArcEntityAPI.EmpArcParams;
 // import data.scripts.util.Moci_BoxBasedUtil;
 import org.lazywizard.lazylib.MathUtils;
 import org.lazywizard.lazylib.VectorUtils;
-import org.lazywizard.lazylib.combat.CombatUtils;
 import org.lwjgl.util.vector.Vector2f;
 import org.boxutil.manager.CombatRenderingManager;
 import org.boxutil.units.standard.entity.FlareEntity;
@@ -15,9 +16,7 @@ import org.boxutil.base.api.InstanceDataAPI;
 
 import java.awt.*;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 public class Moci_Vangray_CannonEffect  implements EveryFrameWeaponEffectPlugin, OnFireEffectPlugin {
 
@@ -89,9 +88,6 @@ public class Moci_Vangray_CannonEffect  implements EveryFrameWeaponEffectPlugin,
     private static final Color MUZZLE_FLARE_CORE_COLOR = new Color(255, 255, 255, 255); // 白色核心
     private static final Color MUZZLE_FLARE_FRINGE_COLOR = new Color(255, 100, 100, 250); // 红色外圈
 
-    // 存储弹体和它们的下次电弧生成时间
-    private final Map<DamagingProjectileAPI, Float> projectileArcTimers = new HashMap<DamagingProjectileAPI, Float>();
-    
     private float lastArcLevel = 0f; // 上次生成电弧的充能等级
 
 
@@ -168,24 +164,20 @@ public class Moci_Vangray_CannonEffect  implements EveryFrameWeaponEffectPlugin,
             lastArcLevel = 0f;
         }
 
-        // 获取所有属于该武器的弹体
-        List<DamagingProjectileAPI> projectiles = new ArrayList<DamagingProjectileAPI>();
-        for (DamagingProjectileAPI proj : CombatUtils.getProjectilesWithinRange(weapon.getLocation(), 1000f)) {
-            if (weapon == proj.getWeapon() && engine.isEntityInPlay(proj) && !proj.isExpired()) {
-                projectiles.add(proj);
-            }
+    }
+
+    private static final class ShellArcs extends Moci_ProjectileVisuals.Emitter {
+        private final DamagingProjectileAPI proj;
+        private final CombatEngineAPI engine;
+        private float nextArcTime = MathUtils.getRandomNumberInRange(ARC_INTERVAL_MIN, ARC_INTERVAL_MAX);
+
+        ShellArcs(CombatEngineAPI engine, DamagingProjectileAPI proj) {
+            this.engine = engine;
+            this.proj = proj;
         }
 
-        // 为每个弹丸生成电弧效果
-        for (DamagingProjectileAPI proj : projectiles) {
-            // 获取或初始化该弹丸的计时器
-            Float nextArcTime = projectileArcTimers.get(proj);
-            if (nextArcTime == null) {
-                // 新弹丸，设置随机初始延迟
-                nextArcTime = MathUtils.getRandomNumberInRange(ARC_INTERVAL_MIN, ARC_INTERVAL_MAX);
-                projectileArcTimers.put(proj, nextArcTime);
-            }
-            
+        @Override public void advance(float amount) {
+            if (proj.getWeapon() == null || !MathUtils.isWithinRange(proj.getWeapon().getLocation(), proj.getLocation(), 1000f)) return;
             // 更新计时器
             nextArcTime -= amount;
             
@@ -235,22 +227,9 @@ public class Moci_Vangray_CannonEffect  implements EveryFrameWeaponEffectPlugin,
                 // 重置计时器为下一个随机间隔
                 nextArcTime = MathUtils.getRandomNumberInRange(ARC_INTERVAL_MIN, ARC_INTERVAL_MAX);
             }
-            
-            projectileArcTimers.put(proj, nextArcTime);
-        }
-
-        // 清理已销毁的弹体记录
-        List<DamagingProjectileAPI> toRemove = new ArrayList<DamagingProjectileAPI>();
-        for (DamagingProjectileAPI proj : projectileArcTimers.keySet()) {
-            if (!engine.isEntityInPlay(proj) || proj.isExpired()) {
-                toRemove.add(proj);
-            }
-        }
-        for (DamagingProjectileAPI proj : toRemove) {
-            projectileArcTimers.remove(proj);
         }
     }
-    
+
     /**
      * 生成开火特效（闪光、烟雾、光晕）
      */
@@ -470,7 +449,7 @@ public class Moci_Vangray_CannonEffect  implements EveryFrameWeaponEffectPlugin,
      * 构建弹丸飞行阶段使用的新版电弧参数
      * 这组参数保留更多跳跃感和放电感，让弹丸周围的电弧看起来更像持续泄放
      */
-    private EmpArcParams createProjectileArcParams() {
+    private static EmpArcParams createProjectileArcParams() {
         EmpArcParams params = new EmpArcParams();
 
         params.segmentLengthMult = 0.75f;
@@ -529,7 +508,7 @@ public class Moci_Vangray_CannonEffect  implements EveryFrameWeaponEffectPlugin,
         if (projectile == null || weapon == null || engine == null) return;
         
         // 初始化弹体的电弧计时器
-        projectileArcTimers.put(projectile, MathUtils.getRandomNumberInRange(ARC_INTERVAL_MIN, ARC_INTERVAL_MAX));
+        Moci_ProjectileVisuals.attach(engine, projectile, new ShellArcs(engine, projectile));
         
         // 生成开火特效（每次开火都触发）
         spawnMuzzleEffects(engine, weapon);

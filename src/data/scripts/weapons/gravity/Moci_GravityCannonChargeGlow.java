@@ -1,5 +1,7 @@
 package data.scripts.weapons.gravity;
 
+import data.scripts.combat.Moci_ProjectileVisuals;
+
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -19,7 +21,6 @@ import org.dark.shaders.distortion.WaveDistortion;
 
 import com.fs.starfarer.api.GameState;
 import com.fs.starfarer.api.Global;
-import com.fs.starfarer.api.combat.BaseCombatLayeredRenderingPlugin;
 import com.fs.starfarer.api.combat.CollisionClass;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.CombatEngineLayers;
@@ -52,7 +53,7 @@ import org.boxutil.units.standard.attribute.NodeData;
  * 引力炮投射物的分层渲染与引力/潮汐/坍塌期行为。
  * 协同 {@link data.scripts.weapons.render.Moci_SingularityRenderer} 执行奇点视觉与半径/质量逻辑。
  */
-public class Moci_GravityCannonChargeGlow extends BaseCombatLayeredRenderingPlugin
+public class Moci_GravityCannonChargeGlow extends Moci_ProjectileVisuals.Effect
         implements Moci_GravityProjectileMotion.Field {
     private static final String TEXT_ID = "Moci_GravityCannonChargeGlow";
     private static final Logger LOG = Global.getLogger(Moci_GravityCannonChargeGlow.class);
@@ -291,9 +292,9 @@ public class Moci_GravityCannonChargeGlow extends BaseCombatLayeredRenderingPlug
         this.layer = CombatEngineLayers.ABOVE_SHIPS_LAYER;
         this.engine = Global.getCombatEngine();
         
-        // 每个 Glow 插件独立持有一个 DistortionRenderer 实例，避免多投射物竞争同一实例
+        // 每发独立的扭曲状态，由共享绘制器调度。
         this.distortionRenderer = new DistortionRenderer();
-        Global.getCombatEngine().addLayeredRenderingPlugin(distortionRenderer);
+        Moci_ProjectileVisuals.world(engine, distortionRenderer);
         this.distortionRendererRegistered = true;
         
         // 检查是否启用了ShaderLib
@@ -305,6 +306,8 @@ public class Moci_GravityCannonChargeGlow extends BaseCombatLayeredRenderingPlug
         this.proj = proj;
         LOG.info("[GRAVITY_CANNON_DEBUG] Projectile attached: " + (proj != null ? proj.getProjectileSpecId() : "NULL"));
     }
+
+    @Override public void cleanup() { disposeDistortionRenderer(); }
 
     public boolean isCollapseEffectsEnabled() {
         return collapseEffectsEnabled;
@@ -333,7 +336,6 @@ public class Moci_GravityCannonChargeGlow extends BaseCombatLayeredRenderingPlug
             
             // 获取当前位置
             Vector2f currentPosition = this.proj.getLocation();
-            this.entity.getLocation().set(currentPosition);
             
             // 更新视觉扭曲效果
             distortionRenderer.setCenter(currentPosition);
@@ -1382,7 +1384,7 @@ public class Moci_GravityCannonChargeGlow extends BaseCombatLayeredRenderingPlug
     /**
      * 视觉扭曲效果渲染器
      */
-    private class DistortionRenderer extends BaseCombatLayeredRenderingPlugin {
+    private class DistortionRenderer extends Moci_ProjectileVisuals.Effect {
         private boolean isActive = false;
         private boolean expired = false;
         private Vector2f center = new Vector2f(0f, 0f);
@@ -1431,10 +1433,6 @@ public class Moci_GravityCannonChargeGlow extends BaseCombatLayeredRenderingPlug
         
         @Override
         public void advance(float amount) {
-            // 确保挂件实体位置跟随中心，降低引擎基于位置的裁剪影响
-            if (this.entity != null) {
-                this.entity.getLocation().set(center);
-            }
             // 先始终更新扇形洪流的寿命（即使未激活依然需要渲染/消退）
             Iterator<SectorBurst> sit = sectorBursts.iterator();
             while (sit.hasNext()) {

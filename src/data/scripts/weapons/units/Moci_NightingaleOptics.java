@@ -1,5 +1,7 @@
 package data.scripts.weapons.units;
 
+import data.scripts.combat.Moci_ProjectileVisuals;
+
 import xi.arsenal.*;
 
 import com.fs.starfarer.api.Global;
@@ -23,7 +25,7 @@ import org.lwjgl.util.vector.Vector2f;
  * <p>每个战斗引擎一个实例，挂在 engine custom data 的 {@link #KEY}，由第一次调用惰性安装。
  * 只在战斗线程调用。</p>
  */
-public final class Moci_NightingaleOptics extends BaseCombatLayeredRenderingPlugin {
+public final class Moci_NightingaleOptics extends Moci_ProjectileVisuals.Effect {
     public static final String KEY = "xi.arsenal.nightingaleOptics";
     public static final String RIFLE_ID = "Moci_MSN_04_2_arm_right_rifle", CHEST_ID = "Moci_MSN_04_2_body_beam";
     /** 米加粒子主色（黄绿）、亮色、白芯。 */
@@ -77,7 +79,7 @@ public final class Moci_NightingaleOptics extends BaseCombatLayeredRenderingPlug
         if (existing instanceof Moci_NightingaleOptics optics && optics.engine == engine) return optics;
         Moci_NightingaleOptics created = new Moci_NightingaleOptics(engine);
         engine.getCustomData().put(KEY, created);
-        engine.addLayeredRenderingPlugin(created);
+        Moci_ProjectileVisuals.world(engine, created);
         return created;
     }
 

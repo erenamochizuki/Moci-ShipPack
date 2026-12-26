@@ -1,10 +1,10 @@
 package data.scripts.weapons.render;
 
+import data.scripts.combat.Moci_ProjectileVisuals;
+
 import com.fs.starfarer.api.Global;
-import com.fs.starfarer.api.combat.BaseCombatLayeredRenderingPlugin;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.CombatEngineLayers;
-import com.fs.starfarer.api.combat.CombatEntityAPI;
 import com.fs.starfarer.api.combat.ViewportAPI;
 import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.graphics.SpriteAPI;
@@ -24,7 +24,7 @@ import java.nio.ByteBuffer;
  * 以武器开火点为锚点的拖尾渲染器。
  * 支持离屏FBO合成，复用单个缓冲，并在生命周期结束时主动释放显存资源。
  */
-public class Moci_WeaponFirePointTrailRenderer extends BaseCombatLayeredRenderingPlugin {
+public class Moci_WeaponFirePointTrailRenderer extends Moci_ProjectileVisuals.Effect {
 
     private static final float MIN_INTENSITY_TO_RENDER = 0.01f;
     private static final int MIN_BUFFER_SIZE = 64;
@@ -90,12 +90,8 @@ public class Moci_WeaponFirePointTrailRenderer extends BaseCombatLayeredRenderin
         shouldExpire = true;
     }
 
-    @Override
-    public void init(CombatEntityAPI entity) {
-        super.init(entity);
-        this.engine = Global.getCombatEngine();
-        rebuildBuffer();
-    }
+    @Override public Vector2f center() { return getAnchorLocation(); }
+    @Override public void cleanup() { cleanupResources(); }
 
     @Override
     public float getRenderRadius() {
@@ -122,11 +118,6 @@ public class Moci_WeaponFirePointTrailRenderer extends BaseCombatLayeredRenderin
             return;
         }
 
-        Vector2f anchor = getAnchorLocation();
-        if (anchor != null && entity != null) {
-            entity.getLocation().set(anchor);
-        }
-
         textureRun -= amount * scrollSpeed;
         if (textureRun <= -1000f) {
             textureRun += 1000f;
@@ -148,7 +139,7 @@ public class Moci_WeaponFirePointTrailRenderer extends BaseCombatLayeredRenderin
             cleanupResources();
             return;
         }
-        if (engine == null || engine.isPaused() || intensity <= MIN_INTENSITY_TO_RENDER) {
+        if (engine == null || intensity <= MIN_INTENSITY_TO_RENDER) {
             return;
         }
         if (!ensureBufferReady()) {

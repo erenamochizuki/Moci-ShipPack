@@ -1,5 +1,7 @@
 package data.scripts.weapons.animation;
 
+import data.scripts.combat.Moci_ProjectileVisuals;
+
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.EveryFrameWeaponEffectPlugin;
@@ -37,7 +39,7 @@ public class Moci_WeaponFirePointTrailEveryFrame implements EveryFrameWeaponEffe
             renderer.setScrollSpeed(0.55f);
             renderer.setIntensityChangeSpeed(6f);
 
-            engine.addLayeredRenderingPlugin(renderer);
+            Moci_ProjectileVisuals.world(engine, renderer);
         }
 
         if (renderer == null) {
