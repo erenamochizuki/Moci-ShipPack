@@ -1,6 +1,7 @@
 package data.subsystems.excelsior;
 
 import com.fs.starfarer.api.combat.CombatAssignmentType;
+import data.shipsystems.scripts.phase.Moci_PhaseShuntDriveStats;
 
 /** Pure decisions for the two drives, flight controls and fire control. Flux is fuel on this hull. */
 final class Moci_ExcelsiorDoctrine {
@@ -11,8 +12,10 @@ final class Moci_ExcelsiorDoctrine {
 
     static boolean canCollect(Moci_ExcelsiorThreats field, float room, boolean ready) {
         // The area pulse cannot pick individual objects. Allow for a second packet on the next simulation tick.
-        float reserve = Math.max(field.pulseCost + 72f, room < 1700f ? 480f : 210f);
-        return ready && !field.friendlyFire && field.gain > 0f && field.gain + field.entering <= room - reserve;
+        float gain = field.gain + field.entering;
+        return ready && !field.friendlyFire && field.gain > 0f
+                && gain <= room - (room < 1700f ? 480f : 210f)
+                && Moci_PhaseShuntDriveStats.fitsAutoShunt(room - field.pulseCost, gain);
     }
 
     /** Don't spend the last charge on a stray hit when an active roll can already clear it. */

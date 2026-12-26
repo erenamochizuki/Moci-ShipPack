@@ -28,6 +28,11 @@ public class Moci_PhaseShuntDriveStats extends BaseShipSystemScript {
 
     private static final Vector2f ZERO = new Vector2f();
 
+    /** Room is net of the native activation fee. It has already been charged in IN. */
+    public static boolean fitsAutoShunt(float room, float gain) {
+        return Float.isFinite(gain) && gain >= 0f && gain <= room - 72f;
+    }
+
     private boolean activated;
     private float total = 0f;
 
@@ -42,6 +47,13 @@ public class Moci_PhaseShuntDriveStats extends BaseShipSystemScript {
             float range = effectiveRange(ship, 0f);
             List<CombatEntityAPI> targets = Moci_ExcelsiorUtil.shuntTargets(ship, range);
             total = 0f;
+            if (ship.getShipAI() != null) {
+                // Weapons, newly spawned rounds and changing damage can invalidate the pilot's scan.
+                // Recheck the entire real set before touching any projectile. Never give free interception.
+                float gain = 0f;
+                for (CombatEntityAPI target : targets) gain += Moci_ExcelsiorUtil.shuntValue(target);
+                if (!fitsAutoShunt(ship.getMaxFlux() - ship.getCurrFlux(), gain)) return;
+            }
             for (CombatEntityAPI target : targets) {
                 float power = Moci_ExcelsiorUtil.shuntValue(target);
                 total += power;

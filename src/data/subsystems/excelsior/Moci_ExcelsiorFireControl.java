@@ -5,6 +5,7 @@ import com.fs.starfarer.api.combat.WeaponAPI;
 import data.scripts.weapons.misc.Moci_ExcelsiorBand;
 import data.scripts.weapons.misc.Moci_FluxShuntOnFireEffect;
 import data.shipsystems.scripts.phase.Moci_ExcelsiorPhaseStats;
+import data.shipsystems.scripts.phase.Moci_PhaseShuntDriveStats;
 import org.lazywizard.lazylib.CollisionUtils;
 import org.lwjgl.util.vector.Vector2f;
 
@@ -30,6 +31,19 @@ final class Moci_ExcelsiorFireControl {
         for (WeaponAPI w : ship.getAllWeapons()) {
             if (Moci_FluxShuntOnFireEffect.RAIL.equals(w.getId())) cannon = w;
             if (Moci_FluxShuntOnFireEffect.ROTARY.equals(w.getId())) rotary = w;
+        }
+    }
+
+    /** A launcher can legally fire before the pending pulse pays for its targets.
+     * Budget all native positive-cost shots together on the AI command frame only. */
+    static void reserveShunt(ShipAPI ship, float room) {
+        for (WeaponAPI w : ship.getAllWeapons()) {
+            if (w.isDecorative() || w.isDisabled() || w.isForceDisabled() || w.isForceNoFireOneFrame()
+                    || w.usesAmmo() && w.getAmmo() <= 0) continue;
+            float cost = w.getFluxCostToFire();
+            if (cost <= 0f) continue;
+            if (!Moci_PhaseShuntDriveStats.fitsAutoShunt(room, cost)) w.setForceNoFireOneFrame(true);
+            else if (w.getCooldownRemaining() <= .05f || w.isFiring() || w.isInBurst()) room -= cost;
         }
     }
 
