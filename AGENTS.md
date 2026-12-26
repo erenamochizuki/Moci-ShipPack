@@ -26,6 +26,7 @@
 | 抽卡 | `scripts/impl/Moci_GachaManager.java`、`campaign/gacha/` | `Moci_Gacha.csv`、`Moci_Gacha_Officer.csv` |
 | 剧情与军官 | `scripts/impl/Moci_StoryOfficerManager.java`、[对话命令](src/com/fs/starfarer/api/impl/campaign/rulecmd/) | [rules.csv](MociShipPack/data/campaign/rules.csv) |
 | 机体与 GN 盾 | `scripts/weapons/mech/`、`scripts/weapons/units/`、`hullmods/gn/`、`scripts/gn/` | `Moci_Hullmod_Texts/` 为船插文本 |
+| 船插说明 | [船插说明设计规范](docs/hullmod-tooltip-guide.md) | 三色高亮、原生表格和 `%s` 的空格规则 |
 
 ## 容易漏掉的检查
 
