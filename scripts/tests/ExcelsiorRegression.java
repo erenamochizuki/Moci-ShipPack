@@ -3,6 +3,11 @@ package data.subsystems.excelsior;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.SettingsAPI;
 import com.fs.starfarer.api.combat.ArmorGridAPI;
+import com.fs.starfarer.api.combat.BeamAPI;
+import com.fs.starfarer.api.combat.BoundsAPI;
+import com.fs.starfarer.api.combat.EveryFrameCombatPlugin;
+import com.fs.starfarer.api.combat.listeners.CombatListenerManagerAPI;
+import com.fs.starfarer.api.combat.listeners.DamageTakenModifier;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.FluxTrackerAPI;
 import com.fs.starfarer.api.combat.ShipSystemAPI;
@@ -21,6 +26,7 @@ import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.CombatEntityAPI;
 import com.fs.starfarer.api.combat.MissileAPI;
 import com.fs.starfarer.api.loading.ProjectileSpecAPI;
+import com.fs.starfarer.api.loading.ShotBehaviorSpecAPI;
 import com.fs.starfarer.api.loading.ProjectileWeaponSpecAPI;
 import data.hullmods.Moci_ExcelsiorReactor;
 import data.shipsystems.scripts.phase.Moci_ExcelsiorPhaseStats;
@@ -42,6 +48,7 @@ import java.lang.reflect.InvocationHandler;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static data.subsystems.excelsior.Moci_ExcelsiorDoctrine.*;
@@ -86,6 +93,217 @@ public final class ExcelsiorRegression {
                     case "isExpired", "didDamage" -> false;
                     default -> throw new AssertionError(method.getName());
                 });
+    }
+
+    private static void proximityDefense() throws Exception {
+        JSONObject params = new JSONObject().put("behavior", "PROXIMITY_FUSE").put("range", 35);
+        ProjectileSpecAPI spec = mock(ProjectileSpecAPI.class, (o, m, a) -> switch (m.getName()) {
+            case "getBehaviorSpec" -> null;
+            case "getBehaviorJSON" -> params;
+            default -> throw new AssertionError(m);
+        });
+        DamagingProjectileAPI shot = mock(DamagingProjectileAPI.class, (o, m, a) -> {
+            if (m.getName().equals("getProjectileSpec")) return spec;
+            throw new AssertionError(m);
+        });
+        check(Moci_ExcelsiorThreats.proximityRound(shot), "custom ship proximity trigger");
+        var behavior = mock(ShotBehaviorSpecAPI.class, (o, m, a) -> switch (m.getName()) {
+            case "getBehavorString" -> "PROXIMITY_FUSE";
+            case "getParams" -> params;
+            default -> throw new AssertionError(m);
+        });
+        var nativeSpec = mock(ProjectileSpecAPI.class, (o, m, a) -> switch (m.getName()) {
+            case "getBehaviorSpec" -> behavior;
+            case "getBehaviorJSON" -> null;
+            default -> throw new AssertionError(m);
+        });
+        var nativeShot = mock(DamagingProjectileAPI.class, (o, m, a) -> nativeSpec);
+        check(Moci_ExcelsiorThreats.proximityRound(nativeShot), "behavior spec without raw JSON");
+        params.put("range", 0).put("rangeVsFighters", 35);
+        check(!Moci_ExcelsiorThreats.proximityRound(shot) && !Moci_ExcelsiorThreats.proximityRound(nativeShot),
+                "fighter-only trigger is a direct hit against us");
+        params.put("behavior", "OTHER").put("range", 35);
+        check(!Moci_ExcelsiorThreats.proximityRound(shot), "range alone does not imply a fuse");
+        check(!Moci_ExcelsiorThreats.proximityRound(mock(MissileAPI.class, (o, m, a) -> {
+            throw new AssertionError(m);
+        })), "guided weapons need a separate defense");
+
+        var f = new Moci_ExcelsiorThreats();
+        f.imminent = f.fuseIncoming = f.incoming = 350f;
+        check(defend(f, 0, 7000, 0, false, true, true, true, true, false) == Response.NONE, "no roll for flak");
+        check(defend(f, 1800, 5200, 0, false, true, true, false, false, false) == Response.PHASE, "phase vs flak");
+        f.gain = f.interceptable = 350f;
+        check(defend(f, 0, 7000, 2, true, true, true, false, false, false) == Response.SHUNT, "collect flak");
+        f.blastPressure = true;
+        check(defend(f, 0, 7000, 0, false, true, true, true, true, true) == Response.NONE, "no panic roll after explosion damage");
+        check(defend(f, 1500, 5500, 0, false, true, true, true, true, true) == Response.PHASE, "phase after explosion damage");
+        f.beams = 500f;
+        check(defend(f, 0, 7000, 0, false, true, true, true, true, true) == Response.ROLL, "beam remains dangerous after an explosion");
+        f.beams = 0f;
+        f.blastPressure = false;
+        f.fuseBypass = f.bypass = 350f;
+        check(defend(f, 0, 7000, 0, false, true, false, false, false, false) == Response.NONE, "uncollectible flak");
+        f.incoming += 60f;
+        check(defend(f, 0, 7000, 0, false, true, false, false, false, false) == Response.NONE, "flak cannot inflate a light salvo");
+        f.incoming += 200f;
+        check(defend(f, 0, 7000, 0, false, true, false, false, false, false) == Response.ROLL, "roll for direct shot in mixed salvo");
+        f.incoming = f.imminent = f.fuseIncoming = f.interceptable = f.gain = 115f;
+        f.bypass = f.fuseBypass = 0f;
+        f.reloadDelay = 2f;
+        check(defend(f, 1500, 5500, 1, true, true, true, false, false, false) != Response.ROLL, "saving last shunt cannot force flak roll");
+    }
+
+    /** Run the registered combat plugin and damage listener against a pair of aligned hulls. */
+    private static void phaseInterception() {
+        var data = new HashMap<String, Object>();
+        var plugins = new java.util.ArrayList<EveryFrameCombatPlugin>();
+        var listeners = new java.util.ArrayList<DamageTakenModifier>();
+        var manager = mock(CombatListenerManagerAPI.class, (o, m, a) -> {
+            if (!"addListener".equals(m.getName())) throw new AssertionError(m);
+            listeners.add((DamageTakenModifier) a[0]);
+            return null;
+        });
+        class Hull {
+            float flux = 100f, hard = 40f;
+            boolean phased = true, alive = true;
+            final ShipAPI ship;
+            Hull(float x) {
+                var custom = new HashMap<String, Object>();
+                var edge = mock(BoundsAPI.SegmentAPI.class, (o, m, a) -> switch (m.getName()) {
+                    case "getP1" -> new Vector2f(x, -5f);
+                    case "getP2" -> new Vector2f(x, 5f);
+                    default -> throw new AssertionError(m);
+                });
+                var bounds = mock(BoundsAPI.class, (o, m, a) -> switch (m.getName()) {
+                    case "getSegments" -> List.of(edge);
+                    case "update" -> null;
+                    default -> throw new AssertionError(m);
+                });
+                var tracker = mock(FluxTrackerAPI.class, (o, m, a) -> switch (m.getName()) {
+                    case "isOverloaded", "isVenting" -> false;
+                    case "getCurrFlux" -> flux;
+                    case "getMaxFlux" -> 1000f;
+                    case "getFluxLevel" -> flux / 1000f;
+                    case "setCurrFlux" -> { flux = (float) a[0]; yield null; }
+                    case "increaseFlux" -> {
+                        flux += (float) a[0];
+                        if ((boolean) a[1]) hard += (float) a[0];
+                        yield flux >= 1000f;
+                    }
+                    default -> throw new AssertionError(m);
+                });
+                ship = mock(ShipAPI.class, (o, m, a) -> switch (m.getName()) {
+                    case "isAlive" -> alive;
+                    case "isHulk" -> !alive;
+                    case "isPhased" -> phased;
+                    case "getOwner" -> 0;
+                    case "getLocation" -> new Vector2f(x + 5f, 0f);
+                    case "getVelocity" -> new Vector2f();
+                    case "getFacing" -> 0f;
+                    case "getCollisionRadius" -> 12f;
+                    case "getExactBounds" -> bounds;
+                    case "getFluxTracker" -> tracker;
+                    case "getCustomData" -> custom;
+                    case "setCustomData" -> custom.put((String) a[0], a[1]);
+                    case "removeCustomData" -> custom.remove(a[0]);
+                    default -> throw new AssertionError(m);
+                });
+            }
+        }
+        var front = new Hull(30f);
+        var rear = new Hull(70f);
+        var from = new Vector2f();
+        var to = new Vector2f(100f, 0f);
+        var modifier = new MutableStat(1f);
+        var damage = mock(DamageAPI.class, (o, m, a) -> switch (m.getName()) {
+            case "getBaseDamage" -> 400f;
+            case "getModifier" -> modifier;
+            case "isDps" -> true;
+            case "getDpsDuration" -> .1f;
+            case "computeDamageDealt" -> 400f * (float) a[0];
+            case "computeFluxDealt" -> 80f * (float) a[0];
+            case "getType" -> DamageType.ENERGY;
+            default -> throw new AssertionError(m);
+        });
+        var source = new ShipAPI[]{ship(1)};
+        var beam = mock(BeamAPI.class, (o, m, a) -> switch (m.getName()) {
+            case "getFrom" -> from;
+            case "getTo" -> to;
+            case "getBrightness" -> .5f;
+            case "getWidth" -> 5f;
+            case "getSource" -> source[0];
+            case "getDamage" -> damage;
+            case "getFringeColor" -> java.awt.Color.CYAN;
+            default -> throw new AssertionError(m);
+        });
+        boolean[] paused = {false};
+        var engine = mock(CombatEngineAPI.class, (o, m, a) -> switch (m.getName()) {
+            case "getCustomData" -> data;
+            case "getBeams" -> List.of(beam);
+            case "getListenerManager" -> manager;
+            case "addPlugin" -> plugins.add((EveryFrameCombatPlugin) a[0]);
+            case "isPaused" -> paused[0];
+            case "getPlayerShip", "addSmoothParticle" -> null;
+            case "isEntityInPlay" -> true;
+            default -> throw new AssertionError(m);
+        });
+        var previous = Global.getCombatEngine();
+        Global.setCombatEngine(engine);
+        try {
+            var reactor = new Moci_ExcelsiorReactor();
+            for (Hull hull : List.of(rear, front, front)) reactor.advanceInCombat(hull.ship, .01f);
+            check(plugins.size() == 1 && listeners.size() == 1, "one interceptor per battle");
+            Runnable tick = () -> plugins.get(0).advance(.25f, List.of());
+            tick.run();
+            check(to.x == 25f && front.flux == 150f && front.hard == 40f && rear.flux == 100f,
+                    "first hull gains soft flux exactly once");
+            var listener = new Moci_ExcelsiorReactor.ExcelsiorBeamSucc(front.ship);
+            listener.modifyDamageTaken(beam, front.ship, damage, to, false);
+            check(front.flux == 150f, "no duplicate hull bonus in phase");
+            front.flux = 999f;
+            to.x = 100f;
+            tick.run();
+            check(front.flux == 1000f && front.hard == 40f, "cap soft gain to free space");
+            to.x = 100f;
+            tick.run();
+            check(to.x == 25f && rear.flux == 100f && front.flux == 1000f, "full hull still blocks");
+            var guard = listeners.get(0);
+            check(guard.modifyDamageTaken(beam, rear.ship, damage, new Vector2f(15f, 0), false) == null,
+                    "do not protect targets ahead of contact");
+            guard.modifyDamageTaken(beam, rear.ship, damage, new Vector2f(65f, 0), false);
+            check(modifier.getModifiedValue() == 0f, "backstop protected even if damage resolves first");
+            modifier.unmodify();
+            front.phased = false;
+            to.x = 100f;
+            tick.run();
+            check(to.x == 65f && rear.flux == 150f, "exit releases beam to next hull");
+            to.x = 100f;
+            paused[0] = true;
+            tick.run();
+            paused[0] = false;
+            check(to.x == 100f && rear.flux == 150f, "pause freezes transfer");
+            source[0] = ship(0);
+            tick.run();
+            check(to.x == 100f && rear.flux == 150f, "friendly beam passes");
+            source[0] = ship(1);
+            from.y = to.y = 9f;
+            tick.run();
+            check(to.x == 100f && rear.flux == 150f, "collision circle alone is insufficient");
+            from.y = to.y = 0f;
+            rear.alive = false;
+            tick.run();
+            check(to.x == 100f && rear.flux == 150f, "dead receiver removed");
+            front.flux = 200f;
+            listener.modifyDamageTaken(beam, front.ship, damage, to, true);
+            check(front.flux == 200f, "shield hit gives no reactor gain");
+            listener.modifyDamageTaken(beam, front.ship, damage, to, false);
+            check(front.flux == 242f && front.hard == 82f, "unphased hit keeps damage plus quarter EMP as hard flux");
+            front.flux = 990f;
+            listener.modifyDamageTaken(beam, front.ship, damage, to, false);
+            check(front.flux == 990f, "legacy 99 percent cutoff");
+        } finally {
+            Global.setCombatEngine(previous);
+        }
     }
 
     private static void tacticalDecisions() {
@@ -400,14 +618,18 @@ public final class ExcelsiorRegression {
             if (m.getName().equals("getHardFlux")) return 2500f;
             throw new AssertionError("unexpected manual phase payment: " + m.getName());
         });
-        var json = new JSONObject().put("mociStopFlux", 100);
+        var json = new JSONObject().put("mociStopFlux", 100).put("mociStartFlux", 125);
         var spec = mock(ShipSystemSpecAPI.class, (o, m, a) -> json);
         var cloak = mock(ShipSystemAPI.class, (o, m, a) -> switch (m.getName()) {
             case "isOn", "isActive" -> true;
             case "getSpecAPI" -> spec;
             case "getFluxPerSecond" -> -1250f;
+            case "getFluxPerUse" -> 0f;
             default -> throw new AssertionError(m.getName());
         });
+        check(!Moci_ExcelsiorPhaseStats.hasStartFuel(cloak, 0f)
+                && !Moci_ExcelsiorPhaseStats.hasStartFuel(cloak, 125f)
+                && Moci_ExcelsiorPhaseStats.hasStartFuel(cloak, 126f), "blast fallback follows custom cloak fuel floor");
         MutableShipStatsAPI[] ownerStats = new MutableShipStatsAPI[1];
         var hull = mock(ShipAPI.class, (o, m, a) -> switch (m.getName()) {
             case "getId" -> "armor";
@@ -927,6 +1149,8 @@ public final class ExcelsiorRegression {
         dischargeSpecs();
         repairs();
         cruiseBank();
+        proximityDefense();
+        phaseInterception();
         tacticalDecisions();
         fireControl();
         boostAndFuel();

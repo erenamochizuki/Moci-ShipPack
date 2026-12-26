@@ -2,6 +2,7 @@ package data.subsystems.excelsior;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseHullMod;
+import com.fs.starfarer.api.combat.BeamAPI;
 import com.fs.starfarer.api.combat.CollisionClass;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
@@ -99,6 +100,7 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
         if (ship.getCustomData().get(KEY) instanceof Flight) return;
         Flight flight = new Flight(ship);
         ship.setCustomData(KEY, flight);
+        ship.addListener(flight.pilot);
         MagicSubsystemsManager.addSubsystemToShip(ship, flight.roll);
         MagicSubsystemsManager.addSubsystemToShip(ship, flight.turn);
     }
@@ -123,6 +125,12 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
 
     static Moci_ExcelsiorFireControl weapons(ShipAPI ship) {
         return ship.getCustomData().get(KEY) instanceof Flight f ? f.pilot.weapons : null;
+    }
+
+    public static void beamContact(ShipAPI ship, BeamAPI beam, float x, float y, float dx, float dy) {
+        if (ship.getCustomData().get(KEY) instanceof Flight f) {
+            f.lights(Global.getCombatEngine()).absorb(beam, x, y, dx, dy);
+        }
     }
 
     public static void railFired(ShipAPI ship, CombatEngineAPI engine, Moci_ExcelsiorBand band) {

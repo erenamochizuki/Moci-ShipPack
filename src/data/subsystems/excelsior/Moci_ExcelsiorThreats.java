@@ -11,6 +11,7 @@ import com.fs.starfarer.api.combat.GuidedMissileAI;
 import com.fs.starfarer.api.combat.MissileAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.loading.BeamWeaponSpecAPI;
+import com.fs.starfarer.api.loading.ProjectileSpecAPI;
 import data.scripts.util.Moci_ExcelsiorUtil;
 import data.shipsystems.scripts.phase.Moci_PhaseShuntDriveStats;
 import org.lwjgl.util.vector.Vector2f;
@@ -20,6 +21,9 @@ final class Moci_ExcelsiorThreats {
     private final Vector2f velocity = new Vector2f();
     float gain, entering, incoming, interceptable, imminent, beams, bypass;
     float kinetic;
+    // Keep fuse rounds in the shunt and phase budgets, but not in the roll thresholds.
+    float fuseIncoming, fuseBypass;
+    boolean blastPressure;
     float lateral;
     float guided, pursuit, residual, pulseCost, trailing, urgent, reloadDelay;
     int seekers;
@@ -31,6 +35,7 @@ final class Moci_ExcelsiorThreats {
 
     void scan(CombatEngineAPI engine, ShipAPI ship, boolean unprotected) {
         lateral = kinetic = 0f;
+        fuseIncoming = fuseBypass = 0f;
         gain = entering = incoming = interceptable = imminent = beams = bypass = 0f;
         guided = pursuit = residual = trailing = urgent = 0f;
         var drive = ship.getSystem();
@@ -90,6 +95,9 @@ final class Moci_ExcelsiorThreats {
                 } else if (dx * c + dy * s > 0f && d2 < (gap + 345f) * (gap + 345f)
                         && Math.abs(dx * s - dy * c) < gap + 48f) obstacle = true;
             } else if (object instanceof DamagingProjectileAPI p) {
+                // A detonated flak round reappears as a nameless stationary explosion.
+                // Its expanding area is handled by PhaseRoute, never project it as a second shell.
+                if (p.getExplosionSpecIfExplosion() != null) continue;
                 if (p.didDamage() || p.getSource() == ship || p.getCollisionClass() == CollisionClass.NONE) continue;
                 // Budget the whole pulse, including objects not on an intercept course.
                 boolean absorbable = Moci_ExcelsiorUtil.canShunt(ship, p);
@@ -129,6 +137,10 @@ final class Moci_ExcelsiorThreats {
                 if (!Moci_ExcelsiorUtil.intersects(dx, dy, vx, vy, .38f, radius)) continue;
                 float risk = value * (p.getDamageType() == DamageType.HIGH_EXPLOSIVE ? 1.35f : 1f);
                 incoming += risk;
+                if (proximityRound(p)) {
+                    fuseIncoming += risk;
+                    if (!absorbable) fuseBypass += risk;
+                }
                 if (p.getDamageType() == DamageType.KINETIC && p.getEmpAmount() <= 0f) kinetic += risk;
                 if (inPulse) interceptable += risk;
                 else if (!absorbable) bypass += risk;
@@ -150,6 +162,21 @@ final class Moci_ExcelsiorThreats {
             }
             beams += (active + .25f * stats.getEmpPerSecond()) * beam.getBrightness();
         }
+    }
+
+    /** Read the actual round, not a PD hint, damage type or a name containing "flak". */
+    static boolean proximityRound(DamagingProjectileAPI shot) {
+        // Mines and guided ordnance still require a separate defense.
+        if (shot instanceof MissileAPI) return false;
+        ProjectileSpecAPI spec = shot.getProjectileSpec();
+        if (spec == null) return false;
+        var behavior = spec.getBehaviorSpec();
+        var params = spec.getBehaviorJSON();
+        if (params == null && behavior != null) params = behavior.getParams();
+        String type = behavior == null ? null : behavior.getBehavorString();
+        if (type == null && params != null) type = params.optString("behavior");
+        // A zero ship trigger (e.g. type 3 flak vs fighters only) is a direct shot against us.
+        return "PROXIMITY_FUSE".equals(type) && (params == null || params.optDouble("range", 1d) > 0d);
     }
 
     /** Signed lateral thrust from a projected miss, in ship space. Positive is port. */

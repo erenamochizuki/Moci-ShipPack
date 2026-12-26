@@ -40,6 +40,7 @@ import data.scripts.util.Moci_TextLoader;
 public class Moci_IField extends BaseHullMod {
     private static final String TEXT_ID = "Moci_IField";
     private static final String KEY = "moci.ifield";
+    private static final String PHASE_KEY = "moci.ifield.phaseReceiver";
     private static final String SUPPRESSED_KEY = "moci.ifield.suppressed";
     private static final String STATUS_ICON = "graphics/hullmods/Moci_antibeamcoating.png";
 
@@ -68,21 +69,34 @@ public class Moci_IField extends BaseHullMod {
         else ship.removeCustomData(SUPPRESSED_KEY);
     }
 
+    /** 与 I 力场共用一次射线求交，只有光源一侧的第一艘船结算吸收。 */
+    @FunctionalInterface
+    public interface PhaseReceiver {
+        void absorb(ShipAPI ship, BeamAPI beam, float x, float y, float dx, float dy, float dt);
+    }
+
+    public static void registerPhaseReceiver(CombatEngineAPI engine, ShipAPI ship, PhaseReceiver receiver) {
+        if (!ship.getCustomData().containsKey(PHASE_KEY) && ship.isAlive()) {
+            manager(engine).register(ship, receiver);
+        }
+    }
+
     @Override
     public void advanceInCombat(ShipAPI ship, float amount) {
         CombatEngineAPI engine = Global.getCombatEngine();
         if (engine == null || !ship.isAlive() || ship.getCustomData().containsKey(KEY)) return;
+        manager(engine).register(ship, null);
+    }
+
+    private static Manager manager(CombatEngineAPI engine) {
         Manager manager = (Manager) engine.getCustomData().get(KEY);
         if (manager == null) {
             manager = new Manager(engine);
             engine.getCustomData().put(KEY, manager);
             engine.addPlugin(manager);
             engine.getListenerManager().addListener(manager);
-            engine.addLayeredRenderingPlugin(manager.bars);
         }
-        Field field = new Field(ship);
-        manager.fields.add(field);
-        ship.setCustomData(KEY, field);
+        return manager;
     }
 
     private static final class Field {
@@ -93,9 +107,12 @@ public class Moci_IField extends BaseHullMod {
         boolean depleted;
         float hitDistance, hitIncidence;
 
-        Field(ShipAPI ship) {
+        final PhaseReceiver receiver;
+
+        Field(ShipAPI ship, PhaseReceiver receiver) {
             this.ship = ship;
-            this.scatter = Moci_BeamDeflection.forSurface(ship);
+            this.receiver = receiver;
+            this.scatter = receiver == null ? Moci_BeamDeflection.forSurface(ship) : null;
         }
 
         float capacity() {
@@ -113,6 +130,7 @@ public class Moci_IField extends BaseHullMod {
         }
 
         boolean active() {
+            if (receiver != null) return ship.isPhased() && ship.isAlive() && !ship.isHulk();
             return !depleted && energy > 0f && ship.isAlive() && !ship.isHulk() && !ship.isPhased()
                     && !Boolean.TRUE.equals(ship.getCustomData().get(SUPPRESSED_KEY));
         }
@@ -174,10 +192,20 @@ public class Moci_IField extends BaseHullMod {
     private static final class Manager extends BaseEveryFrameCombatPlugin implements DamageTakenModifier {
         final CombatEngineAPI engine;
         final List<Field> fields = new ArrayList<>();
-        final Bars bars = new Bars(this);
+        private Bars bars;
 
         Manager(CombatEngineAPI engine) {
             this.engine = engine;
+        }
+
+        void register(ShipAPI ship, PhaseReceiver receiver) {
+            if (receiver == null && bars == null) {
+                bars = new Bars(this);
+                engine.addLayeredRenderingPlugin(bars);
+            }
+            Field field = new Field(ship, receiver);
+            fields.add(field);
+            ship.setCustomData(receiver == null ? KEY : PHASE_KEY, field);
         }
 
         /** 沿光线最先碰到的、正在工作的敌对力场。命中距离和入射角记在返回的 Field 上。 */
@@ -186,6 +214,7 @@ public class Moci_IField extends BaseHullMod {
             float best = Float.POSITIVE_INFINITY;
             for (Field field : fields) {
                 if (!field.active()) continue;
+                if (source == null && field.receiver != null) continue;
                 if (source != null && source.getOwner() == field.ship.getOwner()) continue;
                 float t = field.entry(fx, fy, dx, dy, reach);
                 if (t < best) {
@@ -200,8 +229,22 @@ public class Moci_IField extends BaseHullMod {
         @Override
         public void advance(float dt, List<InputEventAPI> events) {
             if (engine.isPaused() || dt <= 0f) return;
-            fields.removeIf(f -> !f.ship.isAlive() || !engine.isEntityInPlay(f.ship));
-            for (Field field : fields) field.advance(dt);
+            boolean active = false;
+            for (int i = fields.size() - 1; i >= 0; i--) {
+                Field f = fields.get(i);
+                if (!f.ship.isAlive() || !engine.isEntityInPlay(f.ship)) {
+                    f.ship.removeCustomData(f.receiver == null ? KEY : PHASE_KEY);
+                    fields.remove(i);
+                    continue;
+                }
+                if (f.receiver == null) f.advance(dt);
+                active |= f.active();
+            }
+            if (active) interceptBeams(dt);
+            if (bars != null) maintainStatus();
+        }
+
+        private void interceptBeams(float dt) {
             for (BeamAPI beam : engine.getBeams()) {
                 if (beam.getBrightness() <= 0f || beam.getWidth() <= 0f) continue;
                 Vector2f from = beam.getFrom(), to = beam.getTo();
@@ -214,11 +257,16 @@ public class Moci_IField extends BaseHullMod {
                 Field field = nearest(beam.getSource(), from.x, from.y, dx, dy, length + REACH_SLACK);
                 if (field == null) continue;
                 float stop = Math.max(0f, field.hitDistance - PADDING);
+                if (field.receiver != null) {
+                    float x = from.x + dx * stop, y = from.y + dy * stop;
+                    beam.getTo().set(x, y);
+                    field.receiver.absorb(field.ship, beam, x, y, dx, dy, dt);
+                    continue;
+                }
                 float dps = field.scatter.intercept(beam, from.x + dx * stop, from.y + dy * stop, dx, dy,
                         field.hitIncidence, RIGID_DPS, field.ship);
                 field.drain(dps * dt);
             }
-            maintainStatus();
         }
 
         private void maintainStatus() {
@@ -227,6 +275,7 @@ public class Moci_IField extends BaseHullMod {
             int total = 0, online = 0;
             float energy = 0f, capacity = 0f;
             for (Field field : fields) {
+                if (field.receiver != null) continue;
                 if (field.ship != player && field.ship.getParentStation() != player) continue;
                 total++;
                 if (field.active()) online++;
@@ -301,6 +350,7 @@ public class Moci_IField extends BaseHullMod {
             GL11.glEnable(GL11.GL_BLEND);
             GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
             for (Field field : manager.fields) {
+                if (field.receiver != null) continue;
                 ShipAPI root = field.ship.getParentStation() != null ? field.ship.getParentStation() : field.ship;
                 if (root != player && root != target) continue;
                 if (!field.ship.isAlive() || field.ship.isPhased()) continue;

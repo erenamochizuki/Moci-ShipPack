@@ -35,20 +35,22 @@ final class Moci_ExcelsiorDoctrine {
                            boolean ready, boolean roll, boolean cloak, boolean fragile, boolean critical, boolean takingHits) {
         boolean safe = canCollect(field, room, ready);
         float damage = field.incoming;
+        float rollDamage = Math.max(0f, damage - field.fuseIncoming);
         float avoid = fragile ? 65f : 145f;
         boolean beam = field.beams > (fragile ? 100f : 255f);
         boolean sustained = takingHits || beam;
+        boolean rollForHits = beam || takingHits && !field.blastPressure;
         // An unrelated shell being in range does not make a pulse a defense against
         // a lance or a projectile which the drive cannot remove.
         if (beam || field.bypass >= avoid) {
-            if (roll) return Response.ROLL;
+            if (roll && (beam || field.bypass - field.fuseBypass >= avoid)) return Response.ROLL;
             if (cloak && flux > 460f) return Response.PHASE;
         }
         if (safe) {
             // Against staggered fire, let the roll cover the small first volley. Save the
             // pulse for the next heavy round, not just the first pellet to enter its radius.
             boolean save = reservePulse(field, charges, fragile, takingHits);
-            if (save && roll && (damage >= 80f || sustained || critical && damage > 0f)) return Response.ROLL;
+            if (save && roll && (rollDamage >= 80f || rollForHits || critical && rollDamage > 0f)) return Response.ROLL;
             if (save && !sustained && field.bypass < avoid) return Response.NONE;
             // Allow following projectiles to enter the pulse. Don't keep waiting for a bigger salvo at impact.
             boolean group = field.trailing >= 100f && field.gain + field.trailing < room - field.pulseCost - 100f;
@@ -78,7 +80,8 @@ final class Moci_ExcelsiorDoctrine {
                 && damage + field.gain - field.interceptable < room - field.pulseCost - 72f;
         if (sustained || !safe && field.pursuit >= avoid || !closing && (damage >= avoid || critical && damage > 0f)) {
             if (cloak && roll && charges == 0 && flux > 3200f && field.imminent < 175f && !sustained) return Response.PHASE;
-            if (roll) return Response.ROLL;
+            if (roll && (rollForHits || !safe && field.pursuit >= avoid
+                    || !closing && (rollDamage >= avoid || critical && rollDamage > 0f))) return Response.ROLL;
             float minimum = field.imminent >= 300f ? 300f : fragile || takingHits ? 460f : 950f;
             if (cloak && flux > minimum) return Response.PHASE;
         }

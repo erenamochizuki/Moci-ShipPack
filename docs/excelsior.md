@@ -49,16 +49,19 @@
 | [分流](../MociShipPack/data/shipsystems/Moci_phaseshuntdrive.system) 与 [相位](../MociShipPack/data/shipsystems/Moci_excelsiorphase.system) 的 `aiScript` | 每艘船 | 两个 `CUSTOM` 入口都用 [ShipSystemAIScript](../src/data/shipsystems/scripts/ai/Moci_PhaseShuntDriveAI.java) 转给 [Tactics](../src/data/subsystems/excelsior/Moci_ExcelsiorTactics.java)，按战斗时间去重。通过 `ShipwideAIFlags`、`giveCommand`、`blockCommandForOneFrame`、`useSystem` 协调切入、防守和吸收。 |
 | [穿舰转向](../src/data/subsystems/excelsior/Moci_ExcelsiorTransit.java) | 只在相位穿舰时 | 日常保留原舰船 AI。穿越时用 `ShipAIPlugin` 临时代理，避免原生避碰阻止穿舰。结束后恢复保存的实例，手动接管优先。 |
 | [矢量机动组件](../src/data/subsystems/excelsior/Moci_ExcelsiorManeuvers.java) | 每艘船 | `BaseHullMod.applyEffectsAfterShipCreation` 注册两个 MagicLib 子系统，`shouldActivateAI` 读取同一套战术判断。桶滚临时切到 `CollisionClass.NONE`；响尾蛇禁火、以起始朝向为基准掉头。 |
-| [实验性反应堆](../src/data/hullmods/Moci_ExcelsiorReactor.java) | 每艘船 | 船插属性和舰载 `DamageTakenModifier` 处理光束补能。[分流脚本](../src/data/shipsystems/scripts/phase/Moci_PhaseShuntDriveStats.java) 使用局部空间查询吸收弹丸。两者都能产生硬幅能，不要求先有硬幅能才能使用相位。 |
+| [实验性反应堆](../src/data/hullmods/Moci_ExcelsiorReactor.java) | 每艘船 | 非相位时，舰载 `DamageTakenModifier` 只在无盾舰体被光束直击时补充硬幅能，达到 99% 停止。[分流脚本](../src/data/shipsystems/scripts/phase/Moci_PhaseShuntDriveStats.java) 使用局部空间查询吸收弹丸。分流也能产生硬幅能。进入相位不要求先有硬幅能。 |
+
+相位中，反应堆与 [I 力场](../src/data/hullmods/mobilesuit/Moci_IField.java) 共用光束求交。沿敌方光束查找最先命中的有效舰体，用精确轮廓截断。相位吸收按光束基础秒伤、伤害倍率、亮度和战场帧时长计算，只补充软幅能。满幅能仍会截断，溢出能量消散。反应堆不消耗 I 力场能量，也不显示额外能量条。[双弧汇流](../src/data/subsystems/excelsior/Moci_PhaseIntake.java) 由舰体灯光层绘制，最多同时显示六个接触点。更多光束照常截断和补能。
 
 ### 为什么有时会等一等再防御
 
 * [威胁扫描](../src/data/subsystems/excelsior/Moci_ExcelsiorThreats.java) 通过 `getAllObjectGrid().getCheckIterator()` 查询附近实体，用弹丸相对速度预测交点。能吸收的弹、无法吸收的攻击、持续光束、追踪导弹和友方火力分开计算。
+* 对舰近炸弹按弹体行为 `PROXIMITY_FUSE` 和对舰触发距离识别。单管与双联 Flak 仍计入分流和相位决策，桶滚只计算同批来袭中的其他威胁。只对战机或导弹近炸、对舰触发距离为零的弹丸仍按直击威胁处理。已生成的爆炸交给退相路线判断。爆炸造成的结构损失仍影响撤离与入相，避免爆炸结束后才用桶滚。
 * [防御决策](../src/data/subsystems/excelsior/Moci_ExcelsiorDoctrine.java) 不再看到第一颗小弹就用掉最后一次分流。区分装甲破口、受击、低结构与下一次充能时间。对还没逼近的普通直射弹持续复查，晚一点桶滚或入相，把更多保护时间留给同一轮后续弹。不会强制触发导弹武器，也不会无条件过载吸收。
 * [攻击航线](../src/data/subsystems/excelsior/Moci_ExcelsiorAttackRun.java) 在两敌交错时尽量让当前目标遮挡第二艘。自由攻击时短暂记住受损、高幅能或失去防御的目标，目标不可见时不跟踪射击。临近击沉时按相对接近速度、制动能力和爆炸半径提前刹车。刚离开交叉火力时不急着使用锁枪掉头。
 * [相位出口](../src/data/subsystems/excelsior/Moci_ExcelsiorPhaseRoute.java) 对比当前位置与多种机动后的风险、吸收收益和掩护冷却。[绕后](../src/data/subsystems/excelsior/Moci_ExcelsiorFlank.java) 先估算目标的火力盲区、剩余相位时间以及出口是否被其他舰挡住。自动驾驶不为了反应堆电弧主动排空幅能，手动排散的效果保留。
 * 分流耗尽、桶滚冷却、相位也无法及时救场时，不等对方的炮弹出膛才开始加速。近距离保持一个侧移方向，必要时倒车拉开距离，仍然跟踪目标。若已在相位内，会比较退相时各候选点在敌舰预估朝向上的暴露程度，避免把当前没有弹丸当成安全。控制优先级仍让位给玩家、舰队命令、边界避让和弹道紧急规避。
-* 近距离击杀还要躲开**殉爆**。即使炮弹已经离膛，也不能只检查当前有没有来袭弹：退相有一段 `OUT` 时间。`getShipExplosionRadius()` 用于给即将被击沉的舰体留出短暂的预判区；`getExplosionSpecIfExplosion()` 用于判断已经生成的扩张爆炸，不把它当作可吸收弹。规划器分别预测直接退相和五种机动后的出口。与残骸重叠时优先向重叠较少的方向飞，不留在原地等幅能耗尽。
+* 近距离击杀还要躲开**殉爆**。目标濒死且接近殉爆范围时优先入相。相位冷却或幅能不够时才用桶滚，判断时同时检查引擎就绪状态和相位系统的实际启动门槛。即使炮弹已经离膛，也不能只检查当前有没有来袭弹：退相有一段 `OUT` 时间。`getShipExplosionRadius()` 用于给即将被击沉的舰体留出短暂的预判区；`getExplosionSpecIfExplosion()` 用于判断已经生成的扩张爆炸，不把它当作可吸收弹。规划器分别预测直接退相和五种机动后的出口。与残骸重叠时优先向重叠较少的方向飞，不留在原地等幅能耗尽。
 * 默认不开启击杀加成。手动排散电弧仍由 [反应堆](../src/data/hullmods/Moci_ExcelsiorReactor.java) 的 `advanceInCombat` 处理。
 
 ### 可选击杀奖励（默认关闭）
