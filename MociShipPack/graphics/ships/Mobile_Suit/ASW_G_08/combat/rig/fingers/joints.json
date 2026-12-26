@@ -1,0 +1,362 @@
+{
+  "left_little": {
+    "指根": [
+      -1.5,
+      -3.0
+    ],
+    "指中": [
+      -1.0,
+      -0.5
+    ],
+    "fromPalm": [
+      -2.5,
+      8.5
+    ],
+    "heel": [
+      -3.5,
+      0.0
+    ],
+    "bevel": [
+      [
+        -2.5,
+        -1.0
+      ],
+      [
+        -2.5,
+        -3.0
+      ]
+    ],
+    "flushPx": 0.5,
+    "flushDeg": 49.63875057548284,
+    "closedCommand": -21.0,
+    "nominalClosedCommand": 0.0,
+    "maxDistalDeg": 44.63875057548284,
+    "openCommand": 71.3054172421495,
+    "gestureCommand": 71.3054172421495,
+    "rootShare": 0.3739781309477238
+  },
+  "left_ring": {
+    "指根": [
+      -1.5,
+      -3.5
+    ],
+    "指中": [
+      -1.0,
+      0.0
+    ],
+    "fromPalm": [
+      -0.5,
+      9.0
+    ],
+    "heel": [
+      -4.5,
+      1.5
+    ],
+    "bevel": [
+      [
+        -3.5,
+        -0.5
+      ],
+      [
+        -3.5,
+        -2.5
+      ]
+    ],
+    "flushPx": 0.5,
+    "flushDeg": 61.214609176339565,
+    "closedCommand": -21.0,
+    "nominalClosedCommand": 0.0,
+    "maxDistalDeg": 56.214609176339565,
+    "openCommand": 76.88127584300624,
+    "gestureCommand": 58.69333333333333,
+    "rootShare": 0.35211267605633806
+  },
+  "left_thumb": {
+    "指根": [
+      -3.3333333333333335,
+      0.16666666666666666
+    ],
+    "指中": [
+      -1.0,
+      -0.5
+    ],
+    "fromPalm": [
+      9.0,
+      -1.0
+    ],
+    "heel": [
+      -1.0,
+      -5.5
+    ],
+    "bevel": [
+      [
+        -5.0,
+        -1.0
+      ],
+      [
+        -2.5,
+        -3.5
+      ]
+    ],
+    "flushPx": 0.5,
+    "flushDeg": -87.5746829989599,
+    "closedCommand": 36.0,
+    "nominalClosedCommand": 36.0,
+    "maxDistalDeg": -21.0,
+    "openCommand": -36.333333333333336,
+    "gestureCommand": -36.333333333333336,
+    "rootShare": 0.4220183486238532
+  },
+  "left_middle": {
+    "指根": [
+      -2.0,
+      -5.0
+    ],
+    "指中": [
+      -2.0,
+      -1.0
+    ],
+    "fromPalm": [
+      1.0,
+      11.5
+    ],
+    "heel": [
+      -5.0,
+      0.0
+    ],
+    "bevel": [
+      [
+        -4.0,
+        -2.0
+      ],
+      [
+        -4.0,
+        -4.0
+      ]
+    ],
+    "flushPx": 0.5,
+    "flushDeg": 56.19619272996206,
+    "closedCommand": -21.0,
+    "nominalClosedCommand": 0.0,
+    "maxDistalDeg": 40.0,
+    "openCommand": 51.666666666666664,
+    "gestureCommand": 33.13333333333333,
+    "rootShare": 0.352112676056338
+  },
+  "left_index": {
+    "指根": [
+      -3.0,
+      -4.5
+    ],
+    "指中": [
+      -2.5,
+      -0.5
+    ],
+    "fromPalm": [
+      5.0,
+      12.0
+    ],
+    "heel": [
+      -7.0,
+      2.5
+    ],
+    "bevel": [
+      [
+        -5.0,
+        -0.5
+      ],
+      [
+        -5.0,
+        -3.5
+      ]
+    ],
+    "flushPx": 0.5,
+    "flushDeg": 90.0,
+    "closedCommand": -21.0,
+    "nominalClosedCommand": 0.0,
+    "maxDistalDeg": 75.0,
+    "openCommand": 78.0,
+    "gestureCommand": 8.52,
+    "rootShare": 0.35211267605633806
+  },
+  "right_little": {
+    "指根": [
+      1.5,
+      -3.0
+    ],
+    "指中": [
+      1.0,
+      -0.5
+    ],
+    "fromPalm": [
+      2.5,
+      8.5
+    ],
+    "heel": [
+      3.5,
+      0.0
+    ],
+    "bevel": [
+      [
+        2.5,
+        -1.0
+      ],
+      [
+        2.5,
+        -3.0
+      ]
+    ],
+    "flushPx": 0.5,
+    "flushDeg": -49.63875057548284,
+    "closedCommand": 21.0,
+    "nominalClosedCommand": 0.0,
+    "maxDistalDeg": -44.63875057548284,
+    "openCommand": -71.3054172421495,
+    "gestureCommand": -71.3054172421495,
+    "rootShare": 0.3739781309477238
+  },
+  "right_ring": {
+    "指根": [
+      1.5,
+      -3.5
+    ],
+    "指中": [
+      1.0,
+      0.0
+    ],
+    "fromPalm": [
+      0.5,
+      9.0
+    ],
+    "heel": [
+      4.5,
+      1.5
+    ],
+    "bevel": [
+      [
+        3.5,
+        -0.5
+      ],
+      [
+        3.5,
+        -2.5
+      ]
+    ],
+    "flushPx": 0.5,
+    "flushDeg": -61.214609176339565,
+    "closedCommand": 21.0,
+    "nominalClosedCommand": 0.0,
+    "maxDistalDeg": -56.214609176339565,
+    "openCommand": -76.88127584300624,
+    "gestureCommand": -58.69333333333333,
+    "rootShare": 0.35211267605633806
+  },
+  "right_thumb": {
+    "指根": [
+      3.3333333333333335,
+      0.16666666666666666
+    ],
+    "指中": [
+      1.0,
+      -0.5
+    ],
+    "fromPalm": [
+      -9.0,
+      -1.0
+    ],
+    "heel": [
+      1.0,
+      -5.5
+    ],
+    "bevel": [
+      [
+        5.0,
+        -1.0
+      ],
+      [
+        2.5,
+        -3.5
+      ]
+    ],
+    "flushPx": 0.5,
+    "flushDeg": 87.5746829989599,
+    "closedCommand": -36.0,
+    "nominalClosedCommand": -36.0,
+    "maxDistalDeg": 21.0,
+    "openCommand": 36.333333333333336,
+    "gestureCommand": 36.333333333333336,
+    "rootShare": 0.4220183486238532
+  },
+  "right_middle": {
+    "指根": [
+      2.0,
+      -5.0
+    ],
+    "指中": [
+      2.0,
+      -1.0
+    ],
+    "fromPalm": [
+      -1.0,
+      11.5
+    ],
+    "heel": [
+      5.0,
+      0.0
+    ],
+    "bevel": [
+      [
+        4.0,
+        -2.0
+      ],
+      [
+        4.0,
+        -4.0
+      ]
+    ],
+    "flushPx": 0.5,
+    "flushDeg": -56.19619272996206,
+    "closedCommand": 21.0,
+    "nominalClosedCommand": 0.0,
+    "maxDistalDeg": -40.0,
+    "openCommand": -51.666666666666664,
+    "gestureCommand": -33.13333333333333,
+    "rootShare": 0.352112676056338
+  },
+  "right_index": {
+    "指根": [
+      3.0,
+      -4.5
+    ],
+    "指中": [
+      2.5,
+      -0.5
+    ],
+    "fromPalm": [
+      -5.0,
+      12.0
+    ],
+    "heel": [
+      7.0,
+      2.5
+    ],
+    "bevel": [
+      [
+        5.0,
+        -0.5
+      ],
+      [
+        5.0,
+        -3.5
+      ]
+    ],
+    "flushPx": 0.5,
+    "flushDeg": -90.0,
+    "closedCommand": 21.0,
+    "nominalClosedCommand": 0.0,
+    "maxDistalDeg": -75.0,
+    "openCommand": -78.0,
+    "gestureCommand": -8.52,
+    "rootShare": 0.35211267605633806
+  }
+}

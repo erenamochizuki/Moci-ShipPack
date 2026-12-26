@@ -66,7 +66,7 @@ public final class WolfBackpack extends BaseHullMod {
     }
 
     static void finishPose(ShipAPI ship) {
-        pose(ship,-1,-24,0,0);
+        pose(ship,0,-23.5f,0,0);
         Drive d=(Drive)ship.getCustomData().get(KEY);
         if(d!=null)d.exhaust.setPoseDrawsRoots(false);
     }
@@ -82,8 +82,9 @@ public final class WolfBackpack extends BaseHullMod {
         drive.exhaust.setPoseDrawsRoots(true);
         drive.packAngle=angle+bodyOffset;
         Vector2f center=WolfGrip.rotate(x,y,bodyOffset-90);
+        // 新背包贴图共用双喷口，中心相对背包为 (±11, -7)。
         for(int i=0;i<2;i++){
-            Vector2f offset=WolfGrip.rotate(i==0?-11f:11f,-.5f,drive.packAngle-90);
+            Vector2f offset=WolfGrip.rotate(i==0?-11f:11f,-7f,drive.packAngle-90);
             drive.jets[i].local.set(center.x+offset.x,center.y+offset.y);
             drive.jets[i].slot.setAngle(180+drive.packAngle+drive.steer);
         }

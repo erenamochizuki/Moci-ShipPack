@@ -20,7 +20,11 @@ final class WolfHands extends BaseCombatLayeredRenderingPlugin {
     private final WolfPose pose;
     private final Supplier<WolfClawStrike> currentStrike;
     private final Piece[] pieces;
+    private final int[] paintOrder;
     private boolean mounted = true;
+    WolfGreatsword sword;
+
+    boolean swordMode() { return sword != null && sword.selected; }
 
     WolfHands(ShipAPI ship, WolfPose pose) { this(ship, pose, null); }
 
@@ -33,6 +37,9 @@ final class WolfHands extends BaseCombatLayeredRenderingPlugin {
             JSONArray parts = Global.getSettings().loadJSON("graphics/ships/Mobile_Suit/ASW_G_08/combat/rig/parts.json", "moci_shippack").getJSONArray("parts");
             pieces = new Piece[parts.length()];
             for (int index = 0; index < pieces.length; index++) pieces[index] = new Piece(parts.getJSONObject(index));
+            String[] paths=new String[pieces.length];
+            for (int i=0;i<pieces.length;i++) paths[i]=pieces[i].path;
+            paintOrder=WolfHandLayers.order(java.util.stream.IntStream.range(0,pieces.length).toArray(),paths);
         } catch (IOException | JSONException error) {
             throw new IllegalStateException("Unable to load wolf hand pivots", error);
         }
@@ -42,13 +49,14 @@ final class WolfHands extends BaseCombatLayeredRenderingPlugin {
         return java.util.EnumSet.of(CombatEngineLayers.BELOW_SHIPS_LAYER,CombatEngineLayers.ABOVE_SHIPS_LAYER);
     }
 
-    void detach() { mounted = false; }
+    void detach() { mounted = false; if (sword != null) sword.cancel(); }
     @Override public boolean isExpired() { return !mounted || !ship.isAlive(); }
-    @Override public float getRenderRadius() { return 200f; }
+    @Override public float getRenderRadius() { return swordMode() ? 1150f : 200f; }
     @Override public void advance(float seconds) { entity.getLocation().set(ship.getLocation()); }
 
     @Override public void render(CombatEngineLayers layer, ViewportAPI viewport) {
         if(layer==CombatEngineLayers.BELOW_SHIPS_LAYER){
+            if (swordMode()) return;
             if(!isExpired() && !ship.isDoNotRender() && !ship.isDoNotRenderSprite() && currentStrike!=null){
                 WolfClawStrike strike=currentStrike.get();
                 if(strike!=null && strike.active())strike.renderEmbeddedHead();
@@ -60,6 +68,7 @@ final class WolfHands extends BaseCombatLayeredRenderingPlugin {
 
     void layout(WolfArmorOutline outline) {
         if (isExpired() || ship.isDoNotRender() || ship.isDoNotRenderSprite()) return;
+        if (swordMode()) { sword.draw(outline); return; }
         WolfClawStrike strike = currentStrike == null ? null : currentStrike.get();
         if (strike != null && strike.active()) { strike.layout(outline); return; }
         WolfHead.of(ship).drawFlat(outline);
@@ -71,16 +80,23 @@ final class WolfHands extends BaseCombatLayeredRenderingPlugin {
         float headingCos = (float)Math.cos(radians), headingSin = (float)Math.sin(radians);
         float alpha = ship.getCombinedAlphaMult();
         Color tint = ship.getSpriteAPI().getColor();
-        for (Piece piece : pieces) {
+        for (int layer : paintOrder) {
+            Piece piece=pieces[layer<0 ? ~layer : layer];
             float time = pose.handTimeMs();
             boolean closing = pose.closingHand();
             float amount = closing ? 1f - stroke(time, piece.closeStart, piece.closeEnd, .54f)
                                    : stroke(time, piece.openStart, piece.openEnd, .30f);
-            float angle = heading - piece.degrees * amount;
+            float angle = heading + piece.gesture(amount);
             double rotation = Math.toRadians(angle);
             float cos = (float)Math.cos(rotation), sin = (float)Math.sin(rotation);
             float pivotWorldX = worldX + headingCos * piece.pivotX - headingSin * piece.pivotY;
             float pivotWorldY = worldY + headingSin * piece.pivotX + headingCos * piece.pivotY;
+            if (piece.finger != null) {
+                float rootX = pivotWorldX+headingCos*piece.centerX-headingSin*piece.centerY;
+                float rootY = pivotWorldY+headingSin*piece.centerX+headingCos*piece.centerY;
+                piece.finger.draw(outline,null,null,rootX,rootY,heading,angle,tint,alpha,layer<0);
+                continue;
+            }
             if(outline!=null){
                 outline.addWorld(piece.path,piece.sprite,pivotWorldX+cos*piece.centerX-sin*piece.centerY,
                         pivotWorldY+sin*piece.centerX+cos*piece.centerY,angle);
@@ -89,11 +105,12 @@ final class WolfHands extends BaseCombatLayeredRenderingPlugin {
             piece.sprite.setAngle(angle);
             piece.sprite.setColor(tint);
             piece.sprite.setAlphaMult(alpha);
-            piece.sprite.renderAtCenter(pivotWorldX + cos * piece.centerX - sin * piece.centerY,
+            WolfPixelArt.draw(piece.sprite, pivotWorldX + cos * piece.centerX - sin * piece.centerY,
                                         pivotWorldY + sin * piece.centerX + cos * piece.centerY);
         }
     }
 
+    private final int[] palmIndices = new int[2];
     private int[] fingerIndices;
     void fingerPose(float[] row,String[] sprites,WolfPose handPose){
         if(fingerIndices==null){
@@ -101,7 +118,10 @@ final class WolfHands extends BaseCombatLayeredRenderingPlugin {
             java.util.Arrays.fill(fingerIndices,-1);
             for(int i=0;i<pieces.length;i++){
                 String file=pieces[i].path.substring(pieces[i].path.lastIndexOf('/'));
-                for(int j=0;j<sprites.length;j++)if(sprites[j].endsWith(file))fingerIndices[i]=3*j;
+                for(int j=0;j<sprites.length;j++)if(sprites[j].endsWith(file)){
+                fingerIndices[i]=3*j;
+                if(file.endsWith("_palm.png"))palmIndices[file.contains("left_")?0:1]=j;
+            }
             }
         }
         for(int i=0;i<pieces.length;i++){
@@ -110,7 +130,7 @@ final class WolfHands extends BaseCombatLayeredRenderingPlugin {
             Piece p=pieces[i];
             float t=handPose.handTimeMs();
             float amount=handPose.closingHand()?1f-stroke(t,p.closeStart,p.closeEnd,.54f):stroke(t,p.openStart,p.openEnd,.30f);
-            float angle=-p.degrees*amount;
+            float angle=p.gesture(amount);
             double rad=Math.toRadians(angle),c=Math.cos(rad),s=Math.sin(rad);
             row[j]=p.pivotX+(float)(c*p.centerX-s*p.centerY);
             row[j+1]=p.pivotY+(float)(s*p.centerX+c*p.centerY);
@@ -130,17 +150,26 @@ final class WolfHands extends BaseCombatLayeredRenderingPlugin {
 
     private static final class Piece {
         final SpriteAPI sprite;
+        final WolfFinger finger;
         final String path;
-        final float pivotX, pivotY, centerX, centerY, degrees, openStart, openEnd, closeStart, closeEnd;
+        final float pivotX, pivotY, centerX, centerY, degrees, closedAngle, nominalClosedAngle, openStart, openEnd, closeStart, closeEnd;
+        float gesture(float amount) {
+            float u = Math.max(0f, Math.min(1f, 1f - amount * 2.5f));
+            return nominalClosedAngle + (-degrees - nominalClosedAngle) * amount
+                    + (closedAngle - nominalClosedAngle) * u * u * (3f - 2f * u);
+        }
         Piece(JSONObject part) throws JSONException {
+            finger = WolfFinger.get(part.getString("key"));
             path=Global.getSettings().getSpriteName(ART,part.getString("key"));
             sprite = Global.getSettings().getSprite(ART, part.getString("key"));
-            sprite.setCenter(sprite.getWidth()/2f, sprite.getHeight()/2f);
+            sprite.setCenter(sprite.getWidth() * .5f, sprite.getHeight() * .5f);
             JSONArray pivot = part.getJSONArray("pivot"), anchor = part.getJSONArray("anchor");
             pivotX = (float)pivot.getDouble(0); pivotY = (float)pivot.getDouble(1);
-            centerX = sprite.getWidth()/2f - (float)anchor.getDouble(0);
-            centerY = (float)anchor.getDouble(1) - sprite.getHeight()/2f;
+            centerX = sprite.getWidth() * .5f - (float)anchor.getDouble(0);
+            centerY = (float)anchor.getDouble(1) - sprite.getHeight() * .5f;
             degrees = (float)part.getDouble("degrees");
+            closedAngle = (float)part.optDouble("closedCommand",0.0);
+            nominalClosedAngle = (float)part.optDouble("nominalClosedCommand",closedAngle);
             JSONArray open = part.getJSONArray("opening"), close = part.getJSONArray("closing");
             openStart = open.getInt(0); openEnd = open.getInt(1);
             closeStart = close.getInt(0); closeEnd = close.getInt(1);

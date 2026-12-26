@@ -132,11 +132,14 @@ final class WolfMaceGuard {
         float near=Math.max(0f,Math.min(1f,-(x*dx+y*dy)/Math.max(.001f,dx*dx+dy*dy)));
         float radius=Math.max(1f,shot.getCollisionRadius());
         if(!(shot instanceof MissileAPI))radius=Math.min(6f,radius);
-        if(Math.hypot(x+near*dx,y+near*dy)>halfLength+halfWidth+radius)return null;
+        float nearestX = x + near * dx, nearestY = y + near * dy;
+        float reach = halfLength + halfWidth + radius;
+        if (nearestX * nearestX + nearestY * nearestY > reach * reach) return null;
         float radians=(float)Math.toRadians(turn);
-        int steps=Math.max(1,(int)Math.ceil((Math.hypot(dx,dy)+Math.abs(radians)*halfLength)/2f));
+        int steps=Math.max(1,(int)Math.ceil((Math.hypot(dx,dy)+Math.abs(radians)*halfLength) * .5f));
+        double invSteps = 1.0 / steps;
         for(int i=0;i<=steps;i++){
-            float t=i/(float)steps;
+            float t = (float)(i * invSteps);
             double a=Math.toRadians(yaw+turn*t);
             float c=(float)Math.cos(a),s=(float)Math.sin(a),rx=x+t*dx,ry=y+t*dy;
             float across=rx*c+ry*s,along=ry*c-rx*s;
@@ -168,5 +171,3 @@ final class WolfMaceGuard {
         return null;
     }
 }
-
-
