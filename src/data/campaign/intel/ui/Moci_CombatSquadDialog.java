@@ -37,6 +37,7 @@ import data.campaign.intel.Moci_CombatSquadManagerIntel;
 import data.campaign.intel.Moci_ShipboardAIManagerIntel;
 import data.campaign.fighter.ui.Moci_AirSquadronArt;
 import data.hullmods.combatsquad.Moci_CombatSquadTextRegistry;
+import data.hullmods.combatsquad.Moci_CustomWingmanManager;
 import data.hullmods.combatsquad.Moci_PilotManager;
 import data.hullmods.combatsquad.Moci_PilotTraining;
 import data.hullmods.shipboardai.Moci_ShipboardAIAuxEffectRegistry;
@@ -1441,9 +1442,11 @@ public final class Moci_CombatSquadDialog {
             PersonAPI pilot = Moci_PilotManager.getPilot(cid, popupPilot, true);
             List<FleetMemberAPI> ships = safeList(squad.listAssignableShips(cid));
             int n = Math.min(ships.size(), MAX_SHIPS);
+            String sizes = Moci_CustomWingmanManager.allowedWingmanSizeNames(cid);
             popupTitle(box, "popupShipTitle", n == 0
-                    ? csText("ship_select_empty", "没有可指派的舰船。舰船必须是护卫舰且部署点低于队长机。")
-                    : csFormat("ship_select_prompt", "为机师 {name} 选择舰船：", "name", pilotName(pilot)));
+                    ? csFormat("dialog_ship_none", "没有可指派的舰船。可选 {sizes} ，原始部署点不能超过队长机。", "sizes", sizes)
+                    : csFormat("dialog_ship_sizes", "为机师 {name} 选择舰船，可选 {sizes} 。",
+                            "name", pilotName(pilot), "sizes", sizes));
             CustomPanelAPI grid = scrollArea(box, "popupShipGrid", "popupShipCell", n);
             for (int i = 0; i < n; i++) shipCell(grid, i, ships.get(i));
             if (squad.wingmanIsCustom(leader, popupPilot)) {
