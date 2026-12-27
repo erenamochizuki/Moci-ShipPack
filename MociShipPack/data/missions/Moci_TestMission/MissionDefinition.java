@@ -26,6 +26,7 @@ public class MissionDefinition implements MissionDefinitionPlugin {
         // 添加任务简报项
         api.addBriefingItem("测试战役");
         api.addBriefingItem("旅行引擎试验：先部署旗舰，再依次增援星岚门、磁弧、翠瓣三艘飞龙，观察各自的进场效果。");
+        api.addBriefingItem("斩魂者试机，选 1 至 4 组左键出招，依次为飞刀、剑气、乱斩、爪击。后两式由残影突进。");
 
         api.addToFleet(FleetSide.PLAYER, "Moci_Limarch_Standard", FleetMemberType.SHIP, "MOCI_A1", true); // 旗舰
 
@@ -55,6 +56,7 @@ public class MissionDefinition implements MissionDefinitionPlugin {
 
         api.addToFleet(FleetSide.PLAYER, "Moci_AltEisen_base", FleetMemberType.SHIP, "MOCI_DD5", false);
         api.addToFleet(FleetSide.PLAYER, "Moci_ReinWeissRitter_Base", FleetMemberType.SHIP, "MOCI_DD6", false);
+        api.addToFleet(FleetSide.PLAYER, "Moci_Vaisaga_Standard", FleetMemberType.SHIP, "斩魂者", false);
 
         api.addToFleet(FleetSide.PLAYER, "Moci_MS_06_Standard", FleetMemberType.SHIP, "MOCI_DD7", false);
         api.addToFleet(FleetSide.PLAYER, "Moci_RMS_106_Standard", FleetMemberType.SHIP, "MOCI_DD8", false);

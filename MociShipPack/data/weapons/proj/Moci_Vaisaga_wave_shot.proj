@@ -1,0 +1,27 @@
+{
+  "id": "Moci_Vaisaga_wave_shot",
+  "specClass": "projectile",
+  "spawnType": "BALLISTIC_AS_BEAM",
+  "collisionClass": "RAY",
+  "collisionClassByFighter": "RAY_FIGHTER",
+  "length": 4,
+  "width": 2,
+  "hitGlowRadius": 22,
+  "fadeTime": 0.1,
+  "fringeColor": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "coreColor": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "textureType": "ROUGH",
+  "textureScrollSpeed": 64,
+  "pixelsPerTexel": 5,
+  "onHitEffect": "data.scripts.weapons.mech.vaisaga.Moci_VaisagaStrike"
+}

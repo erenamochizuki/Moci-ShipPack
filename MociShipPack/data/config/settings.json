@@ -19,6 +19,14 @@
 		},
 		
 	"graphics":{
+        "mociVaisaga": {
+            "hem": "graphics/ships/Mobile_Suit/Moci_Vaisaga/combat/hem.png",
+            "knife": "graphics/ships/Mobile_Suit/Moci_Vaisaga/combat/knife.png",
+            "edge": "graphics/ships/Mobile_Suit/Moci_Vaisaga/combat/edge.png",
+            "wave": "graphics/ships/Mobile_Suit/Moci_Vaisaga/combat/wave.png",
+            "flurry": "graphics/ships/Mobile_Suit/Moci_Vaisaga/combat/flurry.png",
+            "claw": "graphics/ships/Mobile_Suit/Moci_Vaisaga/combat/claw.png"
+        },
         "mociYamatoImpact": {
             "smoothFringe": "graphics/fx/beamfringeb.png"
         },

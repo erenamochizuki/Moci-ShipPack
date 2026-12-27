@@ -1,0 +1,42 @@
+{
+  "displayName": "拔刀",
+  "variantId": "Moci_Vaisaga_Standard",
+  "hullId": "Moci_Vaisaga",
+  "goalVariant": false,
+  "fluxCapacitors": 10,
+  "fluxVents": 10,
+  "hullMods": [],
+  "permaMods": [],
+  "sMods": [],
+  "weaponGroups": [
+    {
+      "mode": "LINKED",
+      "autofire": false,
+      "weapons": {
+        "VA_KNIFE": "Moci_Vaisaga_knife"
+      }
+    },
+    {
+      "mode": "LINKED",
+      "autofire": false,
+      "weapons": {
+        "VA_WAVE": "Moci_Vaisaga_wave"
+      }
+    },
+    {
+      "mode": "LINKED",
+      "autofire": false,
+      "weapons": {
+        "VA_FLURRY": "Moci_Vaisaga_flurry"
+      }
+    },
+    {
+      "mode": "LINKED",
+      "autofire": false,
+      "weapons": {
+        "VA_CLAW": "Moci_Vaisaga_claw"
+      }
+    }
+  ],
+  "wings": []
+}
