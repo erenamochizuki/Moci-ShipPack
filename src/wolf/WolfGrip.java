@@ -270,6 +270,13 @@ final class WolfGrip implements DamageDealtModifier {
         return end+elapsed-lock-charge;
     }
     float chargeAllowance(){return partGrip==null?0:WolfPartGrip.WHOLE_ARM_SECONDS-(tearFrame-doubleGripFrame)*frameSeconds;}
+    float remainingCharge(float elapsed) {
+        if (partGrip == null) return 0f;
+        float lock = doubleGripFrame * frameSeconds;
+        float charge = partGrip.chargeSeconds();
+        float extra = charge - (tearFrame - doubleGripFrame) * frameSeconds;
+        return extra * Math.max(0f, Math.min(1f, (lock + charge - elapsed) / charge));
+    }
     void clear() { shieldGrip=false;endContactEffects(); target = null; attached = false; if (pursuit != null) pursuit.reset(); if(partGrip!=null) partGrip.reset(); }
 
     Vector2f shieldDestination(ShipAPI candidate,float facing){

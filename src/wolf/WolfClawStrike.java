@@ -52,6 +52,7 @@ final class WolfClawStrike {
     private final int[] weaponLayerOrder;
     private final int bodyLayerCount;
     private final float[] recoverySpans;
+    private final float followThrough, earlyFollowThrough;
     private final int shaftPart, gripPalm, gripLayerStart;
     private final float gripTowardButt, gripTowardHead;
     private final float[] armWorld, armLocal;
@@ -108,6 +109,10 @@ final class WolfClawStrike {
     }
     static WolfClawStrike travelRig(ShipAPI ship,CombatEngineAPI engine){
         return new WolfClawStrike(ship,"evade-front.json",engine,"moci_shippack",-1,true,false,-1);
+    }
+    static WolfClawStrike heldMaceRig(ShipAPI ship, CombatEngineAPI engine) {
+        // 持锤借用投锤末帧作为行进姿势。只有实际投锤的独立实例使用全身曝光。
+        return new WolfClawStrike(ship,"mace-throw.json",engine,"moci_shippack",-1,true,false,-1);
     }
     static WolfClawStrike clawCombo(ShipAPI ship,String file,CombatEngineAPI engine,int burstHand){
         return new WolfClawStrike(ship,file,engine,"moci_shippack",-1,false,true,burstHand);
@@ -183,6 +188,19 @@ final class WolfClawStrike {
             recoveryFrame = clip.getInt("recoveryFrame");
             chainFrame = clip.optInt("chainFrame", clip.getJSONArray("frames").length()-1);
             recoverySpans = recoverySpans(clip, poses.length(), step);
+            // 自动连接的两段共用一次输入截止。只在读源动作时解析后半段的时间数据。
+            if ("mace-haft-rake.json".equals(fileName)) {
+                JSONObject follow = Global.getSettings().loadJSON(ROOT + "strike/"
+                        + (WolfArmaments.giant(ship) ? "giant/" : "") + "mace-rake-follow.json", modId);
+                float tick = (float) follow.getDouble("frameMs") * .001f;
+                followThrough = (follow.getJSONArray("frames").length() - 1) * tick;
+                earlyFollowThrough = follow.getJSONObject("hammerSwing").getJSONArray("windows")
+                        .getJSONArray(0).getInt(1) * tick;
+            } else if ("forward-swipe.json".equals(fileName) && !clawCombo) {
+                JSONObject follow = Global.getSettings().loadJSON(ROOT + "strike/forward-swipe-left.json", modId);
+                followThrough = follow.getJSONArray("frames").length() * (float) follow.getDouble("frameMs") * .001f;
+                earlyFollowThrough = 0f;
+            } else followThrough = earlyFollowThrough = 0f;
             sprites = new SpriteAPI[parts.length()];
             fingers = new WolfFinger[parts.length()];
             JSONObject rootTracks = clip.optJSONObject("fingerRootAngles");
@@ -414,7 +432,7 @@ final class WolfClawStrike {
     boolean atCastFrame(){return frame>=secondStrike;}
     boolean preparingClawCut(){return time>=.20f && time<.44f;}
     float timeToGripFinish() { return Math.max(0f, grip.finishStart() - time); }
-    ShipAPI heldTarget() { return grip.heldTarget(); }
+    ShipAPI heldTarget() { return grip == null ? null : grip.heldTarget(); }
     void holdGrip() { grip.holdAt(frameAt(time), bodyFacing); }
     boolean active() { return frame >= 0; }
     boolean drivingRush() { return active() && rush!=null; }
@@ -488,6 +506,38 @@ final class WolfClawStrike {
     }
 
     float cycleDuration() { return (recoveryFrame - entryFrames) * step; }
+    boolean missedRush() { return active() && rush != null && rush.missedDock(); }
+
+    /** 输入截止用当前动作时间。抓取等待、角力、硬直均不能用墙钟倒数。 */
+    float inputSeconds(boolean linked, boolean gripBeat, boolean repeatCutoff) {
+        if (!active() || approaching() || missed() || missedRush()) return 0f;
+        float end = gripBeat ? grip.finishStart() : (repeatCutoff ? recoveryFrame : frames.length) * step;
+        float left = end - time;
+        if (left <= 0f) return 0f;
+        if (linked) {
+            float saving = 1f - 1f / WolfLimitRelease.linkRate(ship);
+            for (int i = 0; i < recoverySpans.length; i += 2) {
+                float from = Math.max(time, recoverySpans[i]);
+                float to = Math.min(end, recoverySpans[i+1]);
+                if (to > from) left -= (to - from) * saving;
+            }
+        }
+        if (gripBeat) {
+            float ramp = Math.min(1f, Math.max(0f, (time - grip.contactTime()) * (1f / .09f)));
+            left /= 1f + .5f * ramp * ramp * (3f - 2f * ramp);
+        } else if (grip != null) {
+            left += grip.remainingCharge(elapsedTime);
+        }
+        return Math.max(0f, left) + followThrough;
+    }
+
+    float maceInputSeconds(boolean queued, boolean finisher) {
+        if (!active() || hammer == null || recallingSwing()) return 0f;
+        float left = hammer.inputSeconds(frameAt(time), frames.length - 1, step, queued || rakingHaft(),
+                finisher && queued && !rakingHaft());
+        if (left <= 0f) return 0f;
+        return left + (queued ? earlyFollowThrough : followThrough);
+    }
     float secondStrikeTime() { return secondStrike * step; }
     boolean firing() { return active() && cannonFrame >= 0 && frame >= cannonFrame; }
     boolean finishing() { return active() && finisherFrame >= 0 && frame >= finisherFrame && (cannonFrame<0 || frame < cannonFrame); }

@@ -12,12 +12,15 @@ import org.json.JSONException;
 import org.lwjgl.util.vector.Vector2f;
 
 final class WolfGreatsword {
-    private static final String[] NAMES = {"疯狂横斩", "投剑牵引", "回旋追刺", "蓄力旋身斩", "双旋投剑", "双旋追刺"};
+    private static final WolfComboGuide.Page[] MOVES = {
+            WolfComboGuide.Page.SWORD_1, WolfComboGuide.Page.SWORD_2, WolfComboGuide.Page.SWORD_3,
+            WolfComboGuide.Page.SWORD_4, WolfComboGuide.Page.SWORD_5, WolfComboGuide.Page.SWORD_6
+    };
     private static final int DOUBLE_SPIN_THROW = 4;
     private static final float TETHER_TAKEUP = .08f;
     private static final float DAMAGE_PER_POINT = 38f;
     private static final String DRIVE = "moci.wolf.swordDrive";
-    private final WolfSwordClip[] moves = new WolfSwordClip[NAMES.length];
+    private final WolfSwordClip[] moves = new WolfSwordClip[MOVES.length];
     private final CombatEngineAPI engine;
     private final ShipAPI ship;
     private final WolfSwordRig rig;
@@ -62,6 +65,7 @@ final class WolfGreatsword {
     }
 
     boolean playing() { return playing; }
+    WolfComboGuide.Page guidePage() { return playing ? MOVES[move] : WolfComboGuide.Page.SWORD; }
     void draw(WolfArmorOutline outline) { rig.draw(outline); }
 
     private void releaseDrive() {
@@ -370,7 +374,6 @@ final class WolfGreatsword {
     }
 
     void advance(float dt) {
-        engine.maintainStatusForPlayerShip(DRIVE, null, "巨剑  3", playing ? NAMES[move] : "W S A/D | 左键 右键", false);
         Vector2f pos = ship.getLocation();
         if (!playing) {
             rig.depth.clear();

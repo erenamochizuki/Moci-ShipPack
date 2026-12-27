@@ -113,6 +113,13 @@ public final class WolfCannonSequence {
         return true;
     }
     boolean canContinue(){return section!=Section.ALTERNATING;}
+    WolfComboGuide.Page guidePage() {
+        return switch (section) {
+            case BURSTS -> WolfComboGuide.Page.GUNS;
+            case TAIL -> WolfComboGuide.Page.GUN_TAIL;
+            case ALTERNATING -> WolfComboGuide.Page.VOLLEY;
+        };
+    }
     boolean continueInput(){
         if(section==Section.BURSTS && tail.readyForCast())return begin(Section.TAIL);
         if(section==Section.BURSTS || section==Section.TAIL)return begin(Section.ALTERNATING);
