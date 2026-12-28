@@ -22,7 +22,8 @@ import java.util.List;
 /** 逆流试飞。仅由独立战役的 MissionDefinition 挂载。 */
 public final class Moci_Riptide extends BaseEveryFrameCombatPlugin {
     record Threat(String variant, int points) {}
-    private record Opponent(ShipAPI ship, Threat type) {}
+    // 首舰已由任务登记；增援保留实际部署的成员，结算时才能匹配引擎记录的战损。
+    private record Opponent(ShipAPI ship, Threat type, FleetMemberAPI reinforcement) {}
     private record Tier(int threshold, int limit, float interval, Threat... roster) {}
 
     private static final Threat LASHER = new Threat("lasher_Assault", 100);
@@ -72,7 +73,7 @@ public final class Moci_Riptide extends BaseEveryFrameCombatPlugin {
         api.getContext().setStandoffRange(3200f);
         api.getContext().fightToTheLast = true;
         api.getContext().aiRetreatAllowed = false;
-        api.addPlugin(new Moci_Riptide());
+        api.addPlugin(new Moci_Riptide(api));
     }
 
     // One run owns its score. A formation need not be cleared before a kill counts.
@@ -110,6 +111,7 @@ public final class Moci_Riptide extends BaseEveryFrameCombatPlugin {
         float interval() { return TIERS[tier].interval; }
     }
 
+    private final MissionDefinitionAPI mission;
     private CombatEngineAPI engine;
     private CombatFleetManagerAPI fleet;
     private ShipAPI prototype;
@@ -123,6 +125,10 @@ public final class Moci_Riptide extends BaseEveryFrameCombatPlugin {
     private long best;
     private int displayedSeconds;
     private String title, detail;
+
+    private Moci_Riptide(MissionDefinitionAPI mission) {
+        this.mission = mission;
+    }
 
     @Override
     public void init(CombatEngineAPI engine) {
@@ -202,7 +208,7 @@ public final class Moci_Riptide extends BaseEveryFrameCombatPlugin {
             }
         });
         deploymentCR = first.getCRAtDeployment();
-        opponents.add(new Opponent(first, OPENING[0]));
+        opponents.add(new Opponent(first, OPENING[0], null));
         best = Moci_RiptideUnlock.best();
         remaining = run.interval();
         prepareNext();
@@ -226,6 +232,11 @@ public final class Moci_Riptide extends BaseEveryFrameCombatPlugin {
     }
 
     private void award(Opponent enemy) {
+        // 原生结算只遍历任务舰队。预备队与战场部署不会自动入册，也不会回填战斗中的舰名。
+        if (enemy.reinforcement != null) {
+            enemy.reinforcement.setShipName(enemy.ship.getName());
+            mission.addFleetMember(FleetSide.ENEMY, enemy.reinforcement);
+        }
         boolean unlocked = run.destroyed(enemy.type);
         engine.addFloatingText(new Vector2f(enemy.ship.getLocation()), "+" + enemy.type.points,
                 28f, GOLD, null, 0f, 0f);
@@ -275,7 +286,7 @@ public final class Moci_Riptide extends BaseEveryFrameCombatPlugin {
         enemy.setCRAtDeployment(deploymentCR);
         enemy.setCurrentCR(deploymentCR);
         if (enemy.getShipAI() == null) enemy.resetDefaultAI();
-        return new Opponent(enemy, type);
+        return new Opponent(enemy, type, member);
     }
 
     private Vector2f findEntry(Vector2f center, float bearing, float radius) {

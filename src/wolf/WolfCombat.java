@@ -5,6 +5,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 public final class WolfCombat {
+    static final float BUFFER_SECONDS = .48f;
+    static final float CHORD_SECONDS = .045f;
     public enum Style { IDLE, CLAW, CANNON, MACE }
     public enum Button { ATTACK, SPECIAL }
     public enum Direction {
@@ -52,7 +54,7 @@ public final class WolfCombat {
         float life, chordTime;
         Intent(Style style, Button button, Direction direction, float life) {
             this.style = style; this.button = button; this.direction = direction; this.life = life;
-            chordTime = direction == Direction.NEUTRAL ? .045f : 0f;
+            chordTime = direction == Direction.NEUTRAL ? CHORD_SECONDS : 0f;
         }
     }
     private final Map<String, Move> routes = new HashMap<>();
@@ -96,11 +98,11 @@ public final class WolfCombat {
         if (style == Style.IDLE) return;
         Intent last=buffer.peekLast();
         if(last!=null && last.button==button && last.style==style && last.direction==direction){
-            last.life=.48f;
+            last.life=BUFFER_SECONDS;
             return;
         }
         if(buffer.size()==3)buffer.removeFirst();
-        buffer.addLast(new Intent(style,button,direction,.48f));
+        buffer.addLast(new Intent(style,button,direction,BUFFER_SECONDS));
     }
     public void chord(Direction direction) {
         chord(direction, direction);

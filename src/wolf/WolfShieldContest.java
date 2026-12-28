@@ -109,6 +109,7 @@ final class WolfShieldContest extends BaseCombatLayeredRenderingPlugin {
         WolfShieldContest hold=of(wolf);
         return hold!=null && !hold.done?hold:(WolfShieldContest)wolf.getCustomData().get(PREVIEW);
     }
+    float clickRemaining() { return Math.max(0f, CLICK_WINDOW - idle); }
     void click(){
         if(done)return;
         underPull=true;

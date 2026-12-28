@@ -862,6 +862,30 @@ public final class WolfHammerSwing {
 
     private float playbackRate() { return rate; }
 
+    // 沿用挥击的驱动曲线与锤头角速度上限。只读当前动作，不预演碰撞，也不推进惯性和 AI。
+    // 实际卡肉、追身和反弹会改变时钟，每帧从真实姿势重新计算。停住时等待恢复再显示数字。
+    float inputSeconds(float tick, int end, float step, boolean queued, boolean firstOnly) {
+        if (reboundAge < holdTime + pullTime || rate <= .001f ||
+                (preparingStroke >= 0 && tick < windows[preparingStroke][0] && approachRate < .5f)) return 0f;
+        if (firstOnly) end = Math.min(end, windows[0][1]);
+        float seconds = 0f;
+        int w = 0;
+        for (float at = tick; at < end; at += 1f) {
+            float span = Math.min(1f, end - at), mid = at + .5f * span;
+            while (w < windows.length && mid >= windows[w][1]) w++;
+            int stroke = w < windows.length && mid >= windows[w][0] ? w : -1;
+            float drive = driveRate(mid, stroke);
+            if (carryRake && mid < windows[0][0] + 3f) {
+                drive = 1f + (drive - 1f) * ease((mid - windows[0][0]) * (1f / 3f));
+            } else if (queued && stroke < 0 && w > 0 && mid >= rakeEnd &&
+                    (w == windows.length || (windows[w][0] - mid) * step > .065f)) {
+                drive *= linkRate;
+            }
+            seconds += span * step / arcRate(mid, step, drive);
+        }
+        return seconds;
+    }
+
     private float resistance(float age) {
         if(chargedMirror && Float.isFinite(age)){
             // Compress briefly on contact, then drive the remaining arc through at positive speed.
