@@ -1,354 +1,158 @@
 package data.scripts.visual;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseCombatLayeredRenderingPlugin;
+import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.CombatEngineLayers;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ViewportAPI;
 import com.fs.starfarer.api.graphics.SpriteAPI;
-import java.awt.Color;
-import java.util.ArrayList;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import org.lwjgl.opengl.GL11;
+import data.scripts.weapons.mech.vaisaga.Moci_VaisagaCombat;
+import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL20;
 import org.lwjgl.util.vector.Vector2f;
 
-/**
- * 全新斗篷渲染器（布料节点 + OpenGL三角带贴图）
- */
-public class Moci_CloakClothRenderer extends BaseCombatLayeredRenderingPlugin {
+import java.awt.Color;
+import java.util.ArrayList;
+import java.util.List;
 
-    private static final float VIEWPORT_MARGIN = 500f;
-    private static final float MAX_SUBSTEP = 1f / 60f;
+import static org.lwjgl.opengl.GL11.*;
 
-    private final ConcurrentHashMap<String, CloakState> states;
+/** 每场战斗一个绘制器，肩后挂边随舰体和上身转动，布面只作视觉表现。 */
+public final class Moci_CloakClothRenderer extends BaseCombatLayeredRenderingPlugin {
+    private static final String KEY = "moci.vaisaga.cloth";
+    private static final float REACH = 270f;
+    private final CombatEngineAPI engine;
+    private final Moci_CloakMesh mesh = new Moci_CloakMesh();
+    private final List<Cloak> cloaks = new ArrayList<>();
+    private final SpriteAPI hem = Global.getSettings().getSprite("mociVaisaga", "hem");
+    private final float radius;
 
-    public static final class ClothPoint {
-        public final Vector2f pos = new Vector2f();
-        public final Vector2f prev = new Vector2f();
+    private Moci_CloakClothRenderer(CombatEngineAPI engine) {
+        super(CombatEngineLayers.BELOW_SHIPS_LAYER);
+        this.engine = engine;
+        radius = Math.max(engine.getMapWidth(), engine.getMapHeight()) + REACH;
     }
 
-    public static final class CloakState {
-        public ShipAPI ship;
-        public SpriteAPI texture;
+    public static boolean attach(CombatEngineAPI engine, ShipAPI ship) {
+        if (ship.getCustomData().get(KEY) instanceof Cloak c && c.ship == ship) return false;
+        Moci_CloakClothRenderer renderer;
+        if (engine.getCustomData().get(KEY) instanceof Moci_CloakClothRenderer current) {
+            renderer = current;
+        } else {
+            renderer = new Moci_CloakClothRenderer(engine);
+            engine.getCustomData().put(KEY, renderer);
+            engine.addLayeredRenderingPlugin(renderer);
+        }
+        Cloak cloak = new Cloak(ship);
+        renderer.cloaks.add(cloak);
+        ship.setCustomData(KEY, cloak);
+        return true;
+    }
 
-        public final List<ClothPoint> points = new ArrayList<ClothPoint>();
-
-        // 几何参数
-        public float length = 240f;
-        public float frontWidth = 68f;
-        public float endWidth = 156f;
-        public float alphaMult = 1f;
-
-        // 物理参数
-        public int constraintIterations = 5;
-        public float damping = 0.055f;            // 速度衰减
-        public float gravity = 35f;               // 向下重力
-        public float baselineBackPull = 95f;      // 向后拉力
-        public float velocityInfluence = 0.32f;   // 速度影响
-        public float flutterAmplitude = 28f;      // 抖动强度
-        public float flutterFrequency = 5.4f;     // 抖动频率
-        public float bendRelax = 0.28f;           // 弯曲松弛
-        public float hullCollisionPadding = 10f;  // 船体碰撞留边
-
-        public float seed = (float) (Math.random() * Math.PI * 2f);
-        public float simTime = 0f;
-
-        public boolean initialized = false;
-        public boolean valid = true;
-
-        private final Vector2f tmpA = new Vector2f();
-        private final Vector2f tmpB = new Vector2f();
-        private final Vector2f tmpC = new Vector2f();
-
-        public void resetChain(Vector2f anchor, float backFacing) {
-            if (points.size() < 2) {
-                return;
-            }
-            float segLen = Math.max(1f, length / (points.size() - 1f));
-            float rad = (float) Math.toRadians(backFacing);
-            float dirX = (float) Math.cos(rad);
-            float dirY = (float) Math.sin(rad);
-            for (int i = 0; i < points.size(); i++) {
-                ClothPoint p = points.get(i);
-                float d = i * segLen;
-                p.pos.set(anchor.x + dirX * d, anchor.y + dirY * d);
-                p.prev.set(p.pos);
-            }
-            initialized = true;
+    private static final class Cloak {
+        final ShipAPI ship;
+        final SpriteAPI hull;
+        final Moci_CloakMotion motion;
+        Cloak(ShipAPI ship) {
+            this.ship = ship;
+            hull = ship.getSpriteAPI();
+            int seed = ship.getId() == null ? 0 : ship.getId().hashCode();
+            motion = new Moci_CloakMotion((seed & 1023) * (Moci_CloakMotion.TAU / 1024f));
+            update(0f);
         }
 
-        public void simulate(float amount, Vector2f anchor, float backFacing) {
-            if (points.size() < 2) {
-                return;
-            }
-            if (!initialized) {
-                resetChain(anchor, backFacing);
-            }
-
-            int steps = Math.max(1, (int) Math.ceil(amount / MAX_SUBSTEP));
-            float dt = amount / steps;
-            float segLen = Math.max(1f, length / (points.size() - 1f));
-
-            for (int step = 0; step < steps; step++) {
-                simTime += dt;
-                integrate(dt, anchor, backFacing);
-                solveConstraints(segLen, anchor, dt);
-                solveHullCollision();
-            }
+        void update(float amount) {
+            Vector2f at = ship.getLocation(), velocity = ship.getVelocity();
+            Moci_VaisagaCombat action = Moci_VaisagaCombat.get(ship);
+            float gather = action == null ? 0f : action.gather();
+            float flare = action == null ? 0f : action.flare();
+            float torso = action == null ? 0f : action.shoulderAngle();
+            float facing = ship.getFacing();
+            double rad = Math.toRadians(facing);
+            float cos = (float) Math.cos(rad), sin = (float) Math.sin(rad);
+            float inv = 1f / Math.max(60f, ship.getMaxSpeedWithoutBoost());
+            float forward = (cos * velocity.x + sin * velocity.y) * inv;
+            float right = (sin * velocity.x - cos * velocity.y) * inv;
+            boolean braking = ship.getEngineController() != null && ship.getEngineController().isDecelerating();
+            motion.advance(amount, at.x, at.y, (float) Math.toRadians(90f - facing - torso),
+                    forward, right, braking, gather, flare);
         }
+    }
 
-        private void integrate(float dt, Vector2f anchor, float backFacing) {
-            ClothPoint root = points.get(0);
-            root.pos.set(anchor);
-            root.prev.set(anchor);
-
-            float keep = Math.max(0f, 1f - damping);
-
-            float backRad = (float) Math.toRadians(backFacing);
-            float backX = (float) Math.cos(backRad);
-            float backY = (float) Math.sin(backRad);
-
-            Vector2f shipVel;
-            if (ship != null) {
-                shipVel = ship.getVelocity();
+    @Override public void advance(float amount) {
+        if (engine.isPaused()) return;
+        for (int i = cloaks.size() - 1; i >= 0; i--) {
+            Cloak c = cloaks.get(i);
+            if (!c.ship.isAlive() || c.ship.isHulk() || !engine.isEntityInPlay(c.ship)) {
+                c.ship.removeCustomData(KEY);
+                cloaks.remove(i);
             } else {
-                tmpA.set(0f, 0f);
-                shipVel = tmpA;
-            }
-            float flowX = backX * baselineBackPull - shipVel.x * velocityInfluence;
-            float flowY = backY * baselineBackPull - shipVel.y * velocityInfluence;
-
-            for (int i = 1; i < points.size(); i++) {
-                ClothPoint p = points.get(i);
-
-                float vx = (p.pos.x - p.prev.x) * keep;
-                float vy = (p.pos.y - p.prev.y) * keep;
-                p.prev.set(p.pos);
-
-                float t = i / (float) (points.size() - 1);
-                float flutter = (float) Math.sin(simTime * flutterFrequency + seed + i * 0.72f) * flutterAmplitude * t;
-                float sideX = -backY;
-                float sideY = backX;
-
-                float ax = flowX * (0.5f + t * 1.1f) + sideX * flutter;
-                float ay = flowY * (0.5f + t * 1.1f) + sideY * flutter - gravity;
-
-                p.pos.x += vx + ax * dt * dt;
-                p.pos.y += vy + ay * dt * dt;
-            }
-        }
-
-        private void solveConstraints(float segLen, Vector2f anchor, float dt) {
-            int iter = Math.max(1, constraintIterations);
-
-            for (int k = 0; k < iter; k++) {
-                points.get(0).pos.set(anchor);
-
-                // 长度约束（相邻点距离）
-                for (int i = 1; i < points.size(); i++) {
-                    ClothPoint a = points.get(i - 1);
-                    ClothPoint b = points.get(i);
-                    tmpA.set(b.pos.x - a.pos.x, b.pos.y - a.pos.y);
-                    float dist = tmpA.length();
-                    if (dist < 0.0001f) {
-                        continue;
-                    }
-                    float diff = (dist - segLen) / dist;
-
-                    if (i == 1) {
-                        b.pos.x -= tmpA.x * diff;
-                        b.pos.y -= tmpA.y * diff;
-                    } else {
-                        float half = diff * 0.5f;
-                        a.pos.x += tmpA.x * half;
-                        a.pos.y += tmpA.y * half;
-                        b.pos.x -= tmpA.x * half;
-                        b.pos.y -= tmpA.y * half;
-                    }
-                }
-
-                // 弯曲松弛（抑制抖折）
-                for (int i = 1; i < points.size() - 1; i++) {
-                    ClothPoint a = points.get(i - 1);
-                    ClothPoint b = points.get(i);
-                    ClothPoint c = points.get(i + 1);
-                    float targetX = (a.pos.x + c.pos.x) * 0.5f;
-                    float targetY = (a.pos.y + c.pos.y) * 0.5f;
-                    b.pos.x += (targetX - b.pos.x) * bendRelax * dt * 60f;
-                    b.pos.y += (targetY - b.pos.y) * bendRelax * dt * 60f;
-                }
-
-                points.get(0).pos.set(anchor);
-            }
-        }
-
-        private void solveHullCollision() {
-            if (ship == null) {
-                return;
-            }
-            Vector2f center = ship.getLocation();
-            float minR = Math.max(20f, ship.getCollisionRadius() * 0.55f) + hullCollisionPadding;
-
-            for (int i = 1; i < points.size(); i++) {
-                ClothPoint p = points.get(i);
-                tmpB.set(p.pos.x - center.x, p.pos.y - center.y);
-                float d = tmpB.length();
-                if (d > 0.0001f && d < minR) {
-                    float scale = minR / d;
-                    p.pos.set(center.x + tmpB.x * scale, center.y + tmpB.y * scale);
-                }
+                c.update(amount * c.ship.getMutableStats().getTimeMult().getModifiedValue());
             }
         }
     }
 
-    public Moci_CloakClothRenderer(ConcurrentHashMap<String, CloakState> states) {
-        this.states = states;
+    @Override public float getRenderRadius() { return radius; }
+
+    @Override public void cleanup() {
+        for (Cloak c : cloaks) c.ship.removeCustomData(KEY);
+        cloaks.clear();
+        engine.getCustomData().remove(KEY, this);
     }
 
-    @Override
-    public void advance(float amount) {
-        if (states == null || states.isEmpty()) {
-            return;
-        }
-        List<String> remove = null;
-        for (Map.Entry<String, CloakState> e : states.entrySet()) {
-            CloakState s = e.getValue();
-            if (s == null || !s.valid || s.ship == null || !s.ship.isAlive() || s.ship.isHulk() || s.texture == null) {
-                if (remove == null) {
-                    remove = new ArrayList<String>();
-                }
-                remove.add(e.getKey());
+    @Override public void render(CombatEngineLayers layer, ViewportAPI view) {
+        if (layer != this.layer || cloaks.isEmpty()) return;
+        var fog = engine.getFogOfWar(0);
+        int program = glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        int unit = glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        int array = glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
+        int elements = glGetInteger(GL15.GL_ELEMENT_ARRAY_BUFFER_BINDING);
+        glPushAttrib(GL_ALL_ATTRIB_BITS);
+        glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
+        try {
+            GL20.glUseProgram(0);
+            GL13.glActiveTexture(GL13.GL_TEXTURE0);
+            GL13.glClientActiveTexture(GL13.GL_TEXTURE0);
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
+            GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, 0);
+            glEnable(GL_TEXTURE_2D);
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            glDisable(GL_LIGHTING);
+            glDisable(GL_DEPTH_TEST);
+            glDisable(GL_CULL_FACE);
+            glDisable(GL_ALPHA_TEST);
+            hem.bindTexture();
+            glEnableClientState(GL_VERTEX_ARRAY);
+            glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+            glEnableClientState(GL_COLOR_ARRAY);
+            glTexCoordPointer(2, 0, mesh.uv);
+            for (int i = 0; i < cloaks.size(); i++) {
+                Cloak c = cloaks.get(i);
+                ShipAPI ship = c.ship;
+                Vector2f at = ship.getLocation();
+                if (!view.isNearViewport(at, REACH) || !ship.isAlive() ||
+                        (ship.getOwner() != 0 && fog != null && !fog.isVisible(ship))) continue;
+                Color color = c.hull.getColor();
+                float alpha = ship.getCombinedAlphaMult() * view.getAlphaMult() * color.getAlpha() * (1f / 255f);
+                if (ship.isPhased()) alpha *= .35f;
+                if (ship.getFluxTracker().isOverloadedOrVenting()) alpha *= .65f;
+                if (alpha <= .001f) continue;
+                mesh.build(c.motion, at.x, at.y, color.getRed() * (1f / 255f), color.getGreen() * (1f / 255f),
+                        color.getBlue() * (1f / 255f), alpha);
+                glVertexPointer(2, 0, mesh.xy);
+                glColorPointer(4, 0, mesh.colors);
+                glDrawElements(GL_TRIANGLES, mesh.indices);
             }
+        } finally {
+            glPopClientAttrib();
+            glPopAttrib();
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, array);
+            GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, elements);
+            GL13.glActiveTexture(unit);
+            GL20.glUseProgram(program);
         }
-        if (remove != null) {
-            for (String key : remove) {
-                states.remove(key);
-            }
-        }
-    }
-
-    @Override
-    public void render(CombatEngineLayers layer, ViewportAPI viewport) {
-        if (layer != CombatEngineLayers.BELOW_SHIPS_LAYER || states == null || states.isEmpty()) {
-            return;
-        }
-
-        float vpX = viewport.getLLX();
-        float vpY = viewport.getLLY();
-        float vpW = viewport.getVisibleWidth();
-        float vpH = viewport.getVisibleHeight();
-
-        GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
-        GL11.glEnable(GL11.GL_TEXTURE_2D);
-        GL11.glEnable(GL11.GL_BLEND);
-        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GL11.glDisable(GL11.GL_CULL_FACE);
-        GL11.glDisable(GL11.GL_LIGHTING);
-
-        for (CloakState s : states.values()) {
-            if (s == null || !s.valid || s.points.size() < 2 || s.texture == null || s.ship == null) {
-                continue;
-            }
-
-            Vector2f anchor = s.points.get(0).pos;
-            float radius = s.length + s.endWidth + VIEWPORT_MARGIN;
-            if (!inViewport(anchor, radius, vpX, vpY, vpW, vpH)) {
-                continue;
-            }
-
-            drawCloakStrip(s, viewport);
-        }
-
-        GL11.glPopAttrib();
-    }
-
-    private void drawCloakStrip(CloakState s, ViewportAPI viewport) {
-        Color shipColor = s.ship.getSpriteAPI() != null ? s.ship.getSpriteAPI().getColor() : Color.white;
-        float baseAlpha =
-                viewport.getAlphaMult()
-                        * s.ship.getAlphaMult()
-                        * s.alphaMult
-                        * (shipColor.getAlpha() / 255f);
-        if (baseAlpha <= 0.001f) {
-            return;
-        }
-
-        s.texture.bindTexture();
-
-        int n = s.points.size();
-        GL11.glBegin(GL11.GL_TRIANGLE_STRIP);
-        for (int i = 0; i < n; i++) {
-            ClothPoint p = s.points.get(i);
-            Vector2f tangent = computeTangent(s.points, i);
-            Vector2f normal = new Vector2f(-tangent.y, tangent.x);
-            float normLen = normal.length();
-            if (normLen > 0.0001f) {
-                normal.scale(1f / normLen);
-            } else {
-                normal.set(0f, 1f);
-            }
-
-            float t = i / (float) (n - 1);
-            float width = lerp(s.frontWidth, s.endWidth, t);
-            float halfW = Math.max(1f, width * 0.5f);
-
-            float tipFade = 1f - t * t * 0.35f;
-            float alpha = baseAlpha * tipFade;
-
-            float r = shipColor.getRed() / 255f;
-            float g = shipColor.getGreen() / 255f;
-            float b = shipColor.getBlue() / 255f;
-            GL11.glColor4f(r, g, b, alpha);
-
-            float lx = p.pos.x + normal.x * halfW;
-            float ly = p.pos.y + normal.y * halfW;
-            float rx = p.pos.x - normal.x * halfW;
-            float ry = p.pos.y - normal.y * halfW;
-
-            GL11.glTexCoord2f(0f, t);
-            GL11.glVertex2f(lx, ly);
-            GL11.glTexCoord2f(1f, t);
-            GL11.glVertex2f(rx, ry);
-        }
-        GL11.glEnd();
-    }
-
-    private Vector2f computeTangent(List<ClothPoint> points, int i) {
-        int n = points.size();
-        if (n < 2) {
-            return new Vector2f(1f, 0f);
-        }
-        if (i <= 0) {
-            return new Vector2f(points.get(1).pos.x - points.get(0).pos.x, points.get(1).pos.y - points.get(0).pos.y);
-        }
-        if (i >= n - 1) {
-            return new Vector2f(points.get(n - 1).pos.x - points.get(n - 2).pos.x, points.get(n - 1).pos.y - points.get(n - 2).pos.y);
-        }
-        return new Vector2f(points.get(i + 1).pos.x - points.get(i - 1).pos.x, points.get(i + 1).pos.y - points.get(i - 1).pos.y);
-    }
-
-    private boolean inViewport(Vector2f p, float r, float x, float y, float w, float h) {
-        return p.x >= x - r && p.x <= x + w + r && p.y >= y - r && p.y <= y + h + r;
-    }
-
-    private float lerp(float a, float b, float t) {
-        return a + (b - a) * t;
-    }
-
-    @Override
-    public float getRenderRadius() {
-        return Float.MAX_VALUE;
-    }
-
-    @Override
-    public EnumSet<CombatEngineLayers> getActiveLayers() {
-        return EnumSet.of(CombatEngineLayers.BELOW_SHIPS_LAYER);
-    }
-
-    @Override
-    public boolean isExpired() {
-        return false;
     }
 }
