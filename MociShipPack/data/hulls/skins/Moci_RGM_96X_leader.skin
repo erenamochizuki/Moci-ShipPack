@@ -1,6 +1,7 @@
 {
 	"baseHullId":"Moci_RGM_96X",
 	"skinHullId":"Moci_RGM_96X_leader",
+	"shieldEfficiency":1.2,
 	"hullName":"杰斯塔(队长机)",
 	"incompatibleWithBaseHull":true, # for the autofit dialog
 	"descriptionId":"Moci_MSN_03",

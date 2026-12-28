@@ -89,6 +89,8 @@
       "venture",
       "heron",
       "Moci_RGM_79",
+      "Moci_RX_75",
+      "Moci_RX_77",
       "Moci_MS_06",
       "Moci_RMS_179",
       "Moci_RGM_86",
@@ -96,6 +98,8 @@
 	  "Moci_Aestivalis_AKITO",
 	  "Moci_Aestivalis_HIKARI",
 	  "Moci_Aestivalis_IZUMI",
+	  "Moci_Aestivalis_EX_Frigate",
+	  "Moci_Aestivalis_Super_Frigate",
 	  "Moci_Gypsfulvus",
 	  "Moci_WhiteBase",
     ]
@@ -112,6 +116,8 @@
 	  "Moci_Aestivalis_AKITO",
 	  "Moci_Aestivalis_HIKARI",
 	  "Moci_Aestivalis_IZUMI",
+	  "Moci_Aestivalis_EX_Frigate",
+	  "Moci_Aestivalis_Super_Frigate",
 	  "Moci_Gypsfulvus",
 	  "Moci_WhiteBase",
     ]

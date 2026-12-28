@@ -1,6 +1,7 @@
 {
 	"baseHullId":"Moci_MSN_03",
 	"skinHullId":"Moci_MSN_03b",
+	"shieldEfficiency":1.2,
 	"hullName":"乍得·多加(红色涂装)",
 	"incompatibleWithBaseHull":false, # for the autofit dialog
 	"descriptionId":"Moci_MSN_03",

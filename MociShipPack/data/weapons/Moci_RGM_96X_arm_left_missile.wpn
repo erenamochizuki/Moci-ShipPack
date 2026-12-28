@@ -1,7 +1,7 @@
 {
   "id": "Moci_RGM_96X_arm_left_missile",
   "specClass": "projectile",
-  "projectileSpecId": "RX_78_2_bazooka_shot",
+  "projectileSpecId": "Moci_RGM_96X_arm_left_missile_shot",
   "type": "ENERGY",
   "size": "MEDIUM",
   "turretSprite": "graphics/ships/Mobile_Suit/Moci_RGM_96X/arms/RGM_96X_arm_left_missile.png",

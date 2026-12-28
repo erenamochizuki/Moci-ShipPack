@@ -1,6 +1,7 @@
 {
 	"baseHullId":"Moci_RGM_89",
 	"skinHullId":"Moci_RGM_89_leader",
+	"shieldEfficiency":1.2,
 	"hullName":"杰刚(队长型)",
 	"incompatibleWithBaseHull":false, # for the autofit dialog
 	"descriptionId":"Moci_AMS_119",

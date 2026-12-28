@@ -8,6 +8,8 @@
 		"Moci_MS_06_Standard":6,
 		"Moci_MS_06_leader_Standard":3,
 		"Moci_RGM_79_Standard":6,
+		"Moci_RX_75_Standard":2,
+		"Moci_RX_77_Standard":2,
 		"Moci_RMS_106_Standard":3,
 		"Moci_RMS_179_Standard":3,
 		"Moci_RGM_86_Standard":2,
@@ -23,6 +25,8 @@
 		
 		"Moci_Aestivalis_HIKARI_base":4,
 		"Moci_Aestivalis_IZUMI_base":4,
+		"Moci_Aestivalis_EX_Frigate_Standard":2,
+		"Moci_Aestivalis_Super_Frigate_Standard":2,
   },
   "combatMedium": {
 		"Moci_hammerhead_LG_Attack":7,
@@ -65,6 +69,8 @@
 		
 		"Moci_Aestivalis_HIKARI_base":4,
 		"Moci_Aestivalis_IZUMI_base":4,
+		"Moci_Aestivalis_EX_Frigate_Standard":2,
+		"Moci_Aestivalis_Super_Frigate_Standard":2,
   },
   "combatLarge": {
 		"Moci_hammerhead_LG_Attack":7,
@@ -118,6 +124,8 @@
 		
 		"Moci_Aestivalis_HIKARI_base":4,
 		"Moci_Aestivalis_IZUMI_base":4,
+		"Moci_Aestivalis_EX_Frigate_Standard":2,
+		"Moci_Aestivalis_Super_Frigate_Standard":2,
   },
   "combatCapital": {
 		"Moci_hammerhead_LG_Attack":7,
@@ -173,5 +181,7 @@
 		
 		"Moci_Aestivalis_HIKARI_base":4,
 		"Moci_Aestivalis_IZUMI_base":4,
+		"Moci_Aestivalis_EX_Frigate_Standard":2,
+		"Moci_Aestivalis_Super_Frigate_Standard":2,
 	},
 }

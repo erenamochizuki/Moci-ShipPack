@@ -1,6 +1,14 @@
 # Moci 的随意之作 · Moci ShipPack
 
-适用于 Starsector 0.98a。中文发布包位于 `MociShipPack/`，源码和构建说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。[下载 Beta5.4 中文安装包](https://github.com/erenamochizuki/Moci-ShipPack/releases/tag/vBeta5.4)。请同时安装 [MechLib 1.4.1](https://github.com/erenamochizuki/MechLib/releases/tag/v1.4.1)、[贴膜盾前置 1.1.1](https://github.com/erenamochizuki/Moci-FilmShield/releases/tag/v1.1.1)、LazyLib、MagicLib、BoxUtil、GraphicsLib 及其依赖。升级前请备份存档，完整替换本体和旧版贴膜盾目录，每个 Mod 只保留一份。
+适用于 Starsector 0.98a。中文发布包位于 `MociShipPack/`，源码和构建说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。[下载 Beta5.5 中文安装包](https://github.com/erenamochizuki/Moci-ShipPack/releases/tag/vBeta5.5)。请同时安装 [MechLib 1.4.2](https://github.com/erenamochizuki/MechLib/releases/tag/v1.4.2)、[贴膜盾前置 1.1.1](https://github.com/erenamochizuki/Moci-FilmShield/releases/tag/v1.1.1)、LazyLib、MagicLib、BoxUtil、GraphicsLib 及其依赖。升级前请备份存档，完整替换本体和旧版贴膜盾目录，每个 Mod 只保留一份。
+
+## Beta5.5 更新
+
+- 钢坦克、钢加农、夏日花特装型和超级夏日花增加护卫舰版，在模拟器中可选。保留原战机和联队。两款炮击支援机也可为 RX-78 系列队长提供支援。
+- 有盾的 MS、PT 和夏日花采用 360° 前盾。普通型、战机版和 ACE 型的基础盾效分别为 1.4、1.6 和 1.2。主角机、专用机和队长型使用 ACE 档。MA、原无盾和相位机体保留原设定。
+- 刃海更新舰体贴图、法线、碰撞轮廓、武器与引擎位置。
+- RX-78-2 的左右高能火箭炮改为单发 2000 高爆伤害，单发耗幅 200，冷却 5 秒。光束步枪单发耗幅 100，冷却 1 秒。三款武器均取消弹药上限。杰斯塔左臂导弹与高达火箭炮使用独立弹体，最高速度均为 1000。
+- 搭配 MechLib 1.4.2 使用。队长机、NTD 和母舰查询统一使用 `AuraManager`。RX-0 主体入场时登记，共振与增强按名单变化更新。见[登记](src/xi/arsenal/UnicornSharedNtdHullmod.java)和[共振与增强](src/xi/arsenal/UnicornNtdEnhancement.java)。
 
 ## Beta5.4 更新
 
@@ -9,7 +17,7 @@
 - 崇高无匹调整相位吸收、近炸防御与自动分流的幅能预算。手动分流仍可冒险。“逆流”试飞将被击毁的增援计入结算。
 - 米诺夫斯基粒子散布增加云层和跨区伤害判定。重力波天线和接收器增加覆盖边界与供能标记，修正后装接收器内置强化判定。
 - 整理船插说明和参数表，修正 GN 力场回复数值显示，接入贴膜盾前置 1.1.1 的盾击判定。
-- 接入 MechLib 1.4.1 的通用光环、战斗身份和舰船查询 API。队长机、NTD 共振、返航整备、起飞母舰和炮塔停靠统一使用共享管理入口。
+- 接入 MechLib 1.4.1 的通用光环、战斗身份和舰船查询 API。队长机和 NTD 共振共用战斗管理器，返航整备、起飞母舰和炮塔停靠使用即时查询。
 
 ## Beta5.2 更新
 

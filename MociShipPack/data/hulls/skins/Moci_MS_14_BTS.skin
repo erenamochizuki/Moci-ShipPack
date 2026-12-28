@@ -1,6 +1,7 @@
 {
 	"baseHullId":"Moci_MS_14",
 	"skinHullId":"Moci_MS_14_BTS",
+	"shieldEfficiency":1.2,
 	"hullName":"勇士(黑色三连星)",
 	"incompatibleWithBaseHull":false, # for the autofit dialog
 	"descriptionId":"Moci_MS_14",

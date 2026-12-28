@@ -1,6 +1,7 @@
 {
 	"baseHullId":"Moci_AMS_119",
 	"skinHullId":"Moci_AMS_119_leader",
+	"shieldEfficiency":1.2,
 	"hullName":"基拉·多加(队长型)",
 	"incompatibleWithBaseHull":false, # for the autofit dialog
 	"descriptionId":"Moci_AMS_119",
