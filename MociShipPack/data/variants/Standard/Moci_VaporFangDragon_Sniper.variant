@@ -1,0 +1,41 @@
+{
+  "displayName": "狙击",
+  "fluxCapacitors": 10,
+  "fluxVents": 10,
+  "goalVariant": false,
+  "hullId": "Moci_VaporFangDragon",
+  "hullMods": [
+    "Moci_VaporFangDragon_WeaponSwap_railgun",
+    "Moci_VaporFangDragon_WeaponSwap_shield",
+    "Moci_VaporFangDragon_WeaponSwap_torpedo",
+    "Moci_VaporFangDragon_WeaponSwap_heavy",
+    "Moci_VaporFangDragon_WeaponSwap_amber",
+    "hardenedshieldemitter",
+    "hardened_subsystems",
+    "auxiliarythrusters",
+    "armoredweapons",
+    "autorepair"
+  ],
+  "permaMods": [],
+  "sMods": [],
+  "suppressedMods": [],
+  "variantId": "Moci_VaporFangDragon_Sniper",
+  "weaponGroups": [
+    {
+      "autofire": true,
+      "mode": "LINKED",
+      "weapons": {
+        "ARM_R_SOURCE": "Moci_VaporFangDragon_arm_right_weapon_railgun"
+      }
+    },
+    {
+      "autofire": true,
+      "mode": "LINKED",
+      "weapons": {
+        "SHOULDERWEAPON_L": "Moci_VaporFangDragon_shoulder_torpedo",
+        "SHOULDERWEAPON_R": "Moci_VaporFangDragon_shoulder_torpedo"
+      }
+    }
+  ],
+  "wings": []
+}

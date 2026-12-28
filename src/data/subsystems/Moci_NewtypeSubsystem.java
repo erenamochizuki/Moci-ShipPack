@@ -55,7 +55,8 @@ public class Moci_NewtypeSubsystem extends MagicSubsystem {
     private static final int MAX_MODULES = 128;
 
     private static final String BRIEF_FALLBACK = String.format(Locale.ROOT,
-            Moci_TextLoader.getText("code_Moci_NewtypeSubsystem", "t001", "消耗 %.0f 软幅能：%.0f 秒内本舰时流 ×%.1f，世界时流 ×%.2f"),
+            Moci_TextLoader.getText("code_Moci_NewtypeSubsystem", "t001", "消耗 %.0f 软幅能，%.0f 秒内获得 %.1f倍 时流"),
+            // 共用 JAR 的四参数译文还会显示世界时流。
             SOFT_FLUX_COST, ACTIVE_SECONDS, SHIP_TIME_MULT, WORLD_TIME_MULT);
 
     private final String effectId;

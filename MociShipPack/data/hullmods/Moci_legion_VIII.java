@@ -51,18 +51,18 @@ public class Moci_legion_VIII extends BaseHullMod {
 										  ShipAPI ship, float width, boolean isForModSpec) {
 		float pad = 3f;
 		float opad = 10f;
+		Color hl = Misc.getHighlightColor();
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
 
 		tooltip.addPara("第八战斗群高能反应堆改装规格，专精能量投射与护盾防线。", pad);
-		tooltip.addSectionHeading("改装效果", Alignment.MID, opad);
-		tooltip.addPara("- 能量武器射程提高 %s ，幅能容量与幅能耗散提高 %s 。",
-				pad, new Color[]{good, good},
+		tooltip.addPara("能量武器射程提高 %s ，幅能容量与幅能耗散提高 %s 。",
+				opad, new Color[]{good, good},
 				(int) Math.round(ENERGY_RANGE_BONUS) + "%",
 				(int) Math.round((CAPACITY_MULT - 1f) * 100f) + "%");
-		tooltip.addPara("- 护盾受到的所有伤害降低 %s 。",
-				pad, good, (int) Math.round(SHIELD_DAMAGE_REDUCTION * 100f) + "%");
-		tooltip.addPara("- 舰体基础装甲值降低 %s 。",
-				pad, bad, (int) Math.round(-ARMOR_PENALTY) + "点");
+		tooltip.addPara("护盾受到的所有伤害降低 %s ，舰体基础装甲值降低 %s 点。",
+				pad, new Color[]{good, bad},
+				(int) Math.round(SHIELD_DAMAGE_REDUCTION * 100f) + "%",
+				String.valueOf((int) Math.round(-ARMOR_PENALTY)));
 	}
 }

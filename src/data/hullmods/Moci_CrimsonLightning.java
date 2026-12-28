@@ -127,21 +127,25 @@ public class Moci_CrimsonLightning extends BaseHullMod {
 	public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
 		float pad = Moci_HullmodTooltip.PAD;
 		float opad = Moci_HullmodTooltip.OPAD;
+		Color hl = Misc.getHighlightColor();
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
 
-		tooltip.addPara("王牌专属极端火力改装，舍弃多余防护以换取高频系统爆发与连续补弹。", pad);
+		tooltip.addPara("经由王牌驾驶员的改装，抛弃了多余的防御，全部配置都用来提供更猛烈的火力。", pad);
 		tooltip.addSectionHeading("王牌特化", Alignment.MID, opad);
-		tooltip.addPara("- 战术系统最大充能、充能速率提高 %s ，冷却时间缩短 %s 。",
-				pad, new Color[]{good, good},
+		tooltip.addPara("%s 战术系统最大充能、充能速率提高 %s ，冷却时间缩短 %s 。",
+				pad, new Color[]{hl, good, good},
+				"#",
 				(int) Math.round(SYSTEM_BONUS) + "%",
 				(int) Math.round(SYSTEM_BONUS) + "%");
-		tooltip.addPara("- 激活战术系统时，为本舰及子模块全部有弹药武器回复 %s 最大备弹(最少 %s )。",
-				pad, new Color[]{good, good},
-				(int) Math.round(AMMO_RELOAD_PERCENT) + "%", "1发");
-		tooltip.addPara("- 所有武器转向速度提高 %s 度/秒。",
-				pad, good, "+" + (int) Math.round(WEAPON_TURN_RATE_BONUS));
-		tooltip.addPara("- 护盾、装甲与结构承受的伤害增加 %s 。",
-				pad, bad, (int) Math.round((DAMAGE_TAKEN_MULT - 1f) * 100f) + "%");
+		tooltip.addPara("%s 所有武器转向速度提高 %s 度/秒。",
+				pad, new Color[]{hl, good}, "#", String.valueOf((int) Math.round(WEAPON_TURN_RATE_BONUS)));
+		tooltip.addPara("%s 护盾、装甲与结构承受的伤害增加 %s 。",
+				pad, new Color[]{hl, bad}, "#", (int) Math.round((DAMAGE_TAKEN_MULT - 1f) * 100f) + "%");
+
+		Moci_HullmodTooltip.addSystemSectionHeading(tooltip, "战术系统启动时生效", opad);
+		tooltip.addPara("%s 为全部有弹药武器回复 %s 最大备弹。",
+				pad, new Color[]{hl, good},
+				"#", (int) Math.round(AMMO_RELOAD_PERCENT) + "%");
 	}
 } 

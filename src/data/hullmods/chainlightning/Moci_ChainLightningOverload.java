@@ -70,12 +70,12 @@ public class Moci_ChainLightningOverload extends BaseHullMod {
         int bouncePen = Moci_ChainLightningCapacitor.OVERLOAD_BOUNCE_PENALTY;
         int threshBonus = (int) Moci_ChainLightningCapacitor.OVERLOAD_DAMAGE_THRESHOLD_BONUS;
 
-        tooltip.addPara("%s 的高能调谐模块，压缩弹跳链条换取更快充能与更高爆发。", pad, hl, capName);
-        tooltip.addSectionHeading("调谐效果", Alignment.MID, opad);
-        tooltip.addPara("- 自然充能速度提高 %s ，闪电链伤害提高 %s 。",
-                pad, new Color[]{good, good}, chargePct + "%", dmgPct + "%");
-        tooltip.addPara("- 弹跳次数减少 %s ，每点伤害充能所需实际伤害提高 %s 。",
-                pad, new Color[]{bad, bad}, bouncePen + "次", threshBonus + "点");
-        tooltip.addPara("- 无法与 %s 同时安装。", pad, bad, branchName);
+        tooltip.addPara("%s 的调谐插件，减少弹跳次数以提高自然充能速度与闪电链伤害。", pad, hl, capName);
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addPara("%s 自然充能速度提高 %s ，闪电链伤害提高 %s 。",
+                pad, new Color[]{hl, good, good}, "#", chargePct + "%", dmgPct + "%");
+        tooltip.addPara("%s 弹跳次数减少 %s ，每点伤害充能所需实际伤害提高 %s 。",
+                pad, new Color[]{hl, bad, bad}, "#", bouncePen + "次", threshBonus + "点");
+        tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl}, "#", "不兼容", branchName);
     }
 }

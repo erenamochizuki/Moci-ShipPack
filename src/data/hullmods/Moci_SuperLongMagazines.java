@@ -65,15 +65,14 @@ public class Moci_SuperLongMagazines extends BaseHullMod {
 										  ShipAPI ship, float width, boolean isForModSpec) {
 		float pad = Moci_HullmodTooltip.PAD;
 		float opad = Moci_HullmodTooltip.OPAD;
+		Color hl = Misc.getHighlightColor();
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
 		boolean sMod = ship != null && isSMod(ship);
 		int totalAmmo = (int) (AMMO_BONUS + (sMod ? SMOD_AMMO_BONUS : 0f));
 
-		tooltip.addPara("换装超大容量供弹弹仓，以更慢的装填速率换取成倍扩充的爆发备弹量。", pad);
-		tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
-		tooltip.addPara("- 实弹武器与能量武器最大备弹量提高 %s 。", pad, good, totalAmmo + "%");
-		tooltip.addPara("- 实弹武器与能量武器备弹回复速度降低 %s 。",
-				pad, bad, (int) Math.abs(RELOAD_SPEED_PENALTY) + "%");
+		tooltip.addPara("通过换装巨大的弹仓大幅提高武器备弹量，但装填回复速度也会相应变慢。", pad);
+		tooltip.addPara("实弹武器与能量武器最大备弹量提高 %s ，备弹回复速度降低 %s 。",
+				opad, new Color[]{good, bad}, totalAmmo + "%", (int) Math.abs(RELOAD_SPEED_PENALTY) + "%");
 	}
 }

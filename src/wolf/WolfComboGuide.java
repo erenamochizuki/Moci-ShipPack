@@ -80,6 +80,7 @@ final class WolfComboGuide {
     private static final Edge[] PICK_UP = list(edge(NEAR, "拾取战锤", CATCH));
     private static final Edge[] REEL_IN = list(edge(S_SPACE, "尾刃回收", FETCH));
     private static final Edge[] GIANT_RETURN = list(edge(RIGHT, "收回巨锤", FETCH), REEL_IN[0]);
+    private static final Edge[] GIANT_CHASE = list(GIANT_RETURN[0], follow(S_RIGHT, HOOK), REEL_IN[0]);
     private static final Edge[] CLAW_START = list(follow(W_LEFT, RUSH), follow(S_LEFT, POUNCE), follow(SIDE_LEFT, GRIP));
     private static final Edge[] CLAW_SECOND = list(follow(W_LEFT, CROSS), follow(S_LEFT, SWEEP), follow(SIDE_LEFT, TEAR));
     private static final Edge[] CLAW_THIRD = list(follow(W_LEFT, FRENZY), follow(S_LEFT, POUNCE), follow(SIDE_LEFT, GRIP));
@@ -158,7 +159,7 @@ final class WolfComboGuide {
         if (page == GUNS && (flags & TAIL) == 0) return NO_TAIL;
         if (page == LOOSE) {
             if ((flags & TAIL) == 0) return PICK_UP;
-            if ((flags & GIANT) != 0) return GIANT_RETURN;
+            if ((flags & GIANT) != 0) return (flags & CHASE) != 0 ? GIANT_CHASE : GIANT_RETURN;
             if ((flags & CHASE) == 0) return REEL_IN;
         }
         return page.choices.length == 0 ? RECOVER : page.choices;

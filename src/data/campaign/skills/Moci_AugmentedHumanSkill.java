@@ -44,7 +44,7 @@ public class Moci_AugmentedHumanSkill {
         @Override
         public String getEffectDescription(float level) {
             return Moci_TextLoader.getText(TEXT_ID, "description.level1",
-                    "无视米诺夫斯基粒子的干扰效果。");
+                    "免受米诺夫斯基粒子的射程惩罚。");
         }
 
         @Override
@@ -84,7 +84,7 @@ public class Moci_AugmentedHumanSkill {
         @Override
         public String getEffectDescription(float level) {
             String fallback = "亲自驾驶时可以按子系统栏的“强化人 [键]”手动开启：消耗 {flux_cost} 软幅能，"
-                    + "{active_duration} 秒内本舰时流 ×{ship_time_mult}、世界时流放慢（效果为新人类的 {strength}%）；"
+                    + "{active_duration} 秒内获得 {ship_time_mult}倍 时流(效果为新人类的 {strength}%)；"
                     + "按键与新人类共用 LunaLib 设置“新人类主动键”。";
             String template = Moci_TextLoader.getText(TEXT_ID, "description.level2", fallback);
             return template

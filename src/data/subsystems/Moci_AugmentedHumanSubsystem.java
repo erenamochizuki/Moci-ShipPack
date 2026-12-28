@@ -26,7 +26,8 @@ public class Moci_AugmentedHumanSubsystem extends Moci_NewtypeSubsystem {
     public static final float WORLD_TIME_MULT = 1f / SHIP_TIME_MULT;
 
     private static final String BRIEF_FALLBACK = String.format(Locale.ROOT,
-            Moci_TextLoader.getText("code_Moci_AugmentedHumanSubsystem", "t001", "消耗 %.0f 软幅能：%.0f 秒内本舰时流 ×%.3f，世界时流 ×%.2f"),
+            Moci_TextLoader.getText("code_Moci_AugmentedHumanSubsystem", "t001", "消耗 %.0f 软幅能，%.0f 秒内获得 %.3f倍 时流"),
+            // 共用 JAR 的四参数译文还会显示世界时流。
             SOFT_FLUX_COST, ACTIVE_SECONDS, SHIP_TIME_MULT, WORLD_TIME_MULT);
 
     public Moci_AugmentedHumanSubsystem(ShipAPI ship) {

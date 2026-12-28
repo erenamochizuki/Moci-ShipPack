@@ -94,15 +94,15 @@ public class Moci_Yamato_hullmod4 extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("超限运用波动炮留下的战损印记，赋予极高作战峰值与小型武装适配。", pad);
-        tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
-        tooltip.addPara("- 峰值时间提高 %s ，但战备(CR)衰减速度加快 %s 。",
-                pad, new Color[]{good, bad}, PEAK_CR + "%", CR_LOSS + "%");
-        tooltip.addPara("- 小型实弹与能量武器装配点降低 %s 点。",
+        tooltip.addPara("该舰在与人造黑洞战斗的过程中超限使用波动炮，使船体留下了难以磨灭的巨大损伤。", pad);
+        tooltip.addPara("峰值时间提高 %s ，战备(CR)衰减速度加快 %s 。",
+                opad, new Color[]{good, bad}, PEAK_CR + "%", CR_LOSS + "%");
+        tooltip.addPara("小型实弹与能量武器装配点降低 %s 点。",
                 pad, good, "" + (int) COST_REDUCTION);
-        tooltip.addPara("- 基础射程低于 %s 的武器射程提升至 %s 。",
-                pad, new Color[]{hl, good}, "" + (int) MIN_WEAPON_RANGE, "" + (int) MIN_WEAPON_RANGE);
-        tooltip.addPara("- 停机或被摧毁后不会产生 %s 。", pad, good, "D-mod");
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addPara("%s 基础射程不足 %s 的武器提升至 %s 。",
+                pad, new Color[]{hl, hl, good}, "#", "" + (int) MIN_WEAPON_RANGE, "" + (int) MIN_WEAPON_RANGE);
+        tooltip.addPara("%s 停机或被摧毁后不会产生 %s 。", pad, new Color[]{hl, hl}, "#", "D-mod");
     }
 
     /**

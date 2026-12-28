@@ -176,8 +176,9 @@ public class Moci_ChainLightningCapacitor extends BaseHullMod {
         tooltip.addRow(Alignment.MID, hl, "默认弹跳 / 逐跳衰减",
                 Alignment.MID, hl, BASE_BOUNCES + "次 / " + (int) (BASE_DAMAGE_DECAY * 100f) + "%");
         tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
-        tooltip.addPara("- 需搭载 %s 方可装配；可搭配雷暴调谐改变充能与弹跳特性。",
-                opad, hl, "第八战斗群-隐匿实验室");
+        tooltip.addPara("%s 需搭载 %s 方可装配；可搭配雷暴调谐改变充能与弹跳特性。",
+                opad, new Color[]{hl, hl}, "#",
+                Moci_HullmodTooltip.getModName(Moci_ShroudedLaboratory.ID, "第八战斗群-隐匿实验室"));
     }
 
     public static class ChainLightningListener implements AdvanceableListener, DamageDealtModifier {

@@ -281,14 +281,14 @@ public class Moci_Ymato_ET_hullmods1 extends BaseHullMod {
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
 
-		tooltip.addPara("重构光束武器能源输出架构，赋予极强破盾压制与节能效率。", pad);
-		tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
-		tooltip.addPara("- 所有 %s 对护盾造成 %s 伤害。",
-				pad, new Color[]{hl, good}, "光束武器", "100%硬幅能");
-		tooltip.addPara("- 光束武器幅能消耗降低 %s 。",
-				pad, good, (int) BEAM_FLUX_COST_REDUCTION + "%");
-		tooltip.addPara("- 无法与 %s 、 %s 同时安装。",
-				pad, new Color[]{bad, bad},
+		tooltip.addPara("舰炮鲜红的光泽散发着无与伦比的杀气，最新锐的武器应该有最为强大的力量。", pad);
+		tooltip.addPara("光束武器幅能消耗降低 %s 。",
+				opad, good, (int) BEAM_FLUX_COST_REDUCTION + "%");
+		tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+		tooltip.addPara("%s 所有 %s 对护盾造成 %s 的 %s 。",
+				pad, new Color[]{hl, hl, good, hl}, "#", "光束武器", "100%", "硬幅能");
+		tooltip.addPara("%s %s %s 和 %s 。",
+				pad, new Color[]{hl, bad, hl, hl}, "#", "不兼容",
 				Moci_HullmodTooltip.getModName(HullMods.ADVANCEDOPTICS, "先进光学器件"),
 				Moci_HullmodTooltip.getModName("high_scatter_amp", "高散射增幅器"));
 	}

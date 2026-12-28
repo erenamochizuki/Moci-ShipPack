@@ -216,7 +216,7 @@ public class Moci_BallisticWeaponCountRangefinder extends BaseHullMod {
 		Color gray = Misc.getGrayColor();
 
 		int[] weaponCounts = countBallisticWeapons(ship);
-		tooltip.addPara("不同尺寸的 %s 相互测距协同，按混合装配比例提升基础射程(不含点防武器)。", pad, hl, "实弹武器");
+		tooltip.addPara("联动校准不同尺寸 %s 的测距仪以提高基础射程，但武器过多时协同效果会变差(不含点防武器)。", pad, hl, "实弹武器");
 
 		tooltip.addSectionHeading("跨尺寸射程协同", Alignment.MID, opad);
 		Moci_HullmodTooltip.beginTable(tooltip, width,
@@ -225,16 +225,17 @@ public class Moci_BallisticWeaponCountRangefinder extends BaseHullMod {
 				"基础射程", 0.24f,
 				"超额递减", 0.24f);
 		tooltip.addRow(Alignment.MID, hl, "大型实弹", Alignment.MID, hl, "中/小型",
-				Alignment.MID, good, "+" + (int) LARGE_TO_MEDIUM_BASE + "su",
+				Alignment.MID, good, "+" + (int) LARGE_TO_MEDIUM_BASE,
 				Alignment.MID, bad, "-" + (int) LARGE_DIMINISH_RATE + "/门");
 		tooltip.addRow(Alignment.MID, hl, "中型实弹", Alignment.MID, hl, "大型 / 小型",
-				Alignment.MID, good, "+" + (int) MEDIUM_TO_LARGE_BASE + "/+" + (int) MEDIUM_TO_SMALL_BASE + "su",
+				Alignment.MID, good, "+" + (int) MEDIUM_TO_LARGE_BASE + "/+" + (int) MEDIUM_TO_SMALL_BASE,
 				Alignment.MID, bad, "-" + (int) MEDIUM_DIMINISH_RATE + "/门");
 		tooltip.addRow(Alignment.MID, hl, "小型实弹", Alignment.MID, hl, "大/中型",
-				Alignment.MID, good, "+" + (int) SMALL_TO_LARGE_BASE + "su",
+				Alignment.MID, good, "+" + (int) SMALL_TO_LARGE_BASE,
 				Alignment.MID, bad, "-" + (int) SMALL_DIMINISH_RATE + "/门");
 		tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
-		tooltip.addPara("- 每种尺寸首门提供满额基础加成，同尺寸每多装 1 门按上表递减(最低降至 0 )。", opad);
+		tooltip.addPara("%s 每种尺寸首门提供满额基础加成，同尺寸每多装 1 门按上表递减(最低为 0 )。",
+				opad, new Color[]{hl}, "#");
 
 		if (ship != null) {
 			tooltip.addSectionHeading("当前装配实测", Alignment.MID, opad);
@@ -254,20 +255,21 @@ public class Moci_BallisticWeaponCountRangefinder extends BaseHullMod {
 						"有效数量", 0.33f,
 						"基础射程加成", 0.33f);
 				tooltip.addRow(Alignment.MID, hl, "大型实弹", Alignment.MID, hl, weaponCounts[0] + "门",
-						Alignment.MID, largeBonus > 0 ? good : gray, "+" + largeBonus + "su");
+						Alignment.MID, largeBonus > 0 ? good : gray, "+" + largeBonus);
 				tooltip.addRow(Alignment.MID, hl, "中型实弹", Alignment.MID, hl, weaponCounts[1] + "门",
-						Alignment.MID, mediumBonus > 0 ? good : gray, "+" + mediumBonus + "su");
+						Alignment.MID, mediumBonus > 0 ? good : gray, "+" + mediumBonus);
 				tooltip.addRow(Alignment.MID, hl, "小型实弹", Alignment.MID, hl, weaponCounts[2] + "门",
-						Alignment.MID, smallBonus > 0 ? good : gray, "+" + smallBonus + "su");
+						Alignment.MID, smallBonus > 0 ? good : gray, "+" + smallBonus);
 				tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
 			} else {
-				tooltip.addPara("- 当前未装配可参与协同的非点防实弹武器。", pad, gray);
+				tooltip.addPara("%s 当前未装配可参与协同的非点防实弹武器。", pad, new Color[]{hl}, "#");
 			}
 		}
 
 		tooltip.addSectionHeading("适用限制", Alignment.MID, opad);
-		tooltip.addPara("- 仅作用于基础射程，可与其他射程修正正常叠加；无法安装于 %s 。", pad, bad, "主力舰");
-		tooltip.addPara("- 无法与 %s 同时安装。", pad, bad,
+		tooltip.addPara("%s 无法安装于 %s 。",
+				pad, new Color[]{hl, hl}, "#", "主力舰");
+		tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl}, "#", "不兼容",
 				Moci_HullmodTooltip.getModName("Moci_energyweaponcountrangefinder", "能量武器协调系统"));
 	}
 	

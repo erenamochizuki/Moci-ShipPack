@@ -42,6 +42,14 @@ public final class WolfComboRegression {
         check(guide.current.find(S_RIGHT) != null && guide.current.find(ONE_HELD) != null, "both giant hammer inputs");
         show(LOOSE, FULL | GIANT | CHASE);
         check(guide.current.find(RIGHT).next == FETCH, "giant hammer retrieves on plain right click");
+        check(guide.current.find(S_RIGHT) != null && guide.current.find(S_RIGHT).next == HOOK,
+                "a giant hammer hit also offers S + right click to chase");
+        check(guide.current.find(S_SPACE).next == FETCH, "chasing must leave cable retrieval available");
+        show(LOOSE, FULL | GIANT);
+        check(guide.current.find(S_RIGHT) == null && guide.current.find(RIGHT).next == FETCH,
+                "a giant hammer miss offers retrieval without chase");
+        show(LOOSE, GIANT | CHASE);
+        check(guide.current.find(S_RIGHT) == null, "cannot chase while the tail is busy");
         show(CLAW, TARGET);
         check(guide.current.find(W_RIGHT) == null, "cannon rush requires light target");
         show(CLAW, FULL);

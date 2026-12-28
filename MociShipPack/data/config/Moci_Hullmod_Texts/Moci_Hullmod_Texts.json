@@ -72,9 +72,12 @@
   "Moci_MobileSuitsIDcard": {
     "name": "机动兵器ID卡",
     "description": {
-      "main": "作为独特的作战单位分类， %s 能够规避绝大多数殉爆与撞击伤害。无法安装： %s 。",
+      "main": "作为独特的作战单位分类， %s 能够规避绝大多数殉爆与撞击伤害。",
       "main_highlights": [
-        "机动兵器(MS)",
+        "机动兵器(MS)"
+      ],
+      "unapplicable_mods": "无法安装： %s 。",
+      "unapplicable_mods_highlights": [
         "改装机库、整合点防御 AI、勘探设备"
       ],
       "immunity_both": "完全 %s 与 %s 。",
@@ -135,7 +138,7 @@
       "frigate_collision_only_highlights": [
         "赛克缪系统"
       ],
-      "frigate_collision_only_benefit1": "%s 碰撞体积视为战机( %s )，仅在过载或引擎熄火期间变为舰船碰撞(相位与起降整备状态除外)。",
+      "frigate_collision_only_benefit1": "%s 碰撞体积视为战机( %s )，过载或引擎全灭时将暂时失去该效果。",
       "frigate_collision_only_benefit1_highlights": [
         "#",
         "可穿越陨石、舰船、残骸"
@@ -149,7 +152,7 @@
       "frigate_rules_intro_highlights": [
         "轻型机动兵器"
       ],
-      "frigate_rule1": "%s 碰撞体积视为战机( %s )，仅在过载或引擎全灭期间退化为舰船碰撞(相位与起降整备状态除外)。",
+      "frigate_rule1": "%s 碰撞体积视为战机( %s )，过载或引擎全灭时将暂时失去该效果。",
       "frigate_rule1_highlights": [
         "#",
         "可穿越陨石、舰船、残骸"
@@ -573,9 +576,10 @@
       "table_destroyer": "驱逐舰",
       "table_cruiser": "巡洋舰",
       "table_capital": "主力舰",
-      "effect_limited": "- 仅对非内置的有限弹药导弹武器生效",
-      "repair_penalty": "- 过载持续时间及引擎、武器修复时间增加 %s ",
+      "effect_limited": "%s 仅对非内置的有限弹药导弹武器生效。",
+      "repair_penalty": "%s 过载持续时间及引擎、武器修复时间增加 %s 。",
       "repair_penalty_highlights": [
+        "#",
         "{repair_penalty}%"
       ],
       "unapplicable_reason": "仅限非主力舰"
@@ -989,7 +993,7 @@
     "name": "塞克缪系统",
     "description": {
       "intro": "通过脑波增幅装置将驾驶员的意念直接转化为火控与机动指令，使机体能够做出常规机械操控难以企及的极限动作。",
-      "heading": "战术系统启动时激活以下效果",
+      "heading": "战术系统启动时生效",
       "capital_speed": "- 舰船最大航速提高 %s 点",
       "capital_speed_highlights": [
         "{speed_bonus}"
@@ -1011,7 +1015,7 @@
         "舰船",
         "障碍物"
       ],
-      "newtype_time": "- 若驾驶员具备 %s 资质，系统生效期间额外获得 %s 倍时流加速",
+      "newtype_time": "# 若驾驶员具备 %s 资质，额外获得 %s 倍时流。",
       "newtype_time_highlights": [
         "新人类",
         "1.2"
@@ -1022,7 +1026,7 @@
     "name": "生物传感器",
     "description": {
       "intro": "由活性神经组织与舰载传感器构建的准塞克缪接口，可在战术系统启动时同步放大驾驶员的神经反应信号。",
-      "heading": "战术系统启动时激活以下效果",
+      "heading": "战术系统启动时生效",
       "capital_speed": "- 舰船最大航速提高 %s 点",
       "capital_speed_highlights": [
         "{speed_bonus}"
@@ -1044,7 +1048,7 @@
         "舰船",
         "障碍物"
       ],
-      "newtype_time": "- 若驾驶员具备 %s 资质，系统生效期间额外获得 %s 倍时流加速",
+      "newtype_time": "# 若驾驶员具备 %s 资质，额外获得 %s 倍时流。",
       "newtype_time_highlights": [
         "新人类",
         "1.2"
@@ -1124,7 +1128,7 @@
   "Moci_WhiteWolf": {
     "name": "白狼",
     "description": {
-      "base_heading": "基础效果",
+      "base_heading": "王牌特化",
       "armor_bonus": "基础装甲值提高 %s 点，并额外提升 %s 。",
       "armor_bonus_highlights": [
         "{armor_flat}",
@@ -1134,7 +1138,7 @@
       "maneuver_penalty_highlights": [
         "{maneuver_penalty}%"
       ],
-      "system_heading": "战术系统激活效果",
+      "system_heading": "战术系统启动时生效",
       "system_intro": "激活战术系统期间，获得以下效果：",
       "damage_reduction": "- 所受伤害降低 %s ",
       "damage_reduction_highlights": [
@@ -1168,8 +1172,7 @@
       "title": "飞龙级战术系统",
       "current": "当前战术系统： %s 。",
       "intro": "在改装界面拆掉当前的战术系统船插，就会切换到下一个战术系统，顺序为：",
-      "cycle": "# %s 、 %s 、 %s 依次循环。",
-      "switch_keep": "切换通过替换为对应型号的舰体完成，武器、船插与 D 插保持不变。",
+      "cycle": "%s %s 、 %s 、 %s 依次循环。",
       "unapplicable_reason": "只能安装在对应战术系统的飞龙级战舰上。",
       "mode_title": "当前战术系统",
       "mode_current": "飞龙当前搭载的战术系统为 %s ：",
@@ -1281,8 +1284,7 @@
   "Moci_allterrainadaptation": {
     "description": {
       "param_cr": "战备值(CR)",
-      "param_hull_integrity": "结构完整度",
-      "param_missile_stealth": "导弹武器隐形"
+      "param_hull_integrity": "结构完整度"
     }
   },
   "Moci_antibeamcoating_shield": {
@@ -1461,9 +1463,9 @@
   "Moci_PlayerSkill1": {
     "name": "新人类",
     "description": {
-      "level1": "无视米诺夫斯基粒子的干扰效果",
+      "level1": "免受米诺夫斯基粒子的射程惩罚",
       "level2": "降低 100% 导弹被电子反制或热诱弹拦截的概率。",
-      "level3": "亲自驾驶时可以按子系统栏的“新人类 [键]”手动开启：消耗 300 软幅能，10 秒内本舰时流 ×1.5、世界时流放慢；按键可在 LunaLib 设置“新人类主动键”里改。"
+      "level3": "亲自驾驶时可以按子系统栏的“新人类 [键]”手动开启：消耗 300 软幅能，10 秒内获得 1.5倍 时流；按键可在 LunaLib 设置“新人类主动键”里改。"
     },
     "status": {
       "title": "N.T.",
@@ -1473,8 +1475,8 @@
   "Moci_AugmentedHumanSkill": {
     "name": "强化人",
     "description": {
-      "level1": "无视米诺夫斯基粒子的干扰效果。",
-      "level2": "亲自驾驶时可以按子系统栏的“强化人 [键]”手动开启：消耗 {flux_cost} 软幅能，{active_duration} 秒内本舰时流 ×{ship_time_mult}、世界时流放慢(效果为新人类的 {strength}%)；按键与新人类共用 LunaLib 设置“新人类主动键”。"
+      "level1": "免受米诺夫斯基粒子的射程惩罚。",
+      "level2": "亲自驾驶时可以按子系统栏的“强化人 [键]”手动开启：消耗 {flux_cost} 软幅能，{active_duration} 秒内获得 {ship_time_mult}倍 时流(效果为新人类的 {strength}%)；按键与新人类共用 LunaLib 设置“新人类主动键”。"
     }
   },
   "Moci_OkitaSkill": {

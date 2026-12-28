@@ -7,6 +7,7 @@ import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
+import java.awt.Color;
 import java.util.HashSet;
 import java.util.Set;
 import org.magiclib.util.MagicIncompatibleHullmods;
@@ -38,23 +39,30 @@ public class Moci_PhaseDrive extends BaseHullMod {
         }
     }
 
-    // Only the closest live enemy ship counts. Use center distance so hull size does not
-    // change the curve, and a phase pass through the center can reach the full bonus.
+    // Only the closest live enemy ship counts. Measure edge-to-edge distance using both
+    // collision radii so touching or overlapping hulls reach the full bonus; compare squared
+    // center distance first so out-of-range hulls avoid square roots.
     private static float closeBonus(CombatEngineAPI engine, ShipAPI ship) {
         var center = ship.getLocation();
-        float nearestSq = CLOSE_RANGE * CLOSE_RANGE;
-        var nearby = engine.getShipGrid().getCheckIterator(center, CLOSE_RANGE * 2f, CLOSE_RANGE * 2f);
+        float selfRadius = ship.getCollisionRadius();
+        float nearestGap = CLOSE_RANGE;
+        float querySpan = (CLOSE_RANGE + selfRadius) * 2f;
+        var nearby = engine.getShipGrid().getCheckIterator(center, querySpan, querySpan);
         while (nearby.hasNext()) {
             if (!(nearby.next() instanceof ShipAPI other) || other == ship
                     || other.getOwner() == ship.getOwner() || other.getOwner() == 100
                     || other.isFighter() || other.isShuttlePod() || !other.isAlive()
                     || other.isHulk() || other.isExpired() || !engine.isEntityInPlay(other)) continue;
             float dx = other.getLocation().x - center.x, dy = other.getLocation().y - center.y;
+            float radii = selfRadius + other.getCollisionRadius();
+            float limit = nearestGap + radii;
             float d2 = dx * dx + dy * dy;
-            if (d2 < nearestSq) nearestSq = d2;
+            if (d2 >= limit * limit) continue;
+            nearestGap = Math.max(0f, (float) Math.sqrt(d2) - radii);
+            if (nearestGap <= 0f) break;
         }
-        if (nearestSq >= CLOSE_RANGE * CLOSE_RANGE) return 0f;
-        return (MAX_BONUS / 100f) * (1f - (float) Math.sqrt(nearestSq) / CLOSE_RANGE);
+        if (nearestGap >= CLOSE_RANGE) return 0f;
+        return (MAX_BONUS / 100f) * (1f - nearestGap / CLOSE_RANGE);
     }
 
     @Override
@@ -97,18 +105,24 @@ public class Moci_PhaseDrive extends BaseHullMod {
     @Override
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize,
                                           ShipAPI ship, float width, boolean isForModSpec) {
-        float pad = 3f;
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
+        Color bad = Misc.getNegativeHighlightColor();
+
         tooltip.addPara("相位冷却时间缩短 %s 。",
-                pad, Misc.getPositiveHighlightColor(),
+                pad, good,
                 (int) Math.round(PHASE_COOLDOWN_REDUCTION) + "%");
-        tooltip.addPara("相位中，距最近敌舰 %s 点以内时，越靠近效果越强。", pad,
-                Misc.getHighlightColor(), String.valueOf(CLOSE_RANGE));
-        tooltip.addPara("相位维持消耗最多降低 %s ，最高航速最多提高 %s 。", pad,
-                Misc.getPositiveHighlightColor(), MAX_BONUS + "%", MAX_BONUS + "%");
-        tooltip.addPara("按舰心距离计算，重合时达到最大效果。忽略战机，效果不叠加。", pad);
-        tooltip.addPara("无法与 %s 同时安装。",
-                pad, Misc.getNegativeHighlightColor(),
-                Moci_HullmodTooltip.getModName("adaptive_coils", "自适应相位线圈"));
+
+        Moci_HullmodTooltip.addPhaseSectionHeading(tooltip, "特殊效果", opad);
+        tooltip.addPara("%s 处于敌舰 %s 范围内时，根据与敌舰的距离，相位维持消耗最高降低 %s ，航速最高提高 %s 。",
+                pad, new Color[]{hl, hl, good, good},
+                "#", String.valueOf(CLOSE_RANGE), MAX_BONUS + "%", MAX_BONUS + "%");
+
+        tooltip.addPara("%s %s %s 。",
+                opad, new Color[]{hl, bad, hl},
+                "#", "不兼容", Moci_HullmodTooltip.getModName("adaptive_coils", "自适应相位线圈"));
     }
 
     @Override

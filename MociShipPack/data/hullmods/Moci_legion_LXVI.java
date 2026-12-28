@@ -37,9 +37,9 @@ public class Moci_legion_LXVI extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
 
         tooltip.addPara("第六十六军团特种复合装甲与全屏蔽电路结构。", pad);
-        tooltip.addSectionHeading("设计特性", Alignment.MID, opad);
-        tooltip.addPara("- 完全免疫 %s 伤害。", pad, good, "EMP");
-        tooltip.addPara("- 装甲承受的 %s 与 %s 伤害系数均修正为 %s 。",
-                pad, new Color[]{hl, hl, hl}, "动能", "高爆", "100%");
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addPara("%s 完全免疫 %s 伤害。", pad, new Color[]{hl, hl}, "#", "EMP");
+        tooltip.addPara("%s 装甲承受的 %s 与 %s 伤害系数均修正为 %s 。",
+                pad, new Color[]{hl, hl, hl, hl}, "#", "动能", "高爆", "100%");
     }
 }

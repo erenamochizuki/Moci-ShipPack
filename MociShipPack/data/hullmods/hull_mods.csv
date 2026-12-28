@@ -34,8 +34,8 @@ Omega特征,Moci_omega_engine,,,,,,,,TRUE,,100,100,100,100,data.hullmods.Moci_Om
 高能聚焦武器改装,Moci_high_energy_focus,3,0.5,MOCI武库,"req_spaceport, no_build_in",武器,10000,,,,10,18,26,34,data.hullmods.Moci_HighEnergyFocus,<Tooltip created in script>,提高能量武器的辐能消耗和伤害，禁用战术系统。,,graphics/hullmods/Moci_high_energy_focus.png
 裂隙排幅回路,Moci_flux_rift_vent,3,0.5,MOCI武库,"req_spaceport, no_build_in",特殊,10000,TRUE,,,8,12,20,30,data.hullmods.Moci_FluxRiftVent,<Tooltip created in script>,排幅时按消散幅能释放裂隙电弧。,,graphics/icons/hullsys/quantum_disruptor.png
 连锁雷暴电容器,Moci_chain_lightning_capacitor,3,0.5,MOCI武库,"req_spaceport, no_build_in","特殊, 武器",10000,TRUE,,,8,12,20,30,data.hullmods.chainlightning.Moci_ChainLightningCapacitor,<Tooltip created in script>,按时间和武器伤害积蓄雷暴充能，满值后释放连锁闪电。,,graphics/hullmods/Moci_chain_lightning_capacitor.png
-超载雷暴调谐,Moci_chain_lightning_overload,3,0.5,MOCI武库,"req_spaceport, no_build_in","特殊, 武器",10000,TRUE,,,0,0,0,0,data.hullmods.chainlightning.Moci_ChainLightningOverload,<Tooltip created in script>,提高雷暴充能和伤害，减少弹跳。,,graphics/icons/hullsys/quantum_disruptor.png
-稳定雷暴调谐,Moci_chain_lightning_branching,3,0.5,MOCI武库,"req_spaceport, no_build_in","特殊, 武器",10000,TRUE,,,0,0,0,0,data.hullmods.chainlightning.Moci_ChainLightningBranching,<Tooltip created in script>,增加雷暴弹跳并降低弹跳衰减。,,graphics/icons/hullsys/quantum_disruptor.png
+超载雷暴调谐,Moci_chain_lightning_overload,3,0.5,MOCI武库,"req_spaceport, no_build_in","特殊, 武器",10000,TRUE,,,0,0,0,0,data.hullmods.chainlightning.Moci_ChainLightningOverload,<Tooltip created in script>,提高雷暴充能和伤害，减少弹跳。,,graphics/hullmods/Moci_chain_lightning_overload.png
+稳定雷暴调谐,Moci_chain_lightning_branching,3,0.5,MOCI武库,"req_spaceport, no_build_in","特殊, 武器",10000,TRUE,,,0,0,0,0,data.hullmods.chainlightning.Moci_ChainLightningBranching,<Tooltip created in script>,增加雷暴弹跳并降低弹跳衰减。,,graphics/hullmods/Moci_chain_lightning_branching.png
 集成式熵抑制器,Moci_entropy_suppressor,3,0.5,MOCI武库,req_spaceport,防御,10000,,,,10,15,25,35,data.hullmods.Moci_EntropySuppressor,<Tooltip created in script>,以降低护甲和辐能的代价瞬间修复武器和引擎。,,graphics/hullmods/Moci_entropy_suppressor.png
 实弹武器协调系统,Moci_ballisticweaponcountrangefinder,2,0.5,MOCI武库,"offensive, merc, standard",武器,10000,,,,5,12,20,30,data.hullmods.Moci_BallisticWeaponCountRangefinder,<Tooltip created in script>,提高实弹武器的射程。,,graphics/hullmods/Moci_ballisticweaponcountrangefinder.png
 能量武器协调系统,Moci_energyweaponcountrangefinder,2,0.5,MOCI武库,"offensive, merc, standard",武器,10000,,,,5,12,20,30,data.hullmods.Moci_EnergyWeaponCountRangefinder,<Tooltip created in script>,提高能量武器的射程。,,graphics/hullmods/Moci_energyweaponcountrangefinder.png
@@ -123,6 +123,20 @@ NTD,Moci_NTDSubsystemHullmod,,,,,,,,TRUE,,0,0,0,0,xi.arsenal.UnicornSharedNtdHul
 光束步枪,Moci_RX_93_v2_hand_WeaponSwap_rifle,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,为海牛右臂展开炮试装型的 右手 武器安装 光束步枪，移除插件将更换为高能火箭炮。,光束步枪,,graphics/hullmods/Moci_MSSwapHullmod_Gun.png
 高能火箭炮,Moci_RX_93_v2_hand_WeaponSwap_bazooka,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,为海牛右臂展开炮试装型的 右手 武器安装 高能火箭炮，移除插件将更换为光束步枪。,高能火箭炮,,graphics/hullmods/Moci_MSSwapHullmod_Bazooka.png
 ,,,,,,,,,,,,,,,,,,,
+雾牙龙换装控制器,Moci_VaporFangDragon_WeaponSwap,,,,,,,,TRUE,TRUE,0,0,0,0,data.hullmods.weaponswitch.Moci_VaporFangWeaponSwap,管理雾牙龙各部位的装配。,,,
+右臂重炮,Moci_VaporFangDragon_WeaponSwap_cannon,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,右臂装备高爆重炮，移除此船插换装轨道炮。,右臂重炮,,graphics/hullmods/Moci_MSSwapHullmod_Bazooka.png
+右臂轨道炮,Moci_VaporFangDragon_WeaponSwap_railgun,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,右臂装备动能轨道炮，移除此船插换装双联加特林。,右臂轨道炮,,graphics/hullmods/Moci_MSSwapHullmod_Gun.png
+右臂双联加特林,Moci_VaporFangDragon_WeaponSwap_machinegun,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,右臂装备双联加特林，移除此船插换装马格南。,右臂双联加特林,,graphics/hullmods/Moci_MSSwapHullmod_shotgun.png
+右臂马格南,Moci_VaporFangDragon_WeaponSwap_magnum,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,右臂装备长管马格南，移除此船插换装高爆重炮。,右臂马格南,,graphics/hullmods/Moci_MSSwapHullmod_Gun.png
+左臂护盾,Moci_VaporFangDragon_WeaponSwap_shield,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,护盾承受的伤害降低 15%%，移除此船插换装左臂加特林。,左臂护盾,,graphics/hullmods/Moci_GNShield.png
+左臂加特林,Moci_VaporFangDragon_WeaponSwap_gatling,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,左臂加特林可拦截导弹，移除此船插换回左臂护盾。,左臂加特林,,graphics/hullmods/Moci_MSSwapHullmod_shotgun.png
+标准肩甲,Moci_VaporFangDragon_WeaponSwap_bare,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,双肩未挂载武器，移除此船插加装导弹发射器。,标准肩甲,,graphics/hullmods/Moci_MSSwapHullmod_none.png
+肩部导弹,Moci_VaporFangDragon_WeaponSwap_missile,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,双肩挂载制导导弹，移除此船插换装鱼雷发射架。,肩部导弹,,graphics/hullmods/Moci_highspeed_missilerack.png
+肩部鱼雷,Moci_VaporFangDragon_WeaponSwap_torpedo,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,双肩挂载重型鱼雷，移除此船插卸下双肩武器。,肩部鱼雷,,graphics/hullmods/Moci_MissileReload.png
+重装外观,Moci_VaporFangDragon_WeaponSwap_heavy,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,移除此船插换用高速头和轻型背包，仅改变外观。,重装外观,,graphics/hullmods/Moci_MSSwapHullmod_wap.png
+轻装外观,Moci_VaporFangDragon_WeaponSwap_light,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,移除此船插换用装甲头和重型背包，仅改变外观。,轻装外观,,graphics/hullmods/Moci_MSSwapHullmod_wap.png
+琥珀色龙角,Moci_VaporFangDragon_WeaponSwap_amber,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,移除此船插换用原型机的绿色龙角，仅改变外观。,琥珀色龙角,,graphics/hullmods/Moci_MSSwapHullmod_none.png
+绿色龙角,Moci_VaporFangDragon_WeaponSwap_green,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,移除此船插换用琥珀色龙角，仅改变外观。,绿色龙角,,graphics/hullmods/Moci_MSSwapHullmod_none.png
 元祖武器切换器,Moci_RX_78_2_WeaponSwap,,,,,,,,TRUE,TRUE,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod,你不应该看到这个船插,你不应该看到这个船插,,
 光束步枪,Moci_RX_78_2_WeaponSwap_right_rifle,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,为高达的 右手 武器安装 光束步枪，移除插件将更换武器模式。,光束步枪,,graphics/hullmods/Moci_MSSwapHullmod_Gun.png
 高能火箭炮,Moci_RX_78_2_WeaponSwap_right_bazooka,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.weaponswitch.Moci_WeaponSwitchHullMod2,为高达的 右手 武器安装 高能火箭炮，移除插件将更换武器模式。,高能火箭炮,,graphics/hullmods/Moci_MSSwapHullmod_Bazooka.png
@@ -175,7 +189,7 @@ HWS装备,Moci_RX93v2HWS,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_RX93
 次元歪曲防壁,Moci_PhaseShiftArmor_fighter,,,,,,,,TRUE,,0,0,0,0,data.hullmods.Moci_PhaseShiftArmor_fighter,允许舰船以 %s 的正常耗散速率在护盾开启时耗散硬幅能。,允许舰船在展开护盾时耗散硬幅能。,,graphics/hullmods/Moci_PhaseShiftArmor.png
 ,,,,,,,,,,,,,,,,,,,
 GN护盾,Moci_GNShield,,,,,,,,TRUE,,0,0,0,0,data.hullmods.gn.Moci_GNShield,<Tooltip created in script>,将你的护盾替换为覆盖于机体表面的镀层。,,graphics/hullmods/Moci_GNShield.png
-GN力场防御系统,Moci_GNFieldDefenseSystem,,,,,,,,TRUE,,0,0,0,0,data.hullmods.gn.Moci_GNFieldDefense,,,,graphics/hullmods/Moci_GNFieldDefenseSystem.png
+GN力场防御系统,Moci_GNFieldDefenseSystem,,,,,,,,TRUE,,0,0,0,0,data.hullmods.gn.Moci_GNFieldDefense,<Tooltip created in script>,提供独立于幅能的全向贴体护盾，激活期间免疫 EMP。,,graphics/hullmods/Moci_GNFieldDefenseSystem.png
 I力场发生器,Moci_IField,,,,,,,,TRUE,,0,0,0,0,data.hullmods.mobilesuit.Moci_IField,<Tooltip created in script>,被动拦截照射到自身的持续光束，消耗独立的力场能量。,,graphics/hullmods/Moci_antibeamcoating.png
 米诺夫斯基飞行器,Moci_MinovskyFlightUnit,,,独行轻骑兵,"special,no_drop",引擎,,,,,5,10,15,20,data.hullmods.mobilesuit.Moci_MinovskyFlightUnit,<Tooltip created in script>,提高舰船的机动性、最大宇宙航速、地面支援强度。,"将最大宇宙航速的增益 %s ，并提高 ""零幅能加速"" 状态下的航速增益 %s 点且将旋转速度增益 %s}。同时进一步提高 %s 的机动性和 %s 的地面支援强度。",graphics/hullmods/Moci_MinovskyFlightUnit.png
 ,,,,,,,,,,,,,,,,,,,
@@ -191,8 +205,8 @@ Grok 舰载AI系统,Moci_GrokAISystem,,,独行轻骑兵,special,特殊,,TRUE,,,0
 波动炮核心修复协议,Moci_YamatoRepairProtocol,,,独行轻骑兵,special,特殊,,TRUE,,,0,0,0,0,data.hullmods.ships.yamato.Moci_YamatoRepairProtocol,安装后将舰体替换为对应的修复型号并自动移除该船插。,安装后将舰体替换为修复型号并自动移除。,,graphics/hullmods/Moci_Yamato_repair.png
 ,,,,,,,,,,,,,,,,,,,
 实验性反应堆,Moci_excelsiorreactor,,,,,,,,TRUE,,0,0,0,0,data.hullmods.Moci_ExcelsiorReactor,<Tooltip created in script>,缩短过载，吸光补能；击杀回复峰值、CR、弹药并可叠层升档降耗。,,graphics/hullmods/Moci_excelsior_reactor.png
-矢量机动组件,Moci_excelsior_maneuvers,,,,,,,,TRUE,,0,0,0,0,data.subsystems.excelsior.Moci_ExcelsiorManeuvers,<Tooltip created in script>,提供无碰撞桶滚与快速掉头机动。,,graphics/hullmods/Moci_excelsior_maneuvers.png
-相位驱动系统,Moci_phasedrive,,,,,,,,TRUE,,0,0,0,0,data.hullmods.Moci_PhaseDrive,<Tooltip created in script>,缩短相位冷却，不兼容自适应相位线圈。,,graphics/hullmods/Moci_excelsior_phasedrive.png
+矢量机动组件,Moci_excelsior_maneuvers,,,,,,,,TRUE,,0,0,0,0,data.subsystems.excelsior.Moci_ExcelsiorManeuvers,<Tooltip created in script>,增加战场视野，提供无碰撞桶滚与快速掉头机动。,,graphics/hullmods/Moci_excelsior_maneuvers.png
+相位驱动系统,Moci_phasedrive,,,,,,,,TRUE,,0,0,0,0,data.hullmods.Moci_PhaseDrive,<Tooltip created in script>,缩短相位冷却，相位近敌降耗提速，不兼容自适应相位线圈。,,graphics/hullmods/Moci_excelsior_phasedrive.png
 ,,,,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,

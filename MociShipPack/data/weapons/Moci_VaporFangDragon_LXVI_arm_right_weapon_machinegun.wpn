@@ -1,0 +1,48 @@
+{
+  "id": "Moci_VaporFangDragon_LXVI_arm_right_weapon_machinegun",
+  "specClass": "projectile",
+  "type": "BALLISTIC",
+  "size": "MEDIUM",
+  "projectileSpecId": "lightmg_shot",
+  "fireSoundTwo": "light_machinegun_fire",
+  "barrelMode": "ALTERNATING",
+  "turretSprite": "graphics/ships/VIII/VaporFangDragon/arms/Moci_VaporFangDragon_LXVI_arm_right_weapon_machinegun_00.png",
+  "turretOffsets": [
+    72,
+    -7.5,
+    72,
+    -20.5
+  ],
+  "turretAngleOffsets": [
+    0,
+    0
+  ],
+  "hardpointSprite": "graphics/ships/VIII/VaporFangDragon/arms/Moci_VaporFangDragon_LXVI_arm_right_weapon_machinegun_00.png",
+  "hardpointOffsets": [
+    72,
+    -7.5,
+    72,
+    -20.5
+  ],
+  "hardpointAngleOffsets": [
+    0,
+    0
+  ],
+  "numFrames": 3,
+  "frameRate": 24,
+  "animationType": "MUZZLE_FLASH",
+  "muzzleFlashSpec": {
+    "length": 15,
+    "spread": 13,
+    "particleSizeMin": 5,
+    "particleSizeRange": 5,
+    "particleDuration": 0.08,
+    "particleCount": 4,
+    "particleColor": [
+      255,
+      181,
+      85,
+      230
+    ]
+  }
+}

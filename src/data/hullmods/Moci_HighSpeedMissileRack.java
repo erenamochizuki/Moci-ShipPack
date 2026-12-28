@@ -238,7 +238,9 @@ public class Moci_HighSpeedMissileRack extends BaseHullMod {
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
 
-		tooltip.addPara("以高功率装弹机与高速挂架重构导弹供弹回路，以硬幅能与备弹量为代价换取极速齐射。", pad);
+		tooltip.addPara("改装导弹的装填系统，用额外驱动的装弹机与高速挂架实现导弹极速连射。", pad);
+		tooltip.addPara("所有导弹武器最大备弹量降低 %s 。",
+				opad, bad, Math.round((1f - AMMO_REDUCTION) * 100f) + "%");
 
 		tooltip.addSectionHeading("高速齐射与代价", Alignment.MID, opad);
 		Moci_HullmodTooltip.beginTable(tooltip, width,
@@ -250,14 +252,13 @@ public class Moci_HighSpeedMissileRack extends BaseHullMod {
 		tooltip.addRow(Alignment.MID, hl, "大型导弹", Alignment.MID, bad, "10%最大幅能", Alignment.MID, hl, "1.25秒");
 		tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
 
-		tooltip.addPara("- 首次发射将导弹冷却缩短至基础值的 %s ；窗口内连续发射会逐次回调至最高 %s 。",
-				opad, new Color[]{good, bad}, "10%", "50%");
-		tooltip.addPara("- 所有导弹武器最大备弹量降低 %s 。",
-				pad, bad, Math.round((1f - AMMO_REDUCTION) * 100f) + "%");
+		tooltip.addPara("%s 首次发射将导弹冷却缩短至基础值的 %s ；窗口内连续发射会逐次回调至最高 %s 。",
+				opad, new Color[]{hl, good, bad}, "#", "10%", "50%");
 
 		Moci_HullmodTooltip.addWarningHeading(tooltip, "限制", opad);
-		tooltip.addPara("- 对可 %s 的导弹武器不生效。", pad, hl, "自动装填弹药");
-		tooltip.addPara("- 无法与 %s 同时安装。", pad, bad,
+		tooltip.addPara("%s 对可 %s 的导弹武器不生效。", pad, new Color[]{hl, hl}, "#", "自动装填弹药");
+		tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl},
+				"#", "不兼容",
 				Moci_HullmodTooltip.getModName("missile_autoloader", "导弹自动装填器"));
 	}
 

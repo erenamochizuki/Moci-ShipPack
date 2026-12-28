@@ -30,6 +30,12 @@ public class Moci_GravityAntenna extends BaseLogisticsHullMod {
     }
     
     @Override
+    public void applyEffectsAfterShipCreation(ShipAPI ship, String id) {
+        // 即便尚无接收舰，驾驶天线舰时也能预览最大供能距离。
+        Moci_GravityReceiver.ensureManager();
+    }
+
+    @Override
     public String getUnapplicableReason(ShipAPI ship) {
         // 检查是否已经安装了重力波接收器
         if (ship != null && ship.getVariant().hasHullMod("Moci_GravityReceiver")) {
@@ -64,13 +70,13 @@ public class Moci_GravityAntenna extends BaseLogisticsHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("将相转移引擎产生的重力波远距辐射至友军机体，实现战场无线供能。", pad);
-        tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
+        tooltip.addPara("抚子号的相转移引擎可产生重力波，并经重力波天线远程传输至安装有接收器的机体；只要连接不断，友舰即可持续获得供能，免去频繁返航整备的麻烦。", pad);
+        tooltip.addPara("最低船员需求降低 %s 。",
+                opad, good, Math.round((1f - CREW_REDUCTION_MULT) * 100f) + "%");
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
         String receiverName = Moci_HullmodTooltip.getModName("Moci_GravityReceiver", "重力波接收器");
-        tooltip.addPara("- 覆盖范围内装备 %s 的友舰将维持峰值与战备，并持续回复 %s 。",
-                pad, new Color[]{hl, good}, receiverName, "备弹");
-        tooltip.addPara("- 高度集成化设计使本舰最低船员需求降低 %s 。",
-                pad, good, Math.round((1f - CREW_REDUCTION_MULT) * 100f) + "%");
-        tooltip.addPara("- 无法与 %s 同时安装。", pad, bad, receiverName);
+        tooltip.addPara("%s 覆盖范围内装备 %s 的友舰将维持峰值与战备，并持续回复 %s 。",
+                pad, new Color[]{hl, hl, hl}, "#", receiverName, "备弹");
+        tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl}, "#", "不兼容", receiverName);
     }
 }

@@ -98,16 +98,19 @@ public class Moci_HighScatterAmp extends BaseHullMod {
 										  ShipAPI ship, float width, boolean isForModSpec) {
 		float pad = Moci_HullmodTooltip.PAD;
 		float opad = Moci_HullmodTooltip.OPAD;
+		Color hl = Misc.getHighlightColor();
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
 
-		tooltip.addPara("重构全舰幅能回路以专精光束破盾压制。", pad);
-		tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
-		tooltip.addPara("- 主动排散速度提高 %s ，光束武器对护盾造成 %s 。",
-				pad, new Color[]{good, good}, Math.round(VENT_BONUS) + "%", "100%硬幅能");
-		tooltip.addPara("- 光束武器转向速度降低 %s 。", pad, bad, Math.round(BEAM_TURN_PENALTY) + "%");
-		tooltip.addPara("- 无法与 %s 、 %s 同时安装。",
-				pad, new Color[]{bad, bad},
+		tooltip.addPara("辛达强权的最新科技成果，对全舰幅能系统进行彻底改造使其完全服务于光束武器，其昂贵造价足以武装一整支舰队。该改装曾用于辛达瑞亚之狮的座舰，以象征其威严的光束向这片星域耀武扬威。", pad);
+		tooltip.addPara("主动排散速度提高 %s ，光束武器转向速度降低 %s 。",
+				opad, new Color[]{good, bad}, Math.round(VENT_BONUS) + "%", Math.round(BEAM_TURN_PENALTY) + "%");
+		tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+		tooltip.addPara("%s 光束武器对护盾造成 %s 的 %s 。",
+				pad, new Color[]{hl, good, hl}, "#", "100%", "硬幅能");
+		tooltip.addPara("%s %s %s 和 %s 。",
+				pad, new Color[]{hl, bad, hl, hl},
+				"#", "不兼容",
 				Moci_HullmodTooltip.getModName("advancedoptics", "先进光学器件"),
 				Moci_HullmodTooltip.getModName("high_scatter_amp", "高散射增幅器"));
 	}

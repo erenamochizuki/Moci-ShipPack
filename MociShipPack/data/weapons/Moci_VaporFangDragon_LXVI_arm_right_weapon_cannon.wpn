@@ -1,0 +1,40 @@
+{
+  "id": "Moci_VaporFangDragon_LXVI_arm_right_weapon_cannon",
+  "specClass": "projectile",
+  "type": "BALLISTIC",
+  "size": "MEDIUM",
+  "projectileSpecId": "heavymauler_shot",
+  "fireSoundTwo": "heavy_mauler_fire",
+  "barrelMode": "ALTERNATING",
+  "turretSprite": "graphics/ships/VIII/VaporFangDragon/arms/Moci_VaporFangDragon_LXVI_arm_right_weapon_cannon.png",
+  "turretOffsets": [
+    69,
+    -8
+  ],
+  "turretAngleOffsets": [
+    0
+  ],
+  "hardpointSprite": "graphics/ships/VIII/VaporFangDragon/arms/Moci_VaporFangDragon_LXVI_arm_right_weapon_cannon.png",
+  "hardpointOffsets": [
+    69,
+    -8
+  ],
+  "hardpointAngleOffsets": [
+    0
+  ],
+  "animationType": "MUZZLE_FLASH",
+  "muzzleFlashSpec": {
+    "length": 36,
+    "spread": 13,
+    "particleSizeMin": 12,
+    "particleSizeRange": 5,
+    "particleDuration": 0.14,
+    "particleCount": 10,
+    "particleColor": [
+      255,
+      181,
+      85,
+      230
+    ]
+  }
+}

@@ -36,6 +36,7 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.SettingsAPI;
 import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.campaign.listeners.ListenerManagerAPI;
+import com.fs.starfarer.api.campaign.listeners.ShipRecoveryListener;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.combat.EngagementResultAPI;
@@ -46,6 +47,9 @@ import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
 import com.fs.starfarer.api.impl.campaign.rulecmd.salvage.SalvageEntity;
 import data.scripts.Moci_bounty_plugin;
 import data.scripts.impl.Moci_CombatLootListener;
+import data.scripts.combatsquad.Moci_CombatSquadBattleListener;
+import data.scripts.shipboardai.Moci_ShipboardAIBattleListener;
+import org.moci.mechlib.core.MechLibPlugin;
 
 public class CombatLootRegression {
     static final String LOW = "Moci_Vorttear", MID = "Moci_Mournscale", HIGH = "Moci_Dracaryx";
@@ -87,6 +91,11 @@ public class CombatLootRegression {
                 List<Object> found = new ArrayList<>();
                 for (Object o : managed) if (((Class<?>)a[0]).isInstance(o)) found.add(o);
                 return found;
+            }
+            if (n.equals("addListener")) {
+                if (a.length != 2 || !Boolean.TRUE.equals(a[1]))
+                    throw new AssertionError("battle listener must be transient in the alternate manager");
+                managed.add(a[0]);
             }
             if (n.equals("removeListener")) managed.remove(a[0]);
             return null;
@@ -201,24 +210,47 @@ public class CombatLootRegression {
         register.invoke(plugin);
         eq(1, temporary.size(), "load restores exactly one transient listener");
     }
-    static void experienceRegistration(Class<? extends CampaignEventListener> type, String method) throws Exception {
-        Moci_bounty_plugin plugin = new Moci_bounty_plugin();
-        Method register = (method.equals("installSquadListener") ? org.moci.mechlib.core.MechLibPlugin.class : Moci_bounty_plugin.class).getDeclaredMethod(method);
+    static void experienceRegistration(Class<? extends CampaignEventListener> type,
+            Object plugin, String method) throws Exception {
+        Method register = plugin.getClass().getDeclaredMethod(method);
         register.setAccessible(true);
-        int other = Global.getSector().getAllListeners().size();
+        // 1.3.2 added a companion campaign listener. Since 1.3.3 the same instance also handles recovery.
+        Class<?> composite = plugin instanceof MechLibPlugin &&
+                MechLibPlugin.class.getResource("CompositeEngagementListener.class") != null
+                ? Class.forName("org.moci.mechlib.core.CompositeEngagementListener") : null;
+        boolean recovery = composite != null && ShipRecoveryListener.class.isAssignableFrom(composite);
+        var others = new ArrayList<>(Global.getSector().getAllListeners());
+        var otherManaged = new ArrayList<>(managed);
         var old = type.getConstructor().newInstance();
         persistent.add(old);
         persistent.add(type.getConstructor().newInstance());
         managed.add(old);
-        register.invoke(plugin);
-        register.invoke(plugin);
-        eq(1, Global.getSector().getAllListeners().stream().filter(type::isInstance).count(), method + " new game then load");
-        eq(0, persistent.stream().filter(type::isInstance).count(), method + " persisted into save");
-        eq(0, managed.stream().filter(type::isInstance).count(), method + " alternate list");
-        temporary.removeIf(type::isInstance);
-        register.invoke(plugin);
-        eq(1, temporary.stream().filter(type::isInstance).count(), method + " reloaded");
-        eq(other + 1, Global.getSector().getAllListeners().size(), method + " preserve other listeners");
+        for (String phase : List.of("new game", "repeat", "reload")) {
+            if (phase.equals("reload")) {
+                temporary.removeIf(type::isInstance);
+                if (composite != null) {
+                    temporary.removeIf(composite::isInstance);
+                    managed.removeIf(composite::isInstance);
+                }
+            }
+            // MechLib's onNewGame and onGameLoad share the same battle registration routine.
+            register.invoke(plugin);
+            String label = method + " " + phase;
+            var all = Global.getSector().getAllListeners();
+            eq(1, temporary.stream().filter(type::isInstance).count(), label + " transient");
+            eq(0, persistent.stream().filter(type::isInstance).count(), label + " persisted into save");
+            eq(0, managed.stream().filter(type::isInstance).count(), label + " alternate list");
+            eq(others.size() + (composite == null ? 1 : 2), all.size(), label + " campaign count");
+            eq(otherManaged.size() + (recovery ? 1 : 0), managed.size(), label + " manager count");
+            if (!all.containsAll(others) || !managed.containsAll(otherManaged))
+                throw new AssertionError(label + " removed unrelated listeners");
+            if (composite != null) {
+                var companions = temporary.stream().filter(composite::isInstance).toList();
+                eq(1, companions.size(), label + " composite transient");
+                if (recovery && managed.stream().noneMatch(listener -> listener == companions.get(0)))
+                    throw new AssertionError(label + " recovery must use the campaign listener instance");
+            }
+        }
     }
     static EngagementResultAPI round(BattleAPI battle, FleetMemberAPI member, boolean playerFlag,
                                      CombatDamageData damage) {
@@ -378,8 +410,8 @@ public class CombatLootRegression {
         }));
         sector();
         registration();
-        experienceRegistration(data.scripts.combatsquad.Moci_CombatSquadBattleListener.class, "installSquadListener");
-        experienceRegistration(data.scripts.shipboardai.Moci_ShipboardAIBattleListener.class, "registerShipboardAIBattleListener");
+        experienceRegistration(Moci_CombatSquadBattleListener.class, new MechLibPlugin(), "onNewGame");
+        experienceRegistration(Moci_ShipboardAIBattleListener.class, new Moci_bounty_plugin(), "registerShipboardAIBattleListener");
         pursuitExperience();
         battleRewards();
         addedFactionRewards();
@@ -390,12 +422,12 @@ public class CombatLootRegression {
 """
 
 
-def main():
+def main(mechlib_jar=ROOT.parent / "MechLib/jars/MechLib.jar"):
     config_path = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "starsector-projects/moci.json"
     config = json.loads(config_path.read_text(encoding="utf-8-sig"))
     # The production build uses the same bound JDK; dependencies remain local and read-only.
     java_home = Path(config.get("jdkHome", "C:/Program Files/Java/jdk-17"))
-    dependencies = [ROOT / "target/classes", ROOT.parent / "MechLib/jars/MechLib.jar", *sorted((ROOT / "lib").glob("*.jar")),
+    dependencies = [ROOT / "target/classes", mechlib_jar, *sorted((ROOT / "lib").glob("*.jar")),
                     *sorted((ROOT / "lib97").glob("*.jar"))]
     with tempfile.TemporaryDirectory(prefix="moci-loot-") as folder:
         work = Path(folder)

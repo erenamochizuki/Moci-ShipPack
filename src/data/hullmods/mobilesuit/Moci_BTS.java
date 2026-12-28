@@ -74,7 +74,7 @@ public class Moci_BTS extends BaseHullMod {
 		Color gray = Misc.getGrayColor();
 		String dmg = "+" + (int) Math.round(DAMAGE_BONUS) + "%";
 
-		tooltip.addPara("经王牌协同作战训练，擅长锁定更大体型目标的弱点并予以致命打击。", pad);
+		tooltip.addPara("经由王牌驾驶员之间的协同作战，机体擅长找到更大机体的弱点并一击毙命。", pad);
 		tooltip.addSectionHeading("越级伤害加成", Alignment.MID, opad);
 		Moci_HullmodTooltip.beginTable(tooltip, width,
 				"自身舰级", 0.30f,
@@ -85,6 +85,5 @@ public class Moci_BTS extends BaseHullMod {
 		tooltip.addRow(Alignment.MID, hl, "巡洋舰", Alignment.MID, hl, "主力舰", Alignment.MID, good, dmg);
 		tooltip.addRow(Alignment.MID, gray, "主力舰", Alignment.MID, gray, "无更高级目标", Alignment.MID, gray, "0%");
 		tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
-		tooltip.addPara("- 仅对舰级严格高于自身的敌方常规舰船生效。", opad, hl);
 	}
 } 

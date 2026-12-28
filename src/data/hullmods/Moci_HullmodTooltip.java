@@ -25,6 +25,10 @@ public final class Moci_HullmodTooltip {
     private static final Color FALLBACK_BRIGHT = new Color(170, 222, 255);
     private static final Color WARN_TEXT = new Color(255, 150, 150, 255);
     private static final Color WARN_BG = new Color(200, 0, 0, 150);
+    private static final Color PHASE_TEXT = new Color(195, 175, 215, 255);
+    private static final Color PHASE_BG = new Color(82, 62, 108, 150);
+    private static final Color SYSTEM_TEXT = new Color(151, 255, 0, 255);
+    private static final Color SYSTEM_BG = new Color(160, 255, 0, 50);
 
     private Moci_HullmodTooltip() {}
 
@@ -46,6 +50,14 @@ public final class Moci_HullmodTooltip {
 
     public static void addWarningHeading(TooltipMakerAPI tooltip, String title, float pad) {
         tooltip.addSectionHeading(title, WARN_TEXT, WARN_BG, Alignment.MID, pad);
+    }
+
+    public static void addPhaseSectionHeading(TooltipMakerAPI tooltip, String title, float pad) {
+        tooltip.addSectionHeading(title, PHASE_TEXT, PHASE_BG, Alignment.MID, pad);
+    }
+
+    public static void addSystemSectionHeading(TooltipMakerAPI tooltip, String title, float pad) {
+        tooltip.addSectionHeading(title, SYSTEM_TEXT, SYSTEM_BG, Alignment.MID, pad);
     }
 
     public static void addPlayerSectionHeading(TooltipMakerAPI tooltip, String title, float pad) {

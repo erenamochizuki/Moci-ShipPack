@@ -30,6 +30,10 @@
         "mociYamatoImpact": {
             "smoothFringe": "graphics/fx/beamfringeb.png"
         },
+        "mociFields": {
+            "signal": "graphics/fx/Moci_gravity_signal.png",
+            "mist": "graphics/fx/Moci_minovsky_mist.png"
+        },
         "mociBurst": {
             "core": "graphics/fx/Moci_burst_core.png",
             "glow": "graphics/fx/Moci_burst_glow.png",

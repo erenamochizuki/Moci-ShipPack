@@ -60,9 +60,9 @@ public final class PenelopeAgilityHullmod extends BaseHullMod {
         tooltip.addRow(Alignment.MID, hl, "加速 / 减速", Alignment.MID, hl, "200 / 110", Alignment.MID, good, "1.5倍 / 1.08倍");
         tooltip.addRow(Alignment.MID, hl, "转速 / 转向", Alignment.MID, hl, "40°/秒 / 100", Alignment.MID, good, "+15 / 1.2倍");
         tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
-        tooltip.addPara("- 原生照射光束与离散光束弹伤害额外降低 %s 。", opad, good, "35%");
-        tooltip.addPara("- 双臂米加粒子炮与 %s 枚导弹三波齐射侧重持续火力，回转与急停 %s 柯西。",
-                pad, new Color[]{hl, bad}, "64", "弱于");
+        tooltip.addPara("%s 原生照射光束与离散光束弹伤害额外降低 %s 。", opad, new Color[]{hl, good}, "#", "35%");
+        tooltip.addPara("%s 双臂米加粒子炮与 %s 枚导弹三波齐射侧重持续火力，回转与急停 %s 柯西。",
+                pad, new Color[]{hl, hl, bad}, "#", "64", "弱于");
     }
     public static boolean isPenelope(ShipHullSpecAPI spec) {
         if (spec == null) return false;

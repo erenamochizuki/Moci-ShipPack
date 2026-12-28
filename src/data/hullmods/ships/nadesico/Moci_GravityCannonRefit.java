@@ -65,15 +65,14 @@ public class Moci_GravityCannonRefit extends BaseHullMod {
         float pad = Moci_HullmodTooltip.PAD;
         float opad = Moci_HullmodTooltip.OPAD;
         Color hl = Misc.getHighlightColor();
-        Color good = Misc.getPositiveHighlightColor();
 
         tooltip.addPara("为 %s 换装舰首 %s ，射程与耗能沿用标准炮组。",
-                pad, new Color[]{hl, good}, "抚子(B)", "重力波炮·引力奔流");
-        tooltip.addSectionHeading("聚束特性", Alignment.MID, opad);
-        tooltip.addPara("- 五束平行引力子流汇为一道持续光束，充能时于炮口形成 %s 。",
-                pad, hl, "吸积奇点");
-        tooltip.addPara("- 照射命中期间在目标表面持续蓄能，收炮时于末次命中点 %s 。",
-                pad, good, "坍缩爆开");
-        tooltip.addPara("- 拆除本插件即可换回默认 %s 。", pad, hl, "重力冲击");
+                pad, new Color[]{hl, hl}, "抚子(B)", "重力波炮·引力奔流");
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addPara("%s 五束平行引力子流汇为一道持续光束，充能时于炮口形成 %s 。",
+                pad, new Color[]{hl, hl}, "#", "吸积奇点");
+        tooltip.addPara("%s 照射命中期间在目标表面持续蓄能，收炮时于末次命中点 %s 。",
+                pad, new Color[]{hl, hl}, "#", "坍缩爆开");
+        tooltip.addPara("%s 拆除本插件即可换回默认 %s 。", pad, new Color[]{hl, hl}, "#", "重力冲击");
     }
 }

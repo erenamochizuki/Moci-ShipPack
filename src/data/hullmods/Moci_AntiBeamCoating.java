@@ -65,11 +65,14 @@ public class Moci_AntiBeamCoating extends BaseLogisticsHullMod {
 										  ShipAPI ship, float width, boolean isForModSpec) {
 		float pad = Moci_HullmodTooltip.PAD;
 		float opad = Moci_HullmodTooltip.OPAD;
+		Color hl = Misc.getHighlightColor();
 		Color good = Misc.getPositiveHighlightColor();
 
-		tooltip.addPara("在舰体表面涂覆特种抗光束折射涂层，显著削弱高能光束与恒星辐射威慑。", pad);
-		tooltip.addSectionHeading("涂层效果", Alignment.MID, opad);
-		tooltip.addPara("- 舰船受到的光束武器伤害降低 %s 。", pad, good, Math.round(BEAM_DAMAGE_MULT * 100f) + "%");
-		tooltip.addPara("- 完全免疫 %s 与太阳风暴等恒星环境伤害。", pad, good, "日冕");
+		tooltip.addPara("在舰船表面涂覆特殊抗光束涂层，使低功率光束难以造成有效伤害，并抵御恒星环境辐射。", pad);
+		tooltip.addPara("舰船受到的光束武器伤害降低 %s 。",
+				opad, good, Math.round(BEAM_DAMAGE_MULT * 100f) + "%");
+		tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+		tooltip.addPara("%s 完全免疫 %s 与太阳风暴等恒星环境伤害。",
+				pad, new Color[]{hl, hl}, "#", "日冕");
 	}
 }

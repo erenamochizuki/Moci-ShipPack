@@ -85,13 +85,13 @@ Moci_OmegaEngine extends BaseHullMod {
         Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
 
-        tooltip.addPara("展现非同寻常的 %s 特性，兼顾护盾硬幅能耗散与远程火力投射。", pad, hl, "Omega");
-        tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
-        tooltip.addPara("- 护盾开启时允许以 %s 正常耗散速率耗散硬幅能。", pad, good, HARD_FLUX_DISSIPATION_PERCENT + "%");
-        tooltip.addPara("- 基础射程低于 %s 的武器射程提升至 %s 。",
-                pad, new Color[]{hl, good}, "" + (int) MIN_WEAPON_RANGE, "" + (int) MIN_WEAPON_RANGE);
-        tooltip.addPara("- 实弹武器弹丸速度提高 %s 。", pad, good, (int) PROJECTILE_SPEED_BONUS + "%");
-        tooltip.addPara("- 出击舰载机自动搭载 %s 级 AI 核心指挥。", pad, hl, "7");
+        tooltip.addPara("舰船表现出非同寻常的 %s 特性。", pad, hl, "Omega");
+        tooltip.addPara("实弹武器弹丸速度提高 %s 。", opad, good, (int) PROJECTILE_SPEED_BONUS + "%");
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addPara("%s 护盾开启时允许以 %s 正常耗散速率耗散硬幅能。", pad, new Color[]{hl, good}, "#", HARD_FLUX_DISSIPATION_PERCENT + "%");
+        tooltip.addPara("%s 基础射程不足 %s 的武器提升至 %s 。",
+                pad, new Color[]{hl, hl, good}, "#", "" + (int) MIN_WEAPON_RANGE, "" + (int) MIN_WEAPON_RANGE);
+        tooltip.addPara("%s 出击舰载机自动搭载 %s 级 AI 核心指挥。", pad, new Color[]{hl, hl}, "#", "7");
     }
 
 

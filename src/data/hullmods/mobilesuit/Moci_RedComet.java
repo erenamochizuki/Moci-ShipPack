@@ -74,17 +74,18 @@ public class Moci_RedComet extends BaseHullMod {
 	public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
 		float pad = Moci_HullmodTooltip.PAD;
 		float opad = Moci_HullmodTooltip.OPAD;
+		Color hl = Misc.getHighlightColor();
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
 
-		tooltip.addPara("王牌专属引擎调校，解锁推进系统全部上限并全程保持最高战速。", pad);
+		tooltip.addPara("高超的驾驶技术允许驾驶员解锁引擎的最大限制，始终保持在最高战速。", pad);
 		tooltip.addSectionHeading("王牌特化", Alignment.MID, opad);
-		tooltip.addPara("- 最高航速提高 %s ，机动性(加减速与转向)提高 %s 。",
-				pad, new Color[]{good, good},
+		tooltip.addPara("%s 最高航速提高 %s ，机动性提高 %s 。",
+				pad, new Color[]{hl, good, good}, "#",
 				(int) Math.round(SPEED_BONUS) + "%",
 				(int) Math.round(MANEUVER_BONUS) + "%");
-		tooltip.addPara("- 任意幅能水平下始终触发 %s 。", pad, good, "零幅能加速");
-		tooltip.addPara("- 无法与 %s 同时安装。", pad, bad,
+		tooltip.addPara("%s 任意幅能水平下始终触发 %s 。", pad, new Color[]{hl, hl}, "#", "零幅能加速");
+		tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl}, "#", "不兼容",
 				Moci_HullmodTooltip.getModName("safetyoverrides", "安全协议超驰"));
 
 		tooltip.addSectionHeading("赤色彗星的传说", Alignment.MID, opad);

@@ -69,17 +69,18 @@ public class Moci_Syunran_hullmod2 extends BaseHullMod {
                                           ShipAPI ship, float width, boolean isForModSpec) {
         float pad = Moci_HullmodTooltip.PAD;
         float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("经时间裂隙与波动跃迁淬炼的强化舰体结构，赋予极强生存与损管韧性。", pad);
-        tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
-        tooltip.addPara("- 船体结构值提高 %s ，战损后不会解体且必定可打捞。",
-                pad, good, (int) REINFORCED_HULL_BONUS + "%");
-        tooltip.addPara("- 结构受损造成的船员伤亡降低 %s 。",
-                pad, good, (int) CASUALTY_REDUCTION + "%");
-        tooltip.addPara("- 无法与 %s 、 %s 同时安装。",
-                pad, new Color[]{bad, bad},
+        tooltip.addPara("战略性撤退后的春兰陷落于时间裂隙中，船员们凭借着强大的意志再次启动了波动跃迁。在跃迁与时间裂隙的作用下，春兰的舰体受到了来自波动引擎的巨大强化。", pad);
+        tooltip.addPara("船体结构值提高 %s ，结构受损造成的船员伤亡降低 %s 。",
+                opad, new Color[]{good, good}, (int) REINFORCED_HULL_BONUS + "%", (int) CASUALTY_REDUCTION + "%");
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addPara("%s 战损后不会解体且 %s 可打捞。",
+                pad, new Color[]{hl, good}, "#", "必定");
+        tooltip.addPara("%s %s %s 和 %s 。",
+                pad, new Color[]{hl, bad, hl, hl}, "#", "不兼容",
                 Moci_HullmodTooltip.getModName(HullMods.REINFORCEDHULL, "强化舱壁"),
                 Moci_HullmodTooltip.getModName(HullMods.BLAST_DOORS, "防爆气密门"));
     }

@@ -129,7 +129,7 @@ public class Moci_FlanaganInstituteDialogPlugin implements InteractionDialogPlug
 
     private void showMain(boolean withIntro) {
         if (withIntro) {
-            text.addPara(Moci_TextLoader.getText("code_Moci_FlanaganInstituteDialogPlugin", "t007", "每次强化人培育需要消耗 %s 个 Alpha Core。培育完成后，目标会获得强化人技能，可无视米诺夫斯基粒子的干扰效果，但不会获得新人类的时流能力。"),
+            text.addPara(Moci_TextLoader.getText("code_Moci_FlanaganInstituteDialogPlugin", "t007", "每次强化人培育需要消耗 %s 个 Alpha Core。培育完成后，目标会获得强化人技能，可免受米诺夫斯基粒子的射程惩罚。亲自驾驶时还能手动开启 1.375 倍时流。"),
                     Misc.getTextColor(), Misc.getHighlightColor(), String.valueOf(ALPHA_CORE_COST), Moci_TextLoader.getText("code_Moci_FlanaganInstituteDialogPlugin", "t008", "强化人"));
         }
 

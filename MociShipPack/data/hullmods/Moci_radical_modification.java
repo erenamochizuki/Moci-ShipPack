@@ -54,19 +54,17 @@ public class Moci_radical_modification
 										  ShipAPI ship, float width, boolean isForModSpec) {
 		float pad = 3f;
 		float opad = 10f;
+		Color hl = Misc.getHighlightColor();
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
 
 		tooltip.addPara("拆除大量装甲与保护结构以增设能源管线并减重，换取更高的幅能与机动。", pad);
-		tooltip.addSectionHeading("强化收益", Alignment.MID, opad);
-		tooltip.addPara("- 幅能容量与幅能耗散提高 %s 。", pad, good, Math.round(FLUX_BONUS) + "%");
-		tooltip.addPara("- 最高航速提高 %s ，加减速与转向机动性提高 %s 。",
+		tooltip.addPara("幅能容量与幅能耗散提高 %s 。", opad, good, Math.round(FLUX_BONUS) + "%");
+		tooltip.addPara("最高航速提高 %s ，加减速与转向机动性提高 %s 。",
 				pad, new Color[]{good, good},
 				Math.round(SPEED_BONUS) + "%",
 				Math.round(3f * SPEED_BONUS) + "%");
-
-		tooltip.addSectionHeading("结构代价", Alignment.MID, opad);
-		tooltip.addPara("- 船体结构与装甲值降低 %s ，护盾受到的伤害增加 %s 。",
+		tooltip.addPara("船体结构与装甲值降低 %s ，护盾受到的伤害增加 %s 。",
 				pad, new Color[]{bad, bad},
 				Math.round(SHIELD_BONUS) + "%",
 				Math.round(SHIELD_BONUS) + "%");

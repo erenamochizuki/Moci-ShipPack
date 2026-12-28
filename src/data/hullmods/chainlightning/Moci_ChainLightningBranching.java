@@ -66,12 +66,12 @@ public class Moci_ChainLightningBranching extends BaseHullMod {
         int decayPct = Math.round(Moci_ChainLightningCapacitor.BRANCHING_DAMAGE_DECAY * 100f);
         int threshBonus = (int) Moci_ChainLightningCapacitor.BRANCHING_DAMAGE_THRESHOLD_BONUS;
 
-        tooltip.addPara("%s 的多目标调谐模块，显著强化连锁弹跳规模与末端伤害维持。", pad, hl, capName);
-        tooltip.addSectionHeading("调谐效果", Alignment.MID, opad);
-        tooltip.addPara("- 弹跳次数增加 %s ，单次弹跳伤害衰减降低至 %s 。",
-                pad, new Color[]{good, good}, bounceBonus + "次", decayPct + "%");
-        tooltip.addPara("- 每点伤害充能所需实际伤害提高 %s 。",
-                pad, bad, threshBonus + "点");
-        tooltip.addPara("- 无法与 %s 同时安装。", pad, bad, overloadName);
+        tooltip.addPara("%s 的调谐插件，增加闪电链的弹跳次数并降低弹跳伤害衰减。", pad, hl, capName);
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addPara("%s 弹跳次数增加 %s ，单次弹跳伤害衰减降低至 %s 。",
+                pad, new Color[]{hl, good, good}, "#", bounceBonus + "次", decayPct + "%");
+        tooltip.addPara("%s 每点伤害充能所需实际伤害提高 %s 。",
+                pad, new Color[]{hl, bad}, "#", threshBonus + "点");
+        tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl}, "#", "不兼容", overloadName);
     }
 }

@@ -45,12 +45,11 @@ public class Moci_ZeroWeaponEffect extends BaseHullMod {
         Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
 
-        tooltip.addPara("零式原型火控与协同供弹模块，全面提升全武备射速并补齐近程射程短板。", pad);
-        tooltip.addSectionHeading("武装特性", Alignment.MID, opad);
-        tooltip.addPara("- 所有实弹、能量与导弹武器射速提高 %s 。", pad, good, (int) WEAPON_BONUS + "%");
-        tooltip.addPara("- 基础射程低于 %s 的武器，其基础射程直接提升至 %s 。",
-                pad, new Color[]{hl, good}, (int) MIN_WEAPON_RANGE + "su", (int) MIN_WEAPON_RANGE + "su");
-        tooltip.addPara("- 战斗中具备 %s 碰撞判定，可自由穿越友方常规舰船。", pad, good, "战机级");
+        tooltip.addPara("所有实弹、能量与导弹武器射速提高 %s 。", pad, good, (int) WEAPON_BONUS + "%");
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addPara("%s 基础射程不足 %s 的武器提升至 %s 。",
+                pad, new Color[]{hl, hl, good}, "#", String.valueOf((int) MIN_WEAPON_RANGE), String.valueOf((int) MIN_WEAPON_RANGE));
+        tooltip.addPara("%s 战斗中具备 %s 碰撞判定，可穿越友方常规舰船。", pad, new Color[]{hl, hl}, "#", "战机级");
     }
 
     @Override

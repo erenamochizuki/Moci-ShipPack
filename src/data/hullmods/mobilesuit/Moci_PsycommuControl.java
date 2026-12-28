@@ -49,13 +49,12 @@ public final class Moci_PsycommuControl extends BaseHullMod {
         Color bad = Misc.getNegativeHighlightColor();
 
         tip.addPara("面向 %s 的脑波操控与感知系统，将意念直连机体与武器。", pad, hl, "NewType");
-        tip.addSectionHeading("船插效果", Alignment.MID, opad);
-        tip.addPara("- 峰值时间提高 %s ，但战备(CR)衰减速率加快 %s 。",
-                pad, new Color[]{good, bad}, PEAK + "%", DECAY + "%");
-        tip.addPara("- 武器转向速度提高 %s ，显著增强自动瞄准与点防提前量。",
-                pad, good, TRACKING + "%");
-        tip.addPara("- 所有非装饰武器均具备 %s 能力。", pad, good, "点防御");
-        tip.addPara("- 加减速、转向加速度与机体行动响应速度提高 %s 。",
-                pad, good, CONTROL + "%");
+        tip.addPara("峰值时间提高 %s ，战备(CR)衰减速率加快 %s 。",
+                opad, new Color[]{good, bad}, PEAK + "%", DECAY + "%");
+        tip.addPara("武器转向速度提高 %s ，加减速、转向加速度与机体行动响应速度提高 %s 。",
+                pad, new Color[]{good, good}, TRACKING + "%", CONTROL + "%");
+        tip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tip.addPara("%s 所有武器均具备 %s 能力，并提升自动瞄准与点防提前量精度。",
+                pad, new Color[]{hl, hl}, "#", "点防御");
     }
 }

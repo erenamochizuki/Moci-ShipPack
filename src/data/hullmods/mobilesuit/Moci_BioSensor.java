@@ -51,14 +51,4 @@ public class Moci_BioSensor extends Moci_PsycommuSystem {
     protected Color getCapitalEngineBaseColor() {
         return BIO_HALO_COLOR;
     }
-
-    @Override
-    protected Color getHeadingTextColor() {
-        return new Color(211, 150, 255, 255);
-    }
-
-    @Override
-    protected Color getHeadingBackgroundColor() {
-        return new Color(156, 70, 255, 50);
-    }
 }

@@ -85,7 +85,7 @@
 
 在 `ship_data.csv` 的 `Moci_excelsior` 行改 `phase cost` 和 `phase upkeep`。**与武器表不同，这是引擎原生带符号的幅能变化。** 默认启动为 0，持续为 −0.25，即每秒消耗基础容量 5000 的 25%（按本舰时间计算，实测 1250 点/秒）。启动、退出门槛在 `Moci_excelsiorphase.system`，不是额外扣费。若改门槛也要更新 [说明](../MociShipPack/data/strings/descriptions.csv)。
 
-[相位驱动系统](../src/data/hullmods/Moci_PhaseDrive.java) 在相位期间取最近一艘存活敌舰的舰心距离。忽略战机、逃生舱、友方和残骸，多舰同时靠近只取最近一艘。在 400 点以内，每靠近 100 点，原生相位维持消耗降低 12.5%，当前最高航速提高 12.5%。两项上限均为 50%。离开范围或退相后清除这两项修正。此效果不改变启动门槛、自然耗散、时间流速或光束转化率。
+[相位驱动系统](../src/data/hullmods/Moci_PhaseDrive.java) 在相位期间取最近一艘存活敌舰的双方碰撞半径间距（相切或重叠时记为 0）。忽略战机、逃生舱、友方和残骸，多舰同时靠近只取最近一艘。间距在 400 点以内时，每靠近 100 点，原生相位维持消耗降低 12.5%，当前最高航速提高 12.5%。两项上限均为 50%。离开范围或退相后清除这两项修正。此效果不改变启动门槛、自然耗散、时间流速或光束转化率。
 
 [相位脚本](../src/data/shipsystems/scripts/phase/Moci_ExcelsiorPhaseStats.java) 使用 `BaseShipSystemScript.apply/unapply`。续航读取 `getFluxPerUse()`、`getFluxPerSecond()`、自然耗散和当前软硬幅能；只有引擎扣除相位幅能。0.98a 可能暂时把硬幅能扣到零以下，脚本仅纠正这一栏。
 
