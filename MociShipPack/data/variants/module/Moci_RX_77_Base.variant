@@ -1,0 +1,31 @@
+{
+    "displayName": "Base",
+    "fluxCapacitors": 0,
+    "fluxVents": 0,
+    "goalVariant": false,
+    "hullId": "Moci_RX_77",
+    "hullMods": [],
+    "permaMods": [],
+    "sMods": [],
+    "suppressedMods": [],
+    "variantId": "Moci_RX_77_Base",
+    "weaponGroups": [
+        {
+            "autofire": false,
+            "mode": "LINKED",
+            "weapons": {
+                "SHOULDERWEAPON_R_SOURCE": "Moci_RX_77_shoulder_cannon",
+                "SHOULDERWEAPON_L_SOURCE": "Moci_RX_77_shoulder_cannon"
+            }
+        },
+        {
+            "autofire": true,
+            "mode": "LINKED",
+            "weapons": {
+                "ARM_R_SOURCE": "Moci_RX_77_arm_right_rifle"
+            }
+        }
+    ],
+    "wings": [],
+    "modules": []
+}

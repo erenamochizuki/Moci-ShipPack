@@ -34,22 +34,30 @@ public final class UnicornNtdStats implements AutoCloseable {
     private final List<MagnumChange> magnums=new ArrayList<>();
     private boolean closed;
 
+    static boolean isMainBody(ShipAPI ship) {
+        return ship != null && !ship.isStationModule() && ship.getParentStation() == null
+                && !ship.isFighter() && !ship.isDrone() && ship.getHullSpec() != null;
+    }
+
     /** Exact body/base/D-parent identities, never a prefix match that includes shields. */
     public static boolean supports(ShipAPI ship) {
-        if (ship == null || ship.isStationModule() || ship.getParentStation() != null
-                || ship.isFighter() || ship.isDrone() || ship.getHullSpec() == null) return false;
+        if (!isMainBody(ship)) return false;
+        ShipHullSpecAPI hull = ship.getHullSpec();
+        if (matches(hull)) return true;
         Set<ShipHullSpecAPI> seen = Collections.newSetFromMap(new IdentityHashMap<>());
-        ArrayDeque<ShipHullSpecAPI> pending = new ArrayDeque<>(); pending.add(ship.getHullSpec());
+        ArrayDeque<ShipHullSpecAPI> pending = new ArrayDeque<>(); pending.add(hull);
         for (int count = 0; count < 8 && !pending.isEmpty(); count++) {
             ShipHullSpecAPI spec = pending.removeFirst();
             if (!seen.add(spec)) continue;
-            if (member(spec.getHullId()) || member(spec.getBaseHullId())
-                    || member(spec.getDParentHullId())) return true;
+            if (spec != hull && matches(spec)) return true;
             ShipHullSpecAPI base = spec.getBaseHull(), parent = spec.getDParentHull();
             if (base != null && !seen.contains(base)) pending.addLast(base);
             if (parent != null && !seen.contains(parent)) pending.addLast(parent);
         }
         return false;
+    }
+    private static boolean matches(ShipHullSpecAPI hull) {
+        return member(hull.getHullId()) || member(hull.getBaseHullId()) || member(hull.getDParentHullId());
     }
     private static boolean member(String id){return id!=null&&HULL_IDS.contains(id);}
 

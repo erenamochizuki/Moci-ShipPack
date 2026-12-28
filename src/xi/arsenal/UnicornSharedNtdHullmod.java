@@ -13,6 +13,7 @@ import data.subsystems.Moci_NTDSubsystem;
 import java.awt.Color;
 import java.util.List;
 import org.magiclib.subsystems.MagicSubsystem;
+import org.moci.mechlib.api.AuraManager;
 import org.magiclib.subsystems.MagicSubsystemsManager;
 
 /** Exact replacement registration point; original Moci remains the animation/effect superclass. */
@@ -27,13 +28,14 @@ public final class UnicornSharedNtdHullmod extends BaseHullMod {
         if (engine.getCustomData().containsKey(UNAVAILABLE)) return;
         try {
             UnicornNtdEnhancement.ensure(engine);
-            UnicornNtdResonance.register(ship);
         }
         catch (RuntimeException | LinkageError failure) {
             // 战斗中的装备不会变，装不上就不会自己好：只试一次，这一场不再重试。
             engine.getCustomData().put(UNAVAILABLE, Boolean.TRUE);
             Global.getLogger(UnicornSharedNtdHullmod.class).warn("[MOCI-NTD] NTD 叠加层安装失败，本场战斗不再重试", failure);
+            return;
         }
+        AuraManager.register(ship, UnicornNtdEnhancement.RX0);
     }
     @Override public void applyEffectsAfterShipCreation(ShipAPI ship,String id){
         // NTD 电子战的按键：MagicLib 子系统热键，LunaLib「NTD 电子战键（独角兽）」可改。只在战斗里挂，整备界面不用。

@@ -1,0 +1,52 @@
+{
+    "displayName": "Base",
+    "fluxCapacitors": 0,
+    "fluxVents": 0,
+    "goalVariant": false,
+    "hullId": "Moci_Aestivalis_Super_Frigate",
+    "hullMods": [],
+    "permaMods": [],
+    "sMods": [],
+    "suppressedMods": [],
+    "variantId": "Moci_Aestivalis_Super_Frigate_Base",
+    "weaponGroups": [
+        {
+            "autofire": false,
+            "mode": "LINKED",
+            "weapons": {
+                "ARM_R_SOURCE": "Moci_Aestivalis_Super_arm_railcannon"
+            }
+        },
+        {
+            "autofire": false,
+            "mode": "LINKED",
+            "weapons": {
+                "ARM_L_SOURCE": "Moci_Aestivalis_Gekiganflare"
+            }
+        },
+        {
+            "autofire": true,
+            "mode": "LINKED",
+            "weapons": {
+                "BACKPACK_SOURCE": "Moci_Aestivalis_EX_missile_launcher"
+            }
+        },
+        {
+            "autofire": true,
+            "mode": "LINKED",
+            "weapons": {
+                "HEAD_SOURCE": "Moci_Aestivalis_Gekiganbeam"
+            }
+        },
+        {
+            "autofire": true,
+            "mode": "LINKED",
+            "weapons": {
+                "SHOULDERWEAPON_L_SOURCE": "Moci_Aestivalis_Super_arm_machinegun_left",
+                "SHOULDERWEAPON_R_SOURCE": "Moci_Aestivalis_Super_arm_machinegun_right"
+            }
+        }
+    ],
+    "wings": [],
+    "modules": []
+}

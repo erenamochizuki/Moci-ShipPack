@@ -4,17 +4,11 @@
   "hullSize": "CRUISER",
   "spriteName": "graphics/ships/VIII/Renhai/Moci_Renhai.png",
   "style": "HIGH_TECH",
-  "height": 223,
-  "width": 157,
-  "center": [
-    78.5,
-    99.5
-  ],
+  "height": 226,
+  "width": 176,
+  "center": [88, 101],
   "collisionRadius": 135,
-  "shieldCenter": [
-    12,
-    0
-  ],
+  "shieldCenter": [12, 0],
   "shieldRadius": 135,
   "viewOffset": 0,
   "builtInMods": [
@@ -33,11 +27,8 @@
       "type": "SYNERGY",
       "mount": "TURRET",
       "arc": 150,
-      "angle": 56.5,
-      "locations": [
-        -2.5,
-        15.5
-      ]
+      "angle": 48,
+      "locations": [-10, 32]
     },
     {
       "id": "WS0002",
@@ -45,11 +36,8 @@
       "type": "SYNERGY",
       "mount": "TURRET",
       "arc": 150,
-      "angle": -56.5,
-      "locations": [
-        -2.5,
-        -15.5
-      ]
+      "angle": -48,
+      "locations": [-10, -32]
     },
     {
       "id": "WS0003",
@@ -58,10 +46,7 @@
       "mount": "HARDPOINT",
       "arc": 5,
       "angle": 0,
-      "locations": [
-        29.5,
-        0
-      ]
+      "locations": [54, -0]
     },
     {
       "id": "WS0004",
@@ -70,10 +55,7 @@
       "mount": "HIDDEN",
       "arc": 5,
       "angle": -42.5,
-      "locations": [
-        10,
-        -42.5
-      ]
+      "locations": [20.5, -41]
     },
     {
       "id": "WS0005",
@@ -82,10 +64,7 @@
       "mount": "HIDDEN",
       "arc": 5,
       "angle": 42.5,
-      "locations": [
-        10,
-        42.5
-      ]
+      "locations": [20.5, 41]
     },
     {
       "id": "WS0006",
@@ -94,10 +73,7 @@
       "mount": "HIDDEN",
       "arc": 5,
       "angle": -48,
-      "locations": [
-        7,
-        -45
-      ]
+      "locations": [15.5, -44]
     },
     {
       "id": "WS0007",
@@ -106,10 +82,7 @@
       "mount": "HIDDEN",
       "arc": 5,
       "angle": 48,
-      "locations": [
-        7,
-        45
-      ]
+      "locations": [15.5, 44]
     },
     {
       "id": "WS0008",
@@ -117,11 +90,8 @@
       "type": "MISSILE",
       "mount": "HIDDEN",
       "arc": 5,
-      "angle": -45,
-      "locations": [
-        3,
-        -47.5
-      ]
+      "angle": 0,
+      "locations": [-6, -49.5]
     },
     {
       "id": "WS0009",
@@ -129,11 +99,8 @@
       "type": "MISSILE",
       "mount": "HIDDEN",
       "arc": 5,
-      "angle": 45,
-      "locations": [
-        3,
-        47.5
-      ]
+      "angle": -0,
+      "locations": [-6, 49.5]
     },
     {
       "id": "LB 1",
@@ -143,18 +110,12 @@
       "arc": 360,
       "angle": 0,
       "locations": [
-        -49.5,
-        -30.5,
-        -49.5,
-        -27,
-        -47,
-        -27.5,
-        -46.5,
-        -31,
-        -44,
-        -28.5,
-        -44,
-        -32
+        -37, -36,
+        -38.5, -34.5,
+        -34, -39,
+        -35.5, -37.5,
+        -32.5, -40.5,
+        -31, -42
       ]
     },
     {
@@ -165,117 +126,101 @@
       "arc": 360,
       "angle": 0,
       "locations": [
-        -48,
-        31,
-        -48,
-        28,
-        -46,
-        31,
-        -45.5,
-        28.5,
-        -44,
-        31,
-        -43.5,
-        28
+        -35, 37,
+        -38, 34,
+        -32, 40,
+        -33.5, 38.5,
+        -30.5, 41.5,
+        -36.5, 35.5
       ]
     }
   ],
   "engineSlots": [
     {
-      "location": [
-        -68.5,
-        10.5
-      ],
-      "length": 23,
-      "width": 12,
+      "location": [-61, 48],
+      "length": 34,
+      "width": 13,
       "angle": 180,
-      "contrailSize": 12,
+      "contrailSize": 13,
       "style": "HIGH_TECH"
     },
     {
-      "location": [
-        -68.5,
-        -10.5
-      ],
-      "length": 23,
-      "width": 12,
+      "location": [-61, -48],
+      "length": 34,
+      "width": 13,
       "angle": -180,
-      "contrailSize": 12,
+      "contrailSize": 13,
       "style": "HIGH_TECH"
     },
     {
-      "location": [
-        -69.5,
-        -10.5
-      ],
-      "length": 8.5,
-      "width": 3,
+      "location": [-75, -23],
+      "length": 23.5,
+      "width": 11,
       "angle": -180,
-      "contrailSize": 3,
+      "contrailSize": 11,
       "style": "CUSTOM",
-      "styleId": "COBRA_BOMBER"
+      "styleId": "DWELLER"
     },
     {
-      "location": [
-        -69.5,
-        10.5
-      ],
-      "length": 8.5,
-      "width": 3,
+      "location": [-75, 23],
+      "length": 23.5,
+      "width": 11,
       "angle": 180,
-      "contrailSize": 3,
+      "contrailSize": 11,
       "style": "CUSTOM",
-      "styleId": "COBRA_BOMBER"
+      "styleId": "DWELLER"
+    },
+    {
+      "location": [-32, -72],
+      "length": 32.553898,
+      "width": 16.154703,
+      "angle": -130.5,
+      "contrailSize": 16.154703,
+      "style": "CUSTOM",
+      "styleId": "DWELLER"
+    },
+    {
+      "location": [-32, 72],
+      "length": 32.553898,
+      "width": 16.154703,
+      "angle": 130.5,
+      "contrailSize": 16.154703,
+      "style": "CUSTOM",
+      "styleId": "DWELLER"
     }
   ],
   "bounds": [
-    -97,
-    1,
-    -83,
-    17,
-    -59,
-    23,
-    -64,
-    32,
-    -52,
-    43,
-    -55,
-    46,
-    -53,
-    52,
-    -23,
-    66,
-    24,
-    74,
-    5,
-    52,
-    25,
-    39,
-    122,
-    6,
-    122,
-    -6,
-    25,
-    -39,
-    5,
-    -52,
-    24,
-    -74,
-    -23,
-    -66,
-    -53,
-    -52,
-    -55,
-    -46,
-    -52,
-    -43,
-    -64,
-    -32,
-    -59,
-    -23,
-    -83,
-    -17,
-    -97,
-    -1
+    -98, 2,
+    -75.5, 7.5,
+    -75.5, 26.5,
+    -60.5, 43.5,
+    -67.5, 50.5,
+    -66.5, 53.5,
+    -28.5, 74.5,
+    -23.5, 74.5,
+    -18.5, 71.5,
+    16.5, 86.5,
+    22.5, 86.5,
+    22.5, 84.5,
+    -7.5, 57.5,
+    22.5, 40.5,
+    117.5, 12.5,
+    122.5, 7.5,
+    122.5, -7.5,
+    117.5, -12.5,
+    22.5, -40.5,
+    -7.5, -57.5,
+    22.5, -84.5,
+    22.5, -86.5,
+    16.5, -86.5,
+    -18.5, -71.5,
+    -23.5, -74.5,
+    -28.5, -74.5,
+    -66.5, -53.5,
+    -67.5, -50.5,
+    -60.5, -43.5,
+    -75.5, -26.5,
+    -75.5, -7.5,
+    -98, -2
   ]
 }

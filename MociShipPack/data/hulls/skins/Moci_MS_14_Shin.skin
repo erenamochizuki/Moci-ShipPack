@@ -1,6 +1,7 @@
 {
 	"baseHullId":"Moci_MS_14",
 	"skinHullId":"Moci_MS_14_Shin",
+	"shieldEfficiency":1.2,
 	"hullName":"勇士(白狼)",
 	"incompatibleWithBaseHull":false, # for the autofit dialog
 	"descriptionId":"Moci_MS_14",

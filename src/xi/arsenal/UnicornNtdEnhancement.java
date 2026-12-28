@@ -5,6 +5,7 @@ import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.input.InputEventAPI;
 import data.subsystems.Moci_NTDSubsystem;
 import java.util.*;
+import org.moci.mechlib.api.AuraManager;
 import org.magiclib.subsystems.MagicSubsystem;
 import org.magiclib.subsystems.MagicSubsystemsManager;
 
@@ -14,7 +15,11 @@ public final class UnicornNtdEnhancement implements AutoCloseable, data.scripts.
     public static final String OWNER_KEY = KEY + ".owner";
     /** Legacy binary constant: the new actual backlash is uptime-scaled,not fixed20. */
     @Deprecated public static final float FATIGUE_SECONDS = 20f;
-    public static final int MAX_ACTORS = 128, MAX_SCAN_CANDIDATES = 512;
+    public static final int MAX_ACTORS = 128;
+    // Both sides and repeated models count. Resolve hull ancestry only when a main body joins.
+    static final AuraManager.Presence RX0 = AuraManager.presence("moci.ntd.rx0",
+            UnicornNtdStats::supports, ship -> !ship.wasRemoved() && UnicornNtdStats.isMainBody(ship));
+    private List<ShipAPI> roster = List.of();
     private final Map<ShipAPI, Actor> actors = new IdentityHashMap<>();
     private final Map<String, Object> facts = new LinkedHashMap<>();
     private CombatEngineAPI engine;
@@ -24,10 +29,8 @@ public final class UnicornNtdEnhancement implements AutoCloseable, data.scripts.
     private MociWeaponTargetBindings weaponBindings;
     private PsychoframeEnhancement psychoframe;
     private VentingMissileRepulsion ventingMissileRepulsion;
-    private boolean closed, duplicate;
-    private int cursor;
-    private float scanCountdown;
-    private long frames, scanned, capacitySkips, fatigueStarts;
+    private boolean closed, duplicate, hasInactiveActors;
+    private long frames, rosterUpdates, capacitySkips, fatigueStarts;
     private int resonanceLiveMainCount;
 
     private static final class Actor {
@@ -35,6 +38,7 @@ public final class UnicornNtdEnhancement implements AutoCloseable, data.scripts.
         final UnicornNtdStats stats;
         final UnicornMagnumModes magnum;
         final Map<String, Object> facts = new LinkedHashMap<>();
+        boolean participating = true;
         Moci_NTDSubsystem ntd;
         final UnicornNtdBacklash backlash=new UnicornNtdBacklash();
         float refreshCountdown,localTime;
@@ -103,14 +107,12 @@ public final class UnicornNtdEnhancement implements AutoCloseable, data.scripts.
         if (engine.isCombatOver() || Global.getCombatEngine() != engine) { close(); return; }
         if (!Float.isFinite(amount) || amount < 0f) throw new IllegalArgumentException("Invalid NTD frame amount");
         if (engine.isPaused()) { hud(); return; }
-        frames++; scanCountdown -= amount;
+        frames++;
         weaponBindings.advance(amount);
-        if (scanCountdown <= 0f) { scan(); scanCountdown = .1f; }
-        resonanceLiveMainCount=UnicornNtdResonance.count(engine);
+        syncActors(AuraManager.members(engine, RX0));
         List<ShipAPI> operational = new ArrayList<>();
-        for (Iterator<Actor> iterator = actors.values().iterator(); iterator.hasNext();) {
-            Actor actor=iterator.next();ShipAPI ship=actor.ship;
-            if(!live(ship)){actor.magnum.close();actor.stats.close();if(actor.ntd instanceof UnicornToggleNtdSubsystem own)own.close();iterator.remove();continue;}
+        for (Actor actor : actors.values()) {
+            ShipAPI ship = actor.ship;
             float multiplier=ship.getMutableStats().getTimeMult().getModifiedValue();
             if(!Float.isFinite(multiplier)||multiplier<0)throw new IllegalStateException("Invalid Unicorn local time");
             float step=amount*multiplier;actor.localTime+=step;actor.refreshCountdown-=amount;
@@ -120,9 +122,10 @@ public final class UnicornNtdEnhancement implements AutoCloseable, data.scripts.
                 actor.refreshCountdown=.25f;
             }
             UnicornToggleNtdSubsystem toggle=actor.ntd instanceof UnicornToggleNtdSubsystem own?own:null;
+            boolean resonating = actor.participating && resonanceLiveMainCount >= 2;
             boolean beganBacklash=false;
             if(toggle!=null){
-                toggle.setRuntimeLocks(resonanceLiveMainCount>=2,actor.backlash.remaining()>0,resonanceLiveMainCount);
+                toggle.setRuntimeLocks(resonating,actor.backlash.remaining()>0,resonanceLiveMainCount);
                 toggle.forceOutForOverload();
                 beganBacklash=actor.backlash.begin(ship,toggle.pollShutdown());
                 if(beganBacklash){fatigueStarts++;actor.facts.put("fatigueStartedLocalTime",actor.localTime);actor.facts.remove("fatigueEndedLocalTime");}
@@ -132,8 +135,8 @@ public final class UnicornNtdEnhancement implements AutoCloseable, data.scripts.
             if(before>0&&actor.backlash.remaining()<=0)actor.facts.put("fatigueEndedLocalTime",actor.localTime);
             actor.backlash.suppressAndMaintain(ship);
             if(toggle!=null){
-                toggle.setRuntimeLocks(resonanceLiveMainCount>=2,actor.backlash.remaining()>0,resonanceLiveMainCount);
-                if(resonanceLiveMainCount>=2)toggle.requestResonanceOn();
+                toggle.setRuntimeLocks(resonating,actor.backlash.remaining()>0,resonanceLiveMainCount);
+                if(resonating)toggle.requestResonanceOn();
             }
             MagicSubsystem.State state=actor.ntd==null?null:actor.ntd.getCurrentState();
             boolean on=state==MagicSubsystem.State.IN||state==MagicSubsystem.State.ACTIVE||state==MagicSubsystem.State.OUT;
@@ -170,21 +173,46 @@ public final class UnicornNtdEnhancement implements AutoCloseable, data.scripts.
         if(!closed&&!duplicate&&engine!=null){Actor actor=actors.get(engine.getPlayerShip());if(actor!=null)actor.magnum.processInputPreCoreControls(inputs);}
     }
 
-    private void scan() {
-        List<ShipAPI> ships = engine.getShips(); int count = ships.size();
-        if (count == 0) { cursor = 0; return; }
-        int budget = Math.min(count, MAX_SCAN_CANDIDATES), start = Math.floorMod(cursor, count);
-        for (int i = 0; i < budget; i++) {
-            ShipAPI ship = ships.get((start + i) % count); scanned++;
-            if (!live(ship) || !UnicornNtdStats.supports(ship) || actors.containsKey(ship)) continue;
+    // A new snapshot also detects a same-frame replacement with an unchanged count.
+    private void syncActors(List<ShipAPI> current) {
+        boolean refill = current != roster;
+        if (!refill && !hasInactiveActors) return;
+        if (refill) {
+            for (Actor actor : actors.values()) actor.participating = false;
+            for (ShipAPI ship : current) {
+                Actor existing = actors.get(ship);
+                if (existing != null) existing.participating = true;
+            }
+            roster = current;
+            resonanceLiveMainCount = current.size();
+            rosterUpdates++;
+        }
+
+        // Temporary fighter/module status suspends resonance. Keep the native toggle and backlash
+        // clock until the ship actually leaves, even if the roster no longer reports changes.
+        hasInactiveActors = false;
+        for (Iterator<Actor> it = actors.values().iterator(); it.hasNext();) {
+            Actor actor = it.next();
+            if (actor.participating) continue;
+            ShipAPI ship = actor.ship;
+            if (ship.isAlive() && !ship.isHulk() && !ship.wasRemoved() && engine.isEntityInPlay(ship)) {
+                hasInactiveActors = true;
+                continue;
+            }
+            actor.magnum.close();
+            actor.stats.close();
+            if (actor.ntd instanceof UnicornToggleNtdSubsystem own) own.close();
+            it.remove();
+            refill = true;
+        }
+        if (!refill) return;
+        for (ShipAPI ship : current) {
+            if (actors.containsKey(ship)) continue;
             if (actors.size() >= MAX_ACTORS) { capacitySkips++; continue; }
             actors.put(ship, new Actor(ship));
         }
-        cursor = (start + budget) % count;
     }
-    private boolean live(ShipAPI ship) {
-        return ship != null && ship.isAlive() && !ship.isHulk() && engine.isEntityInPlay(ship);
-    }
+
     public static Moci_NTDSubsystem findNtd(ShipAPI ship) {
         List<MagicSubsystem> systems = MagicSubsystemsManager.getSubsystemsForShipCopy(ship);
         if (systems == null) return null;
@@ -240,14 +268,14 @@ public final class UnicornNtdEnhancement implements AutoCloseable, data.scripts.
         String resonance=resonanceLiveMainCount>=2?"自动展开并锁定开关":"单机：允许手动关闭";
         if(player.getFluxTracker().isOverloaded())resonance="过载阻断重启，恢复后再判定";
         else if(fatigue>0)resonance="反噬未结束，共振重启等待";
-        if(resonanceLiveMainCount>=2)engine.maintainStatusForPlayerShip(KEY+".resonance","graphics/icons/hullsys/temporal_shell.png","精神感应共振 · "+resonanceLiveMainCount+"台",resonance,resonanceLiveMainCount>=2);
+        if(actor.participating && resonanceLiveMainCount>=2)engine.maintainStatusForPlayerShip(KEY+".resonance","graphics/icons/hullsys/temporal_shell.png","精神感应共振 · "+resonanceLiveMainCount+"台",resonance,resonanceLiveMainCount>=2);
         boolean interferenceOn=fatigue<=0&&actor.ntd!=null&&actor.ntd.isAwakened()
                 &&(state==MagicSubsystem.State.IN||state==MagicSubsystem.State.ACTIVE)&&actor.ntd.getCurrentEffectLevel()>=.8f&&!player.getFluxTracker().isOverloaded();
         if(interferenceOn)engine.maintainStatusForPlayerShip(KEY+".interference","graphics/icons/hullsys/temporal_shell.png",
                 "NTD：干扰 · "+(interferenceOn?"生效":"未生效"),interferenceOn?"极限机动 / 马格南火控 / 电子压制":"NT-D展开到位后自动生效",false);
     }
     private void publish() {
-        facts.put("closed", closed); facts.put("frames", frames); facts.put("scanCandidates", scanned);
+        facts.put("closed", closed); facts.put("frames", frames); facts.put("rosterUpdates", rosterUpdates);
         facts.put("capacitySkips", capacitySkips); facts.put("maxActors", MAX_ACTORS);
         facts.put("fatigueStarts", fatigueStarts);facts.put("resonanceLiveMainCount",resonanceLiveMainCount);
         facts.put("actors", actors.values().stream().map(actor -> actor.facts).toList());
@@ -271,6 +299,8 @@ public final class UnicornNtdEnhancement implements AutoCloseable, data.scripts.
         for (AutoCloseable resource : resources) try { resource.close(); }
         catch (Throwable error) { if (error instanceof VirtualMachineError fatal) throw fatal; if (failure == null) failure = error; else failure.addSuppressed(error); }
         actors.clear();
+        roster = List.of();
+        resonanceLiveMainCount = 0;
         if (engine != null && engine.getCustomData().get(OWNER_KEY) == this) engine.getCustomData().remove(OWNER_KEY);
         data.scripts.combat.Moci_CombatBus.unregister(this);
         publish();

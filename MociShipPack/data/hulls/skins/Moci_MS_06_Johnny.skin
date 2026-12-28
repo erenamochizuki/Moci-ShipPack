@@ -1,6 +1,7 @@
 {
 	"baseHullId":"Moci_MS_06",
 	"skinHullId":"Moci_MS_06_Johnny",
+	"shieldEfficiency":1.2,
 	"hullName":"扎古(真红闪电)",
 	"incompatibleWithBaseHull":false, # for the autofit dialog
 	"descriptionId":"Moci_MS_06",

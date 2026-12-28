@@ -1,6 +1,7 @@
 {
 	"baseHullId":"Moci_MS_06",
 	"skinHullId":"Moci_MS_06_leader_Axe",
+	"shieldEfficiency":1.2,
 	"hullName":"扎古(巴尼)",
 	"incompatibleWithBaseHull":false, # for the autofit dialog
 	"descriptionId":"Moci_MS_06",
