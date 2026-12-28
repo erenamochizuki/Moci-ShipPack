@@ -1,6 +1,6 @@
 # Moci 的随意之作 · Moci ShipPack
 
-适用于 Starsector 0.98a。中文发布包位于 `MociShipPack/`，源码和构建说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。[下载 Beta5.3 中文安装包](https://github.com/erenamochizuki/Moci-ShipPack/releases/tag/vBeta5.3)。请同时安装 [MechLib 1.3.3](https://github.com/erenamochizuki/MechLib/releases/tag/v1.3.3)（最低 1.3.1）、[贴膜盾前置 1.1.0](https://github.com/erenamochizuki/Moci-FilmShield/releases/tag/v1.1.0)、LazyLib、MagicLib、BoxUtil、GraphicsLib 及其依赖。升级前请备份存档，完整替换本体和旧版贴膜盾目录，每个 Mod 只保留一份。
+适用于 Starsector 0.98a。中文发布包位于 `MociShipPack/`，源码和构建说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。[下载 Beta5.3 中文安装包](https://github.com/erenamochizuki/Moci-ShipPack/releases/tag/vBeta5.3)。该公开版依赖 MechLib 1.3.3。工作区下一版将使用[MechLib 1.4.0 光环 API](https://github.com/erenamochizuki/MechLib/releases/tag/v1.4.0)。请同时安装[贴膜盾前置 1.1.1](https://github.com/erenamochizuki/Moci-FilmShield/releases/tag/v1.1.1)、LazyLib、MagicLib、BoxUtil、GraphicsLib 及其依赖。升级前请备份存档，完整替换本体和旧版贴膜盾目录，每个 Mod 只保留一份。
 
 ## Beta5.3 更新
 
