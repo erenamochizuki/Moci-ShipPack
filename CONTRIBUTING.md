@@ -19,7 +19,7 @@
 
 - **JDK 17**（`release 17`）。用 JDK 21 编译产物也能运行，但会少一批 `Outer$1` 合成类，和正式发布的 jar 不一致，建议统一用 17。
 - **Maven 3.8+**。
-- **[MechLib 1.4.0](https://github.com/erenamochizuki/MechLib/releases/tag/v1.4.0) 或兼容后续版**。船包使用 `AtmosphereAPI`、`FunnelAPI` 和 `FunnelSortieStats`。先构建同级 `../MechLib` 工程，或将相应的 `MechLib.jar` 放入 `lib/`。可用 `-Dmoci.mechlib.jar=D:/path/to/MechLib.jar` 覆盖。游戏安装时同时更新 MechLib 的 JAR 和数据。内容注册见 `MociShipPack/data/config/mechlib/`，详见 MechLib 的 `docs/接入指南.md`。
+- **[MechLib 1.4.1](https://github.com/erenamochizuki/MechLib/releases/tag/v1.4.1) 或兼容后续版**。船包使用 `AtmosphereAPI`、`FunnelAPI` 和 `FunnelSortieStats`。先构建同级 `../MechLib` 工程，或将相应的 `MechLib.jar` 放入 `lib/`。可用 `-Dmoci.mechlib.jar=D:/path/to/MechLib.jar` 覆盖。游戏安装时同时更新 MechLib 的 JAR 和数据。内容注册见 `MociShipPack/data/config/mechlib/`，详见 MechLib 的 `docs/接入指南.md`。
 - **Starsector 0.98a**，并安装这些前置 mod：LazyLib、MagicLib、LunaLib、GraphicsLib、BoxUtil、Nexerelin、**独立版 Moci的贴膜盾前置 1.1.1**（`moci_filmshield`，须包含 `ShieldProfile.Builder.nativeShieldArc` 接口）。
 
 ## 构建

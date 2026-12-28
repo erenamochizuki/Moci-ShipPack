@@ -1,14 +1,15 @@
 # Moci 的随意之作 · Moci ShipPack
 
-适用于 Starsector 0.98a。中文发布包位于 `MociShipPack/`，源码和构建说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。[下载 Beta5.3 中文安装包](https://github.com/erenamochizuki/Moci-ShipPack/releases/tag/vBeta5.3)。该公开版依赖 MechLib 1.3.3。工作区下一版将使用[MechLib 1.4.0 光环 API](https://github.com/erenamochizuki/MechLib/releases/tag/v1.4.0)。请同时安装[贴膜盾前置 1.1.1](https://github.com/erenamochizuki/Moci-FilmShield/releases/tag/v1.1.1)、LazyLib、MagicLib、BoxUtil、GraphicsLib 及其依赖。升级前请备份存档，完整替换本体和旧版贴膜盾目录，每个 Mod 只保留一份。
+适用于 Starsector 0.98a。中文发布包位于 `MociShipPack/`，源码和构建说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。[下载 Beta5.4 中文安装包](https://github.com/erenamochizuki/Moci-ShipPack/releases/tag/vBeta5.4)。请同时安装 [MechLib 1.4.1](https://github.com/erenamochizuki/MechLib/releases/tag/v1.4.1)、[贴膜盾前置 1.1.1](https://github.com/erenamochizuki/Moci-FilmShield/releases/tag/v1.1.1)、LazyLib、MagicLib、BoxUtil、GraphicsLib 及其依赖。升级前请备份存档，完整替换本体和旧版贴膜盾目录，每个 Mod 只保留一份。
 
-## Beta5.3 更新
+## Beta5.4 更新
 
 - 斩魂者加入动态披风、四式武器组和试机装配。雾牙龙提供三种机体、十二套预设，可在装配界面轮换武装。
 - 手操巴巴托斯时，出招表随当前招式显示后续输入。巨锤命中且尾刃可用时会提示按住 S 再点右键追击。
 - 崇高无匹调整相位吸收、近炸防御与自动分流的幅能预算。手动分流仍可冒险。“逆流”试飞将被击毁的增援计入结算。
 - 米诺夫斯基粒子散布增加云层和跨区伤害判定。重力波天线和接收器增加覆盖边界与供能标记，修正后装接收器内置强化判定。
-- 整理船插说明和参数表，修正 GN 力场回复数值显示，接入贴膜盾前置 1.1.0 的盾击判定。
+- 整理船插说明和参数表，修正 GN 力场回复数值显示，接入贴膜盾前置 1.1.1 的盾击判定。
+- 接入 MechLib 1.4.1 的通用光环、战斗身份和舰船查询 API。队长机、NTD 共振、返航整备、起飞母舰和炮塔停靠统一使用共享管理入口。
 
 ## Beta5.2 更新
 
