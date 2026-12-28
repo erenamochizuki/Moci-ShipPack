@@ -1,0 +1,276 @@
+{
+  "hullName": "雾牙龙·LXVI",
+  "hullId": "Moci_VaporFangDragon_LXVI",
+  "hullSize": "FRIGATE",
+  "spriteName": "graphics/ships/VIII/VaporFangDragon/body/VaporFangDragon_LXVI_body.png",
+  "style": "HIGH_TECH",
+  "height": 150,
+  "width": 114,
+  "center": [
+    57,
+    75
+  ],
+  "collisionRadius": 56,
+  "shieldCenter": [
+    -5,
+    0
+  ],
+  "shieldRadius": 64,
+  "viewOffset": 0,
+  "builtInMods": [
+    "Moci_legion_VIII_shrouded_lab",
+    "automated",
+    "advancedshieldemitter",
+    "Moci_VaporFangDragon_WeaponSwap"
+  ],
+  "builtInWeapons": {
+    "LEGS": "Moci_VaporFangDragon_LXVI_legs",
+    "TAIL": "Moci_VaporFangDragon_LXVI_tail",
+    "ARM_L": "Moci_VaporFangDragon_LXVI_arm_left",
+    "SHIELD_L": "Moci_VaporFangDragon_LXVI_arm_left_shield",
+    "BODY": "Moci_VaporFangDragon_LXVI_body",
+    "BACKPACK": "Moci_VaporFangDragon_LXVI_backpack",
+    "COVER": "Moci_VaporFangDragon_LXVI_cover",
+    "SHOULDER_L": "Moci_VaporFangDragon_LXVI_shoulder_left",
+    "SHOULDER_R": "Moci_VaporFangDragon_LXVI_shoulder_right",
+    "HEAD": "Moci_VaporFangDragon_LXVI_head"
+  },
+  "weaponSlots": [
+    {
+      "id": "LEGS",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 0,
+      "angle": 0,
+      "locations": [
+        0,
+        0
+      ],
+      "renderOrderMod": 0
+    },
+    {
+      "id": "TAIL",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 0,
+      "angle": 0,
+      "locations": [
+        -53.5,
+        0
+      ],
+      "renderOrderMod": 1
+    },
+    {
+      "id": "ARM_L",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 90,
+      "angle": 0,
+      "locations": [
+        2,
+        15
+      ],
+      "renderOrderMod": 2
+    },
+    {
+      "id": "SHIELD_L",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 0,
+      "angle": 0,
+      "locations": [
+        2,
+        15
+      ],
+      "renderOrderMod": 3
+    },
+    {
+      "id": "ARM_R_SOURCE",
+      "size": "MEDIUM",
+      "type": "BUILT_IN",
+      "mount": "TURRET",
+      "arc": 90,
+      "angle": 0,
+      "locations": [
+        2,
+        -15
+      ],
+      "renderOrderMod": 2
+    },
+    {
+      "id": "ARM_L_SOURCE",
+      "size": "SMALL",
+      "type": "BUILT_IN",
+      "mount": "TURRET",
+      "arc": 90,
+      "angle": 0,
+      "locations": [
+        2,
+        15
+      ],
+      "renderOrderMod": 3
+    },
+    {
+      "id": "BODY",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 0,
+      "angle": 0,
+      "locations": [
+        0,
+        0
+      ],
+      "renderOrderMod": 4
+    },
+    {
+      "id": "BACKPACK",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 0,
+      "angle": 0,
+      "locations": [
+        -20,
+        0
+      ],
+      "renderOrderMod": 5
+    },
+    {
+      "id": "COVER",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 0,
+      "angle": 0,
+      "locations": [
+        -20,
+        0
+      ],
+      "renderOrderMod": 6
+    },
+    {
+      "id": "SHOULDER_L",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 0,
+      "angle": 0,
+      "locations": [
+        12,
+        12
+      ],
+      "renderOrderMod": 7
+    },
+    {
+      "id": "SHOULDERWEAPON_L",
+      "size": "SMALL",
+      "type": "BUILT_IN",
+      "mount": "TURRET",
+      "arc": 20,
+      "angle": 0,
+      "locations": [
+        11,
+        17
+      ],
+      "renderOrderMod": 8
+    },
+    {
+      "id": "SHOULDER_R",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 0,
+      "angle": 0,
+      "locations": [
+        12,
+        -12
+      ],
+      "renderOrderMod": 7
+    },
+    {
+      "id": "SHOULDERWEAPON_R",
+      "size": "SMALL",
+      "type": "BUILT_IN",
+      "mount": "TURRET",
+      "arc": 20,
+      "angle": 0,
+      "locations": [
+        11,
+        -17
+      ],
+      "renderOrderMod": 8
+    },
+    {
+      "id": "HEAD",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 90,
+      "angle": 0,
+      "locations": [
+        16,
+        0
+      ],
+      "renderOrderMod": 9
+    }
+  ],
+  "engineSlots": [
+    {
+      "location": [
+        -27,
+        20
+      ],
+      "length": 21,
+      "width": 6,
+      "angle": 158,
+      "contrailSize": 4,
+      "style": "HIGH_TECH"
+    },
+    {
+      "location": [
+        -27,
+        -20
+      ],
+      "length": 21,
+      "width": 6,
+      "angle": 202,
+      "contrailSize": 4,
+      "style": "HIGH_TECH"
+    }
+  ],
+  "bounds": [
+    24,
+    0,
+    19,
+    -23,
+    8,
+    -31,
+    -12,
+    -34,
+    -33,
+    -47,
+    -43,
+    -29,
+    -27,
+    -11,
+    -22,
+    0,
+    -27,
+    11,
+    -43,
+    29,
+    -33,
+    47,
+    -12,
+    34,
+    8,
+    31,
+    19,
+    23
+  ]
+}

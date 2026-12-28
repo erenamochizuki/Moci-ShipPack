@@ -22,6 +22,9 @@ public class Moci_TailConfigRegistry {
         // ShroudedDragon 配置
         registerShroudedDragon();
         registerHoarShroudDragon();
+        registerVaporFangDragon("VaporFangDragon");
+        registerVaporFangDragon("VaporFangDragon_LXVI");
+        registerVaporFangDragon("VaporFangDragon_VIII");
         
         // Black Selena 配置
         registerBlackSelena();
@@ -67,6 +70,18 @@ public class Moci_TailConfigRegistry {
         );
         
         configs.put(config.shipId, config);
+    }
+
+    private static void registerVaporFangDragon(String model) {
+        String[] paths = new String[8];
+        for (int i = 0; i < paths.length; i++) {
+            paths[i] = "graphics/ships/VIII/VaporFangDragon/tails/" + model + "_tail_0" + i + ".png";
+        }
+        // 原画根部在中心后方 14 像素，前七节总长 67，尾尖从第 49 像素开始。
+        String hull = "Moci_" + model;
+        configs.put(hull, new Moci_TailConfig(hull, "TAIL", paths.length, paths,
+                new Vector2f(-14f, 0f), 0.73f, 0.14f, 0f,
+                40f, 12f, 4f, 10f, 8f, 12f, 0.3f, 35f));
     }
 
     private static void registerHoarShroudDragon() {

@@ -87,15 +87,15 @@ public class Moci_Yamato_hullmod1 extends BaseHullMod {
         boolean sMod = ship != null && isSMod(ship);
         int rate = sMod ? HEAL_S : HEAL;
 
-        tooltip.addPara("搭载活性再生装甲涂层，脱离受击后自动修复受损甲面。", pad);
-        tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
-        tooltip.addPara("- 连续 %s 未受伤害后，每秒修复初始装甲上限的 %s 。",
-                pad, new Color[]{hl, good}, NO_DAMAGE + "秒", rate + "%");
-        tooltip.addPara("- 装甲受到的 %s 伤害增加 %s 。",
-                pad, new Color[]{hl, bad}, "动能", ARMOR_K_DANAGE_TAKEN + "%");
+        tooltip.addPara("这种具有活性的特殊装甲与常规护甲截然不同，脱离交火后可自行修复受损甲面。", pad);
+        tooltip.addPara("装甲受到的 %s 伤害增加 %s 。",
+                opad, new Color[]{hl, bad}, "动能", ARMOR_K_DANAGE_TAKEN + "%");
         if (!sMod) {
-            tooltip.addPara("- 每月维护补给消耗增加 %s 。", pad, bad, SUPPLY_PM + "%");
+            tooltip.addPara("每月维护补给消耗增加 %s 。", pad, bad, SUPPLY_PM + "%");
         }
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addPara("%s 连续 %s 未受伤害后，每秒修复初始装甲上限的 %s 。",
+                pad, new Color[]{hl, hl, good}, "#", NO_DAMAGE + "秒", rate + "%");
     }
 
     private static class selfHealListener implements AdvanceableListener, DamageTakenModifier {

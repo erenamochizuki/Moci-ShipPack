@@ -103,20 +103,21 @@ public class Moci_Yamato_hullmod2 extends BaseHullMod {
                                           ShipAPI ship, float width, boolean isForModSpec) {
         float pad = Moci_HullmodTooltip.PAD;
         float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
         boolean sMod = ship != null && isSMod(ship);
         int dmg = sMod ? WEAPON_DAMAGE_INCREASE_S : WEAPON_DAMAGE_INCREASE;
 
-        tooltip.addPara("展开高维波动能量向推进与武备直接供能，换取极致的动力与火力输出。", pad);
-        tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
-        tooltip.addPara("- 最高航速、加减速与转向加速度提高 %s 。", pad, good, MANEUVER_INCREASE + "%");
-        tooltip.addPara("- 实弹与能量武器伤害提高 %s 。", pad, good, dmg + "%");
-        tooltip.addPara("- %s 完全失效。", pad, bad, "零幅能加速");
+        tooltip.addPara("波动引擎的核心能够将卷曲为卡拉比-丘流形态的紧密高维度展开，在此过程中释放出庞大的能量与超光速粒子，直接向推进系统与武器供能。", pad);
+        tooltip.addPara("最高航速、加减速与转向加速度提高 %s ，实弹与能量武器伤害提高 %s 。",
+                opad, new Color[]{good, good}, MANEUVER_INCREASE + "%", dmg + "%");
         if (!sMod) {
-            tooltip.addPara("- 每月维护补给消耗增加 %s 。", pad, bad, SUPPLY_PM + "%");
+            tooltip.addPara("每月维护补给消耗增加 %s 。", pad, bad, SUPPLY_PM + "%");
         }
-        tooltip.addPara("- 无法与 %s 同时安装。", pad, bad,
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl}, "#", "禁用", "零幅能加速");
+        tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl}, "#", "不兼容",
                 Moci_HullmodTooltip.getModName(HullMods.AUXILIARY_THRUSTERS, "辅助推进器"));
     }
 

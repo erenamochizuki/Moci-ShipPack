@@ -46,11 +46,11 @@ public class Moci_NTDSubsystem extends MagicSubsystem {
     
     // ========== 效果参数 ==========
     private static final float DEFAULT_SPEED_BONUS = 50f; // 默认速度提升（平直）
-    private static final float DEFAULT_ACCEL_BONUS = 50f; // 默认加速度提升（百分比）
-    private static final float DEFAULT_DECEL_BONUS = 50f; // 默认减速度提升（百分比）
-    private static final float DEFAULT_TURN_ACCEL_BONUS = 50f; // 默认转向加速度提升（百分比）
-    private static final float DEFAULT_MAX_TURN_RATE_FLAT_BONUS = 15f; // 默认最大转向速度平直加成
-    private static final float DEFAULT_MAX_TURN_RATE_PERCENT_BONUS = 100f; // 默认最大转向速度百分比加成
+    private static final float DEFAULT_ACCEL_BONUS = 15f; // 默认加速度提升（百分比）
+    private static final float DEFAULT_DECEL_BONUS = 15f; // 默认减速度提升（百分比）
+    private static final float DEFAULT_TURN_ACCEL_BONUS = 15f; // 默认转向加速度提升（百分比）
+    private static final float DEFAULT_MAX_TURN_RATE_FLAT_BONUS = 0f; // 默认最大转向速度平直加成
+    private static final float DEFAULT_MAX_TURN_RATE_PERCENT_BONUS = 15f; // 默认最大转向速度百分比加成
     private static final float DEFAULT_TIME_MULT = 2f; // 默认时流倍率（舰船自身）
     private static final float DEFAULT_HARD_FLUX_DISSIPATION_FRACTION = 0.5f; // 默认硬幅耗散比例
     

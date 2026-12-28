@@ -1,6 +1,7 @@
 package data.scripts;
 
 import data.scripts.shipboardai.Moci_ShipboardAIBattleListener;
+import data.scripts.tail.Moci_TailConfigRegistry;
 
 import com.fs.starfarer.api.BaseModPlugin;
 import com.fs.starfarer.api.Global;
@@ -115,21 +116,6 @@ public class Moci_bounty_plugin extends BaseModPlugin {
     private static final String TAIL_M_SPRITE_PATH = "graphics/ships/Mobile_Suit/Moci_ReinWeissRitter/tail/ReinWeissRitter_tail_m.png";
     private static final String TAIL_L_SPRITE_PATH = "graphics/ships/Mobile_Suit/Moci_ReinWeissRitter/tail/ReinWeissRitter_tail_l.png";
     
-    // 霧龙尾部纹理路径
-    private static final String SHROUDED_DRAGON_TAIL_PATH_PREFIX = "graphics/ships/VIII/ShroudedDragon/tail/Moci_ShroudedDragon_tail_0";
-    private static final String SHROUDED_DRAGON_TAIL_PATH_SUFFIX = ".png";
-    private static final int SHROUDED_DRAGON_TAIL_SEGMENTS = 8;
-
-    private static final String HOAR_SHROUD_DRAGON_TAIL_PATH_PREFIX = "graphics/ships/VIII/HoarShroudDragon/tail/Moci_HoarShroudDragon_tail_0";
-    private static final String HOAR_SHROUD_DRAGON_TAIL_PATH_SUFFIX = ".png";
-    private static final int HOAR_SHROUD_DRAGON_TAIL_SEGMENTS = 8;
-
-    // 黑百合尾部纹理路径
-    private static final String Black_Sarena_TAIL_START_SPRITE_PATH = "graphics/ships/Mobile_Suit/Moci_Black_Sarena/tail/Black_Sarena_tail_start.png";
-    private static final String Black_Sarena_TAIL_MID_SPRITE_PATH = "graphics/ships/Mobile_Suit/Moci_Black_Sarena/tail/Black_Sarena_tail_mid.png";
-    private static final String Black_Sarena_TAIL_END_SPRITE_PATH = "graphics/ships/Mobile_Suit/Moci_Black_Sarena/tail/Black_Sarena_tail_end.png";
-
-
     // ==========================================
     // BoxUtil可选依赖检查
     // ==========================================
@@ -341,20 +327,12 @@ public class Moci_bounty_plugin extends BaseModPlugin {
         Global.getSettings().loadTexture(TAIL_M_SPRITE_PATH);
         Global.getSettings().loadTexture(TAIL_L_SPRITE_PATH);
         
-        // 预加载尾迹纹理 - ShroudedDragon (8个体节)
-        for (int i = 0; i < SHROUDED_DRAGON_TAIL_SEGMENTS; i++) {
-            String path = SHROUDED_DRAGON_TAIL_PATH_PREFIX + i + SHROUDED_DRAGON_TAIL_PATH_SUFFIX;
-            Global.getSettings().loadTexture(path);
+        // 预加载所有分节尾巴，路径与战斗渲染共用注册表。
+        for (String hull : Moci_TailConfigRegistry.getRegisteredShipIds()) {
+            for (String path : Moci_TailConfigRegistry.getConfig(hull).spritePaths) {
+                Global.getSettings().loadTexture(path);
+            }
         }
-        for (int i = 0; i < HOAR_SHROUD_DRAGON_TAIL_SEGMENTS; i++) {
-            String path = HOAR_SHROUD_DRAGON_TAIL_PATH_PREFIX + i + HOAR_SHROUD_DRAGON_TAIL_PATH_SUFFIX;
-            Global.getSettings().loadTexture(path);
-        }
-        
-        // 预加载尾迹纹理 - Black Selena (起始+中端+末端)
-        Global.getSettings().loadTexture(Black_Sarena_TAIL_START_SPRITE_PATH);
-        Global.getSettings().loadTexture(Black_Sarena_TAIL_MID_SPRITE_PATH);
-        Global.getSettings().loadTexture(Black_Sarena_TAIL_END_SPRITE_PATH);
 
         // 并入的 xi/arsenal 内容初始化（船体系统与内容映射表）。
         // 接缝兜底：xi 侧初始化失败只降级它自己，不许把本体拖下水（onApplicationLoad 抛异常会让整包加载失败）。

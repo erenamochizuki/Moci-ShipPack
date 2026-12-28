@@ -87,20 +87,20 @@ public class Moci_Fourteenth_Front extends BaseHullMod {
 										  ShipAPI ship, float width, boolean isForModSpec) {
 		float pad = 3f;
 		float opad = 10f;
+		Color hl = Misc.getHighlightColor();
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
 
 		tooltip.addPara("侧重高压持久阵地战的第十四战斗群前线改装，同步升级校射雷达与能源系统。", pad);
-		tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
-		tooltip.addPara("- 实弹与能量武器射程提高 %s ，主动排散速度提高 %s 。",
-				pad, new Color[]{good, good},
+		tooltip.addPara("实弹与能量武器射程提高 %s ，主动排散速度提高 %s 。",
+				opad, new Color[]{good, good},
 				Math.round(RANGE_BONUS) + "%",
 				Math.round(VENT_BONUS) + "%");
-		tooltip.addPara("- 幅能容量与幅能耗散提高 %s ，最低有效装甲提高 %s 。",
+		tooltip.addPara("幅能容量与幅能耗散提高 %s ，最低有效装甲提高 %s 。",
 				pad, new Color[]{good, good},
 				Math.round((CAPACITY_MULT - 1f) * 100f) + "%",
 				Misc.getRoundedValue(MinARMOR_BONUS));
-		tooltip.addPara("- 最高航速与机动性降低 %s 。",
+		tooltip.addPara("最高航速与机动性降低 %s 。",
 				pad, bad, Math.round((1f - HANDLING_MULT) * 100f) + "%");
 	}
 

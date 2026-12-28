@@ -105,10 +105,10 @@ public class Moci_AdvanceWeaponIntegration extends BaseHullMod implements Weapon
         Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
 
-        tooltip.addPara("先进模块化挂架与机库整备架构，大幅压低重型武备的装配负担。", pad);
-        tooltip.addSectionHeading("装配效果", Alignment.MID, opad);
-        tooltip.addPara("- 所有装配点超过 %s 的 %s 与 %s ，装配点上限均锁定为 %s 。",
+        tooltip.addPara("先进的武器装配系统允许舰船搭载更多更重型的武器与机群。", pad);
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addPara("%s %s 与 %s 的装配点消耗最高不超过 %s 。",
                 pad, new Color[]{hl, hl, hl, good},
-                (int) OP_CAP + "点", "大型武器", "舰载机联队", (int) OP_CAP + "点");
+                "#", "大型武器", "舰载机联队", (int) OP_CAP + "点");
     }
 }

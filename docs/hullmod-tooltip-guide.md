@@ -16,9 +16,10 @@
 
 ## 2. 推荐四段结构（按需裁剪）
 
-1. **顶部导语或核心属性**
+1. **顶部导语与常驻纯数值属性（无小节标题、无 `#`）**
    - 复杂船插推荐在 `MociShipPack/data/hullmods/hull_mods.csv` 的 `desc` 列填写 `<Tooltip created in script>`，并在对应船插类重写 `shouldAddDescriptionToTooltip(...)` 返回 `false`（**漏写会把 `<Tooltip created in script>` 字面显示出来**），全部内容由 `addPostDescriptionSection` 统一三色渲染，避免顶部纯白 CSV 段落与下方彩色区视觉割裂。
-   - 若保留 CSV 导语，控制在 1~2 句背景定位内，不要把大段数值堆在 CSV 里。
+   - **纯数值加减（如幅能容量/耗散、航速/机动、射程/射速/伤害增减、部署点与月维护消耗等常驻属性）一律直接写在顶部风味导语下方，不加 `特殊效果` 标题，也不用 `#` 前缀**。若某船插只有风味导语与常驻纯数值加减，则整张说明无需任何小节标题；只有真正的非纯数值特殊机制才放进下方的 `特殊效果` 等小节标题下。
+   - **严禁把内部实现细节写给玩家看**：包括“隐藏外置导弹/挂点贴图外观”、“非装饰武器”、“本舰及子模块 / 模块需各自安装”等为保证视觉效果或多模块结算正确而做的底层工程处理，一律不得出现在玩家可见说明中。
 2. **红底警示栏（仅存在重要坑点或硬性限制时使用）**
    - 用于高优先级提醒（如非直击不触发、重大副作用）：
    ```java
@@ -28,9 +29,9 @@
            Alignment.MID, opad);
    ```
 3. **机制分区与单行短句（`addSectionHeading` + `addPara`）**
-   - 使用 `tooltip.addSectionHeading("小节标题", Alignment.MID, opad)` 划分模块（`opad = 8f~10f`）。
-   - **一条机制一行**（`pad = 3f`），单条尽量不超过 2 行，禁止 50 字以上的长复合句。
-   - 列表前缀统一用 `- `（保持简洁一致）。
+   - 使用 `tooltip.addSectionHeading("小节标题", Alignment.MID, opad)` 划分模块（`opad = 8f~10f`）。常用标题优先统一为 **`特殊效果`** 与 **`特殊规则`**（王牌机师系列可用 **`王牌特化`**）；仅在相位状态下生效的机制分区统一使用 `Moci_HullmodTooltip.addPhaseSectionHeading(tooltip, "特殊效果", opad)`（紫色相位标题）；仅在战术系统启动期间或启动瞬间生效的机制分区统一使用 `Moci_HullmodTooltip.addSystemSectionHeading(tooltip, "战术系统启动时生效", opad)`（塞克缪同款绿色标题），让玩家一眼区分生效条件。
+   - **一条机制一行**（`pad = 3f`），单条尽量不超过 2 行，禁止 50 字以上的长复合句。涉及时间流速效果时直接写 `1.2倍 时流`，不写“本舰时流加速”或“本舰×A、世界/全局×B”等底层实现拆分。
+   - 特殊效果与细则条目前缀统一使用黄色高亮的 `#`（格式串以 `"%s "` 开头并传入 `hl` + `"#"`），替代纯白 `- `，增强列表锚点。
 4. **多档 / 多舰级数据表格（`beginTable` / `addRow` / `addTable`）**
    - 凡是按**舰级（护卫/驱逐/巡洋/主力）**、**武器尺寸（小/中/大）**或**多主动技能/多模式对比**给出的数值，**一律用原生表格**，不要在正文里拼 `10/15/20/30` 之类的斜杠串。
    - 表格列宽总和等于 `width`，推荐用 `Misc.getBasePlayerColor()`、`Misc.getDarkPlayerColor()`、`Misc.getBrightPlayerColor()`（无 `Sector` 时兜底默认蓝青色），行高 `20f`，并可为不同列传入 `Alignment.MID` 与语义颜色。
@@ -48,8 +49,8 @@
 | 颜色 | API | 用途 |
 |---|---|---|
 | **绿色（增益）** | `Misc.getPositiveHighlightColor()` | 正面数值加成、减伤、回复、免疫、特殊优势 |
-| **红橙色（负面）** | `Misc.getNegativeHighlightColor()` | 代价、惩罚、衰减、禁用动作（如 `无法开火`）、不兼容船插名 |
-| **黄色（中性）** | `Misc.getHighlightColor()` | 机制名、技能名、对象类型、触发条件、舰级名、时间/冷却等中性参数 |
+| **红橙色（负面）** | `Misc.getNegativeHighlightColor()` | 代价、惩罚、衰减、禁用动作（如 `无法开火`）、互斥谓词 `不兼容` |
+| **黄色（中性）** | `Misc.getHighlightColor()` | 机制名、技能名、客观状态/资源名词（如 `光束`、`相位`、`硬幅能`、`软幅能`、`幅能等级`）、其他船插名称（含不兼容列表中的船插名）、对象类型、触发条件、舰级名、时间/冷却等中性参数，以及列表前缀 `#` |
 
 同一段需要混色时，使用 `tooltip.addPara(fmt, pad, new Color[]{...}, highlights...)`，且颜色数组长度必须与 `%s` 数量严格一致。
 
@@ -70,8 +71,9 @@
    - 错误：`+2 档`、`0.75 倍`、`10 / 15 / 20 / 30`（撞到行尾会被拆成两行，破坏观感与高亮）
 4. **括号统一用英文半角 `()`**
    - 中文字库中的全角括号 `（）` 左右留白过宽且容易诱发异常折行，船插说明统一写 `(CR)`、`(最少 1发 )` 等英文半角括号。
-5. **字库与文本管理**
+5. **字库、文本管理与 CSV 百分号转义**
    - 禁止使用游戏位图字库缺失字符（见 [CONTRIBUTING.md](../CONTRIBUTING.md) 字符规范），改动后检查 8 套字库 0 缺字。
+   - `hull_mods.csv` 的 `desc` 与 `sModDesc` 列在游戏内会走 `String.format`，凡在 CSV 描述中直接写出字面量 `%`（如 `15%%`）必须双写为 `%%`，否则悬停船插会直接报 `UnknownFormatConversionException`！
    - 新增或大改多段说明时，优先将文案集中维护在 `MociShipPack/data/config/Moci_Hullmod_Texts/Moci_Hullmod_Texts.json` 并通过 `Moci_TextLoader` 读取。
 
 ---
@@ -97,25 +99,18 @@ public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize
             pad, new Color[]{good, bad}, "30%", "2秒");
 
     tooltip.addSectionHeading("按舰级结算", Alignment.MID, opad);
-    // 主菜单任务与标题画面数据库没有 Sector，调用 Misc.get*PlayerColor() 前必须判空兜底
-    boolean hasPlayer = Global.getSector() != null && Global.getSector().getPlayerFaction() != null;
-    Color tableBase = hasPlayer ? Misc.getBasePlayerColor() : new Color(70, 200, 255);
-    Color tableDark = hasPlayer ? Misc.getDarkPlayerColor() : new Color(31, 94, 112);
-    Color tableBright = hasPlayer ? Misc.getBrightPlayerColor() : new Color(170, 222, 255);
-    tooltip.beginTable(
-            tableBase,
-            tableDark,
-            tableBright,
-            20f,
-            "舰船级别", width * 0.30f,
-            "持续时间", width * 0.35f,
-            "战备回复", width * 0.35f
+    // 统一走 Moci_HullmodTooltip.beginTable（无 Sector 自动兜底蓝青配色）；
+    // 仅相位状态下生效的机制分区改用 Moci_HullmodTooltip.addPhaseSectionHeading(tooltip, "特殊效果", opad);
+    Moci_HullmodTooltip.beginTable(tooltip, width,
+            "舰船级别", 0.30f,
+            "持续时间", 0.35f,
+            "战备回复", 0.35f
     );
     tooltip.addRow(Alignment.MID, hl, "护卫舰", Alignment.MID, good, "+10秒", Alignment.MID, good, "+2%");
-    tooltip.addTable("", 0, 6f);
+    tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
 
-    tooltip.addPara("- 无法与 %s 同时安装。", opad, bad,
-            Moci_HullmodTooltip.getModName(HullMods.SAFETYOVERRIDES, "安全协议超驰"));
+    tooltip.addPara("%s %s %s 。", opad, new Color[]{hl, bad, hl},
+            "#", "不兼容", Moci_HullmodTooltip.getModName(HullMods.SAFETYOVERRIDES, "安全协议超驰"));
 }
 ```
 

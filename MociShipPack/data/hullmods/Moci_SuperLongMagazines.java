@@ -52,13 +52,13 @@ public class Moci_SuperLongMagazines extends BaseHullMod {
 										  ShipAPI ship, float width, boolean isForModSpec) {
 		float pad = 3f;
 		float opad = 10f;
+		Color hl = Misc.getHighlightColor();
 		Color good = Misc.getPositiveHighlightColor();
 
 		tooltip.addPara("换装大容量供弹弹仓，大幅拓展有弹药限制的实弹与能量武器续航。", pad);
-		tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
-		tooltip.addPara("- 实弹武器与能量武器最大备弹量提高 %s 。", pad, good, (int) AMMO_BONUS + "%");
+		tooltip.addPara("实弹武器与能量武器最大备弹量提高 %s 。", opad, good, (int) AMMO_BONUS + "%");
 		if (ship != null && isSMod(ship)) {
-			tooltip.addPara("- 实弹武器与能量武器备弹回复速度提高 %s 。", pad, good, (int) SMOD_REGEN_BONUS + "%");
+			tooltip.addPara("实弹武器与能量武器备弹回复速度提高 %s 。", pad, good, (int) SMOD_REGEN_BONUS + "%");
 		}
 	}
 }

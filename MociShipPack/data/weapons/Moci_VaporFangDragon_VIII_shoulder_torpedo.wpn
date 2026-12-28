@@ -1,0 +1,43 @@
+{
+  "id": "Moci_VaporFangDragon_VIII_shoulder_torpedo",
+  "specClass": "projectile",
+  "type": "MISSILE",
+  "size": "SMALL",
+  "projectileSpecId": "atropos_torp",
+  "fireSoundTwo": "atropos_fire",
+  "barrelMode": "ALTERNATING",
+  "turretSprite": "graphics/ships/VIII/VaporFangDragon/shoulders/VaporFangDragon_VIII_shoulder_torpedo.png",
+  "turretOffsets": [
+    9,
+    0
+  ],
+  "turretAngleOffsets": [
+    0
+  ],
+  "hardpointSprite": "graphics/ships/VIII/VaporFangDragon/shoulders/VaporFangDragon_VIII_shoulder_torpedo.png",
+  "hardpointOffsets": [
+    9,
+    0
+  ],
+  "hardpointAngleOffsets": [
+    0
+  ],
+  "animationType": "SMOKE",
+  "smokeSpec": {
+    "particleSizeMin": 8,
+    "particleSizeRange": 8,
+    "cloudParticleCount": 4,
+    "cloudDuration": 0.5,
+    "cloudRadius": 7,
+    "blowbackParticleCount": 3,
+    "blowbackDuration": 0.6,
+    "blowbackLength": 14,
+    "blowbackSpread": 15,
+    "particleColor": [
+      145,
+      125,
+      95,
+      105
+    ]
+  }
+}

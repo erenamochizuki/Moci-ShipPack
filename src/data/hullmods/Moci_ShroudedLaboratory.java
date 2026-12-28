@@ -50,16 +50,16 @@ public class Moci_ShroudedLaboratory extends BaseHullMod {
                                           ShipAPI ship, float width, boolean isForModSpec) {
         float pad = Moci_HullmodTooltip.PAD;
         float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("第八战斗群-隐匿实验室实验舰体规格，专精远距离高频火力投射。", pad);
-        tooltip.addSectionHeading("改装效果", Alignment.MID, opad);
-        tooltip.addPara("- 所有武器射程提高 %s ，所有武器射速提高 %s 。",
-                pad, new Color[]{good, good},
+        tooltip.addPara("第八战斗群-隐匿实验室更倾向于在远距离进行火力投射。", pad);
+        tooltip.addPara("所有武器射程提高 %s ，所有武器射速提高 %s 。",
+                opad, new Color[]{good, good},
                 Math.round(RANGE_BONUS) + "%",
                 Math.round((RATE_OF_FIRE_MULT - 1f) * 100f) + "%");
-        tooltip.addPara("- 所有武器单发伤害降低 %s ，舰体装甲值降低 %s 。",
+        tooltip.addPara("所有武器单发伤害降低 %s ，舰体装甲值降低 %s 。",
                 pad, new Color[]{bad, bad},
                 Math.round((1f - DAMAGE_MULT) * 100f) + "%",
                 Math.round((1f - ARMOR_MULT) * 100f) + "%");

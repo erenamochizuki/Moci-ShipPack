@@ -1,0 +1,39 @@
+{
+  "displayName": "马格南",
+  "fluxCapacitors": 10,
+  "fluxVents": 10,
+  "goalVariant": false,
+  "hullId": "Moci_VaporFangDragon_LXVI",
+  "hullMods": [
+    "Moci_VaporFangDragon_WeaponSwap_magnum",
+    "Moci_VaporFangDragon_WeaponSwap_gatling",
+    "Moci_VaporFangDragon_WeaponSwap_bare",
+    "Moci_VaporFangDragon_WeaponSwap_heavy",
+    "hardenedshieldemitter",
+    "hardened_subsystems",
+    "auxiliarythrusters",
+    "armoredweapons",
+    "autorepair"
+  ],
+  "permaMods": [],
+  "sMods": [],
+  "suppressedMods": [],
+  "variantId": "Moci_VaporFangDragon_LXVI_Magnum",
+  "weaponGroups": [
+    {
+      "autofire": true,
+      "mode": "LINKED",
+      "weapons": {
+        "ARM_R_SOURCE": "Moci_VaporFangDragon_LXVI_arm_right_weapon_magnum"
+      }
+    },
+    {
+      "autofire": true,
+      "mode": "LINKED",
+      "weapons": {
+        "ARM_L_SOURCE": "Moci_VaporFangDragon_LXVI_arm_left_weapon_machinegun"
+      }
+    }
+  ],
+  "wings": []
+}

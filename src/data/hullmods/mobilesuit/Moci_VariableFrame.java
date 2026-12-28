@@ -14,10 +14,11 @@ import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipEngineControllerAPI;
 import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.graphics.SpriteAPI;
+import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
 
-import data.scripts.util.Moci_TextLoader;
+import data.hullmods.Moci_HullmodTooltip;
 import data.scripts.weapons.mech.Moci_MechTransformController;
 import data.scripts.weapons.render.Moci_EngineRender;
 
@@ -193,18 +194,39 @@ public class Moci_VariableFrame extends BaseHullMod {
     @Override
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize, ShipAPI ship,
             float width, boolean isForModSpec) {
-        Color h = Misc.getHighlightColor();
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
-        float pad = 3f;
 
-        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.transform_intro"),
-                pad, h,
-                Moci_TextLoader.getHighlights(TEXT_ID, "description.transform_intro_highlights").toArray(new String[0]));
-        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.form_effects"),
-                pad, new Color[] { good, good },
-                Moci_TextLoader.getHighlights(TEXT_ID, "description.form_effects_highlights").toArray(new String[0]));
-        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.animation_rules"),
-                pad, h,
-                Moci_TextLoader.getHighlights(TEXT_ID, "description.animation_rules_highlights").toArray(new String[0]));
+        boolean isMsz010 = ship != null && ship.getHullSpec() != null
+                && ("Moci_MSZ_010".equals(ship.getHullSpec().getHullId())
+                || "Moci_MSZ_010".equals(ship.getHullSpec().getBaseHullId()));
+
+        tooltip.addPara("机体搭载可变式骨架，可在战斗中自由切换人形作战形态与高速巡航形态。", pad);
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        if (isMsz010) {
+            tooltip.addPara("%s 玩家驾驶时长按 %s 键可在 %s 与 %s 形态之间切换(冷却 %s )。",
+                    pad, new Color[]{hl, hl, hl, hl, hl}, "#", "X", "MS", "G-Fortress", "4秒");
+            Moci_HullmodTooltip.beginTable(tooltip, width,
+                    "当前形态", 0.30f,
+                    "机动与武装特性", 0.70f);
+            tooltip.addRow(Alignment.MID, hl, "MS 形态",
+                    Alignment.MID, good, "机动性提高 35%，可使用全部机体武装");
+            tooltip.addRow(Alignment.MID, hl, "G-Fortress",
+                    Alignment.MID, good, "航速与加减速提高 45%，转为重型巡航姿态");
+            tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
+        } else {
+            tooltip.addPara("%s 玩家驾驶时按 %s 键可在 %s 与 %s 形态之间切换。",
+                    pad, new Color[]{hl, hl, hl, hl}, "#", "X", "MS", "Wave Rider");
+            Moci_HullmodTooltip.beginTable(tooltip, width,
+                    "当前形态", 0.30f,
+                    "机动与武装特性", 0.70f);
+            tooltip.addRow(Alignment.MID, hl, "MS 形态",
+                    Alignment.MID, good, "侧重转向与制动机动，可使用全部机体武装");
+            tooltip.addRow(Alignment.MID, hl, "Wave Rider",
+                    Alignment.MID, good, "大幅提升巡航航速与直线推力，转为突击姿态");
+            tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
+        }
     }
 }

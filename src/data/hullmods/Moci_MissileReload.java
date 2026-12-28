@@ -97,13 +97,13 @@ public class Moci_MissileReload extends BaseHullMod {
         tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD); // 结束表格
 
         // 添加其他说明
-        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.effect_limited"), Moci_HullmodTooltip.OPAD);
+        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.effect_limited"), Moci_HullmodTooltip.OPAD, highlight, "#");
         tooltip.addPara(
                 Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.repair_penalty",
-                        Moci_TextLoader.mapOf("repair_penalty", String.valueOf((int)((REPAIR_TIME_MULT - 1) * 100)))),
-                pad, bad,
+                        Moci_TextLoader.mapOf("repair_penalty", String.valueOf(Math.round((REPAIR_TIME_MULT - 1f) * 100f)))),
+                Moci_HullmodTooltip.PAD, new Color[]{highlight, bad},
                 Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.repair_penalty_highlights",
-                        Moci_TextLoader.mapOf("repair_penalty", String.valueOf((int)((REPAIR_TIME_MULT - 1) * 100)))).toArray(new String[0]));
+                        Moci_TextLoader.mapOf("repair_penalty", String.valueOf(Math.round((REPAIR_TIME_MULT - 1f) * 100f)))).toArray(new String[0]));
     }
 
     @Override
@@ -222,7 +222,7 @@ public class Moci_MissileReload extends BaseHullMod {
                     int newAmmo = Math.min(currentAmmo + toAdd, maxAmmo);
                     if (newAmmo > currentAmmo) {
                         weapon.setAmmo(newAmmo);
-                        spawnText(weapon.getLocation(), "+" + toAdd);
+                        spawnText(weapon.getLocation(), "+" + (newAmmo - currentAmmo));
                     }
                 }
             }

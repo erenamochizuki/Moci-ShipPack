@@ -1,0 +1,40 @@
+{
+  "id": "Moci_VaporFangDragon_LXVI_arm_right_weapon_magnum",
+  "specClass": "projectile",
+  "type": "ENERGY",
+  "size": "MEDIUM",
+  "projectileSpecId": "heavyblaster_shot",
+  "fireSoundTwo": "heavy_blaster_fire",
+  "barrelMode": "ALTERNATING",
+  "turretSprite": "graphics/ships/VIII/VaporFangDragon/arms/Moci_VaporFangDragon_LXVI_arm_right_weapon_magnum.png",
+  "turretOffsets": [
+    137,
+    -20.5
+  ],
+  "turretAngleOffsets": [
+    0
+  ],
+  "hardpointSprite": "graphics/ships/VIII/VaporFangDragon/arms/Moci_VaporFangDragon_LXVI_arm_right_weapon_magnum.png",
+  "hardpointOffsets": [
+    137,
+    -20.5
+  ],
+  "hardpointAngleOffsets": [
+    0
+  ],
+  "animationType": "MUZZLE_FLASH",
+  "muzzleFlashSpec": {
+    "length": 36,
+    "spread": 13,
+    "particleSizeMin": 12,
+    "particleSizeRange": 5,
+    "particleDuration": 0.14,
+    "particleCount": 10,
+    "particleColor": [
+      115,
+      195,
+      255,
+      240
+    ]
+  }
+}

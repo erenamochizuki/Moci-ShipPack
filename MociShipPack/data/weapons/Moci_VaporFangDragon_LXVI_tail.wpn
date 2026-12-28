@@ -1,0 +1,47 @@
+{
+  "id": "Moci_VaporFangDragon_LXVI_tail",
+  "specClass": "beam",
+  "type": "DECORATIVE",
+  "size": "SMALL",
+  "collisionClass": "RAY",
+  "collisionClassByFighter": "RAY_FIGHTER",
+  "turretSprite": "graphics/ships/VIII/VaporFangDragon/tails/VaporFangDragon_LXVI_tail.png",
+  "hardpointSprite": "graphics/ships/VIII/VaporFangDragon/tails/VaporFangDragon_LXVI_tail.png",
+  "turretOffsets": [
+    0,
+    0
+  ],
+  "turretAngleOffsets": [
+    0
+  ],
+  "hardpointOffsets": [
+    0,
+    0
+  ],
+  "hardpointAngleOffsets": [
+    0
+  ],
+  "glowColor": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "hitGlowRadius": 0,
+  "fringeColor": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "coreColor": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "width": 1,
+  "textureType": "SMOOTH",
+  "textureScrollSpeed": 0,
+  "pixelsPerTexel": 5
+}

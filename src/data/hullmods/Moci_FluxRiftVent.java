@@ -68,16 +68,17 @@ public class Moci_FluxRiftVent extends BaseHullMod {
 
         tooltip.addPara("将主动排幅释放的高能废热导入裂隙发射器，在排散期间持续反击近身目标。", pad);
         tooltip.addSectionHeading("排幅反击", Alignment.MID, opad);
-        tooltip.addPara("- 主动排幅时，每排出 %s 点幅能自动释放一道 %s 。",
-                pad, new Color[]{hl, good}, "" + (int) Moci_FluxRiftLightningUtil.FLUX_PER_ARC, "裂隙电弧");
-        tooltip.addPara("- 优先锁定 %s 范围内最近的敌方舰船、战机或导弹。",
-                pad, hl, (int) Moci_FluxRiftLightningUtil.TARGET_RANGE + "su");
-        tooltip.addPara("- 每道电弧造成 %s 能量伤害与 %s EMP伤害。",
-                pad, new Color[]{good, good},
+        tooltip.addPara("%s 主动排幅时，每排出 %s 点幅能自动释放一道 %s 。",
+                pad, new Color[]{hl, hl, hl}, "#", "" + (int) Moci_FluxRiftLightningUtil.FLUX_PER_ARC, "裂隙电弧");
+        tooltip.addPara("%s 优先锁定 %s 范围内最近的敌方舰船、战机或导弹。",
+                pad, new Color[]{hl, hl}, "#", String.valueOf((int) Moci_FluxRiftLightningUtil.TARGET_RANGE));
+        tooltip.addPara("%s 每道电弧造成 %s 能量伤害与 %s EMP伤害。",
+                pad, new Color[]{hl, good, good},
+                "#",
                 "" + (int) Moci_FluxRiftLightningUtil.DAMAGE,
                 "" + (int) Moci_FluxRiftLightningUtil.EMP_DAMAGE);
-        tooltip.addPara("- 仅限配备 %s 的舰船安装。",
-                pad, hl, Moci_HullmodTooltip.getModName(Moci_ShroudedLaboratory.ID, "第八战斗群-隐匿实验室"));
+        tooltip.addPara("%s 仅限配备 %s 的舰船安装。",
+                pad, new Color[]{hl, hl}, "#", Moci_HullmodTooltip.getModName(Moci_ShroudedLaboratory.ID, "第八战斗群-隐匿实验室"));
     }
 
     public static class FluxRiftVentListener implements AdvanceableListener {

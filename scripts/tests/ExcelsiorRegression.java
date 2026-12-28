@@ -334,12 +334,14 @@ public final class ExcelsiorRegression {
         class Unit {
             final ShipAPI ship;
             final Vector2f pos;
+            float radius;
             boolean phased, fighter, hulk, capital, visible = true, inPlay = true;
             Unit(int owner, float x) {
                 pos = new Vector2f(x, 0f);
                 ship = mock(ShipAPI.class, (o, m, a) -> switch (m.getName()) {
                     case "getOwner" -> owner;
                     case "getLocation" -> pos;
+                    case "getCollisionRadius" -> radius;
                     case "getMutableStats" -> stats;
                     case "isAlive" -> !hulk;
                     case "isHulk" -> hulk;
@@ -391,7 +393,23 @@ public final class ExcelsiorRegression {
             near.pos.set(120f, 160f);
             far.pos.x = 300f;
             drive.advanceInCombat(hero.ship, .016f);
-            check(speed.getModifiedValue() == 250f && upkeep.getMult() == .75f, "nearest center, no stacking");
+            check(speed.getModifiedValue() == 250f && upkeep.getMult() == .75f, "nearest edge, no stacking");
+            hero.radius = 40f;
+            near.radius = 160f;
+            far.pos.x = 1200f;
+            near.pos.set(600f, 0f);
+            drive.advanceInCombat(hero.ship, .016f);
+            check(speed.getModifiedValue() == 200f && upkeep.getMult() == 1f, "edge gap 400 gives zero bonus");
+            near.pos.set(400f, 0f);
+            drive.advanceInCombat(hero.ship, .016f);
+            check(speed.getModifiedValue() == 250f && upkeep.getMult() == .75f, "edge gap 200 gives half bonus");
+            near.pos.set(150f, 0f);
+            drive.advanceInCombat(hero.ship, .016f);
+            check(speed.getModifiedValue() == 300f && upkeep.getMult() == .5f, "overlapping collision radii cap at full bonus");
+            hero.radius = 0f;
+            near.radius = 0f;
+            near.pos.set(120f, 160f);
+            drive.advanceInCombat(hero.ship, .016f);
             paused[0] = true;
             near.pos.set(0, 0);
             drive.advanceInCombat(hero.ship, 0f);
@@ -1126,23 +1144,30 @@ public final class ExcelsiorRegression {
         String post = postDescription(effect);
         check(!post.contains("（") && !post.contains("）"), "use ASCII parentheses: " + post);
         if (effect instanceof Moci_ExcelsiorManeuvers) {
-            check(post.contains("2000 点") && post.contains("30%") && post.contains("1.25倍") && post.contains("0.75倍")
+            check(post.contains("2000 点")
+                    && post.contains("[特殊效果]")
+                    && post.contains("# 提供 2 个特殊的 子系统")
                     && post.contains("[TABLE:机动|持续|冷却|特性|]")
                     && post.contains("桶滚|1秒|6秒|无视碰撞体积|")
                     && post.contains("响尾蛇机动|1.25秒|5秒|快速掉头180°|")
-                    && post.contains("无法开火"),
+                    && post.contains("# 响尾蛇机动 期间 无法开火"),
                     "maneuver post section: " + post);
         } else if (effect instanceof Moci_ExcelsiorReactor) {
             check(post.contains("200%") && post.contains("50%")
+                    && post.contains("[特殊效果]")
+                    && post.contains("# 舰船被 光束 命中会提高 硬幅能")
+                    && post.contains("# 处于 相位 状态时，会吸收 光束 并转换为 软幅能")
                     && post.contains("[击杀激励]")
+                    && post.contains("[TABLE:舰船级别|峰值|战备(CR)|弹药回复|]")
                     && post.contains("护卫舰|+10秒|+2%|20%|")
                     && post.contains("主力舰|+30秒|+6%|80%|")
-                    && post.contains("1发")
-                    && post.contains("+1档") && post.contains("+2档") && post.contains("2/1"),
+                    && post.contains("# 触发击杀激励期间 幅能等级 将临时 +1 ，最高 +2"),
                     "reactor post section: " + post);
         } else if (effect instanceof data.hullmods.Moci_PhaseDrive) {
-            check(post.contains("25%") && post.contains("400 点") && post.contains("降低 50%")
-                    && post.contains("提高 50%") && post.contains("自适应相位线圈"),
+            check(post.contains("25%") && post.contains("[特殊效果]")
+                    && post.contains("# 处于敌舰 400 范围内时，根据与敌舰的距离")
+                    && post.contains("最高降低 50%") && post.contains("最高提高 50%")
+                    && post.contains("# 不兼容 自适应相位线圈"),
                     "phase drive post section: " + post);
         }
         check(post.contains(expected), "refit: " + post);
@@ -1323,7 +1348,7 @@ public final class ExcelsiorRegression {
     }
 
     public static void main(String[] args) throws Exception {
-        tooltip(new Moci_ExcelsiorManeuvers(), args[1], "30%");
+        tooltip(new Moci_ExcelsiorManeuvers(), args[1], "2000 点");
         tooltip(new Moci_ExcelsiorReactor(), args[2], "200%");
         tooltip(new Moci_ExcelsiorReactor(), args[2], "EMP 与 光束 伤害降低 50%");
         tooltip(new data.hullmods.Moci_PhaseDrive(), args[3], "25%");

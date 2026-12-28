@@ -55,14 +55,16 @@ public class Moci_CargoCarrierDeck extends BaseHullMod {
         Color hl = Misc.getHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("利用货舱空间临时改造的简易飞行甲板，以整备效率与载货能力为代价提供舰载机起降支持。", pad);
+        tooltip.addPara("将货舱空间临时改造为舰载机维护区。这种非专业改造会降低机库作业效率，并占用原本的载货空间。", pad);
         tooltip.addSectionHeading("改装代价", Alignment.MID, opad);
-        tooltip.addPara("- 舰载机整备时间延长 %s ，返航重装额外消耗 %s 基础整备时间。",
-                pad, new Color[]{bad, bad},
+        tooltip.addPara("%s 舰载机整备时间延长 %s ，返航重装额外消耗 %s 基础整备时间。",
+                pad, new Color[]{hl, bad, bad},
+                "#",
                 Math.round((REFIT_TIME_MULT - 1f) * 100f) + "%",
                 Math.round(REARM_TIME_FRACTION * 100f) + "%");
-        tooltip.addPara("- 搭载的舰载机每消耗 %s 装配点，本舰货舱容量减少 %s (上限 %s )。",
-                pad, new Color[]{hl, bad, bad},
+        tooltip.addPara("%s 搭载的舰载机每消耗 %s 装配点，本舰货舱容量减少 %s (上限 %s )。",
+                pad, new Color[]{hl, hl, bad, bad},
+                "#",
                 (int) OP_PER_CARGO + "点", "5%", Math.round(MAX_CARGO_REDUCTION * 100f) + "%");
 
         if (!isForModSpec && ship != null && ship.getVariant() != null) {
@@ -74,8 +76,8 @@ public class Moci_CargoCarrierDeck extends BaseHullMod {
             }
             float cargoReduction = Math.min(opCost / OP_PER_CARGO * 0.05f, MAX_CARGO_REDUCTION);
             if (cargoReduction > 0f) {
-                tooltip.addPara("- 当前搭载联队已使货舱容量减少 %s 。",
-                        pad, bad, Math.round(cargoReduction * 100f) + "%");
+                tooltip.addPara("%s 当前搭载联队已使货舱容量减少 %s 。",
+                        pad, new Color[]{hl, bad}, "#", Math.round(cargoReduction * 100f) + "%");
             }
         }
     }

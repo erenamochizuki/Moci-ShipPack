@@ -1,0 +1,49 @@
+{
+  "id": "Moci_VaporFangDragon_VIII_backpack",
+  "specClass": "beam",
+  "type": "DECORATIVE",
+  "size": "SMALL",
+  "collisionClass": "RAY",
+  "collisionClassByFighter": "RAY_FIGHTER",
+  "turretSprite": "graphics/ships/VIII/VaporFangDragon/backpack/VaporFangDragon_VIII_backpack_00.png",
+  "hardpointSprite": "graphics/ships/VIII/VaporFangDragon/backpack/VaporFangDragon_VIII_backpack_00.png",
+  "turretOffsets": [
+    0,
+    0
+  ],
+  "turretAngleOffsets": [
+    0
+  ],
+  "hardpointOffsets": [
+    0,
+    0
+  ],
+  "hardpointAngleOffsets": [
+    0
+  ],
+  "glowColor": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "hitGlowRadius": 0,
+  "fringeColor": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "coreColor": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "width": 1,
+  "textureType": "SMOOTH",
+  "textureScrollSpeed": 0,
+  "pixelsPerTexel": 5,
+  "numFrames": 2,
+  "frameRate": 1
+}

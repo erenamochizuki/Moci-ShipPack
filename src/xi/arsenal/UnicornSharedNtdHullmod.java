@@ -57,13 +57,19 @@ public final class UnicornSharedNtdHullmod extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("三机共享常驻 %s 系统，随时可主动展开并进入毁灭模式。", pad, hl, "NTD");
-        tooltip.addSectionHeading("系统机制", Alignment.MID, opad);
-        tooltip.addPara("- 启动消耗 %s 软幅能，维持期间每秒消耗 %s 软幅能(按本机时间计)。",
-                pad, new Color[]{hl, hl}, "500点", "20点");
-        tooltip.addPara("- 主动关闭时按累计开启时长扣除 %s ，并触发短暂 %s 与 %s 。",
-                pad, new Color[]{bad, bad, bad}, "结构值", "过载", "武器停摆");
-        tooltip.addPara("- 多机触发 %s 时自动展开并锁定关闭状态， %s 时优先强制解除。",
-                pad, new Color[]{good, bad}, "精神共振", "过载");
+        tooltip.addPara("搭载针对新人类特化的精神感应框架与 %s 系统，激活后机体将展开毁灭模式。", pad, hl, "NT-D");
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addPara("%s 提供常驻开关子系统 %s ：启动消耗 %s 软幅能，维持每秒消耗 %s 软幅能。",
+                pad, new Color[]{hl, hl, hl, hl}, "#", "NTD模式", "500", "20");
+        tooltip.addPara("%s 展开期间获得 %s 时流，机动性提高 %s ，开启护盾时仍可以 %s 速率排散硬幅能。",
+                pad, new Color[]{hl, good, good, good}, "#", "2倍", "15%", "50%");
+        tooltip.addPara("%s 自动干扰近处来袭导弹使其失锁，并周期性压制周围敌方浮游炮、无人机与自动化舰船。",
+                pad, hl, "#");
+        tooltip.addPara("%s 展开期间可主动发动 %s (消耗 %s 软幅能)，令锁定敌舰过载，或短暂夺取敌方无人与自动化单位控制权。",
+                pad, new Color[]{hl, hl, hl}, "#", "NTD电子战", "750");
+        tooltip.addPara("%s 场上存在多台独角兽系机体时触发 %s ，自动展开且无法手动关闭( %s 时强制解除)。",
+                pad, new Color[]{hl, hl, hl}, "#", "精神共振", "过载");
+        tooltip.addPara("%s 解除系统时按累计开启时长扣除 %s (最高 %s )，并陷入短暂 %s 与 %s 。",
+                pad, new Color[]{hl, bad, bad, bad, bad}, "#", "结构值", "25%", "过载", "武器停摆");
     }
 }

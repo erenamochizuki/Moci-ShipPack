@@ -121,7 +121,9 @@ public class Moci_EmergencyMissileFactory extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("改装部分弹药舱为战地导弹制造单元，以缩减备弹上限换取持续战地补弹能力。", pad);
+        tooltip.addPara("腾出部分弹药库空间加装自动化生产线，提供战场上的持续导弹补给。", pad);
+        tooltip.addPara("所有导弹武器最大备弹量降低 %s 。",
+                opad, bad, Math.round(MISSILE_AMMO_REDUCTION * 100f) + "%");
 
         tooltip.addSectionHeading("导弹自动补弹周期", Alignment.MID, opad);
         Moci_HullmodTooltip.beginTable(tooltip, width,
@@ -133,10 +135,8 @@ public class Moci_EmergencyMissileFactory extends BaseHullMod {
         tooltip.addRow(Alignment.MID, hl, "大型导弹", Alignment.MID, good, (int) LARGE_RELOAD_INTERVAL + "秒", Alignment.MID, good, "+1发");
         tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
 
-        tooltip.addPara("- 所有导弹武器最大备弹量降低 %s 。",
-                opad, bad, Math.round(MISSILE_AMMO_REDUCTION * 100f) + "%");
-        tooltip.addPara("- 无法与 %s 同时安装。",
-                pad, bad, Moci_HullmodTooltip.getModName("missleracks", "扩展发射架"));
+        tooltip.addPara("%s %s %s 。",
+                opad, new Color[]{hl, bad, hl}, "#", "不兼容", Moci_HullmodTooltip.getModName("missleracks", "扩展发射架"));
     }
     
     @Override

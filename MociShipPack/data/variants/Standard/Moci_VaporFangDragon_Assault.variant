@@ -1,0 +1,48 @@
+{
+  "displayName": "突击",
+  "fluxCapacitors": 10,
+  "fluxVents": 10,
+  "goalVariant": false,
+  "hullId": "Moci_VaporFangDragon",
+  "hullMods": [
+    "Moci_VaporFangDragon_WeaponSwap_machinegun",
+    "Moci_VaporFangDragon_WeaponSwap_gatling",
+    "Moci_VaporFangDragon_WeaponSwap_missile",
+    "Moci_VaporFangDragon_WeaponSwap_light",
+    "Moci_VaporFangDragon_WeaponSwap_amber",
+    "hardenedshieldemitter",
+    "hardened_subsystems",
+    "auxiliarythrusters",
+    "armoredweapons",
+    "autorepair"
+  ],
+  "permaMods": [],
+  "sMods": [],
+  "suppressedMods": [],
+  "variantId": "Moci_VaporFangDragon_Assault",
+  "weaponGroups": [
+    {
+      "autofire": true,
+      "mode": "LINKED",
+      "weapons": {
+        "ARM_R_SOURCE": "Moci_VaporFangDragon_arm_right_weapon_machinegun"
+      }
+    },
+    {
+      "autofire": true,
+      "mode": "LINKED",
+      "weapons": {
+        "ARM_L_SOURCE": "Moci_VaporFangDragon_arm_left_weapon_machinegun"
+      }
+    },
+    {
+      "autofire": true,
+      "mode": "LINKED",
+      "weapons": {
+        "SHOULDERWEAPON_L": "Moci_VaporFangDragon_shoulder_missile",
+        "SHOULDERWEAPON_R": "Moci_VaporFangDragon_shoulder_missile"
+      }
+    }
+  ],
+  "wings": []
+}

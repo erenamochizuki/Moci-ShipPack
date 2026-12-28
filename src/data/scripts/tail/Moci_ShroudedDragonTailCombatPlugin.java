@@ -368,6 +368,8 @@ public class Moci_ShroudedDragonTailCombatPlugin extends BaseEveryFrameCombatPlu
     }
 
     private void cleanupShipState(ShipAPI ship) {
+        shipSprites.remove(ship);
+        shipLengths.remove(ship);
         cachedTailWeapons.remove(ship);
         swingPhase.remove(ship);
         prevShipVelocity.remove(ship);

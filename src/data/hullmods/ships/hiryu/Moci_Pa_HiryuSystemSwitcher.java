@@ -173,9 +173,9 @@ public class Moci_Pa_HiryuSystemSwitcher extends Moci_Pa_HiryuSystemHullMod {
     }
     tooltip.addPara(text("description.intro"), pad);
     tooltip.addPara(text("description.cycle"), opad, h,
+        "#",
         text("description." + Mode.HIGH_ENERGY.nameKey),
         text("description." + Mode.RECALL.nameKey),
         text("description." + Mode.PLASMA.nameKey));
-    tooltip.addPara(text("description.switch_keep"), pad);
   }
 }

@@ -203,8 +203,8 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
     @Override
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize,
                                           ShipAPI ship, float width, boolean isForModSpec) {
-        float pad = 3f;
-        float opad = 10f;
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
         Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
 
@@ -214,9 +214,14 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
         tooltip.addPara("受到的 %s 与 %s 伤害降低 %s 。",
                 pad, new Color[]{hl, hl, good},
                 "EMP", "光束", (int) BEAM_DAMAGE_REDUCTION + "%");
-        tooltip.addPara("非相位时，光束直接命中无盾舰体会补充 %s 。", pad, good, "硬幅能");
-        tooltip.addPara("相位时，沿舰体轮廓截断敌方光束，吸收能量转为 %s 。", pad, good, "软幅能");
-        tooltip.addPara("幅能已满时仍可截断光束，溢出部分会消散。", pad);
+
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addPara("%s 舰船被 %s 命中会提高 %s 。",
+                pad, new Color[]{hl, hl, hl},
+                "#", "光束", "硬幅能");
+        tooltip.addPara("%s 处于 %s 状态时，会吸收 %s 并转换为 %s 。",
+                pad, new Color[]{hl, hl, hl, hl},
+                "#", "相位", "光束", "软幅能");
 
         if (!Moci_ExcelsiorMomentum.ENABLE_KILL_RECOVERY
                 && !Moci_ExcelsiorMomentum.ENABLE_KILL_OVERDRIVE
@@ -226,76 +231,45 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
         tooltip.addSectionHeading("击杀激励", Alignment.MID, opad);
         tooltip.addPara("击毁敌方常规舰船时触发，按目标舰级结算：", 5f);
 
-        boolean hasPlayer = Global.getSector() != null && Global.getSector().getPlayerFaction() != null;
-        Color tableBase = hasPlayer ? Misc.getBasePlayerColor() : new Color(70, 200, 255);
-        Color tableDark = hasPlayer ? Misc.getDarkPlayerColor() : new Color(31, 94, 112);
-        Color tableBright = hasPlayer ? Misc.getBrightPlayerColor() : new Color(170, 222, 255);
-
         boolean showCr = Moci_ExcelsiorMomentum.ENABLE_KILL_RECOVERY;
         boolean showAmmo = Moci_ExcelsiorMomentum.ENABLE_KILL_AMMO;
         if (showCr && showAmmo) {
-            tooltip.beginTable(
-                    tableBase,
-                    tableDark,
-                    tableBright,
-                    20f,
-                    "舰船级别", width * 0.22f,
-                    "激励/峰值", width * 0.27f,
-                    "战备(CR)", width * 0.25f,
-                    "弹药回复", width * 0.26f
-            );
+            Moci_HullmodTooltip.beginTable(tooltip, width,
+                    "舰船级别", 0.22f,
+                    "峰值", 0.27f,
+                    "战备(CR)", 0.25f,
+                    "弹药回复", 0.26f);
         } else if (showCr) {
-            tooltip.beginTable(
-                    tableBase,
-                    tableDark,
-                    tableBright,
-                    20f,
-                    "舰船级别", width * 0.28f,
-                    "激励与峰值延长", width * 0.40f,
-                    "战备(CR)回复", width * 0.32f
-            );
+            Moci_HullmodTooltip.beginTable(tooltip, width,
+                    "舰船级别", 0.28f,
+                    "激励与峰值延长", 0.40f,
+                    "战备(CR)回复", 0.32f);
         } else if (showAmmo) {
-            tooltip.beginTable(
-                    tableBase,
-                    tableDark,
-                    tableBright,
-                    20f,
-                    "舰船级别", width * 0.28f,
-                    "激励持续时间", width * 0.36f,
-                    "弹药回复", width * 0.36f
-            );
+            Moci_HullmodTooltip.beginTable(tooltip, width,
+                    "舰船级别", 0.28f,
+                    "激励持续时间", 0.36f,
+                    "弹药回复", 0.36f);
         } else {
-            tooltip.beginTable(
-                    tableBase,
-                    tableDark,
-                    tableBright,
-                    20f,
-                    "舰船级别", width * 0.45f,
-                    "激励持续时间", width * 0.55f
-            );
+            Moci_HullmodTooltip.beginTable(tooltip, width,
+                    "舰船级别", 0.45f,
+                    "激励持续时间", 0.55f);
         }
         addMomentumRow(tooltip, hl, good, "护卫舰", HullSize.FRIGATE, showCr, showAmmo);
         addMomentumRow(tooltip, hl, good, "驱逐舰", HullSize.DESTROYER, showCr, showAmmo);
         addMomentumRow(tooltip, hl, good, "巡洋舰", HullSize.CRUISER, showCr, showAmmo);
         addMomentumRow(tooltip, hl, good, "主力舰", HullSize.CAPITAL_SHIP, showCr, showAmmo);
-        tooltip.addTable("", 0, 6f);
+        tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
 
         float afterTablePad = opad;
         if (showCr) {
-            tooltip.addPara("- 击杀回复的战备值(CR)最高可叠加至 %s 。",
-                    afterTablePad, good, "200%");
-            afterTablePad = pad;
-        }
-        if (showAmmo) {
-            tooltip.addPara("- 所有耗弹武器按默认弹舱比例回复弹药(最少 %s )，不超过当前上限。",
-                    afterTablePad, good, "1发");
+            tooltip.addPara("%s 击杀回复的战备值(CR)最高可叠加至 %s 。",
+                    afterTablePad, new Color[]{hl, good}, "#", "200%");
             afterTablePad = pad;
         }
         if (Moci_ExcelsiorMomentum.ENABLE_KILL_OVERDRIVE) {
-            tooltip.addPara("- 激励期间内置双炮 %s 发射，连杀重叠期最高 %s 发射。",
-                    afterTablePad, new Color[]{good, good}, "+1档", "+2档");
-            tooltip.addPara("- 处于 %s 时，溢出层数转为降低消耗(最高降 %s 档)。",
-                    pad, new Color[]{hl, good}, "最高/次高幅能档", "2/1");
+            tooltip.addPara("%s 触发击杀激励期间 %s 将临时 %s ，最高 %s 。",
+                    afterTablePad, new Color[]{hl, hl, good, good},
+                    "#", "幅能等级", "+1", "+2");
         }
     }
 

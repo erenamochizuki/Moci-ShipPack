@@ -88,13 +88,13 @@ public class Moci_SignalDistortionAmplifier extends BaseHullMod {
                                           ShipAPI ship, float width, boolean isForModSpec) {
         float pad = Moci_HullmodTooltip.PAD;
         float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
 
-        tooltip.addPara("搭载巨型量子电子战阵列，大幅突破舰船战术系统的运转极限。", pad);
-        tooltip.addSectionHeading("系统增幅", Alignment.MID, opad);
-        tooltip.addPara("- 战术系统射程提高 %s ，冷却时间缩短 %s 。",
-                pad, new Color[]{good, good}, (int) SYSTEM_RANGE_BONUS + "%", (int) SYSTEM_COOLDOWN_BONUS + "%");
-        tooltip.addPara("- 战术系统激活时的幅能消耗降低 %s 。",
+        tooltip.addPara("舰船搭载了尺寸庞大的昂贵电子战设备，允许舰船上的战术系统以远超寻常的效率运转。", pad);
+        tooltip.addPara("战术系统射程提高 %s ，冷却时间缩短 %s 。",
+                opad, new Color[]{good, good}, (int) SYSTEM_RANGE_BONUS + "%", (int) SYSTEM_COOLDOWN_BONUS + "%");
+        tooltip.addPara("战术系统激活时的幅能消耗降低 %s 。",
                 pad, good, (int) SYSTEM_FLUX_COST_REDUCTION + "%");
     }
 }

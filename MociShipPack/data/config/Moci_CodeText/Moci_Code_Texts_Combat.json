@@ -39,7 +39,7 @@
         "t001": "舰船没有护盾。"
     },
     "code_Moci_AugmentedHumanSubsystem": {
-        "t001": "消耗 %.0f 软幅能：%.0f 秒内本舰时流 ×%.3f，世界时流 ×%.2f",
+        "t001": "消耗 %.0f 软幅能，%.0f 秒内获得 %.3f倍 时流",
         "t002": "强化人"
     },
     "code_Moci_BroadsideLidarArrayStats": {
@@ -185,7 +185,7 @@
         "t001": "提高引擎出力"
     },
     "code_Moci_NewtypeSubsystem": {
-        "t001": "消耗 %.0f 软幅能：%.0f 秒内本舰时流 ×%.1f，世界时流 ×%.2f",
+        "t001": "消耗 %.0f 软幅能，%.0f 秒内获得 %.1f倍 时流",
         "t002": "新人类"
     },
     "code_Moci_PhaseCrossing": {

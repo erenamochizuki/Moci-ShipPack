@@ -37,12 +37,13 @@ public class Moci_SuperAlloyArmor extends BaseHullMod {
                                           ShipAPI ship, float width, boolean isForModSpec) {
         float pad = Moci_HullmodTooltip.PAD;
         float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
 
-        tooltip.addPara("以特殊结晶超合金锻造的机体装甲，即使表层严重损毁仍能维持极高防线。", pad);
-        tooltip.addSectionHeading("装甲特性", Alignment.MID, opad);
-        tooltip.addPara("- 最低装甲值提高 %s 。", pad, good, "+" + (int) MIN_ARMOR_BONUS);
-        tooltip.addPara("- 舰船战损后 %s 可打捞回收。", pad, good, "必定");
+        tooltip.addPara("机体的装甲由特殊结晶合金构成，即便表层受损也能保持对内部结构的保护。", pad);
+        tooltip.addPara("最低装甲值提高 %s 点。", opad, good, String.valueOf((int) MIN_ARMOR_BONUS));
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addPara("%s 舰船战损后 %s 可打捞回收。", pad, new Color[]{hl, good}, "#", "必定");
     }
     
     @Override

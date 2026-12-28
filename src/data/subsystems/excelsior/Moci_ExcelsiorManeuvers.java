@@ -13,6 +13,7 @@ import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
 import data.scripts.weapons.misc.Moci_ExcelsiorBand;
 import org.json.JSONException;
 import org.magiclib.subsystems.MagicSubsystem;
@@ -56,36 +57,21 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
     @Override
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize,
                                           ShipAPI ship, float width, boolean isForModSpec) {
-        float pad = 3f;
-        float opad = 10f;
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
         Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
         tooltip.addPara("战场视野半径增加 %s 点。", pad, good, String.valueOf(SIGHT_BONUS));
-        tooltip.addPara("主动机动期间航速与机动性提高 %s ，自身时间流速 %s 。",
-                pad, new Color[]{good, good},
-                Moci_ExcelsiorBoost.AGILITY_BONUS + "%",
-                Moci_ExcelsiorBoost.SHIP_TIME + "倍");
-        tooltip.addPara("玩家操控时战场时间减缓至 %s 。",
-                pad, hl, Moci_ExcelsiorBoost.WORLD_TIME + "倍");
 
-        boolean hasPlayer = Global.getSector() != null && Global.getSector().getPlayerFaction() != null;
-        Color tableBase = hasPlayer ? Misc.getBasePlayerColor() : new Color(70, 200, 255);
-        Color tableDark = hasPlayer ? Misc.getDarkPlayerColor() : new Color(31, 94, 112);
-        Color tableBright = hasPlayer ? Misc.getBrightPlayerColor() : new Color(170, 222, 255);
-
-        tooltip.addSectionHeading("主动机动", Alignment.MID, opad);
-        tooltip.beginTable(
-                tableBase,
-                tableDark,
-                tableBright,
-                20f,
-                "机动", width * 0.28f,
-                "持续", width * 0.17f,
-                "冷却", width * 0.15f,
-                "特性", width * 0.40f
-        );
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addPara("%s 提供 %s 个特殊的 %s 。", 5f, new Color[]{hl, hl, hl}, "#", "2", "子系统");
+        Moci_HullmodTooltip.beginTable(tooltip, width,
+                "机动", 0.28f,
+                "持续", 0.17f,
+                "冷却", 0.15f,
+                "特性", 0.40f);
         tooltip.addRow(Alignment.MID, hl, ROLL_NAME,
                 Alignment.MID, hl, ROLL_SECONDS + "秒",
                 Alignment.MID, hl, ROLL_COOLDOWN + "秒",
@@ -94,9 +80,9 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
                 Alignment.MID, hl, TURN_SECONDS + "秒",
                 Alignment.MID, hl, TURN_COOLDOWN + "秒",
                 Alignment.MID, good, "快速掉头180°");
-        tooltip.addTable("", 0, 6f);
+        tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
 
-        tooltip.addPara("- %s 期间 %s 。", opad, new Color[]{hl, bad}, TURN_NAME, "无法开火");
+        tooltip.addPara("%s %s 期间 %s 。", opad, new Color[]{hl, hl, bad}, "#", TURN_NAME, "无法开火");
     }
 
     public static void load() throws IOException, JSONException {

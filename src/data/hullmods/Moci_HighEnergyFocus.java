@@ -64,15 +64,17 @@ public class Moci_HighEnergyFocus extends BaseHullMod {
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
         float pad = Moci_HullmodTooltip.PAD;
         float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("将战术系统供能线路常驻并入能量武器总线，令能量火力大幅暴涨。", pad);
-        tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
-        tooltip.addPara("- 所有能量武器伤害提高 %s 。", pad, good, Math.round(ENERGY_DAMAGE_BONUS * 100f) + "%");
+        tooltip.addPara("集成化的高能聚焦系统，通过额外的武器供能管线使能量武器发挥出远超原本的性能。", pad);
+        tooltip.addPara("所有能量武器伤害提高 %s ，幅能消耗增加 %s 。",
+                opad, new Color[]{good, bad},
+                Math.round(ENERGY_DAMAGE_BONUS * 100f) + "%",
+                Math.round((ENERGY_FLUX_MULT - 1f) * 100f) + "%");
 
         Moci_HullmodTooltip.addWarningHeading(tooltip, "注意", opad);
-        tooltip.addPara("- 所有能量武器幅能消耗增加 %s 。", pad, bad, Math.round((ENERGY_FLUX_MULT - 1f) * 100f) + "%");
-        tooltip.addPara("- 舰船的 %s 将被完全禁用。", pad, bad, "战术系统");
+        tooltip.addPara("%s %s 舰船的 %s 。", pad, new Color[]{hl, bad, hl}, "#", "完全禁用", "战术系统");
     }
 }

@@ -53,7 +53,7 @@ public final class XiAgilityHullmod extends BaseHullMod {
         tooltip.addRow(Alignment.MID, hl, "加速 / 减速", Alignment.MID, hl, "260 / 360", Alignment.MID, good, "3.2倍 / 3.6倍");
         tooltip.addRow(Alignment.MID, hl, "转速 / 转向", Alignment.MID, hl, "80°/秒 / 240", Alignment.MID, good, "+95 / 3.6倍");
         tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
-        tooltip.addPara("- 装配点 %s ，框架散热口与电容上限各提高 %s 至 %s 。",
-                opad, new Color[]{hl, good, good}, "120", "+20", "40");
+        tooltip.addPara("%s 装配点 %s ，框架散热口与电容上限各提高 %s 至 %s 。",
+                opad, new Color[]{hl, hl, good, good}, "#", "120", "20", "40");
     }
 }

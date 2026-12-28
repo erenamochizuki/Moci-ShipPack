@@ -96,22 +96,21 @@ public class Moci_UnstableReactor extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("搭载缺乏安全抑制回路的高功率核熔炉，提供额外幅能容量但存在致命殉爆风险。", pad);
-        tooltip.addSectionHeading("反应堆特性", Alignment.MID, opad);
-        tooltip.addPara("- 舰船幅能容量提高 %s 点。", pad, good, "+" + (int) FLUX_CAPACITY_BONUS);
+        tooltip.addPara("这艘舰船搭载了功率庞大的核熔炉，但并未设置有效的安全机制。", pad);
+        tooltip.addPara("舰船幅能容量提高 %s 点。", opad, good, String.valueOf((int) FLUX_CAPACITY_BONUS));
 
         Moci_HullmodTooltip.addWarningHeading(tooltip, "临界殉爆", opad);
-        tooltip.addPara("- 舰船被击毁后将失控冲向击杀者并触发 %s 高爆自爆，按舰级结算：", pad, bad, "不分敌我");
+        tooltip.addPara("%s 舰船被击毁后将失控冲向击杀者并触发 %s 高爆自爆，按舰级结算：", pad, new Color[]{hl, bad}, "#", "不分敌我");
         Moci_HullmodTooltip.beginTable(tooltip, width,
                 "舰船级别", 0.30f,
                 "自爆伤害(最大结构)", 0.38f,
                 "额外爆炸半径", 0.32f);
-        tooltip.addRow(Alignment.MID, hl, "护卫舰", Alignment.MID, bad, Math.round(DAMAGE_MULTIPLIER.get(ShipAPI.HullSize.FRIGATE) * 100f) + "%", Alignment.MID, hl, "+" + Math.round(EXPLOSION_RADIUS.get(ShipAPI.HullSize.FRIGATE)) + "su");
-        tooltip.addRow(Alignment.MID, hl, "驱逐舰", Alignment.MID, bad, Math.round(DAMAGE_MULTIPLIER.get(ShipAPI.HullSize.DESTROYER) * 100f) + "%", Alignment.MID, hl, "+" + Math.round(EXPLOSION_RADIUS.get(ShipAPI.HullSize.DESTROYER)) + "su");
-        tooltip.addRow(Alignment.MID, hl, "巡洋舰", Alignment.MID, bad, Math.round(DAMAGE_MULTIPLIER.get(ShipAPI.HullSize.CRUISER) * 100f) + "%", Alignment.MID, hl, "+" + Math.round(EXPLOSION_RADIUS.get(ShipAPI.HullSize.CRUISER)) + "su");
-        tooltip.addRow(Alignment.MID, hl, "主力舰", Alignment.MID, bad, Math.round(DAMAGE_MULTIPLIER.get(ShipAPI.HullSize.CAPITAL_SHIP) * 100f) + "%", Alignment.MID, hl, "+" + Math.round(EXPLOSION_RADIUS.get(ShipAPI.HullSize.CAPITAL_SHIP)) + "su");
+        tooltip.addRow(Alignment.MID, hl, "护卫舰", Alignment.MID, bad, Math.round(DAMAGE_MULTIPLIER.get(ShipAPI.HullSize.FRIGATE) * 100f) + "%", Alignment.MID, hl, "+" + Math.round(EXPLOSION_RADIUS.get(ShipAPI.HullSize.FRIGATE)));
+        tooltip.addRow(Alignment.MID, hl, "驱逐舰", Alignment.MID, bad, Math.round(DAMAGE_MULTIPLIER.get(ShipAPI.HullSize.DESTROYER) * 100f) + "%", Alignment.MID, hl, "+" + Math.round(EXPLOSION_RADIUS.get(ShipAPI.HullSize.DESTROYER)));
+        tooltip.addRow(Alignment.MID, hl, "巡洋舰", Alignment.MID, bad, Math.round(DAMAGE_MULTIPLIER.get(ShipAPI.HullSize.CRUISER) * 100f) + "%", Alignment.MID, hl, "+" + Math.round(EXPLOSION_RADIUS.get(ShipAPI.HullSize.CRUISER)));
+        tooltip.addRow(Alignment.MID, hl, "主力舰", Alignment.MID, bad, Math.round(DAMAGE_MULTIPLIER.get(ShipAPI.HullSize.CAPITAL_SHIP) * 100f) + "%", Alignment.MID, hl, "+" + Math.round(EXPLOSION_RADIUS.get(ShipAPI.HullSize.CAPITAL_SHIP)));
         tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
-        tooltip.addPara("- 实际爆炸半径等于舰体碰撞半径加上表内额外半径。", opad, hl);
+        tooltip.addPara("%s 实际爆炸半径等于舰体碰撞半径加上表内额外半径。", opad, hl, "#");
     }
 
     @Override

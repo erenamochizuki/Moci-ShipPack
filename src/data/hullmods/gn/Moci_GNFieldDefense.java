@@ -6,8 +6,11 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
+import com.fs.starfarer.api.impl.campaign.ids.HullMods;
+import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
-import data.scripts.util.Moci_TextLoader;
+import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
 
 import data.scripts.weapons.render.Moci_GNShieldRendering_Shader;
 import static data.scripts.weapons.render.Moci_GNShieldRendering_Shader.RENDER_KEY;
@@ -93,114 +96,106 @@ public class Moci_GNFieldDefense extends BaseHullMod implements org.moci.filmshi
     @Override
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize,
             ShipAPI ship, float width, boolean isForModSpec) {
-        float opad = 10f;
-        Color h = com.fs.starfarer.api.util.Misc.getHighlightColor();
-        Color bg = new Color(100, 255, 227, 200); // GN蓝色背景
-        Color b = new Color(154, 255, 208, 255); // GN蓝色文字
-        Color c = new Color(150, 255, 199, 225); // GN蓝色表格
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
 
-        // 系统名称
-        tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.title"), com.fs.starfarer.api.ui.Alignment.MID, opad);
+        ShipAPI.HullSize size = ship != null ? ship.getHullSize()
+                : (hullSize != null ? hullSize : ShipAPI.HullSize.DEFAULT);
+        float capMult = Moci_GNFieldDefense_Config.SHIELD_CAP.getOrDefault(size, 1.0f);
+        float regenMult = Moci_GNFieldDefense_Config.REGEN_MAX_SPEED.getOrDefault(size, 1.0f);
+        float regenCdCfg = Moci_GNFieldDefense_Config.REGEN_CD.getOrDefault(size, 3.0f);
+        float restartCfg = Moci_GNFieldDefense_Config.SHIELD_RESTART_TIME.getOrDefault(size, 5.0f);
 
-        // 系统描述
-        {
-            com.fs.starfarer.api.ui.LabelAPI desc = tooltip.addPara(
-                    Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.main",
-                            Moci_TextLoader.mapOf(
-                                    "shield_cap", getDescriptionParam(0, hullSize),
-                                    "regen_speed", getDescriptionParam(1, hullSize),
-                                    "armor_frac", getDescriptionParam(2, hullSize),
-                                    "armor_max", getDescriptionParam(3, hullSize))),
-                    opad, h,
-                    Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.main_highlights",
-                            Moci_TextLoader.mapOf(
-                                    "shield_cap", getDescriptionParam(0, hullSize),
-                                    "regen_speed", getDescriptionParam(1, hullSize),
-                                    "armor_frac", getDescriptionParam(2, hullSize),
-                                    "armor_max", getDescriptionParam(3, hullSize))).toArray(new String[0]));
-            desc.setColor(b);
+        String capRule = String.format("最大幅能的 %.0f%%", capMult * 100f);
+        String armorRule = String.format("最大幅能的 %.0f%% (上限%.0f)",
+                Moci_GNFieldDefense_Config.ARMOR_FRAC * 100f,
+                Moci_GNFieldDefense_Config.SHIELD_ARMOR_MAX);
 
-            desc = tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.restart"), opad, h,
-                    Moci_TextLoader.getHighlights(TEXT_ID, "description.restart_highlights").toArray(new String[0]));
-            desc.setColor(b);
+        tooltip.addPara("由太阳炉释放的 GN 粒子构成的保护性力场，提供独立于幅能系统的全向贴体护盾防护。", pad);
 
-            desc = tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.emp_immunity"), opad, h,
-                    Moci_TextLoader.getHighlights(TEXT_ID, "description.emp_immunity_highlights").toArray(new String[0]));
-            desc.setColor(b);
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addPara("%s 力场承伤与自动回复均不消耗幅能，激活期间免疫 %s 伤害。",
+                pad, new Color[]{hl, hl}, "#", "EMP");
+        tooltip.addPara("%s 力场被击破后需经历一段重启延迟，并充能至 %s 方可重新展开。",
+                pad, new Color[]{hl, hl}, "#",
+                String.format("%.0f%%", Moci_GNFieldDefense_Config.SHIELD_RESTART_THRESHOLD * 100f));
 
-            // 负面效果说明
-            // Color bad = com.fs.starfarer.api.util.Misc.getNegativeHighlightColor();
-            // desc = tooltip.addPara("GN粒子依赖太阳炉的产出，因此舰船的峰值时间减少 %s 。", opad, bad,
-            //         getDescriptionParam(4, hullSize));
-            // desc.setColor(b);
+        tooltip.addPara("%s 过载或主动排散时，力场回复速度降低 %s 。",
+                pad, new Color[]{hl, Misc.getNegativeHighlightColor()}, "#",
+                Math.round(Moci_GNFieldDefense_Config.VENTING_REGEN_LOSS * 100f) + "%");
+        boolean so = ship != null && ship.getVariant() != null && ship.getVariant().hasHullMod(HullMods.SAFETYOVERRIDES);
+        if (so) {
+            tooltip.addPara("%s %s 使回复速度 %s ，下表已计入。",
+                    pad, new Color[]{hl, hl, Misc.getNegativeHighlightColor()}, "#",
+                    Moci_HullmodTooltip.getModName(HullMods.SAFETYOVERRIDES, "安全协议超驰"), "减半");
         }
 
-        // 按住LAlt显示详细信息提示
-        if (org.lwjgl.input.Keyboard.isKeyDown(org.lwjgl.input.Keyboard.KEY_LMENU)) {
-            tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.detail_heading"), com.fs.starfarer.api.ui.Alignment.MID, opad);
-            {
-                com.fs.starfarer.api.ui.LabelAPI desc = tooltip.addPara(
-                        Moci_TextLoader.getText(TEXT_ID, "description.detail_text"),
-                        opad, h,
-                        Moci_TextLoader.getHighlights(TEXT_ID, "description.detail_text_highlights").toArray(new String[0]));
-                desc.setColor(b);
+        tooltip.addSectionHeading("力场参数", Alignment.MID, opad);
+        if (ship != null) {
+            float capVal;
+            float syncMult;
+            float regenDelayVal;
+            float armorVal;
+            Moci_GNFieldDefense_Script script = ship.hasListenerOfClass(Moci_GNFieldDefense_Script.class)
+                    ? Moci_GNFieldDefense_Script.getInstance(ship)
+                    : null;
+            if (script != null && script.getShield() != null && script.getStats() != null) {
+                capVal = script.getShield().getShieldCap();
+                regenMult = script.getStats().getShieldRegen().getModifiedValue()
+                        * script.getStats().getShieldRecoveryRate().getModifiedValue();
+                syncMult = script.getShield().getShipStatsShieldRegenSync();
+                regenDelayVal = script.getShield().getShieldRegenTime();
+                armorVal = script.getStats().getShieldArmorValue().computeEffective(0f);
+            } else {
+                float maxFlux = ship.getMaxFlux();
+                if (so) regenMult *= 0.5f;
+                syncMult = Math.max(0f, ship.getMutableStats().getHardFluxDissipationFraction().getModifiedValue() * 0.4f);
+                capVal = capMult * maxFlux;
+                regenDelayVal = regenCdCfg;
+                armorVal = Math.min(maxFlux * Moci_GNFieldDefense_Config.ARMOR_FRAC,
+                        Moci_GNFieldDefense_Config.SHIELD_ARMOR_MAX);
             }
+
+            // 常规回复有受击延迟，硬幅能耗散带来的额外回复独立结算。
+            float regenVal = regenMult * ship.getMutableStats().getFluxDissipation().getModifiedValue();
+            Moci_HullmodTooltip.beginTable(tooltip, width,
+                    "力场属性", 0.28f,
+                    "换算规则", 0.44f,
+                    "当前数值", 0.28f);
+            tooltip.addRow(Alignment.MID, hl, "力场容量",
+                    Alignment.MID, hl, capRule,
+                    Alignment.MID, good, String.format("%.0f", capVal));
+            tooltip.addRow(Alignment.MID, hl, "常规回复",
+                    Alignment.MID, hl, String.format("幅能耗散的 %.0f%%", regenMult * 100f),
+                    Alignment.MID, good, String.format("%.0f/秒", regenVal));
+            if (syncMult > 0f) {
+                tooltip.addRow(Alignment.MID, hl, "硬幅耗散加成",
+                        Alignment.MID, hl, String.format("常规回复的 %.0f%%", syncMult * 100f),
+                        Alignment.MID, good, String.format("+%.0f/秒", regenVal * syncMult));
+            }
+            tooltip.addRow(Alignment.MID, hl, "力场装甲",
+                    Alignment.MID, hl, armorRule,
+                    Alignment.MID, good, String.format("%.0f", armorVal));
+            tooltip.addRow(Alignment.MID, hl, "回复延迟",
+                    Alignment.MID, hl, "停止受击后开始回复",
+                    Alignment.MID, hl, String.format("%.1f秒", regenDelayVal));
+            tooltip.addRow(Alignment.MID, hl, "重启延迟",
+                    Alignment.MID, hl, "击破后等待充能",
+                    Alignment.MID, hl, String.format("%.1f秒", restartCfg));
+            tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
         } else {
-            tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.detail_hint"), opad, h,
-                    Moci_TextLoader.getHighlights(TEXT_ID, "description.detail_hint_highlights").toArray(new String[0]));
-        }
-
-        // 如果有ship实例，显示实时数据表格
-        if (ship != null && ship.hasListenerOfClass(Moci_GNFieldDefense_Script.class)) {
-            Moci_GNFieldDefense_Script script = Moci_GNFieldDefense_Script.getInstance(ship);
-
-            float col1W = 120;
-            float colW = (int) ((width - col1W - 12f));
-
-            tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.table_heading"), com.fs.starfarer.api.ui.Alignment.MID, opad + 7f);
-            tooltip.beginTable(c, bg, b, 20f, true, true,
-                    new Object[] {
-                            Moci_TextLoader.getText(TEXT_ID, "description.table_col_attr"), col1W,
-                            Moci_TextLoader.getText(TEXT_ID, "description.table_col_value"), colW });
-
-            tooltip.addRow(com.fs.starfarer.api.ui.Alignment.MID, c, Moci_TextLoader.getText(TEXT_ID, "description.table_shield_cap"),
-                    com.fs.starfarer.api.ui.Alignment.MID, c,
-                    String.format("%.1f", script.getShield().getShieldCap()));
-
-            tooltip.addRow(com.fs.starfarer.api.ui.Alignment.MID, c, Moci_TextLoader.getText(TEXT_ID, "description.table_regen_speed"),
-                    com.fs.starfarer.api.ui.Alignment.MID, c,
-                    String.format("%.1f", script.getShield().getBaseShieldRegen()) + Moci_TextLoader.getText(TEXT_ID, "description.table_regen_speed_suffix"));
-
-            tooltip.addRow(com.fs.starfarer.api.ui.Alignment.MID, c, Moci_TextLoader.getText(TEXT_ID, "description.table_regen_delay"),
-                    com.fs.starfarer.api.ui.Alignment.MID, c,
-                    String.format("%.1f", script.getShield().getShieldRegenTime()) + Moci_TextLoader.getText(TEXT_ID, "description.table_seconds_suffix"));
-
-            tooltip.addRow(com.fs.starfarer.api.ui.Alignment.MID, c, Moci_TextLoader.getText(TEXT_ID, "description.table_shield_armor"),
-                    com.fs.starfarer.api.ui.Alignment.MID, c,
-                    String.format("%.1f", script.getStats().getShieldArmorValue().computeEffective(0f)));
-
-            tooltip.addRow(com.fs.starfarer.api.ui.Alignment.MID, c, Moci_TextLoader.getText(TEXT_ID, "description.table_restart_delay"),
-                    com.fs.starfarer.api.ui.Alignment.MID, c,
-                    String.format("%.1f", Moci_GNFieldDefense_Config.SHIELD_RESTART_TIME.get(hullSize)) + Moci_TextLoader.getText(TEXT_ID, "description.table_seconds_suffix"));
-
-            tooltip.addTable("", 0, opad / 2f);
-
-            // 按住LAlt显示数据说明
-            if (org.lwjgl.input.Keyboard.isKeyDown(org.lwjgl.input.Keyboard.KEY_LMENU)) {
-                tooltip.addSpacer(opad);
-                {
-                    com.fs.starfarer.api.ui.LabelAPI desc = tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.table_explain_cap"), opad);
-                    desc.setColor(b);
-                    desc = tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.table_explain_regen"), opad);
-                    desc.setColor(b);
-                    desc = tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.table_explain_cooldown"), opad);
-                    desc.setColor(b);
-                    desc = tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.table_explain_armor"), opad);
-                    desc.setColor(b);
-                    desc = tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.table_explain_restart"), opad);
-                    desc.setColor(b);
-                }
-            }
+            Moci_HullmodTooltip.beginTable(tooltip, width,
+                    "力场属性", 0.34f,
+                    "当前舰级标准", 0.66f);
+            tooltip.addRow(Alignment.MID, hl, "力场容量", Alignment.MID, good, capRule);
+            tooltip.addRow(Alignment.MID, hl, "常规回复", Alignment.MID, good,
+                    String.format("幅能耗散的 %.0f%%", regenMult * 100f));
+            tooltip.addRow(Alignment.MID, hl, "力场装甲", Alignment.MID, good, armorRule);
+            tooltip.addRow(Alignment.MID, hl, "回复延迟", Alignment.MID, hl, String.format("%.1f秒", regenCdCfg));
+            tooltip.addRow(Alignment.MID, hl, "重启延迟", Alignment.MID, hl, String.format("%.1f秒", restartCfg));
+            tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
         }
     }
 

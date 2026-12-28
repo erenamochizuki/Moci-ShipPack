@@ -497,27 +497,27 @@ public class Moci_PsycommuSystem extends BaseHullMod {
         int weaponBonus = Math.round(50f * mult);
 
         String intro = mult < 1f
-                ? "由活性神经组织与舰载传感器构建的准塞克谬接口，可在战术系统启动时同步放大驾驶员神经信号。"
-                : "通过脑波增幅装置将驾驶员意念直接转化为火控与机动指令，释放常规操控难以企及的极限机动。";
+                ? "由活性神经组织与舰载传感器构建的准塞克谬接口，可在战术系统启动时同步放大驾驶员的神经反应信号。"
+                : "通过增幅脑电波让舰船的操作更加得心应手，使驾驶员能够做出常规操控下难以想象的动作。";
         tooltip.addPara(intro, pad);
-        tooltip.addSectionHeading("战术系统启动时生效", getHeadingTextColor(), getHeadingBackgroundColor(), Alignment.MID, opad);
+        Moci_HullmodTooltip.addSystemSectionHeading(tooltip, "战术系统启动时生效", opad);
 
         if (hullSize == HullSize.CAPITAL_SHIP) {
-            tooltip.addPara("- 舰船最大航速提高 %s ，整体机动性同步提升。",
-                    pad, good, "+" + speedBonus);
+            tooltip.addPara("%s 舰船最大航速提高 %s 点，机动性大幅提升。",
+                    pad, new Color[]{hl, good}, "#", String.valueOf(speedBonus));
         } else {
-            tooltip.addPara("- 武器射速提高 %s ，武器幅能消耗降低 %s 。",
-                    pad, new Color[]{good, good}, weaponBonus + "%", weaponBonus + "%");
+            tooltip.addPara("%s 武器射速提高 %s ，武器幅能消耗降低 %s 。",
+                    pad, new Color[]{hl, good, good}, "#", weaponBonus + "%", weaponBonus + "%");
 
             boolean isFrigateWithIDCard = (hullSize == HullSize.FRIGATE)
                     && (ship != null && ship.getVariant() != null && ship.getVariant().hasHullMod("Moci_MobileSuits"));
             if (!isFrigateWithIDCard) {
-                tooltip.addPara("- 期间获得 %s 碰撞判定，可穿越友方舰船与障碍物。",
-                        pad, hl, "战机级");
+                tooltip.addPara("%s 期间获得 %s 碰撞判定，可穿越友方舰船与障碍物。",
+                        pad, new Color[]{hl, hl}, "#", "战机级");
             }
         }
 
-        tooltip.addPara("- 若驾驶员具备 %s 资质，系统生效期间额外获得 %s 本舰时流加速。",
-                pad, new Color[]{hl, good}, "新人类", String.format("%.1f倍", NEWTYPE_TIME_MULT));
+        tooltip.addPara("%s 若驾驶员具备 %s 资质，额外获得 %s 时流。",
+                pad, new Color[]{hl, hl, good}, "#", "新人类", String.format("%.1f倍", NEWTYPE_TIME_MULT));
     }
 }

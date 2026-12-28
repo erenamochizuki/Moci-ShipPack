@@ -1,5 +1,6 @@
 package data.scripts.tail;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 import java.util.ArrayList;
@@ -79,6 +80,8 @@ public class Moci_ShroudedDragonTailRenderer implements CombatLayeredRenderingPl
         float vpY = viewport.getLLY();
         float vpW = viewport.getVisibleWidth();
         float vpH = viewport.getVisibleHeight();
+        CombatEngineAPI engine = Global.getCombatEngine();
+        FogOfWarAPI fog = engine == null ? null : engine.getFogOfWar(0);
         
         // 使用线程安全的方式遍历
         for (Map.Entry<ShipAPI, TailState> entry : tailStates.entrySet()) {
@@ -102,6 +105,9 @@ public class Moci_ShroudedDragonTailRenderer implements CombatLayeredRenderingPl
             Vector2f shipLoc = ship.getLocation();
             float shipRadius = ship.getCollisionRadius() + 200f;  // 额外边距给尾部
             if (!isInViewport(shipLoc.x, shipLoc.y, shipRadius, vpX, vpY, vpW, vpH)) {
+                continue;
+            }
+            if (ship.getOwner() != 0 && fog != null && !fog.isVisible(ship)) {
                 continue;
             }
             

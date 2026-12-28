@@ -14,6 +14,7 @@ import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
+import data.hullmods.Moci_HullmodTooltip;
 import data.scripts.util.Moci_TextLoader;
 import data.scripts.weapons.render.Moci_Kratogen_EngineSimulator;
 import org.magiclib.util.MagicIncompatibleHullmods;
@@ -323,6 +324,14 @@ public class Moci_MobileSuitsIDcard extends data.hullmods.mobilesuit.Moci_Mobile
 			Moci_TextLoader.getTextWithReplacements(hullmodId, "description.main", replacements),
 			pad, h,
 			Moci_TextLoader.getHighlightsWithReplacements(hullmodId, "description.main_highlights", replacements).toArray(new String[0])
+		);
+		tooltip.addPara(
+			"%s %s 、 %s 和 %s 。",
+			pad, new Color[] { bad, h, h, h },
+			"不兼容",
+			Moci_HullmodTooltip.getModName("converted_hangar", "改装机库"),
+			Moci_HullmodTooltip.getModName("pointdefenseai", "整合点防御AI"),
+			Moci_HullmodTooltip.getModName("surveying_equipment", "勘探设备")
 		);
 
 		// 根据开关显示免疫效果

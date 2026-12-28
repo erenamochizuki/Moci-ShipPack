@@ -85,27 +85,25 @@ public class Moci_RX93_HWS extends BaseHullMod {
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
 
-		tooltip.addPara("为 %s 加装高水准重装甲与火力强化模块。", pad, hl, "RX-93-v2");
-
-		tooltip.addSectionHeading("强化效果", Alignment.MID, opad);
-		tooltip.addPara("- 武器受损降低 %s ，受到的 %s 伤害降低 %s 。",
+		tooltip.addPara("为 %s 加装额外的重装甲与武装模块，大幅提高机体的正面作战能力。", pad, hl, "RX-93-v2");
+		tooltip.addPara("幅能上限提高 %s ，护盾受到的伤害降低 %s 。",
+				opad, new Color[]{good, good},
+				Math.round((FLUX_CAPACITY_MULT - 1f) * 100f) + "%",
+				Math.round((1f - SHIELD_DAMAGE_MULT) * 100f) + "%");
+		tooltip.addPara("武器受损降低 %s ，受到的 %s 伤害降低 %s 。",
 				pad, new Color[]{good, hl, good},
 				Math.round((1f - WEAPON_DAMAGE_MULT) * 100f) + "%",
 				"EMP",
 				Math.round((1f - EMP_DAMAGE_MULT) * 100f) + "%");
-		tooltip.addPara("- 幅能上限提高 %s ，护盾受到的伤害降低 %s 。",
-				pad, new Color[]{good, good},
-				Math.round((FLUX_CAPACITY_MULT - 1f) * 100f) + "%",
-				Math.round((1f - SHIELD_DAMAGE_MULT) * 100f) + "%");
-		tooltip.addPara("- 胸部装甲完好时，内置小型导弹工厂持续为胸部导弹补充 %s 。",
-				pad, good, "备弹");
-
-		tooltip.addSectionHeading("重装代价", Alignment.MID, opad);
-		tooltip.addPara("- 最高航速与机动性降低 %s 。",
+		tooltip.addPara("最高航速与机动性降低 %s 。",
 				pad, bad, Math.round((1f - MAX_SPEED_MULT) * 100f) + "%");
-		tooltip.addPara("- 战斗中武器与引擎维修时间延长 %s ，部署点消耗增加 %s 。",
+		tooltip.addPara("战斗中武器与引擎维修时间延长 %s ，部署点消耗增加 %s 。",
 				pad, new Color[]{bad, bad},
 				Math.round((REPAIR_TIME_MULT - 1f) * 100f) + "%",
 				Math.round((DEPLOYMENT_COST_MULT - 1f) * 100f) + "%");
+
+		tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+		tooltip.addPara("%s 胸部装甲完好时，内置小型导弹工厂持续为胸部导弹补充 %s 。",
+				pad, new Color[]{hl, hl}, "#", "备弹");
 	}
 }

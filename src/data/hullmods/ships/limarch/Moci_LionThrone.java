@@ -72,7 +72,7 @@ public class Moci_LionThrone extends BaseHullMod {
         float pad = Moci_HullmodTooltip.PAD;
         float opad = Moci_HullmodTooltip.OPAD;
         Color good = Misc.getPositiveHighlightColor();
-        Color h = Misc.getHighlightColor();
+        Color hl = Misc.getHighlightColor();
 
         // 接战和打捞预览也能查看船插，撤离后才会切开封舱。
         if (Global.getSector() != null && Global.getSector().getMemoryWithoutUpdate()
@@ -87,22 +87,21 @@ public class Moci_LionThrone extends BaseHullMod {
                     opad);
         }
 
-        Moci_HullmodTooltip.addPlayerSectionHeading(tooltip, "船插效果", opad);
-        tooltip.addPara("- 幅能容量提高 %s ，幅能耗散速率提高 %s 。",
-                pad, good,
+        boolean hasFlavor = Global.getSector() != null && Global.getSector().getMemoryWithoutUpdate()
+                .getBoolean(Moci_HuntTheLionMissionPlugin.KEY_COMPLETED_CAPITAL);
+        tooltip.addPara("幅能容量提高 %s ，幅能耗散速率提高 %s ，主动排幅速率提高 %s 。",
+                hasFlavor ? opad : pad, new Color[]{good, good, good},
                 (int) FLUX_CAPACITY_BONUS + "%",
-                (int) FLUX_DISSIPATION_BONUS + "%");
-        tooltip.addPara("- 主动排幅速率提高 %s 。",
-                pad, good,
+                (int) FLUX_DISSIPATION_BONUS + "%",
                 (int) VENT_RATE_BONUS + "%");
-        tooltip.addPara("- 基于当前硬幅能水平，仅用于减伤计算的等效装甲最高提高 %s ，所受 EMP 伤害最高降低 %s 。",
-                pad, good,
+
+        Moci_HullmodTooltip.addPlayerSectionHeading(tooltip, "特殊效果", opad);
+        tooltip.addPara("%s 基于当前硬幅能水平，仅用于减伤计算的等效装甲最高提高 %s ，所受 EMP 伤害最高降低 %s 。",
+                pad, new Color[]{hl, good, good}, "#",
                 (int) EFFECTIVE_ARMOR_MAX_BONUS + "%",
                 (int) EMP_REDUCTION_MAX_PERCENT + "%");
-        tooltip.addPara("- 无护盾与相位系统的舰船保底按 %s 硬幅能计算 (即常驻至少 %s 等效装甲与 %s EMP 减伤，硬幅能更高时按实际比例提升)。",
-                pad, h,
-                (int) (MIN_SHIELDLESS_FLUX_LEVEL * 100f) + "%",
-                "+" + (int) (EFFECTIVE_ARMOR_MAX_BONUS * MIN_SHIELDLESS_FLUX_LEVEL) + "%",
-                (int) (EMP_REDUCTION_MAX_PERCENT * MIN_SHIELDLESS_FLUX_LEVEL) + "%");
+        tooltip.addPara("%s 无护盾与相位系统的舰船保底按 %s 硬幅能计算。",
+                pad, new Color[]{hl, hl}, "#",
+                (int) (MIN_SHIELDLESS_FLUX_LEVEL * 100f) + "%");
     }
 }

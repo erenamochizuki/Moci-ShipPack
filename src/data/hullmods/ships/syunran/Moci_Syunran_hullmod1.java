@@ -118,17 +118,19 @@ public class Moci_Syunran_hullmod1 extends BaseHullMod {
         Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
 
-        tooltip.addPara("以决死突击强化近距火力压制，拉近距离即可释放倍增杀伤。", pad);
-        tooltip.addSectionHeading("船插效果", Alignment.MID, opad);
-        tooltip.addPara("- 战术系统激活期间，武器转速提高 %s ，弹丸速度提高 %s 。",
-                pad, new Color[]{good, good},
+        tooltip.addPara("勇气就是人类的赞歌，人类的伟大就是勇气的伟大。春兰的船员们哪怕粉身碎骨、血染星河，也会给敌人最致命的一击。", pad);
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addPara("%s 与敌舰处于 %s 范围内交战时获得线性增伤， %s 范围内达到最高 %s 。",
+                pad, new Color[]{hl, hl, hl, good}, "#",
+                String.valueOf((int) MAX_DISTANCE),
+                String.valueOf((int) MIN_DISTANCE),
+                (int) (MAX_DAMAGE_BONUS * 100f) + "%");
+
+        Moci_HullmodTooltip.addSystemSectionHeading(tooltip, "战术系统启动时生效", opad);
+        tooltip.addPara("%s 武器转速提高 %s ，弹丸速度提高 %s 。",
+                pad, new Color[]{hl, good, good}, "#",
                 (int) (TURRET_ROTATION_BONUS * 100f) + "%",
                 (int) (PROJECTILE_SPEED_BONUS * 100f) + "%");
-        tooltip.addPara("- 与目标距离在 %s 以内时获得线性增伤， %s 以内达到最高 %s 。",
-                pad, new Color[]{hl, hl, good},
-                (int) MAX_DISTANCE + "单位",
-                (int) MIN_DISTANCE + "单位",
-                "+" + (int) (MAX_DAMAGE_BONUS * 100f) + "%");
     }
 
     /**

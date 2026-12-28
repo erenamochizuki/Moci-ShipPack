@@ -2,6 +2,7 @@ package data.hullmods.weaponswitch;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -28,6 +29,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
     private static final String HINU_HAND_SKIN = "Moci_RX_93_v2_hand";
 
     static {
+        Moci_VaporFangWeaponSwap.registerModes();
         /*
          * // 示例轮换插件组（保留用于参考）
          * hullModComfig config = new hullModComfig("轮换插件1");
@@ -587,6 +589,19 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         return super.getDisplayCategoryIndex();
     }
 
+    // 共用轮换和排序，具体装配由需要按底盘选取武器的管理器处理。
+    static void registerCycle(String prefix, Set<String> hulls, int order, List<String> modes) {
+        for (int i = 0; i < modes.size(); i++) {
+            String id = prefix + modes.get(i);
+            hullModComfig mode = new hullModComfig(id);
+            mode.hulls.addAll(hulls);
+            mode.sourceHullMod = prefix + modes.get(0);
+            mode.nextHullMod = prefix + modes.get((i + 1) % modes.size());
+            mode.displaySortOrder = order;
+            HULL_MOD_CONFIGS.put(id, mode);
+        }
+    }
+
     public static class hullModComfig {
         private final Set<String> conflictHullMods = new HashSet<>();
         private final Set<String> hulls = new HashSet<>();
@@ -641,6 +656,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
          * TpcWeaponSwap的仓库管理
          */
         private void cleanupManagedWeapons(ShipAPI ship) {
+            if (managedWeaponPrefixes.isEmpty()) return;
             if (ship.getOriginalOwner() < 0) { // 仅处理玩家舰船
                 // 确保玩家舰队货物存在
                 if (Global.getSector() != null

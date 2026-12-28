@@ -86,13 +86,12 @@ public class Moci_AutoFighter extends BaseHullMod {
 		float pad = Moci_HullmodTooltip.PAD;
 		float opad = Moci_HullmodTooltip.OPAD;
 		Color hl = Misc.getHighlightColor();
-		Color good = Misc.getPositiveHighlightColor();
 
-		tooltip.addPara("高度集成化的舰载机无人智控网络，彻底免除飞行员伤亡并强化单机作战精度。", pad);
-		tooltip.addSectionHeading("升级效果", Alignment.MID, opad);
-		tooltip.addPara("- 所有舰载机改装为 %s ，出击战损不再造成 %s 。",
-				pad, new Color[]{hl, good}, "自动AI战机", "船员伤亡");
-		tooltip.addPara("- 每架舰载机内置一枚 %s (附带目标分析、舵手技术、持久作战精英技能)。",
-				pad, good, "伽马AI核心");
+		tooltip.addPara("高度集成化的 AI 系统可对搭载的舰载机进行精细操控，大幅提升舰载机联队的作战能力。", pad);
+		tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+		tooltip.addPara("%s 所有舰载机改装为 %s ，战损不再造成 %s 。",
+				pad, new Color[]{hl, hl, hl}, "#", "自动AI战机", "船员伤亡");
+		tooltip.addPara("%s 每架舰载机搭载一枚 %s 。",
+				pad, new Color[]{hl, hl}, "#", "伽马AI核心");
 	}
 }

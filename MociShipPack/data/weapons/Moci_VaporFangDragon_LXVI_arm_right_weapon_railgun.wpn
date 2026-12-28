@@ -1,0 +1,40 @@
+{
+  "id": "Moci_VaporFangDragon_LXVI_arm_right_weapon_railgun",
+  "specClass": "projectile",
+  "type": "BALLISTIC",
+  "size": "MEDIUM",
+  "projectileSpecId": "railgun_shot",
+  "fireSoundTwo": "railgun_fire",
+  "barrelMode": "ALTERNATING",
+  "turretSprite": "graphics/ships/VIII/VaporFangDragon/arms/Moci_VaporFangDragon_LXVI_arm_right_weapon_railgun.png",
+  "turretOffsets": [
+    67,
+    -17
+  ],
+  "turretAngleOffsets": [
+    0
+  ],
+  "hardpointSprite": "graphics/ships/VIII/VaporFangDragon/arms/Moci_VaporFangDragon_LXVI_arm_right_weapon_railgun.png",
+  "hardpointOffsets": [
+    67,
+    -17
+  ],
+  "hardpointAngleOffsets": [
+    0
+  ],
+  "animationType": "MUZZLE_FLASH",
+  "muzzleFlashSpec": {
+    "length": 36,
+    "spread": 13,
+    "particleSizeMin": 12,
+    "particleSizeRange": 5,
+    "particleDuration": 0.14,
+    "particleCount": 10,
+    "particleColor": [
+      115,
+      195,
+      255,
+      240
+    ]
+  }
+}

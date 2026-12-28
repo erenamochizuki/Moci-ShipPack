@@ -3,7 +3,6 @@ package data.hullmods;
 import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.MissileAPI;
-import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
 import data.scripts.util.Moci_TextLoader;
@@ -64,12 +63,12 @@ public class Moci_PhaseSubLaunch extends BaseHullMod {
         Color bad = Misc.getNegativeHighlightColor();
         int bonusPct = Math.round((SUB_LAUNCH_BONUS - 1f) * 100f);
 
-        tooltip.addPara("非常规深潜相位发射架构，进入相位深潜时隐匿雷达信号并支持水下式隐蔽潜射。", pad);
-        tooltip.addSectionHeading("相位潜射机制", Alignment.MID, opad);
-        tooltip.addPara("- 处于 %s 时，由内置或隐藏挂点发射的导弹同步进入 %s 潜航，逼近敌舰后再脱离现形。",
-                pad, new Color[]{hl, good}, "深潜状态", "相位");
-        tooltip.addPara("- 深潜期间发射的导弹，飞行速度与最大续航时间各提高 %s (脱离潜航后继续保留)。",
-                pad, good, bonusPct + "%");
-        tooltip.addPara("- 深潜期间，非内置或隐藏挂点的外置武器 %s 。", pad, bad, "无法开火");
+        tooltip.addPara("这艘舰船使用了非常规的相位系统，进入 P 空间时雷达信号会完全消失，并允许部分武器在相位空间中发射。", pad);
+        Moci_HullmodTooltip.addPhaseSectionHeading(tooltip, "特殊效果", opad);
+        tooltip.addPara("%s 处于 %s 时，由内置或隐藏挂点发射的导弹同步进入 %s 潜航，逼近敌舰后再脱离现形。",
+                pad, new Color[]{hl, hl, hl}, "#", "深潜状态", "相位");
+        tooltip.addPara("%s 深潜期间发射的导弹，飞行速度与最大续航时间各提高 %s 。",
+                pad, new Color[]{hl, good}, "#", bonusPct + "%");
+        tooltip.addPara("%s 深潜期间，非内置或隐藏挂点的外置武器 %s 。", pad, new Color[]{hl, bad}, "#", "无法开火");
     }
 }
