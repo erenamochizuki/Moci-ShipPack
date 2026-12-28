@@ -101,17 +101,17 @@ public final class WolfArmaments extends BaseHullMod {
             tooltip.addRow(Alignment.MID, hl, "满状态装甲", Alignment.MID, good, "+50%");
             tooltip.addRow(Alignment.MID, hl, "护盾", Alignment.MID, good, "+45%");
             tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
-            tooltip.addPara("- 轻型目标受到更强的 %s 与 %s ，目标越重差距越小。",
-                    opad, new Color[]{good, good}, "击退", "偏转");
-            tooltip.addPara("- 长按 %s 投锤换爪， %s 收锤； %s 投掷命中后按住 %s 再点右键可沿索追击。",
-                    pad, new Color[]{hl, hl, hl, hl}, "1", "右键", "S+右键", "S");
-            tooltip.addPara("- 移除此插件可切换为 %s 。", pad, hl, "可变大锤");
+            tooltip.addPara("%s 轻型目标受到更强的 %s 与 %s ，目标越重差距越小。",
+                    opad, new Color[]{hl, good, good}, "#", "击退", "偏转");
+            tooltip.addPara("%s 长按 %s 投锤换爪， %s 收锤； %s 投掷命中后按住 %s 再点右键可沿索追击。",
+                    pad, new Color[]{hl, hl, hl, hl, hl}, "#", "1", "右键", "S+右键", "S");
+            tooltip.addPara("%s 移除此插件可切换为 %s 。", pad, new Color[]{hl, hl}, "#", "可变大锤");
         } else {
             tooltip.addPara("标准锤击威力，兼顾爪形与锤形自由切换。", pad);
             tooltip.addSectionHeading("操作与切换", Alignment.MID, opad);
-            tooltip.addPara("- 默认以 %s 出击，按 %s 收锤，按 %s 展锤。",
-                    pad, new Color[]{hl, hl, hl}, "爪形", "1", "2");
-            tooltip.addPara("- 移除此插件可切换为 %s 。", pad, hl, "巨锤武装");
+            tooltip.addPara("%s 默认以 %s 出击，按 %s 收锤，按 %s 展锤。",
+                    pad, new Color[]{hl, hl, hl, hl}, "#", "锤形", "1", "2");
+            tooltip.addPara("%s 移除此插件可切换为 %s 。", pad, new Color[]{hl, hl}, "#", "巨锤武装");
         }
     }
 
