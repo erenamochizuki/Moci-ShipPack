@@ -25,7 +25,10 @@ public final class UnicornSharedNtdHullmod extends BaseHullMod {
         com.fs.starfarer.api.combat.CombatEngineAPI engine = com.fs.starfarer.api.Global.getCombatEngine();
         if (engine == null || engine.isPaused() || engine.isCombatOver()) return;
         if (engine.getCustomData().containsKey(UNAVAILABLE)) return;
-        try { UnicornNtdEnhancement.ensure(engine); }
+        try {
+            UnicornNtdEnhancement.ensure(engine);
+            UnicornNtdResonance.register(ship);
+        }
         catch (RuntimeException | LinkageError failure) {
             // 战斗中的装备不会变，装不上就不会自己好：只试一次，这一场不再重试。
             engine.getCustomData().put(UNAVAILABLE, Boolean.TRUE);

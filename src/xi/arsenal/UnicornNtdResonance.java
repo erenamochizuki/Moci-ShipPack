@@ -2,18 +2,21 @@ package xi.arsenal;
 
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
-import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.Set;
+import org.moci.mechlib.api.CombatPresence;
 
-/** Pure whole-battle identity count: either side and repeated RX-0 models qualify. */
+/** Event-fed, battle-local presence count: either side and repeated RX-0 models qualify. */
 public final class UnicornNtdResonance {
+    private static final CombatPresence RX0 = CombatPresence.of(
+            "moci.ntd.rx0.presence", ship -> !ship.wasRemoved() && UnicornNtdStats.supports(ship));
+
     private UnicornNtdResonance(){ }
+    public static void register(ShipAPI ship) {
+        if (ship != null && !RX0.contains(ship) && UnicornNtdStats.supports(ship)) RX0.register(ship);
+    }
+    public static void unregister(ShipAPI ship) {
+        if (ship != null) RX0.unregister(ship);
+    }
     public static int count(CombatEngineAPI engine){
-        if(engine==null)return 0;
-        Set<ShipAPI> seen=Collections.newSetFromMap(new IdentityHashMap<>());int count=0;
-        for(ShipAPI ship:engine.getShips())if(ship!=null&&seen.add(ship)&&ship.isAlive()&&!ship.isHulk()
-                &&!ship.wasRemoved()&&engine.isEntityInPlay(ship)&&UnicornNtdStats.supports(ship))count++;
-        return count;
+        return engine == null ? 0 : RX0.count(engine);
     }
 }
