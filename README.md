@@ -1,6 +1,12 @@
 # Moci 的随意之作 · Moci ShipPack
 
-适用于 Starsector 0.98a。中文发布包位于 `MociShipPack/`，源码和构建说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。[下载 Beta5.6.1 中文安装包](https://github.com/erenamochizuki/Moci-ShipPack/releases/tag/vBeta5.6.1)。请同时安装 [MechLib 1.4.2](https://github.com/erenamochizuki/MechLib/releases/tag/v1.4.2)、[贴膜盾前置 1.2.0](https://github.com/erenamochizuki/Moci-FilmShield/releases/tag/v1.2.0)、LazyLib、MagicLib、BoxUtil、GraphicsLib 及其依赖。升级前请备份存档，完整替换本体和旧版贴膜盾目录，每个 Mod 只保留一份。
+适用于 Starsector 0.98a。中文发布包位于 `MociShipPack/`，源码和构建说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。[下载 Beta5.6.2 中文安装包](https://github.com/erenamochizuki/Moci-ShipPack/releases/tag/vBeta5.6.2)。请同时安装 [MechLib 1.4.3](https://github.com/erenamochizuki/MechLib/releases/tag/v1.4.3)、[贴膜盾前置 1.2.1](https://github.com/erenamochizuki/Moci-FilmShield/releases/tag/v1.2.1)、LazyLib、MagicLib、BoxUtil、GraphicsLib 及其依赖。升级前请备份存档，完整替换本体和旧版贴膜盾目录，每个 Mod 只保留一份。
+
+## Beta5.6.2 文案与船插说明
+
+- 补齐 34 条图鉴档案，修订剧情、酒吧对话和悬赏文本。人名、星系和天体名称保留英文原名。
+- 将 78 项船插和子系统说明集中到外部 JSON，修正数值、高亮和表格显示，清理重复的运行时脚本。
+- 修复部分皮肤的图鉴引用、悬赏奖励 ID 和抽卡表数据。升级时请先移走旧版船包目录，再解压完整包，避免残留旧脚本。
 
 ## Beta5.6.1 修复
 
