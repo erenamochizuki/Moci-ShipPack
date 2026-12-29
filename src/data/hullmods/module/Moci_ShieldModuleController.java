@@ -8,6 +8,7 @@ import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.combat.listeners.AdvanceableListener;
+import com.fs.starfarer.api.loading.WeaponSlotAPI;
 
 /**
  * 护盾模块控制器船插
@@ -35,6 +36,20 @@ public class Moci_ShieldModuleController extends BaseHullMod {
     }
     
     public static final String SHIELD_CONTROLLER_KEY = "Moci_ShieldModuleController_listener";
+
+    /** 受损脱落时，盾牌可能仍存活且保留母舰引用，挂点却已经清空。 */
+    public static boolean isAttached(ShipAPI ship, ShipAPI module, String slotId) {
+        if (module == null || module.getParentStation() != ship || !module.isAlive() || module.isHulk()) return false;
+        WeaponSlotAPI slot = module.getStationSlot();
+        return slot != null && slotId.equals(slot.getId());
+    }
+
+    /** 只写当前模块的独立挂点。克隆可能替换挂点对象，不能写入检查时取到的旧引用。 */
+    public static WeaponSlotAPI writableSlot(ShipAPI ship, ShipAPI module, String slotId) {
+        if (!isAttached(ship, module, slotId)) return null;
+        module.ensureClonedStationSlotSpec();
+        return module.getStationSlot();
+    }
     
     @Override
     public void applyEffectsAfterShipCreation(ShipAPI ship, String id) {
@@ -54,7 +69,8 @@ public class Moci_ShieldModuleController extends BaseHullMod {
     public static class ShieldControllerListener implements AdvanceableListener {
         private final ShipAPI ship;
         private boolean initialized = false;
-        private Map<ShipAPI, WeaponAPI> shieldControlMap = new HashMap<>(); // 护盾模块 -> 控制武器
+        private record Control(String slotId, WeaponAPI weapon) {}
+        private final Map<ShipAPI, Control> shieldControlMap = new HashMap<>();
         
         public ShieldControllerListener(ShipAPI ship) {
             this.ship = ship;
@@ -73,21 +89,16 @@ public class Moci_ShieldModuleController extends BaseHullMod {
             }
             
             // 更新所有护盾模块的朝向
-            for (Map.Entry<ShipAPI, WeaponAPI> entry : shieldControlMap.entrySet()) {
-                ShipAPI shieldModule = entry.getKey();
-                WeaponAPI controlWeapon = entry.getValue();
-                
-                // 检查护盾模块和控制武器是否都还存活/存在
-                if (shieldModule != null && shieldModule.isAlive() && 
-                    controlWeapon != null && !controlWeapon.isDisabled()) {
-                    
-                        shieldModule.ensureClonedStationSlotSpec();
-                        float targetAngle = controlWeapon.getCurrAngle() - ship.getFacing();
-                        // 规范化角度到[-180,180]范围
-                        while (targetAngle > 180) targetAngle -= 360;
-                        while (targetAngle < -180) targetAngle += 360;
-                        shieldModule.getStationSlot().setAngle(targetAngle);
-                }
+            for (Map.Entry<ShipAPI, Control> entry : shieldControlMap.entrySet()) {
+                Control control = entry.getValue();
+                if (control.weapon.isDisabled()) continue;
+                WeaponSlotAPI slot = writableSlot(ship, entry.getKey(), control.slotId);
+                if (slot == null) continue;
+                float targetAngle = control.weapon.getCurrAngle() - ship.getFacing();
+                // 规范化角度到[-180,180]范围
+                while (targetAngle > 180) targetAngle -= 360;
+                while (targetAngle < -180) targetAngle += 360;
+                slot.setAngle(targetAngle);
             }
         }
         
@@ -109,7 +120,7 @@ public class Moci_ShieldModuleController extends BaseHullMod {
                     // 查找对应的控制武器
                     WeaponAPI controlWeapon = findWeaponById(controlWeaponId);
                     if (controlWeapon != null) {
-                        shieldControlMap.put(module, controlWeapon);
+                        shieldControlMap.put(module, new Control(shieldSlotId, controlWeapon));
                         // 可选：添加调试日志
                         // Global.getLogger(Moci_ShieldModuleController.class).info(
                         //     "护盾控制器：" + shieldSlotId + " -> " + controlWeaponId);
@@ -132,4 +143,4 @@ public class Moci_ShieldModuleController extends BaseHullMod {
     }
     
 
-} 
+}

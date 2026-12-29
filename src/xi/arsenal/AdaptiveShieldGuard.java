@@ -3,6 +3,7 @@ package xi.arsenal;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.loading.WeaponSlotAPI;
+import data.hullmods.module.Moci_ShieldModuleController;
 import data.scripts.weapons.mech.Moci_MechDecoWeaponMutexControl;
 import data.scripts.weapons.units.Moci_HiNuShieldCannon;
 import java.util.*;
@@ -19,6 +20,7 @@ public final class AdaptiveShieldGuard {
     private static final String STATE=KEY+".state",CONFIG=KEY+".config";
     private static final float HORIZON=1.2f,SCAN_SECONDS=.06f,HOLD_SECONDS=.18f;
     private static final float TURN_SPEED=220f;
+    private static final String NO_SHIELD = "No declared live ARM_L / SHIELD_L structure";
     private static final Set<String> JOINT_SLOTS=Set.of("ARM_L","ARM_L_SOURCE","ARM_L_FOLLOW","SHIELD_L");
     private AdaptiveShieldGuard() { }
 
@@ -39,7 +41,7 @@ public final class AdaptiveShieldGuard {
         state.ordinaryPhase=false;
         Mount mount=state.declaration==null?null:state.declaration.mount(ship);
         ShipAPI shield=physicalShield(ship,mount);
-        if(mount==null||shield==null){state.release("No declared live ARM_L / SHIELD_L structure");return;}
+        if(mount==null||shield==null){state.release(NO_SHIELD);return;}
         // Zeta 变形期间由 blocked() 里的变形状态检查放行，盾牌外观交给 SHIELD_L_COVER。
         ShieldGuardManager manager = ShieldGuardManager.get(engine);
         var loadout = manager.loadout(ship);
@@ -51,7 +53,8 @@ public final class AdaptiveShieldGuard {
         // Fence every ordinary frame, including no-target / expired / rejected paths.
         float inherited=shortest(arm.getCurrAngle()-ship.getFacing());
         if(!state.range.contains(inherited)){
-            writeJointPose(ship,arm,shield,state.range.project(inherited),loadout);state.fenceWrites++;
+            if (!writeJointPose(ship,arm,shield,state.range.project(inherited),loadout)) { state.release(NO_SHIELD); return; }
+            state.fenceWrites++;
         }
         if (state.scan <= 0) {
             state.scan = SCAN_SECONDS;
@@ -70,25 +73,29 @@ public final class AdaptiveShieldGuard {
         // Project an inherited native/previous action angle BEFORE the first write.
         // This is a bounded joint, not a circular turret: never take a wraparound shortcut.
         state.local=guardStep(state.local,shortest(arm.getCurrAngle()-ship.getFacing()),state.active,desired,TURN_SPEED*dt,state.range);state.active=true;
-        writeJointPose(ship,arm,shield,state.local,loadout);
+        if (!writeJointPose(ship,arm,shield,state.local,loadout)) { state.release(NO_SHIELD); return; }
         state.reason="Physical shield follows a predicted threat";state.writes++;
         state.publish(mount,shield,desired);
     }
     /** 也给海牛 HWS 盾炮瞄准用（data.scripts.weapons.units.Moci_HiNuShieldCannon）：同一套左臂 / 盾牌模块写法。 */
-    public static void writeJointPose(ShipAPI ship,WeaponAPI arm,ShipAPI shield,float local) {
-        writeJointPose(ship, arm, shield, local, ShieldGuardManager.get(Global.getCombatEngine()).loadout(ship));
+    public static boolean writeJointPose(ShipAPI ship,WeaponAPI arm,ShipAPI shield,float local) {
+        if (!writeJointPose(ship, arm, shield, local, ShieldGuardManager.get(Global.getCombatEngine()).loadout(ship))) return false;
         // 盾炮最后写入时同步实际姿态，避免诊断保留让出控制前的旧角度。
         if (ship.getCustomData().get(STATE) instanceof State state && state.arm == arm)
             state.facts.put("actualLocalAngle", shortest(arm.getCurrAngle() - ship.getFacing()));
+        return true;
     }
-    private static void writeJointPose(ShipAPI ship, WeaponAPI arm, ShipAPI shield, float local,
+    private static boolean writeJointPose(ShipAPI ship, WeaponAPI arm, ShipAPI shield, float local,
                                        ShieldGuardManager.Loadout loadout) {
+        // 先确认整套关节仍能写入，防止盾牌脱落后只转动手臂和联动武器。
+        WeaponSlotAPI slot = Moci_ShieldModuleController.writableSlot(ship, shield, "SHIELD_L");
+        if (slot == null) return false;
         float world=normalize(ship.getFacing()+local);
         arm.setCurrAngle(world);
         loadout.aimLinks(world);
-        // The original parent-slot binding remains authoritative for location, collision and damage.
-        shield.ensureClonedStationSlotSpec();shield.getStationSlot().setAngle(shortest(world-ship.getFacing()));
+        slot.setAngle(shortest(world-ship.getFacing()));
         shield.setFacing(world);
+        return true;
     }
     static void recordFrame(float amount,CombatEngineAPI engine,WeaponAPI arm) {
         if(engine==null||arm==null||arm.getShip()==null||arm.getSlot()==null||!"ARM_L".equals(arm.getSlot().getId()))return;
@@ -112,8 +119,7 @@ public final class AdaptiveShieldGuard {
     }
     private static ShipAPI physicalShield(ShipAPI ship,Mount mount) {
         if(mount==null)return null;
-        for(ShipAPI module:ship.getChildModulesCopy())if(module!=null&&module.getParentStation()==ship&&module.getStationSlot()!=null
-                &&"SHIELD_L".equals(module.getStationSlot().getId())&&module.isAlive()&&!module.isHulk()
+        for(ShipAPI module:ship.getChildModulesCopy())if(Moci_ShieldModuleController.isAttached(ship,module,"SHIELD_L")
                 &&(!XiRifleIdentity.isXi(ship)||Global.getCombatEngine().isEntityInPlay(module))
                 &&matchesHull(module,mount.moduleHull))return module;
         return null;

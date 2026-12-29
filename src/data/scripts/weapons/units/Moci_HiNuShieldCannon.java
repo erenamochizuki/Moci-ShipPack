@@ -4,6 +4,7 @@ import com.fs.starfarer.api.GameState;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.input.InputEventAPI;
+import data.hullmods.module.Moci_ShieldModuleController;
 import data.scripts.combat.Moci_CombatBus;
 import data.scripts.combat.Moci_CombatSink;
 import java.util.*;
@@ -67,15 +68,20 @@ public final class Moci_HiNuShieldCannon implements AutoCloseable, Moci_CombatSi
     /** 瞄准和回正期间，自动防御都必须把左臂留给盾炮。 */
     public static boolean ownsArm(ShipAPI ship) {
         Moci_HiNuShieldCannon own = instance(ship);
-        return own != null && own.owning && own.shield != null;
+        return own != null && own.owning && own.attached(own.shield);
     }
 
     /** 左臂 advanceAfter 的最后一步（AdaptiveShieldArmEffects 调用）：瞄准期间由本类写左臂与盾牌朝向。 */
     public static void applyArm(WeaponAPI arm) {
         if (arm == null || arm.getSlot() == null || !"ARM_L".equals(arm.getSlot().getId())) return;
         Moci_HiNuShieldCannon own = instance(arm.getShip());
-        if (own == null || !own.owning || own.shield == null) return;
-        AdaptiveShieldGuard.writeJointPose(own.ship, arm, own.shield, own.local);
+        if (own == null || !own.owning) return;
+        // 总线算出目标角度后，受击可能在本次武器回调前解除挂载。
+        if (own.shield == null || !own.engine.isEntityInPlay(own.shield)
+                || !AdaptiveShieldGuard.writeJointPose(own.ship, arm, own.shield, own.local)) {
+            own.loseShield();
+            return;
+        }
         own.appliedLocal = own.local;
     }
 
@@ -165,12 +171,24 @@ public final class Moci_HiNuShieldCannon implements AutoCloseable, Moci_CombatSi
         return "";
     }
 
+    private boolean attached(ShipAPI module) {
+        return Moci_ShieldModuleController.isAttached(ship, module, "SHIELD_L") && engine.isEntityInPlay(module);
+    }
+
+    private void loseShield() {
+        shield = null;
+        cannons.clear();
+        owning = aimed = false;
+        aiTarget = null;
+        retarget = 0;
+        reason = "盾牌模块已失去";
+    }
+
     private void findShield() {
-        if (shield != null && shield.isAlive() && !shield.isHulk() && engine.isEntityInPlay(shield)) return;
-        shield = null; cannons.clear();
+        if (attached(shield)) return;
+        if (shield != null) loseShield();
         for (ShipAPI module : ship.getChildModulesCopy()) {
-            if (module == null || module.getParentStation() != ship || module.getStationSlot() == null || !"SHIELD_L".equals(module.getStationSlot().getId())) continue;
-            if (!module.isAlive() || module.isHulk() || module.getHullSpec() == null || !SHIELD_HULL.equals(module.getHullSpec().getHullId())) continue;
+            if (!attached(module) || module.getHullSpec() == null || !SHIELD_HULL.equals(module.getHullSpec().getHullId())) continue;
             shield = module;
             for (WeaponAPI weapon : module.getAllWeapons()) if (CANNON_ID.equals(weapon.getId())) cannons.add(weapon);
             return;
