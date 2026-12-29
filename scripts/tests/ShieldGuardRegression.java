@@ -1,12 +1,16 @@
 package xi.arsenal;
 
+import com.fs.starfarer.api.GameState;
 import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.SettingsAPI;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.loading.WeaponSlotAPI;
+import data.hullmods.module.Moci_ShieldModuleController;
 import data.scripts.combat.Moci_CombatBus;
 import data.scripts.weapons.mech.Moci_MechProjDecoWeaponEffect_shield_arm;
 import data.scripts.weapons.mech.Moci_MechProjDecoWeaponEffect_shield_arm_NoDefense;
 import data.scripts.weapons.mech.Moci_MechProjDecoWeaponEffect_shield_arm_keepdef;
+import data.scripts.weapons.units.Moci_HiNuShieldCannon;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -50,6 +54,8 @@ public final class ShieldGuardRegression {
         Gun(String slotId) {
             WeaponSlotAPI slot = fake(WeaponSlotAPI.class,(m,a) -> switch (m) {
                 case "getId" -> slotId;
+                case "getArc" -> 120f;
+                case "getAngle" -> 0f;
                 default -> throw new AssertionError(m);
             });
             weapon = fake(WeaponAPI.class,(m,a) -> switch (m) {
@@ -82,6 +88,9 @@ public final class ShieldGuardRegression {
             default -> throw new AssertionError(m);
         });
         WeaponGroupAPI selected;
+        ShipHullSpecAPI hull;
+        MutableShipStatsAPI stats;
+        FluxTrackerAPI flux;
         final ShipAPI ship;
         int lists;
         boolean live = true;
@@ -93,9 +102,17 @@ public final class ShieldGuardRegression {
                 case "getChildModulesCopy" -> List.copyOf(modules);
                 case "getSelectedGroupAPI" -> selected;
                 case "getCustomData" -> data;
+                case "setCustomData" -> data.put((String)a[0],a[1]);
+                case "removeCustomData" -> data.remove(a[0]);
+                case "getMutableStats" -> stats;
+                case "getFluxTracker" -> flux;
+                case "controlsLocked","isPhased","isHoldFire","isHoldFireOneFrame" -> false;
+                case "getWeaponGroupFor" -> selected;
+                case "getShipAI" -> null;
+                case "getMouseTarget" -> new Vector2f(-400,100);
                 case "getShield" -> shield;
                 case "getVelocity" -> speed;
-                case "getHullSpec" -> null;
+                case "getHullSpec" -> hull;
                 case "getVariant" -> variant;
                 case "getOwner" -> owner;
                 case "getId" -> id;
@@ -116,6 +133,7 @@ public final class ShieldGuardRegression {
         final List<DamagingProjectileAPI> shots = new ArrayList<>();
         final List<MissileAPI> missiles = new ArrayList<>();
         boolean paused, fallback;
+        ShipAPI player;
         private final CollisionGridAPI grid = fake(CollisionGridAPI.class,(m,a) -> switch (m) {
             case "getCheckIterator" -> {
                 check((float)a[1] == 5200f && (float)a[2] == 5200f, "original grid footprint");
@@ -131,6 +149,9 @@ public final class ShieldGuardRegression {
             case "getAllObjectGrid" -> fallback ? null : grid;
             case "isPaused" -> paused;
             case "isCombatOver" -> false;
+            case "getPlayerShip" -> player;
+            case "isUIShowingDialog" -> false;
+            case "getCombatUI","maintainStatusForPlayerShip" -> null;
             case "isEntityInPlay" -> ships.contains(a[0]);
             default -> throw new AssertionError(m);
         });
@@ -302,6 +323,8 @@ public final class ShieldGuardRegression {
         boolean[] alive = {true};
         own.modules.add(fake(ShipAPI.class,(m,a) -> switch (m) {
             case "getStationSlot" -> slot;
+            case "getParentStation" -> own.ship;
+            case "isHulk" -> false;
             case "getHullSpec" -> hull;
             case "isAlive" -> alive[0];
             case "setFacing" -> { plate[0]=(float)a[0]; yield null; }
@@ -351,11 +374,125 @@ public final class ShieldGuardRegression {
         Moci_CombatBus.closeAll(b.engine);
     }
 
+    private static ShipHullSpecAPI hull(String id) {
+        return fake(ShipHullSpecAPI.class,(m,a) -> switch (m) {
+            case "getHullId" -> id;
+            default -> throw new AssertionError(m);
+        });
+    }
+
+    private static void hwsDetach() {
+        Battle b = new Battle();
+        Global.setCombatEngine(b.engine);
+        Global.setSettings(fake(SettingsAPI.class,(m,a) -> switch (m) {
+            case "getCurrentState" -> GameState.COMBAT;
+            default -> throw new AssertionError(m);
+        }));
+        Moci_CombatBus.begin(b.engine);
+        Unit own = new Unit(0,"HWS");
+        b.player = own.ship;
+        own.hull = hull(Moci_HiNuShieldCannon.HULL);
+        own.stats = fake(MutableShipStatsAPI.class,(m,a) -> switch (m) {
+            case "getTimeMult" -> new MutableStat(1);
+            default -> throw new AssertionError(m);
+        });
+        own.flux = fake(FluxTrackerAPI.class,(m,a) -> switch (m) {
+            case "isOverloadedOrVenting" -> false;
+            default -> throw new AssertionError(m);
+        });
+        Gun arm = new Gun("ARM_L"), source = new Gun("ARM_L_SOURCE"), link = new Gun("ARM_L_MAIN");
+        arm.parent = source.parent = link.parent = own.ship;
+        own.weapons.addAll(List.of(arm.weapon,source.weapon,link.weapon));
+        own.selected = fake(WeaponGroupAPI.class,(m,a) -> switch (m) {
+            case "getWeaponsCopy" -> List.of(link.weapon);
+            default -> throw new AssertionError(m);
+        });
+        var cannon = fake(WeaponAPI.class,(m,a) -> switch (m) {
+            case "getId" -> Moci_HiNuShieldCannon.CANNON_ID;
+            case "isInBurst","isFiring" -> false;
+            case "setForceNoFireOneFrame" -> null;
+            default -> throw new AssertionError(m);
+        });
+        class Plate {
+            ShipAPI parent = own.ship;
+            float angle, facing;
+            final WeaponSlotAPI left = fake(WeaponSlotAPI.class,(m,a) -> switch (m) {
+                case "getId" -> "SHIELD_L";
+                case "setAngle" -> { angle = (float)a[0]; yield null; }
+                default -> throw new AssertionError(m);
+            });
+            final WeaponSlotAPI shared = fake(WeaponSlotAPI.class,(m,a) -> switch (m) {
+                case "getId" -> "SHIELD_L";
+                default -> throw new AssertionError("wrote shared hull slot: " + m);
+            });
+            WeaponSlotAPI slot = shared;
+            final ShipHullSpecAPI spec = hull(Moci_HiNuShieldCannon.SHIELD_HULL);
+            final ShipAPI module = fake(ShipAPI.class,(m,a) -> switch (m) {
+                case "getStationSlot" -> slot;
+                case "getParentStation" -> parent;
+                case "getHullSpec" -> spec;
+                case "getAllWeapons" -> List.of(cannon);
+                case "isAlive" -> true;
+                case "isHulk" -> false;
+                case "ensureClonedStationSlotSpec" -> { if (slot == shared) slot = left; yield null; }
+                case "setFacing" -> { facing = (float)a[0]; yield null; }
+                default -> throw new AssertionError(m);
+            });
+        }
+        Plate plate = new Plate();
+        own.modules.add(plate.module);
+        b.ships.addAll(List.of(own.ship,plate.module));
+        var listener = new Moci_ShieldModuleController.ShieldControllerListener(own.ship);
+        var controller = Moci_HiNuShieldCannon.ensure(link.weapon);
+        controller.advance(.1f,List.of());
+        Moci_HiNuShieldCannon.applyArm(arm.weapon);
+        check(arm.angle==30 && source.angle==30 && plate.angle==30 && plate.facing==30, "HWS initial pose");
+        check(plate.slot == plate.left, "write targets the cloned module slot");
+        listener.advance(.1f);
+        controller.advance(.1f,List.of());
+        check(Moci_HiNuShieldCannon.ownsArm(own.ship) && (boolean)controller.status().get("aimed"), "HWS aiming");
+
+        // Damage may clear only the slot between the bus tick and the native arm callback.
+        plate.slot = null;
+        Moci_HiNuShieldCannon.applyArm(arm.weapon);
+        listener.advance(.1f);
+        AdaptiveShieldGuard.writeJointPose(own.ship,arm.weapon,plate.module,55);
+        check(!Moci_HiNuShieldCannon.ownsArm(own.ship) && !(boolean)controller.status().get("aimed")
+                && controller.status().get("cannons").equals(0), "HWS drops stale ownership immediately");
+        check(arm.angle==30 && source.angle==30 && plate.facing==30 && plate.angle==30
+                && controller.status().get("appliedLocal").equals(30f), "no partial or reported pose on detach");
+        plate.slot = plate.left;
+        controller.advance(.1f,List.of());
+        check(Moci_HiNuShieldCannon.ownsArm(own.ship), "HWS rebinds a restored shield");
+        plate.parent = new Unit(0,"other").ship;
+        check(!Moci_HiNuShieldCannon.ownsArm(own.ship), "foreign shield does not own arm");
+        controller.advance(.1f,List.of());
+        check(controller.status().get("cannons").equals(0), "cached shield revalidated before next aim");
+        plate.parent = own.ship;
+        controller.advance(.1f,List.of());
+        check(Moci_HiNuShieldCannon.ownsArm(own.ship), "shield restored to original parent");
+        plate.slot = fake(WeaponSlotAPI.class,(m,a) -> switch (m) {
+            case "getId" -> "SHIELD_R";
+            default -> throw new AssertionError("wrote another shield slot: " + m);
+        });
+        listener.advance(.1f);
+        controller.advance(.1f,List.of());
+        check(!Moci_HiNuShieldCannon.ownsArm(own.ship) && controller.status().get("cannons").equals(0),
+                "right shield never receives left-arm control");
+        plate.slot = plate.left;
+        b.ships.remove(plate.module);
+        controller.advance(.1f,List.of());
+        check(controller.status().get("cannons").equals(0), "removed child not reacquired via stale module list");
+        Moci_CombatBus.closeAll(b.engine);
+        Global.setSettings(null);
+    }
+
     public static void main(String[] args) {
         geometry();
         battle(new Battle());
         battle(new Battle());
         originalPoses();
+        hwsDetach();
         System.out.println("Physical shield checks passed: " + checks);
     }
 }

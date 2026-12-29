@@ -6,6 +6,7 @@ import com.fs.starfarer.api.combat.MissileRenderDataAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.combat.WeaponGroupAPI;
+import data.hullmods.module.Moci_ShieldModuleController;
 import data.scripts.util.Moci_ColorData;
 import data.scripts.weapons.units.Moci_HiNuShieldCannon;
 import org.lwjgl.util.vector.Vector2f;
@@ -27,6 +28,7 @@ public class Moci_MechProjDecoWeaponEffect_shield_arm implements EveryFrameWeapo
     protected ShipAPI ship, shield;
     protected WeaponAPI source, sourceFollow, coverWeapon;
     private boolean init;
+    private String shieldId;
     private int shieldFrame;
 
     public Moci_MechProjDecoWeaponEffect_shield_arm() {
@@ -99,7 +101,7 @@ public class Moci_MechProjDecoWeaponEffect_shield_arm implements EveryFrameWeapo
         if (ship == null || weapon.getSlot() == null) return false;
         String slot = weapon.getSlot().getId();
         if (slot == null) return false;
-        String shieldId = "SHIELD_" + slot.substring(slot.lastIndexOf('_') + 1);
+        shieldId = "SHIELD_" + slot.substring(slot.lastIndexOf('_') + 1);
         for (ShipAPI part : ship.getChildModulesCopy()) {
             if (part.getStationSlot() != null && shieldId.equals(part.getStationSlot().getId())) {
                 shield = part;
@@ -157,7 +159,7 @@ public class Moci_MechProjDecoWeaponEffect_shield_arm implements EveryFrameWeapo
     }
 
     protected boolean shieldAlive() {
-        return shield != null && shield.isAlive();
+        return Moci_ShieldModuleController.isAttached(ship, shield, shieldId);
     }
 
     protected final void faceShield(float angle) {

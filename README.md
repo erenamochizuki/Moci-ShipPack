@@ -1,6 +1,11 @@
 # Moci 的随意之作 · Moci ShipPack
 
-适用于 Starsector 0.98a。中文发布包位于 `MociShipPack/`，源码和构建说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。[下载 Beta5.6 中文安装包](https://github.com/erenamochizuki/Moci-ShipPack/releases/tag/vBeta5.6)。请同时安装 [MechLib 1.4.2](https://github.com/erenamochizuki/MechLib/releases/tag/v1.4.2)、[贴膜盾前置 1.2.0](https://github.com/erenamochizuki/Moci-FilmShield/releases/tag/v1.2.0)、LazyLib、MagicLib、BoxUtil、GraphicsLib 及其依赖。升级前请备份存档，完整替换本体和旧版贴膜盾目录，每个 Mod 只保留一份。
+适用于 Starsector 0.98a。中文发布包位于 `MociShipPack/`，源码和构建说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。[下载 Beta5.6.1 中文安装包](https://github.com/erenamochizuki/Moci-ShipPack/releases/tag/vBeta5.6.1)。请同时安装 [MechLib 1.4.2](https://github.com/erenamochizuki/MechLib/releases/tag/v1.4.2)、[贴膜盾前置 1.2.0](https://github.com/erenamochizuki/Moci-FilmShield/releases/tag/v1.2.0)、LazyLib、MagicLib、BoxUtil、GraphicsLib 及其依赖。升级前请备份存档，完整替换本体和旧版贴膜盾目录，每个 Mod 只保留一份。
+
+## Beta5.6.1 修复
+
+- 修复海牛 HWS 在盾炮瞄准或回正时，左盾被击毁可能导致战斗崩溃的问题。盾牌脱落后，盾炮会立即交还左臂，机体可继续战斗。
+- 其他持盾机体也会在盾牌脱落后停止控制原盾牌。前置版本与 Beta5.6 相同。
 
 ## Beta5.6 更新
 
