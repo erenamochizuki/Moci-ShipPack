@@ -108,31 +108,31 @@ public class Moci_GNFieldDefense extends BaseHullMod implements org.moci.filmshi
         float regenCdCfg = Moci_GNFieldDefense_Config.REGEN_CD.getOrDefault(size, 3.0f);
         float restartCfg = Moci_GNFieldDefense_Config.SHIELD_RESTART_TIME.getOrDefault(size, 5.0f);
 
-        String capRule = String.format("最大幅能的 %.0f%%", capMult * 100f);
-        String armorRule = String.format("最大幅能的 %.0f%% (上限%.0f)",
+        String capRule = String.format(Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t01", "最大幅能的 %.0f%%"), capMult * 100f);
+        String armorRule = String.format(Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t02", "最大幅能的 %.0f%% (上限%.0f)"),
                 Moci_GNFieldDefense_Config.ARMOR_FRAC * 100f,
                 Moci_GNFieldDefense_Config.SHIELD_ARMOR_MAX);
 
-        tooltip.addPara("由太阳炉释放的 GN 粒子构成的保护性力场，提供独立于幅能系统的全向贴体护盾防护。", pad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t03", "由太阳炉释放的 GN 粒子构成的保护性力场，提供独立于幅能系统的全向贴体护盾防护。"), pad);
 
-        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-        tooltip.addPara("%s 力场承伤与自动回复均不消耗幅能，激活期间免疫 %s 伤害。",
-                pad, new Color[]{hl, hl}, "#", "EMP");
-        tooltip.addPara("%s 力场被击破后需经历一段重启延迟，并充能至 %s 方可重新展开。",
-                pad, new Color[]{hl, hl}, "#",
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t04", "特殊效果"), Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t05", "%s 力场承伤与自动回复均不消耗幅能，激活期间 %s %s 伤害。"),
+                pad, new Color[]{hl, good, hl},  "#", Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t06", "免疫"),  "EMP");
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t07", "%s 力场被击破后需经历一段重启延迟，并充能至 %s 方可重新展开。"),
+                pad, new Color[]{hl, hl},  "#",
                 String.format("%.0f%%", Moci_GNFieldDefense_Config.SHIELD_RESTART_THRESHOLD * 100f));
 
-        tooltip.addPara("%s 过载或主动排散时，力场回复速度降低 %s 。",
-                pad, new Color[]{hl, Misc.getNegativeHighlightColor()}, "#",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t08", "%s 过载或主动排散时，力场回复速度降低 %s 。"),
+                pad, new Color[]{hl, Misc.getNegativeHighlightColor()},  "#",
                 Math.round(Moci_GNFieldDefense_Config.VENTING_REGEN_LOSS * 100f) + "%");
         boolean so = ship != null && ship.getVariant() != null && ship.getVariant().hasHullMod(HullMods.SAFETYOVERRIDES);
         if (so) {
-            tooltip.addPara("%s %s 使回复速度 %s ，下表已计入。",
-                    pad, new Color[]{hl, hl, Misc.getNegativeHighlightColor()}, "#",
-                    Moci_HullmodTooltip.getModName(HullMods.SAFETYOVERRIDES, "安全协议超驰"), "减半");
+            tooltip.addPara(Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t09", "%s %s 使回复速度 %s ，下表已计入。"),
+                    pad, new Color[]{hl, hl, Misc.getNegativeHighlightColor()},  "#",
+                    Moci_HullmodTooltip.getModName(HullMods.SAFETYOVERRIDES, "安全协议超驰"), Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t10", "减半"));
         }
 
-        tooltip.addSectionHeading("力场参数", Alignment.MID, opad);
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t11", "力场参数"), Alignment.MID, opad);
         if (ship != null) {
             float capVal;
             float syncMult;
@@ -164,37 +164,37 @@ public class Moci_GNFieldDefense extends BaseHullMod implements org.moci.filmshi
                     "力场属性", 0.28f,
                     "换算规则", 0.44f,
                     "当前数值", 0.28f);
-            tooltip.addRow(Alignment.MID, hl, "力场容量",
+            tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t12", "力场容量"),
                     Alignment.MID, hl, capRule,
                     Alignment.MID, good, String.format("%.0f", capVal));
-            tooltip.addRow(Alignment.MID, hl, "常规回复",
-                    Alignment.MID, hl, String.format("幅能耗散的 %.0f%%", regenMult * 100f),
-                    Alignment.MID, good, String.format("%.0f/秒", regenVal));
+            tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t13", "常规回复"),
+                    Alignment.MID, hl, String.format(Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t14", "幅能耗散的 %.0f%%"), regenMult * 100f),
+                    Alignment.MID, good, String.format(Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t15", "%.0f/秒"), regenVal));
             if (syncMult > 0f) {
-                tooltip.addRow(Alignment.MID, hl, "硬幅耗散加成",
-                        Alignment.MID, hl, String.format("常规回复的 %.0f%%", syncMult * 100f),
-                        Alignment.MID, good, String.format("+%.0f/秒", regenVal * syncMult));
+                tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t16", "硬幅耗散加成"),
+                        Alignment.MID, hl, String.format(Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t17", "常规回复的 %.0f%%"), syncMult * 100f),
+                        Alignment.MID, good, String.format(Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t18", "+%.0f/秒"), regenVal * syncMult));
             }
-            tooltip.addRow(Alignment.MID, hl, "力场装甲",
+            tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t19", "力场装甲"),
                     Alignment.MID, hl, armorRule,
                     Alignment.MID, good, String.format("%.0f", armorVal));
-            tooltip.addRow(Alignment.MID, hl, "回复延迟",
-                    Alignment.MID, hl, "停止受击后开始回复",
-                    Alignment.MID, hl, String.format("%.1f秒", regenDelayVal));
-            tooltip.addRow(Alignment.MID, hl, "重启延迟",
-                    Alignment.MID, hl, "击破后等待充能",
-                    Alignment.MID, hl, String.format("%.1f秒", restartCfg));
+            tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t20", "回复延迟"),
+                    Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t21", "停止受击后开始回复"),
+                    Alignment.MID, hl, String.format(Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t22", "%.1f秒"), regenDelayVal));
+            tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t23", "重启延迟"),
+                    Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t24", "击破后等待充能"),
+                    Alignment.MID, hl, String.format(Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t22", "%.1f秒"), restartCfg));
             tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
         } else {
             Moci_HullmodTooltip.beginTable(tooltip, width,
                     "力场属性", 0.34f,
                     "当前舰级标准", 0.66f);
-            tooltip.addRow(Alignment.MID, hl, "力场容量", Alignment.MID, good, capRule);
-            tooltip.addRow(Alignment.MID, hl, "常规回复", Alignment.MID, good,
-                    String.format("幅能耗散的 %.0f%%", regenMult * 100f));
-            tooltip.addRow(Alignment.MID, hl, "力场装甲", Alignment.MID, good, armorRule);
-            tooltip.addRow(Alignment.MID, hl, "回复延迟", Alignment.MID, hl, String.format("%.1f秒", regenCdCfg));
-            tooltip.addRow(Alignment.MID, hl, "重启延迟", Alignment.MID, hl, String.format("%.1f秒", restartCfg));
+            tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t12", "力场容量"), Alignment.MID, good, capRule);
+            tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t13", "常规回复"), Alignment.MID, good,
+                    String.format(Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t14", "幅能耗散的 %.0f%%"), regenMult * 100f));
+            tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t19", "力场装甲"), Alignment.MID, good, armorRule);
+            tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t20", "回复延迟"), Alignment.MID, hl, String.format(Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t22", "%.1f秒"), regenCdCfg));
+            tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t23", "重启延迟"), Alignment.MID, hl, String.format(Moci_HullmodTooltip.text("Moci_GNFieldDefenseSystem", "tooltip.t22", "%.1f秒"), restartCfg));
             tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
         }
     }

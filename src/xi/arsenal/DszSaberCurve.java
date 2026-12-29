@@ -332,7 +332,7 @@ public final class DszSaberCurve {
         switch (mode) {
             case LEGACY: return "原版平滑（对照）";
             case LOGIC:  return "动作逻辑曲线（停顿·爆发·递进加速）";
-            case ACCEL:  return "统一 t² 加速";
+            case ACCEL:  return "统一二次加速";
             case BURST:  return "统一爆发减速";
             default: return "未命名";
         }

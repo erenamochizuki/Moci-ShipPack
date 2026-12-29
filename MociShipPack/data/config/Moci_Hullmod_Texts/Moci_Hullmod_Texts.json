@@ -1,84 +1,10 @@
 {
-  "Moci_CaptainMachine": {
-    "name": "队长机",
-    "description": {
-      "deployment_cost": "舰船部署点消耗增加}%s}。",
-      "deployment_cost_highlights": [
-        "+{cost}%"
-      ],
-      "base_effects_heading": "基础效果",
-      "base_effects": "幅能容量提高}%s}，散幅能力、命令点回复速度、伤害减免各提高}%s}。",
-      "base_effects_highlights": [
-        "{flux_capacity}%",
-        "{base_bonus}%"
-      ],
-      "synergy_heading": "协同效果",
-      "synergy_range": "}%s}范围内每有一艘同级友舰，散幅能力、命令点回复、伤害减免、硬幅能耗散各获得额外加成，最多叠加}%s}艘。",
-      "synergy_range_highlights": [
-        "{range}",
-        "{max_ships}"
-      ],
-      "synergy_per_ship": "每艘同级舰加成：散幅}%s}，伤害减免}%s}，命令点回复}%s}，硬幅能耗散}%s}。",
-      "synergy_per_ship_highlights": [
-        "{flux_per_ship}%",
-        "{defense_per_ship}%",
-        "{cp_per_ship}%",
-        "{hard_flux_per_ship}%"
-      ],
-      "full_squad_heading": "满编队效果",
-      "full_flux": "}%s}散幅能力总计：}%s}(}%s}+}%s}×}%s})",
-      "full_flux_highlights": [
-        "#",
-        "{max_flux}%",
-        "{base_flux}%",
-        "{flux_per_ship}%",
-        "{max_ships}"
-      ],
-      "full_defense": "}%s}伤害减免总计：}%s}(}%s}+}%s}×}%s})",
-      "full_defense_highlights": [
-        "#",
-        "{max_defense}%",
-        "{base_defense}%",
-        "{defense_per_ship}%",
-        "{max_ships}"
-      ],
-      "full_cp": "}%s}命令点回复总计：}%s}(}%s}+}%s}×}%s})",
-      "full_cp_highlights": [
-        "#",
-        "{max_cp}%",
-        "{base_cp}%",
-        "{cp_per_ship}%",
-        "{max_ships}"
-      ],
-      "full_hard_flux": "}%s}硬幅能耗散总计：}%s}(}%s}+}%s}×}%s})",
-      "full_hard_flux_highlights": [
-        "#",
-        "{max_hard_flux}%",
-        "{base_hard_flux}%",
-        "{hard_flux_per_ship}%",
-        "{max_ships}"
-      ]
-    },
-    "status": {
-      "captain_title": "队长机",
-      "captain_support": "支援舰船：{count}/{max}",
-      "captain_no_support": "无同级舰支援",
-      "synergy_title": "协同效果",
-      "synergy_effects": "散幅+{flux}% 减伤+{defense}% 命令点+{cp}% 硬幅耗散+{hard_flux}%",
-      "wingman_title": "队长机光环",
-      "wingman_effects": "机动性+30% 速度+30%"
-    }
-  },
   "Moci_MobileSuitsIDcard": {
     "name": "机动兵器ID卡",
     "description": {
       "main": "作为独特的作战单位分类， %s 能够规避绝大多数殉爆与撞击伤害。",
       "main_highlights": [
         "机动兵器(MS)"
-      ],
-      "unapplicable_mods": "无法安装： %s 。",
-      "unapplicable_mods_highlights": [
-        "改装机库、整合点防御 AI、勘探设备"
       ],
       "immunity_both": "完全 %s 与 %s 。",
       "immunity_both_highlights": [
@@ -134,20 +60,6 @@
         "原生种兵器",
         "超合金装甲"
       ],
-      "frigate_collision_only": "安装了 %s 的护卫舰级机体享受特殊待遇：",
-      "frigate_collision_only_highlights": [
-        "赛克缪系统"
-      ],
-      "frigate_collision_only_benefit1": "%s 碰撞体积视为战机( %s )，过载或引擎全灭时将暂时失去该效果。",
-      "frigate_collision_only_benefit1_highlights": [
-        "#",
-        "可穿越陨石、舰船、残骸"
-      ],
-      "frigate_collision_only_benefit2": "%s %s 不会受到下述轻型机动兵器的数值惩罚。",
-      "frigate_collision_only_benefit2_highlights": [
-        "#",
-        "同时"
-      ],
       "frigate_rules_intro": "未安装特定高级船插的护卫舰级机体将被视为 %s ：",
       "frigate_rules_intro_highlights": [
         "轻型机动兵器"
@@ -188,111 +100,45 @@
   },
   "Moci_cargo_carrier_deck": {
     "name": "货船改装航母甲板",
-    "description": {
-      "intro": "将货舱空间临时改造为舰载机维护区。这种非专业改造会显著降低机库作业效率，使舰载机整备时间延长 %s 。",
-      "intro_highlights": [
-        "{refit_time}%"
-      ],
-      "rearm": "同时，所有返航装填的轰炸机与返航维修的战斗机，均需耗费其基础整备时间的 %s 方可再次起飞。",
-      "rearm_highlights": [
-        "{rearm_time}%"
-      ],
-      "cargo_penalty": "在舰载机上每花费 %s 装配点，就会减少 %s 货舱容量，最高减少 %s 。",
-      "cargo_penalty_highlights": [
-        "{op_per_cargo}",
-        "{cargo_step}",
-        "{max_reduction}%"
-      ],
-      "current_cargo": "当前配置下货舱容量减少： %s",
-      "current_cargo_highlights": [
-        "{current_reduction}%"
-      ]
+    "tooltip": {
+      "t01": "将货舱空间临时改造为舰载机维护区。这种非专业改造会降低机库作业效率，并占用原本的载货空间。",
+      "t02": "改装代价",
+      "t03": "%s 舰载机整备时间延长 %s ，返航重装额外消耗 %s 基础整备时间。",
+      "t04": "%s 搭载的舰载机每消耗 %s 装配点，本舰货舱容量减少 %s (上限 %s )。",
+      "t05": "%s 当前搭载联队已使货舱容量减少 %s 。"
     }
   },
   "Moci_emergency_missile_factory": {
     "name": "紧急导弹工厂",
-    "description": {
-      "intro": "通过牺牲部分弹药库储备空间，加装自动化生产线以换取战场上的持续导弹补给能力。",
-      "ammo_reduction": "- 所有导弹武器备弹量减少 %s",
-      "ammo_reduction_highlights": [
-        "{ammo_reduction}%"
-      ],
-      "incompatible": "- 不兼容 %s",
-      "incompatible_highlights": [
-        "扩展发射架"
-      ],
-      "reload_heading": "根据导弹武器尺寸，每隔一定时间自动补充弹药：",
-      "small_reload": "- 小型导弹：每 %s 补充 %s 枚",
-      "small_reload_highlights": [
-        "{small_interval}秒",
-        "1"
-      ],
-      "medium_reload": "- 中型导弹：每 %s 补充 %s 枚",
-      "medium_reload_highlights": [
-        "{medium_interval}秒",
-        "1"
-      ],
-      "large_reload": "- 大型导弹：每 %s 补充 %s 枚",
-      "large_reload_highlights": [
-        "{large_interval}秒",
-        "1"
-      ],
-      "unapplicable_reason": "不能与扩展发射架同时安装"
+    "tooltip": {
+      "unapplicable_conflict": "无法与 %s 同时安装",
+      "t01": "腾出部分弹药库空间加装自动化生产线，提供战场上的持续导弹补给。",
+      "t02": "所有导弹武器最大备弹量降低 %s 。",
+      "t03": "导弹自动补弹周期",
+      "t04": "小型导弹",
+      "t05": "+1发",
+      "t06": "中型导弹",
+      "t07": "大型导弹",
+      "t08": "不兼容"
     }
   },
   "Moci_MobileArmour": {
     "name": "机动装甲",
-    "description": {
-      "main": "作为独特的重型作战单位， %s 的战斗特性与常规星舰截然不同。",
-      "main_highlights": [
-        "机动装甲(MA)"
-      ],
-      "defense_heading": "全面防护",
-      "defense_main": "大幅降低受到的 %s 和 %s 伤害。",
-      "defense_main_highlights": [
-        "殉爆",
-        "碰撞"
-      ],
-      "weapon_engine_damage": "武器和引擎受到的伤害减少 %s 。",
-      "weapon_engine_damage_highlights": [
-        "{weapon_engine_damage}%"
-      ],
-      "emp_damage": "受到的EMP伤害减少 %s 。",
-      "emp_damage_highlights": [
-        "{emp_damage}%"
-      ],
-      "flux_heading": "幅能系统",
-      "hard_flux": "展开护盾期间，仍能以 %s 的速率耗散 %s 。",
-      "hard_flux_highlights": [
-        "{hard_flux}%",
-        "硬幅能"
-      ],
-      "vent_penalty": "舰船的强制排幅速度降低 %s 。",
-      "vent_penalty_highlights": [
-        "{vent_penalty}%"
-      ],
-      "sensor_heading": "感知系统",
-      "sensor_profile": "传感器信号降低 %s 。",
-      "sensor_profile_highlights": [
-        "{sensor_profile}%"
-      ],
-      "sight_range": "战场视野提高 %s 。",
-      "sight_range_highlights": [
-        "{sight_range}%"
-      ],
-      "traits_heading": "舰船特性",
-      "no_officer_cr": "无军官驾驶时，最大战备值减少 %s 。",
-      "no_officer_cr_highlights": [
-        "{no_officer_cr}%"
-      ],
-      "no_officer_crew": "无军官驾驶时，舰船所需船员数量提升 %s 。",
-      "no_officer_crew_highlights": [
-        "{no_officer_crew}%"
-      ]
-    },
     "combat": {
       "explosion_protection": "机动装甲殉爆防护",
       "collision_protection": "机动装甲碰撞防护"
+    },
+    "tooltip": {
+      "intro": "作为重型特装作战单位， %s 的防护结构与控制体系与常规星舰截然不同。",
+      "intro_hl": "机动装甲(MA)",
+      "stat_damage_reduction": "武器与引擎受到的伤害降低 %s ，受到的 %s 伤害降低 %s 。",
+      "stat_sensor": "传感器信号特征降低 %s ，战场视野范围扩大 %s 。",
+      "stat_vent": "主动排散幅能速度降低 %s 。",
+      "heading_special": "特殊规则",
+      "effect_hard_flux": "%s 展开护盾期间，仍可以正常速率的 %s 排散 %s 。",
+      "effect_blast_collision": "%s 大幅降低受到的舰船 %s 与 %s 伤害。",
+      "effect_no_officer": "%s 无军官驾驶时，最大战备(CR)降低 %s ，最低船员需求变为 %s 。",
+      "t01": "殉爆"
     }
   },
   "Moci_advanced_flight_deck": {
@@ -307,84 +153,59 @@
   },
   "Moci_ElectroMagneticFluidControl": {
     "name": "磁流体控制系统",
-    "description": {
-      "intro": "利用精密的磁流体控制技术，大幅降低舰船的传感器信号特征，并显著提升极端星域环境下的生存能力。",
-      "phase_mobility": "相位或深潜期间，最大航速额外提高}%s}至}%s}、加减速与转向能力提高}%s}至}%s}。加成随硬幅能占总容量的比例线性增长：无硬幅能时取最低值，硬幅能满载时取最高值，上浮后移除。",
-      "phase_mobility_highlights": [
-        "{phase_min}%",
-        "{phase_max}%",
-        "{phase_min}%",
-        "{phase_max}%"
-      ],
-      "sensor_profile": "传感器信号降低 %s ，常规雷达难以锁定本舰。",
-      "sensor_profile_highlights": [
-        "{sensor_profile}%"
-      ],
-      "environment_immunity": "完全 %s 。",
-      "environment_immunity_highlights": [
-        "免疫日冕和类似危害"
-      ],
-      "immunity_both": "完全 %s 与 %s 。",
-      "immunity_both_highlights": [
-        "免疫碰撞伤害",
-        "殉爆伤害"
-      ],
-      "immunity_collision": "完全 %s 。",
-      "immunity_collision_highlights": [
-        "免疫碰撞伤害"
-      ],
-      "immunity_explosion": "完全 %s 。",
-      "immunity_explosion_highlights": [
-        "免疫殉爆伤害"
-      ]
-    },
     "combat": {
       "explosion_immunity": "磁流体控制系统免疫殉爆",
       "collision_immunity": "磁流体控制系统免疫碰撞"
+    },
+    "tooltip": {
+      "unapplicable_conflict": "无法与 %s 同时安装",
+      "t01": "利用精密的磁流体控制技术压低舰船的传感器信号特征，并在极端星域环境下提供额外保护。",
+      "t02": "舰船传感器特征降低 %s 。",
+      "t03": "特殊效果",
+      "t04": "%s %s %s 等恒星环境伤害。",
+      "t05": "完全免疫",
+      "t06": "日冕",
+      "t07": "%s %s %s 与舰船 %s 伤害，战损后 %s 可打捞。",
+      "t08": "碰撞",
+      "t09": "殉爆",
+      "t10": "必定",
+      "t11": "%s %s %s 伤害，战损后 %s 可打捞。",
+      "t12": "%s %s 舰船 %s 伤害，战损后 %s 可打捞。",
+      "t13": "%s 相位或深潜期间，最大航速与机动性额外提高 %s 至 %s (随硬幅能占比线性增长)。",
+      "t14": "不兼容"
     }
   },
   "Moci_PhaseShiftArmor": {
     "name": "次元歪曲防壁",
-    "description": {
-      "intro": "运用先进的次元歪曲转换技术，将袭来的冲击与能量偏转，为舰船提供全方位的特殊防护。",
-      "sensor_profile": "传感器信号降低 %s ，减少被敌方探测的概率。",
-      "sensor_profile_highlights": [
-        "{sensor_profile}%"
-      ],
-      "hard_flux": "允许舰船在开启护盾时以 %s 的速率耗散硬幅能。",
-      "hard_flux_highlights": [
-        "{hard_flux}%"
-      ],
-      "immunity_both": "完全 %s 与 %s 。",
-      "immunity_both_highlights": [
-        "免疫碰撞伤害",
-        "殉爆伤害"
-      ],
-      "immunity_collision": "完全 %s 。",
-      "immunity_collision_highlights": [
-        "免疫碰撞伤害"
-      ],
-      "immunity_explosion": "完全 %s 。",
-      "immunity_explosion_highlights": [
-        "免疫殉爆伤害"
-      ]
-    },
     "combat": {
       "explosion_immunity": "次元歪曲防壁免疫殉爆",
       "collision_immunity": "次元歪曲防壁免疫碰撞"
+    },
+    "tooltip": {
+      "t01": "运用次元歪曲转换技术偏转袭来的冲击与能量，为舰船提供多方位的特殊防护。",
+      "t02": "舰船传感器特征降低 %s 。",
+      "t03": "特殊效果",
+      "t04": "%s 开启护盾时，仍能以 %s 正常耗散速率排散硬幅能。",
+      "t05": "%s %s %s 与舰船 %s 伤害，战损后 %s 可打捞。",
+      "t06": "完全免疫",
+      "t07": "碰撞",
+      "t08": "殉爆",
+      "t09": "必定",
+      "t10": "%s %s %s 伤害，战损后 %s 可打捞。",
+      "t11": "%s %s 舰船 %s 伤害，战损后 %s 可打捞。"
     }
   },
   "Moci_AlphaCoreAISystem": {
     "name": "阿尔法核心AI系统",
     "description": {
-      "core_cost": "1个{core_name}",
-      "install": "装配需要{core_cost}，永久内置后随机唤醒一名苍钢系 AI。",
+      "core_cost": "1 枚{core_name}",
+      "install": "装配需要 %s ， %s 。",
       "install_highlights": [
         "{core_cost}",
-        "永久内置后随机唤醒一名苍钢系 AI"
+        "永久内置后随机唤醒一名高阶战术心智 AI"
       ],
       "ai_fallback_name": "阿尔法舰载AI",
-      "control": "{ai_name}将在机体未分配军官时接管舰船控制权，或在有军官时提供辅助加成。",
+      "control": "%s 将在舰船未分配军官时接管控制权，或在有军官担任舰长时提供辅助加成。",
       "control_highlights": [
         "{ai_name}"
       ]
@@ -393,14 +214,14 @@
   "Moci_OmegaCoreAISystem": {
     "name": "欧米伽核心AI系统",
     "description": {
-      "core_cost": "1个{core_name}",
-      "install": "装配需要{core_cost}，永久内置后唤醒苍钢系 AI。",
+      "core_cost": "1 枚{core_name}",
+      "install": "装配需要 %s ， %s 。",
       "install_highlights": [
         "{core_cost}",
-        "永久内置后唤醒苍钢系 AI"
+        "永久内置后唤醒高阶战术心智 AI"
       ],
       "ai_fallback_name": "欧米伽舰载AI",
-      "control": "{ai_name}将在机体未分配军官时接管舰船控制权，或在有军官时提供辅助加成。",
+      "control": "%s 将在舰船未分配军官时接管控制权，或在有军官担任舰长时提供辅助加成。",
       "control_highlights": [
         "{ai_name}"
       ]
@@ -455,92 +276,66 @@
   },
   "Moci_GNFieldDefenseSystem": {
     "name": "GN力场防御系统",
-    "description": {
-      "title": "GN力场防御系统",
-      "main": "由太阳炉释放的GN粒子构成的保护性力场，提供独立于幅能系统的护盾防护。护盾容量为最大幅能的 %s ，回复速度为幅能耗散的 %s ，护盾装甲值为最大幅能的 %s (上限 %s 点)。",
-      "main_highlights": [
-        "{shield_cap}",
-        "{regen_speed}",
-        "{armor_frac}",
-        "{armor_max}"
-      ],
-      "restart": "力场被击破后需经历一段重启延迟，并充能至 %s 方可重新激活。",
-      "restart_highlights": [
-        "50%"
-      ],
-      "emp_immunity": "力场激活期间免疫 %s 伤害。",
-      "emp_immunity_highlights": [
-        "EMP"
-      ],
-      "detail_heading": "详细说明",
-      "detail_text": "GN力场防御系统是一套独立于幅能的护盾防御系统，受损后会自动回复。力场被击破后需经过重启延迟，随后充能至 %s 方可重新激活。",
-      "detail_text_highlights": [
-        "50%"
-      ],
-      "detail_hint": "按住 %s 查看详细说明",
-      "detail_hint_highlights": [
-        "LAlt"
-      ],
-      "table_heading": "护盾数据",
-      "table_col_attr": "属性",
-      "table_col_value": "数值",
-      "table_shield_cap": "护盾容量",
-      "table_regen_speed": "回复速度",
-      "table_regen_speed_suffix": "/秒",
-      "table_regen_delay": "回复冷却",
-      "table_seconds_suffix": "秒",
-      "table_shield_armor": "护盾装甲",
-      "table_restart_delay": "重启延迟",
-      "table_explain_cap": "护盾容量：护盾能承受的最大伤害值",
-      "table_explain_regen": "回复速度：每秒回复的护盾值",
-      "table_explain_cooldown": "回复冷却：受到伤害后多久开始回复",
-      "table_explain_armor": "护盾装甲：减免高穿透武器的单次伤害",
-      "table_explain_restart": "重启延迟：护盾被击破后的等待时间"
+    "tooltip": {
+      "t01": "最大幅能的 %.0f%%",
+      "t02": "最大幅能的 %.0f%% (上限%.0f)",
+      "t03": "由太阳炉释放的 GN 粒子构成的保护性力场，提供独立于幅能系统的全向贴体护盾防护。",
+      "t04": "特殊效果",
+      "t05": "%s 力场承伤与自动回复均不消耗幅能，激活期间 %s %s 伤害。",
+      "t06": "免疫",
+      "t07": "%s 力场被击破后需经历一段重启延迟，并充能至 %s 方可重新展开。",
+      "t08": "%s 过载或主动排散时，力场回复速度降低 %s 。",
+      "t09": "%s %s 使回复速度 %s ，下表已计入。",
+      "t10": "减半",
+      "t11": "力场参数",
+      "t12": "力场容量",
+      "t13": "常规回复",
+      "t14": "幅能耗散的 %.0f%%",
+      "t15": "%.0f/秒",
+      "t16": "硬幅耗散加成",
+      "t17": "常规回复的 %.0f%%",
+      "t18": "+%.0f/秒",
+      "t19": "力场装甲",
+      "t20": "回复延迟",
+      "t21": "停止受击后开始回复",
+      "t22": "%.1f秒",
+      "t23": "重启延迟",
+      "t24": "击破后等待充能"
     }
   },
   "Moci_open_maintenance_gantry": {
     "name": "开放式维修龙门架",
-    "description": {
-      "limit_heading": "该效果有最高上限",
-      "main": "舰队中每有一艘安装本插件的舰船，全舰队维修速度提高 %s 、CR恢复速率提高 %s ，并降低 %s 的补给消耗；但搭载舰载机最低会消耗 %s 点OP。",
-      "main_highlights": [
-        "{repair_bonus}%",
-        "{cr_recovery_bonus}%",
-        "{supply_reduction}%",
-        "{fighter_op}"
-      ],
-      "stack_limit": "该效果最高可叠加 %s 次。",
-      "stack_limit_highlights": [
-        "3"
-      ]
+    "tooltip": {
+      "t01": "这艘舰船庞大的后勤港口可兼作飞行甲板使用，大幅加强了整支舰队的整备能力，但搭载舰载机时也会增加后勤压力。",
+      "t02": "舰队后勤与限制",
+      "t03": "%s 舰队每有一艘配备本插件的舰船，全舰队维修速度提高 %s ，战备回复提高 %s ，补给消耗降低 %s 。",
+      "t04": "%s 舰队后勤加成最多叠加 %s 艘。",
+      "t05": "%s 搭载舰载机联队时，其装配点消耗最低提高至 %s 。"
     }
   },
   "Moci_armor_to_hull": {
     "name": "钙质装甲",
     "description": {
       "param_source": "涡兽",
-      "param_purpose": "替代装甲",
-      "unapplicable_ablative": "无法安装在配备烧蚀装甲的舰船上",
-      "unapplicable_living": "无法安装在活体舰船上",
-      "unapplicable_heavy": "与重型装甲冲突",
-      "unapplicable_armoredweapons": "与炮塔装甲冲突",
-      "current_heading": "当前舰船改装效果",
-      "remove_armor": "该改装将 %s ",
-      "remove_armor_highlights": [
-        "移除舰船的所有装甲"
-      ],
-      "hull_bonus": "舰船结构值：+ %s",
-      "hull_bonus_highlights": [
-        "{converted_hull}"
-      ],
-      "ratio_damaged": "转换比例： %s (受损装甲)",
-      "ratio_damaged_highlights": [
-        "{ratio_summary}"
-      ],
-      "ratio_normal": "转换比例： %s ",
-      "ratio_normal_highlights": [
-        "{ratio_summary}"
-      ]
+      "param_purpose": "替代装甲"
+    },
+    "tooltip": {
+      "unapplicable_equipped": "无法安装在配备 %s 的舰船上",
+      "unapplicable_conflict": "无法与 %s 同时安装",
+      "intro": "借鉴虚空生物钙质甲壳的再生机理，拆除常规外层装甲并填充高韧性多孔骨骼结构以大幅提高船体承受上限。",
+      "heading_warning": "注意",
+      "warning_remove_armor": "%s 舰船有效装甲值降至 %s ，按基础装甲与舰级转化为额外船体结构值。",
+      "heading_table": "装甲转结构倍率",
+      "col_size": "舰船级别",
+      "col_normal": "完好甲板转换",
+      "col_damaged": "受损装甲转换",
+      "row_frigate": "护卫舰",
+      "row_destroyer": "驱逐舰",
+      "row_cruiser": "巡洋舰",
+      "row_capital": "主力舰",
+      "current_converted": "%s 当前舰船转化获得 %s 点船体结构值。",
+      "incompatible": "%s %s %s 、 %s 和 %s 。",
+      "t01": "不兼容"
     }
   },
   "Moci_fighter_expand": {
@@ -548,12 +343,16 @@
     "description": {
       "param_double": "翻倍",
       "param_disabled_system": "后备部署",
-      "unapplicable_reason": "舰船没有飞行甲板",
-      "limit_heading": "限制",
-      "limit_main": "若舰船自身的战术系统为 %s ，安装本插件将导致该战术系统失效",
-      "limit_main_highlights": [
-        "后备部署"
-      ]
+      "unapplicable_reason": "舰船没有飞行甲板"
+    },
+    "tooltip": {
+      "t01": "重新设计的机库允许每个战机联队部署更多战机，但超额出击的机群也会大幅增加塔台调度与后勤维护的压力。",
+      "t02": "特殊效果",
+      "t03": "%s 每个舰载机联队可同时部署的战机数量提升至 %s 。",
+      "t04": "%s 舰载机作战范围缩短 %s ，甲板整备率下降速度加快 %s 。",
+      "t05": "注意",
+      "t06": "%s 仅适用于拥有 %s 的舰船。",
+      "t07": "飞行甲板"
     }
   },
   "Moci_nanobot_factory": {
@@ -583,352 +382,122 @@
         "{repair_penalty}%"
       ],
       "unapplicable_reason": "仅限非主力舰"
+    },
+    "tooltip": {
+      "intro": "释放纳米拆解虫群回收战场残骸，在参与摧毁敌舰后即时为本舰导弹发射器补充备弹。"
     }
   },
   "Moci_highspeed_missilerack": {
     "name": "高速导弹挂架改装",
     "description": {
-      "intro": "高速导弹挂架可大幅加快导弹的发射速度，但每次发射都会产生大量幅能。",
-      "effect_heading": "效果",
-      "flux_intro": "- 发射导弹时，将按武器尺寸产生相当于总幅能上限一定比例的硬幅能：",
-      "flux_small": "  - 小型导弹武器： %s",
-      "flux_small_highlights": [
-        "{small_flux}%"
-      ],
-      "flux_medium": "  - 中型导弹武器： %s",
-      "flux_medium_highlights": [
-        "{medium_flux}%"
-      ],
-      "flux_large": "  - 大型导弹武器： %s",
-      "flux_large_highlights": [
-        "{large_flux}%"
-      ],
-      "cooldown": "- 发射后将快速冷却导弹武器",
-      "diminish": "- 连续发射会导致 %s ，在大型导弹武器上尤为明显",
-      "diminish_highlights": [
-        "效果降低"
-      ],
-      "ammo_reduction": "- 非自动装填导弹武器的备弹量减少 %s",
-      "ammo_reduction_highlights": [
-        "50%"
-      ],
-      "limit_heading": "限制",
-      "limit_auto": "- 对能够自动装填弹药的导弹武器无效",
-      "limit_incompatible": "- 与 %s 不兼容",
-      "limit_incompatible_highlights": [
-        "导弹自动装填器"
-      ],
-      "unapplicable_vector_design": "与维克多工业设计不兼容。",
       "param_ammo_reduction": "50%"
+    },
+    "tooltip": {
+      "unapplicable_conflict": "无法与 %s 同时安装",
+      "t01": "改装导弹的装填系统，用额外驱动的装弹机与高速挂架实现导弹极速连射。",
+      "t02": "所有导弹武器最大备弹量降低 %s 。",
+      "t03": "高速齐射与代价",
+      "t04": "小型导弹",
+      "t05": "2.5%最大幅能",
+      "t06": "0.5秒",
+      "t07": "中型导弹",
+      "t08": "5%最大幅能",
+      "t09": "1秒",
+      "t10": "大型导弹",
+      "t11": "10%最大幅能",
+      "t12": "1.25秒",
+      "t13": "%s 首次发射将导弹冷却缩短至基础值的 %s ；窗口内连续发射会逐次回调至最高 %s 。",
+      "t14": "限制",
+      "t15": "%s 对可 %s 的导弹武器不生效。",
+      "t16": "自动装填弹药",
+      "t17": "不兼容"
     }
   },
   "Moci_high_energy_focus": {
     "name": "高能聚焦武器改装",
-    "description": {
-      "warning_heading": "将禁用舰船的战术系统",
-      "damage_bonus": "- 能量武器伤害提高 %s ",
-      "damage_bonus_highlights": [
-        "{damage_bonus}%"
-      ],
-      "flux_penalty": "- 能量武器幅能消耗增加 %s ",
-      "flux_penalty_highlights": [
-        "{flux_penalty}%"
-      ],
-      "disable_system": "- %s ",
-      "disable_system_highlights": [
-        "禁用舰船的战术系统"
-      ]
+    "tooltip": {
+      "t01": "集成化的高能聚焦系统，通过额外的武器供能管线使能量武器发挥出远超原本的性能。",
+      "t02": "所有能量武器伤害提高 %s ，幅能消耗增加 %s 。",
+      "t03": "注意",
+      "t04": "%s %s 舰船的 %s 。",
+      "t05": "完全禁用",
+      "t06": "战术系统"
     }
   },
   "Moci_entropy_suppressor": {
     "name": "集成式熵抑制器",
-    "description": {
-      "repair": "- %s 受损停机的武器和引擎",
-      "repair_highlights": [
-        "瞬间修复"
-      ],
-      "armor_penalty": "- 舰船护甲值降低 %s ",
-      "armor_penalty_highlights": [
-        "20%"
-      ],
-      "flux_penalty": "- 舰船最大幅能降低 %s ",
-      "flux_penalty_highlights": [
-        "20%"
-      ]
+    "tooltip": {
+      "t01": "通过对不明舰船的熵抑制器逆向工程实现的改装，在武器与引擎位置加装小型熵抑制器以快速修复战损部件。",
+      "t02": "战斗中武器与引擎修复时间缩短 %s 。",
+      "t03": "舰体装甲值降低 %s ，幅能容量上限降低 %s 。"
     }
   },
   "Moci_ballisticweaponcountrangefinder": {
     "name": "实弹武器协调系统",
     "description": {
-      "intro": "通过联动校准不同尺寸实弹武器的测距仪来进一步提高武器射程，不影响导弹、复合武器和点防武器。",
-      "intro_highlights": [
-        "不影响导弹、复合武器和点防武器"
-      ],
-      "current_loadout": "当前实弹武器配置：大型 %s ，中型 %s ，小型 %s",
-      "range_heading": "射程协调效果",
-      "large_rule": "- 大型武器为 %s 武器提供射程加成",
-      "large_rule_highlights": [
-        "中、小型"
-      ],
-      "large_rule_value": "  基础加成： %s 射程，每额外大型武器降低 %s ",
-      "large_rule_value_highlights": [
-        "+150",
-        "-50"
-      ],
-      "medium_rule": "- 中型武器为 %s 武器提供射程加成",
-      "medium_rule_highlights": [
-        "大、小型"
-      ],
-      "medium_rule_large": "  大型武器加成： %s 射程，每额外中型武器降低 %s ",
-      "medium_rule_large_highlights": [
-        "+50",
-        "-50"
-      ],
-      "medium_rule_small": "  小型武器加成： %s 射程，每额外中型武器降低 %s ",
-      "medium_rule_small_highlights": [
-        "+250",
-        "-50"
-      ],
-      "small_rule": "- 小型武器为 %s 武器提供射程加成",
-      "small_rule_highlights": [
-        "中、大型"
-      ],
-      "small_rule_value": "  基础加成： %s 射程，每额外小型武器降低 %s ",
-      "small_rule_value_highlights": [
-        "+50",
-        "-10"
-      ],
-      "current_heading": "当前加成效果",
-      "current_large": "大型实弹武器： %s 射程",
-      "current_medium": "中型实弹武器： %s 射程",
-      "current_small": "小型实弹武器： %s 射程",
-      "no_weapon": "当前舰船没有符合条件的实弹武器",
-      "interaction_heading": "与其他修正的交互",
-      "interaction": "由于增加的是基础射程，此修正会被来自其他船体改装和技能的百分比修正进一步放大。",
-      "unapplicable_conflict": "与能量武器协调系统互斥",
       "unapplicable_capital": "不能安装在主力舰上"
+    },
+    "tooltip": {
+      "unapplicable_conflict": "无法与 %s 同时安装",
+      "t01": "联动校准不同尺寸 %s 的测距仪以提高基础射程，但武器过多时协同效果会变差(不含点防武器)。",
+      "t02": "实弹武器",
+      "t03": "跨尺寸射程协同",
+      "t04": "大型实弹",
+      "t05": "中/小型",
+      "t06": "中型实弹",
+      "t07": "大型 / 小型",
+      "t08": "小型实弹",
+      "t09": "大/中型",
+      "t10": "%s 每种尺寸首门提供满额基础加成，同尺寸每多装 1 门按上表递减(最低为 0 )。",
+      "t11": "当前装配实测",
+      "t12": "%s 当前未装配可参与协同的非点防实弹武器。",
+      "t13": "适用限制",
+      "t14": "%s 无法安装于 %s 。",
+      "t15": "主力舰",
+      "t16": "不兼容"
     }
   },
   "Moci_energyweaponcountrangefinder": {
     "name": "能量武器协调系统",
     "description": {
-      "intro": "通过联动校准不同尺寸能量武器的测距仪来进一步提高武器射程，不影响导弹、复合武器和点防武器。",
-      "intro_highlights": [
-        "不影响导弹、复合武器和点防武器"
-      ],
-      "current_loadout": "当前能量武器配置：大型 %s ，中型 %s ，小型 %s",
-      "range_heading": "射程协调效果",
-      "large_rule": "- 大型武器为 %s 武器提供射程加成",
-      "large_rule_highlights": [
-        "中、小型"
-      ],
-      "large_rule_value": "  基础加成： %s 射程，每额外大型武器降低 %s ",
-      "large_rule_value_highlights": [
-        "+150",
-        "-50"
-      ],
-      "medium_rule": "- 中型武器为 %s 武器提供射程加成",
-      "medium_rule_highlights": [
-        "大、小型"
-      ],
-      "medium_rule_large": "  大型武器加成： %s 射程，每额外中型武器降低 %s ",
-      "medium_rule_large_highlights": [
-        "+50",
-        "-50"
-      ],
-      "medium_rule_small": "  小型武器加成： %s 射程，每额外中型武器降低 %s ",
-      "medium_rule_small_highlights": [
-        "+250",
-        "-50"
-      ],
-      "small_rule": "- 小型武器为 %s 武器提供射程加成",
-      "small_rule_highlights": [
-        "中、大型"
-      ],
-      "small_rule_value": "  基础加成： %s 射程，每额外小型武器降低 %s ",
-      "small_rule_value_highlights": [
-        "+50",
-        "-10"
-      ],
-      "current_heading": "当前加成效果",
-      "current_large": "大型能量武器： %s 射程",
-      "current_medium": "中型能量武器： %s 射程",
-      "current_small": "小型能量武器： %s 射程",
-      "no_weapon": "当前舰船没有符合条件的能量武器",
-      "interaction_heading": "与其他修正的交互",
-      "interaction": "由于增加的是基础射程，此修正会被来自其他船体改装和技能的百分比修正进一步放大。",
-      "unapplicable_conflict": "与实弹武器协调系统互斥",
       "unapplicable_capital": "不能安装在主力舰上"
+    },
+    "tooltip": {
+      "unapplicable_conflict": "无法与 %s 同时安装",
+      "t01": "联动校准不同尺寸 %s 的测距仪以提高基础射程，但武器过多时协同效果会变差(不含点防武器)。",
+      "t02": "能量武器",
+      "t03": "跨尺寸射程协同",
+      "t04": "大型能量",
+      "t05": "中/小型",
+      "t06": "中型能量",
+      "t07": "大型 / 小型",
+      "t08": "小型能量",
+      "t09": "大/中型",
+      "t10": "%s 每种尺寸首门提供满额基础加成，同尺寸每多装 1 门按上表递减(最低为 0 )。",
+      "t11": "当前装配实测",
+      "t12": "%s 当前未装配可参与协同的非点防能量武器。",
+      "t13": "适用限制",
+      "t14": "%s 无法安装于 %s 。",
+      "t15": "主力舰",
+      "t16": "不兼容"
     }
   },
   "Moci_WideAreaRadar": {
     "name": "广域作战雷达",
-    "description": {
-      "intro": "加装大功率广域战斗雷达，引导航母的舰载机联队在更远的距离上展开交战。",
-      "effect_heading": "效果",
-      "sight_bonus": "战场视野增加 %s 。",
-      "sight_bonus_highlights": [
-        "{sight_bonus}%"
-      ],
-      "fighter_bonus": "舰载机交战距离增加 %s 。",
-      "fighter_bonus_highlights": [
-        "{fighter_bonus}%"
-      ],
-      "limit_heading": "限制",
-      "limit_intro": "广域雷达带来的庞大能耗将限制母舰自身的部分机能：",
-      "disable_zero_flux": "- %s 零幅能加速。",
-      "disable_zero_flux_highlights": [
-        "禁用"
-      ],
-      "disable_shield": "- %s 护盾。",
-      "disable_shield_highlights": [
-        "禁用"
-      ],
-      "disable_vent": "- %s 强制排幅。",
-      "disable_vent_highlights": [
-        "禁用"
-      ]
-    }
-  },
-  "Moci_LandingSequence": {
-    "name": "着陆程序",
-    "description": {
-      "unapplicable_ship_null": "舰船为空",
-      "unapplicable_variant_null": "舰船变体为空",
-      "unapplicable_only_ms": "只能安装在机动战士上",
-      "ai_heading": "AI自动着陆条件",
-      "ai_intro": "%s 控制的 %s 会在以下情况下自动触发着陆序列：",
-      "ai_intro_highlights": [
-        "AI",
-        "MS"
-      ],
-      "ai_cond_hull": "- 结构值不高于 %s ；若部署时结构值处于 %s ～ %s 之间，触发阈值改为 %s",
-      "ai_cond_hull_highlights": [
-        "70%", "50%", "70%", "50%"
-      ],
-      "ai_cond_cr": "- 当前 CR 低于部署时 CR 的一半(触发阈值下限为 %s )",
-      "ai_cond_cr_highlights": [
-        "40%"
-      ],
-      "ai_cond_ammo": "- 武备出现 %s 时。",
-      "ai_cond_ammo_highlights": [
-        "弹药不足"
-      ],
-      "player_heading": "玩家手动着陆操作",
-      "player_intro": "玩家可通过以下步骤手动控制 MS 着舰整备：",
-      "player_step_target": "- 按 %s 键锁定目标：选择一艘友军航母",
-      "player_step_target_highlights": [
-        "R"
-      ],
-      "player_step_auto": "- 按 %s 键启用自动驾驶：启用后 MS 将自动执行着舰整备",
-      "player_step_auto_highlights": [
-        "U"
-      ],
-      "notes_heading": "注意事项",
-      "notes_carrier": "- 目标航母必须安装有 %s 插件，且拥有 %s ",
-      "notes_carrier_highlights": [
-        "整备湾",
-        "空闲的港口"
-      ],
-      "notes_cancel": "- 着舰过程中可随时 %s 以中止着陆",
-      "notes_cancel_highlights": [
-        "取消自动驾驶"
-      ],
-      "notes_deployment": "- 若部署时 CR 低于 40%，或部署结构值低于 50%，本场战斗将无法进行整备。",
-      "notes_cooldown": "- 整备结束或中止后，需至少等待 3 秒方可再次触发整备。"
-    },
-    "status": {
-      "landing_nav": "降落导航",
-      "enable_autopilot": "启用自动驾驶以着陆",
-      "landing_error": "降落导航错误",
-      "invalid_target": "目标无法着陆",
-      "deployment_cr_too_low": "机体部署CR过低，无法整备",
-      "deployment_hull_too_low": "机体部署结构值低于50%，无法整备",
-      "refit_cooldown": "整备冷却中，还需{seconds}秒"
-    }
-  },
-  "Moci_MechTurretMode": {
-    "name": "炮塔模式",
-    "description": {
-      "unapplicable_ship_null": "舰船为空",
-      "unapplicable_variant_null": "舰船配置为空",
-      "unapplicable_only_frigate": "仅限护卫舰级机动兵器安装",
-      "unapplicable_only_ms": "仅限安装了“机动兵器”的机体",
-      "unapplicable_advanced_hullmod": "安装了高级机动兵器船插的机体无法使用",
-      "effect_heading": "炮塔模式效果",
-      "effect_intro": "%s 能够停靠在友军舰船空置的 %s 上，作为临时炮塔协同作战。",
-      "effect_intro_highlights": [
-        "机动兵器",
-        "大型炮塔武器槽"
-      ],
-      "effect_flux_transfer": "%s 在停靠后将暂时锁定在目标挂点上，获得额外的 %s ，并能将自身产生的幅能以 {flux_transfer_mult} 倍的速率通过挂点能量管线传导至宿主舰船。",
-      "effect_flux_transfer_highlights": [
-        "机动兵器",
-        "武器射程",
-        "{flux_transfer_mult}"
-      ],
-      "effect_reload": "此外，若目标挂点槽位类型为 %s / %s / %s / %s ，则会每 {reload_interval} 秒补满机体的弹药。",
-      "effect_reload_highlights": [
-        "导弹",
-        "协同",
-        "混合",
-        "通用",
-        "{reload_interval}"
-      ],
-      "range_heading": "射程加成",
-      "table_host_hull_size": "停靠舰船级别",
-      "table_range_bonus": "机体实弹/能量射程加成",
-      "table_destroyer": "驱逐舰",
-      "table_destroyer_bonus": "+{destroyer_bonus}%",
-      "table_cruiser": "巡洋舰",
-      "table_cruiser_bonus": "+{cruiser_bonus}%",
-      "table_capital": "主力舰",
-      "table_capital_bonus": "+{capital_bonus}%"
-    }
-  },
-  "Moci_MechTurretAI": {
-    "status": {
-      "navigation_title_turret": "导航模式：炮塔模式",
-      "navigation_title_refit": "导航模式：整备模式",
-      "mode_switch_to_refit": "按{switch_key}切换为整备模式",
-      "mode_switch_to_turret": "按{switch_key}切换为炮塔模式",
-      "target_title_available": "友军目标状态：可用",
-      "target_title_unavailable": "友军目标状态：不可用",
-      "target_enter_turret": "按U进入炮塔模式",
-      "target_enter_refit": "按U进入整备模式",
-      "dock_status_title": "炮塔模式",
-      "dock_release_all": "按下{release_key} 释放全部机甲 并禁止停靠",
-      "dock_enable_dock": "按下{release_key} 解除 禁止机甲停靠 状态",
-      "dock_detach_title": "炮塔模式：按下{release_key}脱离",
-      "dock_range_bonus": "实弹/能量射程 +{range_bonus}%"
+    "tooltip": {
+      "t01": "加装额外的战斗雷达，使航母的舰载机能够在更远的范围内交战；但安装庞大雷达需拆除护盾等部分原有系统。",
+      "t02": "战场视野范围扩大 %s ，舰载机交战距离提高 %s 。",
+      "t03": "限制",
+      "t04": "%s %s %s 、 %s 与 %s 。",
+      "t05": "完全禁用",
+      "t06": "护盾",
+      "t07": "主动排幅",
+      "t08": "零幅能加速"
     }
   },
   "Moci_GravityReceiver": {
     "name": "重力波接收器",
     "description": {
-      "unapplicable_reason": "无法与重力波天线同时安装",
-      "main": "处于配备 %s 的友舰 %s 内时，安装有重力波接收器的机体 %s 时间与 %s 不会衰减，且每过 %s 会为所有武器恢复 %s 的备弹。",
-      "main_highlights": [
-        "重力波天线",
-        "{range}范围",
-        "峰值",
-        "CR",
-        "{interval}秒",
-        "{reload_percent}"
-      ],
-      "manufacturer_penalty": "当机体设计类型不为 %s 时，重力波接收器的有效作用范围与弹药补充比例均会衰减至 %s 。",
-      "manufacturer_penalty_highlights": [
-        "尼尔加重工",
-        "40%"
-      ],
-      "smod_nelgar": "内置效果：获得 %s 。",
-      "smod_nelgar_highlights": [
-        "零幅能常驻"
-      ],
-      "smod_other": "内置效果： %s 。",
-      "smod_other_highlights": [
-        "不再受到非尼尔加制造的衰减惩罚"
-      ],
       "smod_param_nelgar": "零幅能常驻",
       "smod_param_other": "不再受到非尼尔加制造的衰减惩罚",
       "param_cr_decay_reduction": "50%",
@@ -941,45 +510,36 @@
       "in_range_countdown": "范围内 - 弹药补充倒计时：{seconds}秒",
       "in_range_ready": "范围内 - 补充就绪",
       "out_of_range": "范围外"
+    },
+    "tooltip": {
+      "unapplicable_conflict": "无法与 %s 同时安装",
+      "t01": "通用款的重力波接收器，安装后即可接收来自 %s 的重力波无线供能。",
+      "t02": "战备(CR)衰减速率常驻降低 %s 。",
+      "t03": "特殊效果",
+      "t04": "%s 处于友方 %s 周围 %s 范围内时，峰值与战备停止衰减，每 %s 为全武器回复 %s 备弹。",
+      "t05": "%s 非 %s 设计的舰体，有效接收距离与补弹比例均衰减至 %s 。",
+      "t06": "尼尔加重工",
+      "t07": "%s 内置强化：处于供能范围内时获得 %s 。",
+      "t08": "零幅能加速常驻",
+      "t09": "%s 内置强化： %s 。",
+      "t10": "免除非尼尔加制造的衰减惩罚",
+      "t11": "不兼容"
     }
   },
   "Moci_adaptive_weapon_system": {
     "name": "自适应武器系统",
-    "description": {
-      "op_reduction": "大型能量武器的OP消耗减少 %s 点。",
-      "op_reduction_highlights": [
-        "{op_reduction}"
-      ],
-      "so_range": "当舰船安装了 %s 时，其射程衰减阈值从 %s 提升至 %s 。",
-      "so_range_highlights": [
-        "安全协议超驰",
-        "450",
-        "{range_threshold}"
-      ],
-      "penalty": "但是，高强度的火控运算会消耗额外的舰船算力与资源，导致超出峰值时间后的CR衰减速率增加 %s ，且舰船AI在战斗中的战术风格会变得更加 %s 。",
-      "penalty_highlights": [
-        "{cr_penalty}%",
-        "鲁莽"
-      ],
-      "note": "注意：射程阈值提升与负面效果仅在安装了 %s 时生效。",
-      "note_highlights": [
-        "安全协议超驰"
-      ]
+    "tooltip": {
+      "t01": "智能火控系统能够适应舰船的超频状态，即便解除安全协议，火控系统依旧能够保持稳定运转。",
+      "t02": "所有大型能量武器的装配点消耗降低 %s 点。",
+      "t03": "特殊效果",
+      "t04": "%s 同时安装 %s 时，武器射程衰减阈值提高至 %s 。",
+      "t05": "%s 安装 %s 期间，峰值耗尽后的战备(CR)衰减速率增加 %s ，AI性格强制转为 %s 。",
+      "t06": "鲁莽"
     }
   },
   "Moci_UnstableReactor": {
     "name": "临界核反应堆",
     "description": {
-      "flux_bonus": "大幅提升反应堆输出功率，增加 %s 点幅能容量。",
-      "flux_bonus_highlights": [
-        "{flux_bonus}"
-      ],
-      "warning": "但该反应堆的设计存在致命缺陷：当舰船被摧毁时，反应堆会彻底失控并驱使残骸冲向击毁它的敌舰，随后引发剧烈殉爆。",
-      "damage": "爆炸伤害相当于最大结构值的 %s ，对范围内的 %s 造成无差别伤害。",
-      "damage_highlights": [
-        "{damage_percent}%",
-        "所有单位"
-      ],
       "param_radius_suffix": " + 舰船碰撞半径"
     },
     "status": {
@@ -987,183 +547,85 @@
       "status_title": "不稳定反应堆",
       "status_target": "失控舰船接近中！",
       "status_self": "反应堆失控"
+    },
+    "tooltip": {
+      "t01": "这艘舰船搭载了功率庞大的核熔炉，但并未设置有效的安全机制。",
+      "t02": "舰船幅能容量提高 %s 点。",
+      "t03": "临界殉爆",
+      "t04": "%s 舰船被击毁后将失控冲向击杀者并触发 %s 高爆自爆，按舰级结算：",
+      "t05": "不分敌我",
+      "t06": "护卫舰",
+      "t07": "驱逐舰",
+      "t08": "巡洋舰",
+      "t09": "主力舰",
+      "t10": "%s 实际爆炸半径等于舰体碰撞半径加上表内额外半径。"
     }
   },
   "Moci_PsycommuSystem": {
     "name": "塞克缪系统",
-    "description": {
-      "intro": "通过脑波增幅装置将驾驶员的意念直接转化为火控与机动指令，使机体能够做出常规机械操控难以企及的极限动作。",
-      "heading": "战术系统启动时生效",
-      "capital_speed": "- 舰船最大航速提高 %s 点",
-      "capital_speed_highlights": [
-        "{speed_bonus}"
-      ],
-      "capital_maneuver": "- 舰船 %s 大幅提升",
-      "capital_maneuver_highlights": [
-        "机动性"
-      ],
-      "rof_bonus": "- 武器射速提高 %s ",
-      "rof_bonus_highlights": [
-        "50%"
-      ],
-      "flux_reduction": "- 武器幅能消耗降低 %s ",
-      "flux_reduction_highlights": [
-        "50%"
-      ],
-      "phase_collision": "- 获得穿越 %s 和 %s 的能力",
-      "phase_collision_highlights": [
-        "舰船",
-        "障碍物"
-      ],
-      "newtype_time": "# 若驾驶员具备 %s 资质，额外获得 %s 倍时流。",
-      "newtype_time_highlights": [
-        "新人类",
-        "1.2"
-      ]
-    }
-  },
-  "Moci_BioSensor": {
-    "name": "生物传感器",
-    "description": {
-      "intro": "由活性神经组织与舰载传感器构建的准塞克缪接口，可在战术系统启动时同步放大驾驶员的神经反应信号。",
-      "heading": "战术系统启动时生效",
-      "capital_speed": "- 舰船最大航速提高 %s 点",
-      "capital_speed_highlights": [
-        "{speed_bonus}"
-      ],
-      "capital_maneuver": "- 舰船 %s 提升",
-      "capital_maneuver_highlights": [
-        "机动性"
-      ],
-      "rof_bonus": "- 武器射速提高 %s ",
-      "rof_bonus_highlights": [
-        "25%"
-      ],
-      "flux_reduction": "- 武器幅能消耗降低 %s ",
-      "flux_reduction_highlights": [
-        "25%"
-      ],
-      "phase_collision": "- 获得穿越 %s 和 %s 的能力",
-      "phase_collision_highlights": [
-        "舰船",
-        "障碍物"
-      ],
-      "newtype_time": "# 若驾驶员具备 %s 资质，额外获得 %s 倍时流。",
-      "newtype_time_highlights": [
-        "新人类",
-        "1.2"
-      ]
+    "tooltip": {
+      "t01": "通过增幅脑电波让舰船的操作更加得心应手，使驾驶员能够做出常规操控下难以想象的动作。",
+      "t02": "战术系统启动时生效",
+      "t03": "%s 舰船最大航速提高 %s 点，机动性大幅提升。",
+      "t04": "%s 武器射速提高 %s ，武器幅能消耗降低 %s 。",
+      "t05": "%s 期间获得 %s 碰撞判定，可穿越友方舰船与障碍物。",
+      "t06": "战机级",
+      "t07": "%s 若驾驶员具备 %s 资质，额外获得 %s 时流。",
+      "t08": "新人类",
+      "t09": "%.1f倍"
     }
   },
   "Moci_RedComet": {
     "name": "赤色彗星",
-    "description": {
-      "speed_bonus": "最大航速提高 %s 。",
-      "speed_bonus_highlights": [
-        "{speed_bonus}%"
-      ],
-      "maneuver_bonus": "机动性提高 %s 。",
-      "maneuver_bonus_highlights": [
-        "{maneuver_bonus}%"
-      ],
-      "zero_flux": "任何状态下均可保持 %s 。",
-      "zero_flux_highlights": [
-        "零幅能加速"
-      ],
-      "incompatible": "无法与 %s 同时安装。",
-      "incompatible_highlights": [
-        "安全协议超驰"
-      ],
-      "legend_heading": "赤色彗星的传说",
-      "legend_text": "那个红色的家伙，速度比我们快 %s ！",
-      "legend_text_highlights": [
-        "三倍"
-      ]
+    "tooltip": {
+      "t01": "高超的驾驶技术允许驾驶员解锁引擎的最大限制，始终保持在最高战速。",
+      "t02": "王牌特化",
+      "t03": "%s 最高航速提高 %s ，机动性提高 %s 。",
+      "t04": "%s 任意幅能水平下始终触发 %s 。",
+      "t05": "零幅能加速",
+      "t06": "不兼容",
+      "t07": "赤色彗星的传说",
+      "t08": "那个红色的家伙，速度比我们快 %s ！",
+      "t09": "三倍"
     }
   },
   "Moci_BTS": {
     "name": "黑色三连星",
-    "description": {
-      "heading": "大型目标杀手",
-      "main": "对吨位级别高于自身的敌舰造成额外 %s 伤害。",
-      "main_highlights": [
-        "{damage_bonus}%"
-      ],
-      "detail_heading": "伤害加成详情",
-      "table_ship_type": "舰船类型",
-      "table_bonus_targets": "对以下目标伤害+{damage_bonus}%",
-      "table_frigate": "护卫舰",
-      "table_frigate_targets": "驱逐舰、巡洋舰、主力舰",
-      "table_destroyer": "驱逐舰",
-      "table_destroyer_targets": "巡洋舰、主力舰",
-      "table_cruiser": "巡洋舰",
-      "table_cruiser_targets": "主力舰",
-      "table_capital": "主力舰",
-      "table_capital_targets": "无加成",
-      "note": "对主力舰安装时无加成；伤害加成适用于导弹、能量与实弹等所有武器类型。"
+    "tooltip": {
+      "t01": "经由王牌驾驶员之间的协同作战，机体擅长找到更大机体的弱点并一击毙命。",
+      "t02": "越级伤害加成",
+      "t03": "护卫舰",
+      "t04": "驱逐 / 巡洋 / 主力",
+      "t05": "驱逐舰",
+      "t06": "巡洋 / 主力",
+      "t07": "巡洋舰",
+      "t08": "主力舰",
+      "t09": "无更高级目标"
     }
   },
   "Moci_CrimsonLightning": {
     "name": "真红闪电",
-    "description": {
-      "system_bonus": "战术系统最大充能数与充能速度提升 %s ，冷却时间缩短 %s 。",
-      "system_bonus_highlights": [
-        "{system_bonus}%",
-        "{system_bonus}%"
-      ],
-      "turn_rate": "武器转向速度增加 %s 点。",
-      "turn_rate_highlights": [
-        "{turn_rate_bonus}"
-      ],
-      "damage_taken": "护盾、装甲及结构受到的伤害增加 %s 。",
-      "damage_taken_highlights": [
-        "{damage_penalty}%"
-      ],
-      "ammo_reload": "激活战术系统时，为所有弹匣类武器(含内置武器)补充 %s 的弹药，最少补充 1 发。",
-      "ammo_reload_highlights": [
-        "{ammo_reload}%"
-      ]
+    "tooltip": {
+      "t01": "经由王牌驾驶员的改装，抛弃了多余的防御，全部配置都用来提供更猛烈的火力。",
+      "t02": "王牌特化",
+      "t03": "%s 战术系统最大充能、充能速率提高 %s ，冷却时间缩短 %s 。",
+      "t04": "%s 所有武器转向速度提高 %s 度/秒。",
+      "t05": "%s 护盾、装甲与结构承受的伤害增加 %s 。",
+      "t06": "战术系统启动时生效",
+      "t07": "%s 为全部有弹药武器回复 %s 最大备弹。"
     }
   },
   "Moci_WhiteWolf": {
     "name": "白狼",
-    "description": {
-      "base_heading": "王牌特化",
-      "armor_bonus": "基础装甲值提高 %s 点，并额外提升 %s 。",
-      "armor_bonus_highlights": [
-        "{armor_flat}",
-        "{armor_percent}%"
-      ],
-      "maneuver_penalty": "舰船机动性下降 %s 。",
-      "maneuver_penalty_highlights": [
-        "{maneuver_penalty}%"
-      ],
-      "system_heading": "战术系统启动时生效",
-      "system_intro": "激活战术系统期间，获得以下效果：",
-      "damage_reduction": "- 所受伤害降低 %s ",
-      "damage_reduction_highlights": [
-        "{damage_reduction}%"
-      ],
-      "speed_penalty": "- 航速与机动性降低 %s ",
-      "speed_penalty_highlights": [
-        "{speed_penalty}%"
-      ],
-      "rof_penalty": "- 武器射速降低 %s ",
-      "rof_penalty_highlights": [
-        "{rof_penalty}%"
-      ],
-      "range_bonus": "- 武器射程提高 %s",
-      "range_bonus_highlights": [
-        "{range_bonus}%"
-      ],
-      "weapon_damage": "- 实弹与能量武器伤害提高 %s",
-      "weapon_damage_highlights": [
-        "{weapon_damage}%"
-      ],
-      "projectile_speed": "- 弹丸飞行速度提高 %s",
-      "projectile_speed_highlights": [
-        "{projectile_speed}%"
-      ]
+    "tooltip": {
+      "t01": "定制化的改装让该机体不仅拥有更厚的装甲，还能在战斗中打出更为致命的重火力。",
+      "t02": "王牌特化",
+      "t03": "%s 装甲值提高 %s 点，总装甲值额外提高 %s 。",
+      "t04": "%s 机动性降低 %s 。",
+      "t05": "战术系统启动时生效",
+      "t06": "%s 护盾、装甲、结构与EMP承伤均降低 %s 。",
+      "t07": "%s 全武器射程提高 %s ，实弹与能量伤害提高 %s ，弹丸速度提高 %s 。",
+      "t08": "%s 最高航速与机动性降低 %s ，全武器射速降低 %s 。"
     }
   },
   "Moci_conditional_system_change": {
@@ -1182,49 +644,6 @@
       "config_recall_name": "召回指令"
     }
   },
-  "Moci_hiryu_system_highenergy": {
-    "name": "高能聚焦系统"
-  },
-  "Moci_hiryu_system_plasma": {
-    "name": "等离子推进器系统"
-  },
-  "Moci_hiryu_system_recall": {
-    "name": "召回指令系统"
-  },
-  "Moci_CombatSquadDeployment": {
-    "description": {
-      "fixed_penalty": "安装此船插的舰船部署点消耗 %s 。",
-      "fixed_penalty_highlights": [
-        "+{penalty}%"
-      ],
-      "details_heading": "僚机部署点贡献详情：",
-      "details_total": "总僚机贡献： %s",
-      "details_total_highlights": [
-        "+{total}%"
-      ],
-      "explanation": "计算规则：每架僚机取其自身部署点的 %s 计入惩罚(下限 %s ，上限 %s )。",
-      "explanation_highlights": [
-        "50%",
-        "37.5%",
-        "50%"
-      ],
-      "error": "注意：动态计算出现异常，已回退至固定惩罚。",
-      "detail_fail": "计算详情生成失败：{message}",
-      "details_line": "僚机{index}：{dp}DP +{contribution}% "
-    }
-  },
-  "Moci_RepairBayHullModEffect": {
-    "description": {
-      "unapplicable_ship_null": "舰船为空",
-      "unapplicable_hullspec_null": "舰船规格为空",
-      "unapplicable_size": "舰体级别必须为驱逐舰及以上",
-      "unapplicable_no_bays": "舰船必须拥有飞行甲板",
-      "unapplicable_builtin_only": "舰船必须拥有非内置的飞行甲板",
-      "param_landing_sequence": "着陆程序",
-      "param_ms": "MS",
-      "param_maintenance": "整备维护"
-    }
-  },
   "Moci_GNShieldStatus": {
     "status": {
       "module_title": "模块GN护盾",
@@ -1237,12 +656,6 @@
     "status": {
       "active": "力场：开启",
       "inactive": "力场：关闭"
-    }
-  },
-  "Moci_RepairBayScript": {
-    "status": {
-      "title": "修理程序",
-      "repairing": "修理中，剩余{seconds}秒"
     }
   },
   "Moci_YamatoRepairProtocol": {
@@ -1260,31 +673,48 @@
   "Moci_PhaseSubLaunch": {
     "name": "相位潜射",
     "description": {
-      "title": "相位潜射机制",
-      "launch_bonus": "深潜状态下发射的导弹，飞行速度与最大续航时间各提高}%s}。导弹脱离潜航后仍保留此加成。",
-      "launch_bonus_highlights": [
-        "{launch_bonus}%"
-      ],
-      "effect_1": "当舰船处于}%s}时，由}%s}发射的导弹将同步进入}%s}状态，直至接近敌舰后脱离}%s}。非内置或隐藏挂点的外置武器在深潜期间无法开火，上浮后恢复正常。",
-      "effect_1_highlights": [
-        "P空间",
-        "内置与隐藏发射器",
-        "相位移动",
-        "P空间"
-      ],
       "unapplicable_reason": "仅限丹努之子级使用"
+    },
+    "tooltip": {
+      "t01": "采用非常规相位隐匿架构，潜入相位空间期间雷达特征完全归零，并允许内埋发射井在潜航状态下投射制导鱼雷。",
+      "t02": "特殊效果",
+      "t03": "%s 处于 %s 时，由舰体内埋发射井投射的导弹同步进入 %s 潜航，逼近敌舰后再脱离现形。",
+      "t04": "深潜状态",
+      "t05": "相位",
+      "t06": "%s 深潜期间发射的导弹，飞行速度与最大续航时间各提高 %s 。",
+      "t07": "%s 深潜期间，其余外置挂载武器 %s 。",
+      "t08": "无法开火"
     }
   },
   "Moci_advance_weaponIntegration": {
     "description": {
       "param_large_weapons": "大型武器",
       "param_fighters": "舰载机"
+    },
+    "name": "先进装配模式",
+    "tooltip": {
+      "t01": "先进的武器装配系统允许舰船搭载更多更重型的武器与机群。",
+      "t02": "特殊效果",
+      "t03": "%s %s 与 %s 的装配点消耗最高不超过 %s 。",
+      "t04": "大型武器",
+      "t05": "舰载机联队"
     }
   },
   "Moci_allterrainadaptation": {
     "description": {
       "param_cr": "战备值(CR)",
       "param_hull_integrity": "结构完整度"
+    },
+    "name": "全地形适应",
+    "tooltip": {
+      "t01": "源自外宇宙探查母舰的全环境密封与推进设计，可自如进出强辐射恒星近轨、行星大气层与深海。",
+      "t02": "地面袭击强度提高 %s 点。",
+      "t03": "特殊效果",
+      "t04": "%s %s %s 等恒星环境伤害。",
+      "t05": "完全免疫",
+      "t06": "日冕",
+      "t07": "%s 战斗中战备值(CR)永远不会低于当前 %s 。",
+      "t08": "结构完整度"
     }
   },
   "Moci_antibeamcoating_shield": {
@@ -1296,13 +726,30 @@
     "description": {
       "param_auto_ai_fighter": "全自动AI舰载机",
       "param_gamma_core": "Gamma"
+    },
+    "name": "舰载机AI升级",
+    "tooltip": {
+      "t01": "高度集成化的 AI 系统可对搭载的舰载机进行精细操控，大幅提升舰载机联队的作战能力。",
+      "t02": "特殊效果",
+      "t03": "%s 所有舰载机改装为 %s ，战损不再造成 %s 。",
+      "t04": "自动AI战机",
+      "t05": "船员伤亡",
+      "t06": "%s 每架舰载机搭载一枚 %s 。",
+      "t07": "伽马AI核心"
     }
   },
-  
   "Moci_EinstWeapon": {
     "status": {
       "title": "原生种兵器",
       "repairing": "正在修复结构和装甲"
+    },
+    "name": "原生种兵器",
+    "tooltip": {
+      "t01": "机体经历了某种未知改造，表现出类似生物性质的特征，受损的装甲与结构会随时间缓缓回复。",
+      "t02": "特殊效果",
+      "t03": "%s 战斗中每秒自动修复 %s 最大结构值与 %s 装甲。",
+      "t04": "%s 舰船战损后 %s 可打捞回收。",
+      "t05": "必定"
     }
   },
   "Moci_GNFieldDefenseStatus": {
@@ -1324,8 +771,16 @@
   "Moci_GravityAntenna": {
     "name": "重力波天线",
     "description": {
-      "unapplicable_reason": "无法与重力波接收器同时安装",
       "param_crew_reduction": "90%"
+    },
+    "tooltip": {
+      "unapplicable_conflict": "无法与 %s 同时安装",
+      "t01": "借由相转移引擎向外发射定向重力波束，为作用范围内配备接收器的友军单位无线供能与补给。",
+      "t02": "最低船员需求降低 %s 。",
+      "t03": "特殊效果",
+      "t04": "%s 覆盖范围内装备 %s 的友舰将维持峰值与战备，并持续回复 %s 。",
+      "t05": "备弹",
+      "t06": "不兼容"
     }
   },
   "Moci_HaroAISystem": {
@@ -1338,12 +793,20 @@
   "Moci_HighScatterAmp": {
     "name": "高散射增幅器",
     "description": {
-      "unapplicable_advanced_optics": "与先进光学器件冲突",
-      "unapplicable_high_scatter_amp": "与高散射增幅器冲突",
       "unapplicable_unknown": "未知错误",
       "param_hard_flux": "硬幅能",
       "param_advanced_optics": "先进光学器件",
       "param_high_scatter_amp": "高散射增幅器"
+    },
+    "tooltip": {
+      "unapplicable_conflict": "无法与 %s 同时安装",
+      "t01": "辛达强权围绕重型光束阵列开发的特种供能回路，大幅强化排散效率并将光束冲击完全转化为硬幅能压制。",
+      "t02": "主动排散速度提高 %s ，光束武器转向速度降低 %s 。",
+      "t03": "特殊效果",
+      "t04": "%s 光束武器对护盾造成 %s 的 %s 。",
+      "t05": "硬幅能",
+      "t06": "%s %s %s 和 %s 。",
+      "t07": "不兼容"
     }
   },
   "Moci_IField": {
@@ -1351,12 +814,19 @@
     "status": {
       "title": "I力场",
       "online": "在线"
-    }
-  },
-  "Moci_MechTurretHullMod": {
-    "name": "炮塔模式兼容层",
-    "description": {
-      "unapplicable_only_ms": "仅限机动兵器单位安装"
+    },
+    "tooltip": {
+      "t01": "沿机体轮廓被动展开光束防护力场，消耗独立的力场能量拦截持续光束。",
+      "t02": "力场参数",
+      "t03": "能量上限 / 每秒回复",
+      "t04": "等于舰船幅能容量 / 耗散",
+      "t05": "拦截消耗",
+      "t06": "每1点光束伤害耗1点能量",
+      "t07": "回复延迟 / 停机重启",
+      "t08": "%s 仅拦截持续光束，对 %s 与 %s %s 。",
+      "t09": "弹丸",
+      "t10": "导弹",
+      "t11": "无效"
     }
   },
   "Moci_MinovskyAISwitch": {
@@ -1370,6 +840,16 @@
     "description": {
       "smod_param_zero_flux_turn_mult": "翻倍",
       "unapplicable_allowed_hulls": "只能安装在 佐冬-级 或 白色基地-级 舰船上"
+    },
+    "tooltip": {
+      "t01": "搭载米诺夫斯基粒子浮空推进装置，改善舰船机动并支持大气层内航行。",
+      "t02": "舰船机动性提高 %s ，最大宇宙航速提高 %s 。",
+      "t03": "殖民地突袭有效强度提高 %s (不超过所携陆战队员总数)。",
+      "t04": "特殊效果",
+      "t05": "%s 具备 %s ，在支持此适性的战斗中免受大气层造成的机动性惩罚。",
+      "t06": "大气层适性",
+      "t07": "%s %s %s 、 %s 和 %s 。",
+      "t08": "不兼容"
     }
   },
   "Moci_Module_Drone": {
@@ -1379,27 +859,8 @@
     }
   },
   "Moci_ModuleCollisionSync": {
-    "description": {
-      "param_module": "模块",
-      "param_parent": "母舰",
-      "param_collision_type": "碰撞类型",
-      "unapplicable_invalid_ship": "舰船无效",
-      "unapplicable_module_only": "此船插只能安装在模块舰船上"
-    },
     "combat": {
       "pd_attack_inherited": "模块受到点防攻击(继承母舰护卫舰规则)"
-    }
-  },
-  "Moci_MSRepairBay": {
-    "status": {
-      "title": "MS专用整备库",
-      "cooldown": "MS整备中 ({bay_count}个机库)",
-      "idle": "待机中"
-    }
-  },
-  "Moci_PhaseDrive": {
-    "description": {
-      "unapplicable_adaptive_coils": "与自适应相位线圈不兼容"
     }
   },
   "Moci_System99": {
@@ -1411,14 +872,31 @@
     "status": {
       "title": "赴汤蹈火",
       "active": "炮塔旋转 +{turret_rotation_bonus}%, 弹丸速度 +{projectile_speed_bonus}%"
+    },
+    "name": "赴汤蹈火",
+    "tooltip": {
+      "t01": "以近距离决死突击为前提调校的火控与波动供能回路，越逼近敌舰阵列，齐射破坏力越强。",
+      "t02": "特殊效果",
+      "t03": "%s 与敌舰处于 %s 范围内交战时获得线性增伤， %s 范围内达到最高 %s 。",
+      "t04": "战术系统启动时生效",
+      "t05": "%s 武器转速提高 %s ，弹丸速度提高 %s 。"
     }
   },
   "Moci_Syunran_hullmod2": {
     "description": {
       "param_reinforced_bulkheads": "强化舱壁",
-      "param_blast_doors": "防爆舱门",
-      "conflict_reinforced_hull": "与强化船体冲突",
-      "conflict_blast_doors": "与防爆舱门冲突"
+      "param_blast_doors": "防爆舱门"
+    },
+    "name": "未竟之志",
+    "tooltip": {
+      "unapplicable_conflict": "无法与 %s 同时安装",
+      "t01": "脱离时间裂隙时的超负荷波动跃迁重塑了主龙骨分子结构，令舰体异常坚韧。",
+      "t02": "船体结构值提高 %s ，结构受损造成的船员伤亡降低 %s 。",
+      "t03": "特殊效果",
+      "t04": "%s 战损后不会解体且 %s 可打捞。",
+      "t05": "必定",
+      "t06": "%s %s %s 和 %s 。",
+      "t07": "不兼容"
     }
   },
   "Moci_TpcWeaponSwap": {
@@ -1427,64 +905,67 @@
     }
   },
   "Moci_VariableFrame": {
-    "description": {
-      "transform_intro": "该机体搭载可变式骨架，可在 MS 形态与 Wave Rider 形态之间切换。玩家驾驶时长按 X 键即可触发变形或复归。",
-      "transform_intro_highlights": [
-        "MS",
-        "Wave Rider",
-        "长按 X"
-      ],
-      "form_effects": "MS 形态下推进器转为姿态制御模式，机体获得机动性加成；Wave Rider 形态下主推进器全功率输出，机体获得航速加成。",
-      "form_effects_highlights": [
-        "机动性加成",
-        "航速加成"
-      ],
-      "animation_rules": "机体在 MS 形态与 Wave Rider 形态之间切换时，推进器尾焰与机翼气动外构将随之重构；执行复归指令时恢复为 MS 形态。",
-      "animation_rules_highlights": [
-        "MS 形态",
-        "Wave Rider 形态",
-        "MS 形态"
-      ]
+    "name": "可变式框架",
+    "tooltip": {
+      "t01": "机体搭载可变式骨架，可在战斗中自由切换人形作战形态与高速巡航形态。",
+      "t02": "特殊效果",
+      "t03": "%s 玩家驾驶时长按 %s 键可在 %s 与 %s 形态之间切换(冷却 %s )。",
+      "t04": "4秒",
+      "t05": "MS 形态",
+      "t06": "机动性提高 35%，可使用全部机体武装",
+      "t07": "航速与加减速提高 45%，转为重型巡航姿态",
+      "t08": "%s 玩家驾驶时按 %s 键可在 %s 与 %s 形态之间切换。",
+      "t09": "侧重转向与制动机动，可使用全部机体武装",
+      "t10": "大幅提升巡航航速与直线推力，转为突击姿态"
     }
   },
   "Moci_Yamato_hullmod2": {
     "description": {
       "unapplicable_yamato_only": "只能安装在 大和-级 战舰上"
+    },
+    "name": "波动引擎",
+    "tooltip": {
+      "t01": "通过展开卷曲的高维流形释放超光速粒子流，直接向推进器与舰载武器输送高能动力。",
+      "t02": "最高航速、加减速与转向加速度提高 %s ，实弹与能量武器伤害提高 %s 。",
+      "t03": "每月维护补给消耗增加 %s 。",
+      "t04": "特殊效果",
+      "t05": "禁用",
+      "t06": "零幅能加速",
+      "t07": "不兼容"
     }
   },
   "Moci_Ymato_ET_hullmods1": {
     "description": {
       "param_advanced_optics": "先进光学器件",
-      "param_high_scatter_amp": "高散射增幅器",
-      "conflict_advanced_optics": "与先进光学器件冲突",
-      "conflict_high_scatter_amp": "与高散射增幅器冲突"
+      "param_high_scatter_amp": "高散射增幅器"
+    },
+    "name": "铁血锋刃",
+    "tooltip": {
+      "unapplicable_conflict": "无法与 %s 同时安装",
+      "t01": "针对舰载高能光束回路实施的激进增压调校，大幅压低供能损耗并强化对护盾的硬幅能贯穿效率。",
+      "t02": "光束武器幅能消耗降低 %s 。",
+      "t03": "特殊效果",
+      "t04": "%s 所有 %s 对护盾造成 %s 的 %s 。",
+      "t05": "光束武器",
+      "t06": "硬幅能",
+      "t07": "%s %s %s 和 %s 。",
+      "t08": "不兼容"
     }
   },
   "Moci_PlayerSkill1": {
     "name": "新人类",
     "description": {
-      "level1": "免受米诺夫斯基粒子的射程惩罚",
+      "level1": "免受米诺夫斯基粒子的射程惩罚。",
       "level2": "降低 100% 导弹被电子反制或热诱弹拦截的概率。",
-      "level3": "亲自驾驶时可以按子系统栏的“新人类 [键]”手动开启：消耗 300 软幅能，10 秒内获得 1.5倍 时流；按键可在 LunaLib 设置“新人类主动键”里改。"
+      "level3": "亲自驾驶时可按子系统栏的“新人类 [键]”手动激活：消耗 300 软幅能，10 秒内获得 1.5 倍时流；热键可在 LunaLib 设置“新人类主动键”中修改。"
     },
     "status": {
       "title": "N.T.",
       "time_mult": "当前时流倍率 x{ship_time_mult}"
     }
   },
-  "Moci_AugmentedHumanSkill": {
-    "name": "强化人",
-    "description": {
-      "level1": "免受米诺夫斯基粒子的射程惩罚。",
-      "level2": "亲自驾驶时可以按子系统栏的“强化人 [键]”手动开启：消耗 {flux_cost} 软幅能，{active_duration} 秒内获得 {ship_time_mult}倍 时流(效果为新人类的 {strength}%)；按键与新人类共用 LunaLib 设置“新人类主动键”。"
-    }
-  },
   "Moci_OkitaSkill": {
     "name": "不屈的舰长",
-    "description": {
-      "level1": "舰体每损失 1%，受到的伤害降低 {damage_per}%(至多 {damage_max}%)，武器幅能消耗降低 {flux_per}%(至多 {flux_max}%)。",
-      "level2": "每场战斗一次：舰体首次低于 {threshold}% 时，立即清空全部幅能并解除过载，在 {duration} 秒内受到的伤害降低 {reduction}%。"
-    },
     "status": {
       "title": "不屈的舰长",
       "last_stand": "受到伤害降低，剩余 {seconds} 秒",
@@ -1493,42 +974,8 @@
   },
   "Moci_RuriSkill": {
     "name": "电子妖精",
-    "description": {
-      "level1": "电子战评级 +{ecm}%，自动开火的瞄准精度 +{accuracy}%。",
-      "level2": "每 {interval} 秒自动入侵 {range} 范围内幅能水平最高的敌舰：{duration} 秒内其武器射速与机动性降低 {penalty}%。"
-    },
     "status": {
       "hacked": "系统被入侵"
-    }
-  },
-  "Moci_TeresaSkill": {
-    "name": "耳语者",
-    "description": {
-      "level1": "舰船系统冷却时间 -{cooldown}%，系统充能回复速度 +{regen}%。",
-      "level2": "导弹伤害 +{damage}%，导弹航速 +{speed}%，导弹生命值 +{health}%。"
-    }
-  },
-  "Moci_SquadRecallSubsystem": {
-    "display": "编队集结",
-    "brief": "召回全部僚机至本舰身旁",
-    "extra": {
-      "no_wingman": "无可召回僚机",
-      "recalling": "集结中 %s 架"
-    }
-  },
-  "Moci_CelestiteHalo": {
-    "name": "天青辉环",
-    "description": {
-      "intro": "舰体外壳与外露武器将共同生成一层稳定的轮廓辉光，其亮度与形态会随舰船战斗状态实时改变。",
-      "visual_only": "该船插为 %s ，不会直接提供任何伤害、护盾或幅能数值加成。",
-      "visual_only_highlights": [
-        "纯视觉效果"
-      ],
-      "flux_reactive": "随着 %s 提升，舰体与武器轮廓辉光的厚度、亮度、频闪与色彩偏移会同步增强；激活战术系统时辉光将进一步强化。",
-      "flux_reactive_highlights": [
-        "幅能水平"
-      ],
-      "tech_hint": "视觉表现：基于舰体轮廓实时演算的动态相位辉光。"
     }
   },
   "Moci_MobilitySubsystem": {
@@ -1558,6 +1005,402 @@
     "extra": {
       "awakened": "觉醒形态",
       "awakening": "觉醒中"
+    }
+  },
+  "Moci_antibeamcoating": {
+    "name": "抗光束涂层",
+    "tooltip": {
+      "t01": "在舰船表面涂覆特殊抗光束涂层，使低功率光束难以造成有效伤害，并抵御恒星环境辐射。",
+      "t02": "舰船受到的光束武器伤害降低 %s 。",
+      "t03": "特殊效果",
+      "t04": "%s %s %s 与太阳风暴等恒星环境伤害。",
+      "t05": "完全免疫",
+      "t06": "日冕"
+    }
+  },
+  "Moci_BallisticAmplifier": {
+    "name": "增压弹膛",
+    "tooltip": {
+      "t01": "通过降低实弹武器的射速来提高单发威力与弹丸速度。",
+      "t02": "实弹武器单发伤害提高 %s ，弹丸速度提高 %s 。",
+      "t03": "实弹武器射速降低 %s ，幅能消耗提高 %s 。"
+    }
+  },
+  "Moci_excelsiorreactor": {
+    "name": "实验性反应堆",
+    "tooltip": {
+      "t01": "过载时间缩短 %s ，主动排散速度提高 %s 。",
+      "t02": "受到的 %s 与 %s 伤害降低 %s 。",
+      "t03": "光束",
+      "t04": "特殊效果",
+      "t05": "%s 舰船被 %s 命中会提高 %s 。",
+      "t06": "硬幅能",
+      "t07": "%s 处于 %s 状态时，会吸收 %s 并转换为 %s 。",
+      "t08": "相位",
+      "t09": "软幅能",
+      "t10": "击杀激励",
+      "t11": "击毁敌方常规舰船时触发，按目标舰级结算：",
+      "t12": "护卫舰",
+      "t13": "驱逐舰",
+      "t14": "巡洋舰",
+      "t15": "主力舰",
+      "t16": "%s 击杀回复的战备值(CR)最高可叠加至 %s 。",
+      "t17": "%s 触发击杀激励期间 %s 将临时 %s ，最高 %s 。",
+      "t18": "幅能等级"
+    }
+  },
+  "Moci_flux_rift_vent": {
+    "name": "裂隙排幅回路",
+    "tooltip": {
+      "unapplicable_require": "需要安装 %s",
+      "t01": "将主动排幅释放的高能废热导入裂隙发射器，在排散期间持续反击近身目标。",
+      "t02": "排幅反击",
+      "t03": "%s 主动排幅时，每排出 %s 点幅能自动释放一道 %s 。",
+      "t04": "裂隙电弧",
+      "t05": "%s 优先锁定 %s 范围内最近的敌方舰船、战机或导弹。",
+      "t06": "%s 每道电弧造成 %s 能量伤害与 %s EMP伤害。",
+      "t07": "%s 仅限配备 %s 的舰船安装。"
+    }
+  },
+  "Moci_omega_engine": {
+    "name": "Omega特征",
+    "tooltip": {
+      "t01": "舰船表现出非同寻常的 %s 特性。",
+      "t02": "实弹武器弹丸速度提高 %s 。",
+      "t03": "特殊效果",
+      "t04": "%s 护盾开启时允许以 %s 正常耗散速率耗散硬幅能。",
+      "t05": "%s 基础射程不足 %s 的武器提升至 %s 。",
+      "t06": "%s 出击舰载机自动搭载 %s 级 AI 核心指挥。"
+    }
+  },
+  "Moci_phasedrive": {
+    "name": "相位驱动系统",
+    "tooltip": {
+      "unapplicable_conflict": "无法与 %s 同时安装",
+      "t01": "相位冷却时间缩短 %s 。",
+      "t02": "特殊效果",
+      "t03": "%s 处于敌舰 %s 范围内时，根据与敌舰的距离，相位维持消耗最高降低 %s ，航速最高提高 %s 。",
+      "t04": "不兼容"
+    }
+  },
+  "Moci_legion_VIII_shrouded_lab": {
+    "name": "第八战斗群-隐匿实验室",
+    "tooltip": {
+      "t01": "第八战斗群-隐匿实验室更倾向于在远距离进行火力投射。",
+      "t02": "所有武器射程提高 %s ，所有武器射速提高 %s 。",
+      "t03": "所有武器单发伤害降低 %s ，舰体装甲值降低 %s 。"
+    }
+  },
+  "Moci_signal_distortion_amplifier": {
+    "name": "量子信号畸变器",
+    "tooltip": {
+      "t01": "舰船搭载了尺寸庞大的昂贵电子战设备，允许舰船上的战术系统以远超寻常的效率运转。",
+      "t02": "战术系统射程提高 %s ，冷却时间缩短 %s 。",
+      "t03": "战术系统激活时的幅能消耗降低 %s 。"
+    }
+  },
+  "Moci_SuperAlloyArmor": {
+    "name": "超合金装甲",
+    "tooltip": {
+      "t01": "机体的装甲由特殊结晶合金构成，即便表层受损也能保持对内部结构的保护。",
+      "t02": "最低装甲值提高 %s 点。",
+      "t03": "特殊效果",
+      "t04": "%s 舰船战损后 %s 可打捞回收。",
+      "t05": "必定"
+    }
+  },
+  "Moci_SuperLongMagazines": {
+    "name": "超级弹仓",
+    "tooltip": {
+      "t01": "通过换装巨大的弹仓大幅提高武器备弹量，但装填回复速度也会相应变慢。",
+      "t02": "实弹武器与能量武器最大备弹量提高 %s ，备弹回复速度降低 %s 。"
+    }
+  },
+  "Moci_VolatileAmmunition": {
+    "name": "易爆结构",
+    "tooltip": {
+      "t01": "这艘舰船原本的炮塔被强行改装成了导弹发射器，不兼容的改装带来了严重的安全隐患——但对于卢德左径分子来说，这也许正是他们所需要的。",
+      "t02": "殉爆风险",
+      "t03": "%s 结构单次受超过 %s 伤害时，有 %s 几率引爆最近导弹武器。",
+      "t04": "%s 导弹殉爆造成该武器 %s 高爆伤害，并可能引发连锁反应。",
+      "t05": "%s 舰船殉爆伤害提高 %s ，殉爆范围扩大 %s 。"
+    }
+  },
+  "Moci_ZeroWeaponEffect": {
+    "name": "零式武装",
+    "tooltip": {
+      "t01": "所有实弹、能量与导弹武器射速提高 %s 。",
+      "t02": "特殊效果",
+      "t03": "%s 基础射程不足 %s 的武器提升至 %s 。",
+      "t04": "%s 战斗中具备 %s 碰撞判定，可穿越友方常规舰船。",
+      "t05": "战机级"
+    }
+  },
+  "Moci_chain_lightning_branching": {
+    "name": "稳定雷暴调谐",
+    "tooltip": {
+      "unapplicable_conflict": "无法与 %s 同时安装",
+      "unapplicable_require": "需要先安装 %s",
+      "t01": "%s 的调谐插件，增加闪电链的弹跳次数并降低弹跳伤害衰减。",
+      "t02": "特殊效果",
+      "t03": "%s 弹跳次数增加 %s ，单次弹跳伤害衰减降低至 %s 。",
+      "t04": "%s 每点伤害充能所需实际伤害提高 %s 。",
+      "t05": "不兼容"
+    }
+  },
+  "Moci_chain_lightning_capacitor": {
+    "name": "连锁雷暴电容器",
+    "tooltip": {
+      "unapplicable_require": "需要安装 %s",
+      "t01": "按时间与武器伤害积蓄雷暴充能，满额后向敌舰释放连锁裂隙闪电。",
+      "t02": "充能与放电",
+      "t03": "满额充能 / 自然充能",
+      "t04": "伤害充能(上限25点/秒)",
+      "t05": "主链射程 / 弹跳射程",
+      "t06": "主链伤害(能量+EMP)",
+      "t07": "默认弹跳 / 逐跳衰减",
+      "t08": "%s 需搭载 %s 方可装配；可搭配雷暴调谐改变充能与弹跳特性。"
+    }
+  },
+  "Moci_chain_lightning_overload": {
+    "name": "超载雷暴调谐",
+    "tooltip": {
+      "unapplicable_conflict": "无法与 %s 同时安装",
+      "unapplicable_require": "需要先安装 %s",
+      "t01": "%s 的调谐插件，减少弹跳次数以提高自然充能速度与闪电链伤害。",
+      "t02": "特殊效果",
+      "t03": "%s 自然充能速度提高 %s ，闪电链伤害提高 %s 。",
+      "t04": "%s 弹跳次数减少 %s ，每点伤害充能所需实际伤害提高 %s 。",
+      "t05": "不兼容"
+    }
+  },
+  "Moci_GNShield": {
+    "name": "GN护盾",
+    "tooltip": {
+      "t01": "通过英仙座技术重现了原本需要特殊反应堆才能实现的防御效果，将护盾替换为覆盖于机体表面的镀层。"
+    }
+  },
+  "Moci_PsycommuControl": {
+    "name": "塞克谬控制系统",
+    "tooltip": {
+      "t01": "面向 %s 的脑波操控与感知系统，将意念直连机体与武器。",
+      "t02": "峰值时间提高 %s ，战备(CR)衰减速率加快 %s 。",
+      "t03": "武器转向速度提高 %s ，加减速、转向加速度与机体行动响应速度提高 %s 。",
+      "t04": "特殊效果",
+      "t05": "%s 所有武器均具备 %s 能力，并提升自动瞄准与点防提前量精度。",
+      "t06": "点防御"
+    }
+  },
+  "Moci_RX93v2HWS": {
+    "name": "HWS装备",
+    "tooltip": {
+      "t01": "为 %s 加装额外的重装甲与武装模块，大幅提高机体的正面作战能力。",
+      "t02": "幅能上限提高 %s ，护盾受到的伤害降低 %s 。",
+      "t03": "武器受损降低 %s ，受到的 %s 伤害降低 %s 。",
+      "t04": "最高航速与机动性降低 %s 。",
+      "t05": "战斗中武器与引擎维修时间延长 %s ，部署点消耗增加 %s 。",
+      "t06": "特殊效果",
+      "t07": "%s 胸部装甲完好时，内置小型导弹工厂持续为胸部导弹补充 %s 。",
+      "t08": "备弹"
+    }
+  },
+  "Moci_lion_throne": {
+    "name": "狮心王座",
+    "tooltip": {
+      "t01": "幅能容量提高 %s ，幅能耗散速率提高 %s ，主动排幅速率提高 %s 。",
+      "t02": "特殊效果",
+      "t03": "%s 基于当前硬幅能水平，仅用于减伤计算的等效装甲最高提高 %s ，所受 EMP 伤害最高降低 %s 。",
+      "t04": "%s 无护盾与相位系统的舰船保底按 %s 硬幅能计算。"
+    }
+  },
+  "Moci_GravityStreamRefit": {
+    "name": "引力奔流炮组",
+    "tooltip": {
+      "t01": "为 %s 换装舰首 %s ，射程与耗能沿用标准炮组。",
+      "t02": "抚子(B)",
+      "t03": "重力波炮·引力奔流",
+      "t04": "特殊效果",
+      "t05": "%s 五束平行引力子流汇为一道持续光束，充能时于炮口形成 %s 。",
+      "t06": "吸积奇点",
+      "t07": "%s 照射命中期间在目标表面持续蓄能，收炮时于末次命中点 %s 。",
+      "t08": "坍缩爆开",
+      "t09": "%s 拆除本插件即可换回默认 %s 。",
+      "t10": "重力冲击"
+    }
+  },
+  "Moci_Yamato_hullmod1": {
+    "name": "活性再生装甲",
+    "tooltip": {
+      "t01": "这种具有活性的特殊装甲与常规护甲截然不同，脱离交火后可自行修复受损甲面。",
+      "t02": "装甲受到的 %s 伤害增加 %s 。",
+      "t03": "动能",
+      "t04": "每月维护补给消耗增加 %s 。",
+      "t05": "特殊效果",
+      "t06": "%s 连续 %s 未受伤害后，每秒修复初始装甲上限的 %s 。"
+    }
+  },
+  "Moci_Yamato_hullmod3": {
+    "name": "超限损管",
+    "tooltip": {
+      "t01": "穿越黑洞重创期间强行将波动能量并入自动损管回路后留下的永久强化通路。",
+      "t02": "受到的 %s 伤害降低 %s ，战斗中武器与引擎修复时间缩短 %s 。",
+      "t03": "%s %s %s 和 %s 。",
+      "t04": "不兼容"
+    }
+  },
+  "Moci_Yamato_hullmod4": {
+    "name": "英雄迟暮",
+    "tooltip": {
+      "t01": "该舰在与人造黑洞战斗的过程中超限使用波动炮，使船体留下了难以磨灭的巨大损伤。",
+      "t02": "峰值时间提高 %s ，战备(CR)衰减速度加快 %s 。",
+      "t03": "小型实弹与能量武器装配点降低 %s 点。",
+      "t04": "特殊效果",
+      "t05": "%s 基础射程不足 %s 的武器提升至 %s 。",
+      "t06": "%s 停机或被摧毁后不会产生 %s 。"
+    }
+  },
+  "Moci_Ymato_ET_hullmods2": {
+    "name": "余烬王冠",
+    "tooltip": {
+      "t01": "黑暗宇宙中鲜红的传奇，在船坞中突发的波动跃迁使波动引擎与船体的契合度变得更高了。",
+      "t02": "舰船总幅能容量提高 %s ，总幅能耗散提高 %s 。"
+    }
+  },
+  "Moci_excelsior_maneuvers": {
+    "name": "矢量机动组件",
+    "tooltip": {
+      "roll_name": "桶滚",
+      "turn_name": "响尾蛇机动",
+      "t01": "战场视野半径增加 %s 点。",
+      "t02": "特殊效果",
+      "t03": "%s 提供 %s 个特殊的 %s 。",
+      "t04": "子系统",
+      "t05": "无视碰撞体积",
+      "t06": "快速掉头180°",
+      "t07": "%s %s 期间 %s 。",
+      "t08": "无法开火"
+    }
+  },
+  "Moci_wolf_armaments": {
+    "tooltip": {
+      "t01": "单手持重型巨锤出击，大幅强化近战锤击威力与轻舰击退能力。",
+      "t02": "锤击伤害加成",
+      "t03": "裸露结构",
+      "t04": "满状态装甲",
+      "t05": "护盾",
+      "t06": "%s 轻型目标受到更强的 %s 与 %s ，目标越重差距越小。",
+      "t07": "击退",
+      "t08": "偏转",
+      "t09": "%s 长按 %s 投锤换爪， %s 收锤； %s 投掷命中后按住 %s 再点右键可沿索追击。",
+      "t10": "右键",
+      "t11": "S+右键",
+      "t12": "%s 移除此插件可切换为 %s 。",
+      "t13": "可变大锤",
+      "t14": "标准锤击威力，兼顾爪形与锤形自由切换。",
+      "t15": "操作与切换",
+      "t16": "%s 默认以 %s 出击，按 %s 收锤，按 %s 展锤。",
+      "t17": "锤形",
+      "t18": "巨锤武装"
+    }
+  },
+  "Moci_wolf_beam_coating": {
+    "name": "抗光束偏折涂层",
+    "tooltip": {
+      "t01": "覆于装甲表层的被动光学纳米层压涂层，专精偏折光束与电磁冲击。",
+      "t02": "特殊效果",
+      "t03": "%s 光束照射装甲时， %s 能量沿甲面偏折，仅余 %s 由装甲与结构承受。",
+      "t04": "%s 另有 %s 光束能量被吸收并转化为 %s (不会直接触发过载)。",
+      "t05": "软幅能",
+      "t06": "%s %s %s 伤害与 %s 环境影响，且在 %s 期间涂层持续生效。",
+      "t07": "免疫",
+      "t08": "日冕",
+      "t09": "过载"
+    }
+  },
+  "Moci_RX_104FF_high_mobility": {
+    "name": "重装直线机动",
+    "tooltip": {
+      "unapplicable": "佩涅罗佩精神力武装型的固定内置机动与光束防护底盘",
+      "t01": "佩涅罗佩专属重装机动与光束防护底盘，侧重持续火力压制，兼容其余船插与技能加成。",
+      "t02": "机动与防护特性",
+      "t03": "最高航速",
+      "t04": "加速 / 减速",
+      "t05": "1.5倍 / 1.08倍",
+      "t06": "转速 / 转向",
+      "t07": "40°/秒 / 100",
+      "t08": "+15 / 1.2倍",
+      "t09": "%s 受到的所有光束类武器伤害额外降低 %s 。",
+      "t10": "%s 双臂米加粒子炮与 %s 枚导弹三波齐射侧重持续压制，回转与急停性能 %s 柯西。",
+      "t11": "弱于"
+    }
+  },
+  "Moci_NTDSubsystemHullmod": {
+    "name": "NTD",
+    "tooltip": {
+      "t01": "搭载针对新人类特化的精神感应框架与 %s 系统，激活后机体将展开毁灭模式。",
+      "t02": "特殊效果",
+      "t03": "%s 提供常驻开关子系统 %s ：启动消耗 %s 软幅能，维持每秒消耗 %s 软幅能。",
+      "t04": "NTD模式",
+      "t05": "%s 展开期间获得 %s 时流，机动性提高 %s ，开启护盾时仍可以 %s 速率排散硬幅能。",
+      "t06": "2倍",
+      "t07": "%s 自动干扰近处来袭导弹使其失锁，并周期性压制周围敌方浮游炮、无人机与自动化舰船。",
+      "t08": "%s 展开期间可主动发动 %s (消耗 %s 软幅能)，令锁定敌舰过载，或短暂夺取敌方无人与自动化单位控制权。",
+      "t09": "NTD电子战",
+      "t10": "%s 场上存在多台独角兽系机体时触发 %s ，自动展开且无法手动关闭( %s 时强制解除)。",
+      "t11": "精神共振",
+      "t12": "过载",
+      "t13": "%s 解除系统时按累计开启时长扣除 %s (最高 %s )，并陷入短暂 %s 与 %s 。",
+      "t14": "结构值",
+      "t15": "武器停摆"
+    }
+  },
+  "Moci_RX_105_high_mobility": {
+    "name": "精神力高速机动",
+    "tooltip": {
+      "unapplicable": "仅为柯西精神力武装型的固定内置机动底盘",
+      "t01": "柯西精神力武装型专属高机动底盘，兼容其余船插与军官技能加成。",
+      "t02": "机动与装配特性",
+      "t03": "最高航速",
+      "t04": "加速 / 减速",
+      "t05": "3.2倍 / 3.6倍",
+      "t06": "转速 / 转向",
+      "t07": "80°/秒 / 240",
+      "t08": "+95 / 3.6倍",
+      "t09": "%s 机体基础装配点容量为 %s ，幅能耗散通道与幅能电容上限各增加 %s (上限 %s )。"
+    }
+  },
+  "Moci_fourteenth_front": {
+    "name": "第十四战斗群(前线改装)",
+    "tooltip": {
+      "t01": "侧重高压持久阵地战的第十四战斗群前线改装，同步升级校射雷达与能源系统。",
+      "t02": "实弹与能量武器射程提高 %s ，主动排散速度提高 %s 。",
+      "t03": "幅能容量与幅能耗散提高 %s ，最低有效装甲提高 %s 。",
+      "t04": "最高航速与机动性降低 %s 。"
+    }
+  },
+  "Moci_guidance_radar": {
+    "name": "制导雷达",
+    "tooltip": {
+      "t01": "大型高精度导弹制导雷达阵列，同步拓展战场侦察能力与导弹引导精度。",
+      "t02": "探测强度提高 %s ，战场视野范围扩大 %s 。",
+      "t03": "导弹射程与机动性提高 %s ，导弹伤害提高 %s 。"
+    }
+  },
+  "Moci_legion_VIII": {
+    "name": "第八战斗群",
+    "tooltip": {
+      "t01": "第八战斗群高能反应堆改装规格，专精能量投射与护盾防线。",
+      "t02": "能量武器射程提高 %s ，幅能容量与幅能耗散提高 %s 。",
+      "t03": "护盾受到的所有伤害降低 %s ，舰体基础装甲值降低 %s 点。"
+    }
+  },
+  "Moci_radical_modification": {
+    "name": "激进改装",
+    "tooltip": {
+      "t01": "拆除大量装甲与保护结构以增设能源管线并减重，换取更高的幅能与机动。",
+      "t02": "幅能容量与幅能耗散提高 %s 。",
+      "t03": "最高航速提高 %s ，加减速与转向机动性提高 %s 。",
+      "t04": "船体结构与装甲值降低 %s ，护盾受到的伤害增加 %s 。"
     }
   }
 }

@@ -1,7 +1,7 @@
 {
 	"baseHullId":"Moci_MS_06_SHIELD_L",
 	"skinHullId":"Moci_MS_06_SHIELD_L_Char",
-	"hullName":"泛用肩盾(赤色彗星)",
+	"hullName":"泛用盾牌(赤色彗星)",
 	"incompatibleWithBaseHull":false, # for the autofit dialog
 	"descriptionId":"Moci_MS_06",
 	"descriptionPrefix":"该型号为Ace驾驶员进行了特殊改造。借此，该机体将发挥出不同以往的性能。",

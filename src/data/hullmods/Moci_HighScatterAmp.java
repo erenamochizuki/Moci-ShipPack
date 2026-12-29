@@ -72,9 +72,9 @@ public class Moci_HighScatterAmp extends BaseHullMod {
 	@Override
 	public String getUnapplicableReason(ShipAPI ship) {
 		if (ship.getVariant().hasHullMod("advancedoptics"))
-			return "无法与" + Moci_HullmodTooltip.getModName("advancedoptics", "先进光学器件") + "同时安装";
+			return String.format(Moci_HullmodTooltip.text("Moci_HighScatterAmp", "tooltip.unapplicable_conflict", "无法与 %s 同时安装"), Moci_HullmodTooltip.getModName("advancedoptics", "先进光学器件"));
 		if (ship.getVariant().hasHullMod("high_scatter_amp"))
-			return "无法与" + Moci_HullmodTooltip.getModName("high_scatter_amp", "高散射增幅器") + "同时安装";
+			return String.format(Moci_HullmodTooltip.text("Moci_HighScatterAmp", "tooltip.unapplicable_conflict", "无法与 %s 同时安装"), Moci_HullmodTooltip.getModName("high_scatter_amp", "高散射增幅器"));
 		return Moci_TextLoader.getText(TEXT_ID, "description.unapplicable_unknown");
 	}
 
@@ -102,15 +102,15 @@ public class Moci_HighScatterAmp extends BaseHullMod {
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
 
-		tooltip.addPara("辛达强权的最新科技成果，对全舰幅能系统进行彻底改造使其完全服务于光束武器，其昂贵造价足以武装一整支舰队。该改装曾用于辛达瑞亚之狮的座舰，以象征其威严的光束向这片星域耀武扬威。", pad);
-		tooltip.addPara("主动排散速度提高 %s ，光束武器转向速度降低 %s 。",
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_HighScatterAmp", "tooltip.t01", "辛达强权围绕重型光束阵列开发的特种供能回路，大幅强化排散效率并将光束冲击完全转化为硬幅能压制。"), pad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_HighScatterAmp", "tooltip.t02", "主动排散速度提高 %s ，光束武器转向速度降低 %s 。"),
 				opad, new Color[]{good, bad}, Math.round(VENT_BONUS) + "%", Math.round(BEAM_TURN_PENALTY) + "%");
-		tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-		tooltip.addPara("%s 光束武器对护盾造成 %s 的 %s 。",
-				pad, new Color[]{hl, good, hl}, "#", "100%", "硬幅能");
-		tooltip.addPara("%s %s %s 和 %s 。",
+		tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_HighScatterAmp", "tooltip.t03", "特殊效果"), Alignment.MID, opad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_HighScatterAmp", "tooltip.t04", "%s 光束武器对护盾造成 %s 的 %s 。"),
+				pad, new Color[]{hl, good, hl},  "#",  "100%", Moci_HullmodTooltip.text("Moci_HighScatterAmp", "tooltip.t05", "硬幅能"));
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_HighScatterAmp", "tooltip.t06", "%s %s %s 和 %s 。"),
 				pad, new Color[]{hl, bad, hl, hl},
-				"#", "不兼容",
+				"#", Moci_HullmodTooltip.text("Moci_HighScatterAmp", "tooltip.t07", "不兼容"),
 				Moci_HullmodTooltip.getModName("advancedoptics", "先进光学器件"),
 				Moci_HullmodTooltip.getModName("high_scatter_amp", "高散射增幅器"));
 	}

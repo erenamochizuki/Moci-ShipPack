@@ -78,17 +78,17 @@ public class Moci_OpenMaintenanceGantry extends BaseHullMod implements FighterOP
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("这艘舰船庞大的后勤港口可兼作飞行甲板使用，大幅加强了整支舰队的整备能力，但搭载舰载机时也会增加后勤压力。", pad);
-        tooltip.addSectionHeading("舰队后勤与限制", Alignment.MID, opad);
-        tooltip.addPara("%s 舰队每有一艘配备本插件的舰船，全舰队维修速度提高 %s ，战备回复提高 %s ，补给消耗降低 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_open_maintenance_gantry", "tooltip.t01", "这艘舰船庞大的后勤港口可兼作飞行甲板使用，大幅加强了整支舰队的整备能力，但搭载舰载机时也会增加后勤压力。"), pad);
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_open_maintenance_gantry", "tooltip.t02", "舰队后勤与限制"), Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_open_maintenance_gantry", "tooltip.t03", "%s 舰队每有一艘配备本插件的舰船，全舰队维修速度提高 %s ，战备回复提高 %s ，补给消耗降低 %s 。"),
                 pad, new Color[]{hl, good, good, good},
                 "#",
                 Math.round(REPAIR_BONUS * 100f) + "%",
                 Math.round(CR_RECOVERY_BONUS * 100f) + "%",
                 Math.round(SUPPLY_REDUCTION * 100f) + "%");
-        tooltip.addPara("%s 舰队后勤加成最多叠加 %s 艘。",
-                pad, new Color[]{hl, hl}, "#", String.valueOf(Moci_OpenMaintenanceGantryFleetEffect.MAX_FLEET_GANTRY));
-        tooltip.addPara("%s 搭载舰载机联队时，其装配点消耗最低提高至 %s 。",
-                pad, new Color[]{hl, bad}, "#", FIGHTER_OP_INCREASE + "点");
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_open_maintenance_gantry", "tooltip.t04", "%s 舰队后勤加成最多叠加 %s 艘。"),
+                pad, new Color[]{hl, hl},  "#", String.valueOf(Moci_OpenMaintenanceGantryFleetEffect.MAX_FLEET_GANTRY));
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_open_maintenance_gantry", "tooltip.t05", "%s 搭载舰载机联队时，其装配点消耗最低提高至 %s 。"),
+                pad, new Color[]{hl, bad},  "#", FIGHTER_OP_INCREASE + "点");
     }
 }

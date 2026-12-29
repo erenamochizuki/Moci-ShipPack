@@ -56,10 +56,10 @@ public class Moci_Yamato_hullmod3 extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("大和号在穿越黑洞时遭遇重创，被迫将波动引擎产生的巨大能量流导入自动损管系统以修复船体；穿过黑洞之后，波动引擎与损管系统间的能量通路因此获得了强化。", pad);
-        tooltip.addPara("受到的 %s 伤害降低 %s ，战斗中武器与引擎修复时间缩短 %s 。",
-                opad, new Color[]{hl, good, good}, "EMP", EMP_DECREASE + "%", REPAIR + "%");
-        tooltip.addPara("%s %s 和 %s 。", pad, new Color[]{bad, hl, hl}, "不兼容",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_Yamato_hullmod3", "tooltip.t01", "穿越黑洞重创期间强行将波动能量并入自动损管回路后留下的永久强化通路。"), pad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_Yamato_hullmod3", "tooltip.t02", "受到的 %s 伤害降低 %s ，战斗中武器与引擎修复时间缩短 %s 。"),
+                opad, new Color[]{hl, good, good},  "EMP", EMP_DECREASE + "%", REPAIR + "%");
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_Yamato_hullmod3", "tooltip.t03", "%s %s %s 和 %s 。"), opad, new Color[]{hl, bad, hl, hl},  "#", Moci_HullmodTooltip.text("Moci_Yamato_hullmod3", "tooltip.t04", "不兼容"),
                 Moci_HullmodTooltip.getModName(HullMods.FLUXBREAKERS, "幅散管道扩容"),
                 Moci_HullmodTooltip.getModName(HullMods.AUTOREPAIR, "自动修复单元"));
     }

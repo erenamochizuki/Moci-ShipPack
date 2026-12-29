@@ -706,16 +706,16 @@ public class Moci_Pa_SlotRandomizer extends BaseHullMod {
       ShipSlotData shipData = globalData.get(permanentId);
       if (shipData != null && shipData.isRandomized && !shipData.modifications.isEmpty()) {
         tooltip.addPara(
-            Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.randomized_slots",
+            Moci_TextLoader.getTextWithReplacements(TEXT_ID,  "description.randomized_slots",
                 Moci_TextLoader.mapOf("slot_count", String.valueOf(shipData.modifications.size()))),
             opad, h,
-            Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.randomized_slots_highlights",
+            Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID,  "description.randomized_slots_highlights",
                 Moci_TextLoader.mapOf("slot_count", String.valueOf(shipData.modifications.size()))).toArray(new String[0]));
         tooltip.addPara(
-            Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.ship_type",
+            Moci_TextLoader.getTextWithReplacements(TEXT_ID,  "description.ship_type",
                 Moci_TextLoader.mapOf("hull_id", shipData.hullId != null ? shipData.hullId : Moci_TextLoader.getText(TEXT_ID, "description.unknown_ship"))),
             opad, h,
-            Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.ship_type_highlights",
+            Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID,  "description.ship_type_highlights",
                 Moci_TextLoader.mapOf("hull_id", shipData.hullId != null ? shipData.hullId : Moci_TextLoader.getText(TEXT_ID, "description.unknown_ship"))).toArray(new String[0]));
       } else {
         tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.pending"), opad);

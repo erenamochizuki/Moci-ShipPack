@@ -63,7 +63,7 @@ public class Moci_GravityReceiver extends BaseLogisticsHullMod {
     public String getUnapplicableReason(ShipAPI ship) {
         // 检查是否已经安装了重力波天线
         if (ship != null && ship.getVariant().hasHullMod("Moci_GravityAntenna")) {
-            return "无法与" + Moci_HullmodTooltip.getModName("Moci_GravityAntenna", "重力波天线") + "同时安装";
+            return String.format(Moci_HullmodTooltip.text("Moci_GravityReceiver", "tooltip.unapplicable_conflict", "无法与 %s 同时安装"), Moci_HullmodTooltip.getModName("Moci_GravityAntenna", "重力波天线"));
         }
         return null;
     }
@@ -169,27 +169,27 @@ public class Moci_GravityReceiver extends BaseLogisticsHullMod {
         boolean sMod = isReceiverSMod(ship);
         boolean isNelgar = ship == null || isNelgarManufacturer(ship);
         float range = getRequiredRange(hullSize, ship);
-        String reloadPercent = fullReception(ship) ? "50%" : "20%";
+        String reloadPercent = fullReception(ship) ?  "50%" :  "20%";
 
-        tooltip.addPara("通用款的重力波接收器，安装后即可接收来自 %s 的重力波无线供能。", pad, hl, antennaName);
-        tooltip.addPara("战备(CR)衰减速率常驻降低 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_GravityReceiver", "tooltip.t01", "通用款的重力波接收器，安装后即可接收来自 %s 的重力波无线供能。"), pad, hl, antennaName);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_GravityReceiver", "tooltip.t02", "战备(CR)衰减速率常驻降低 %s 。"),
                 opad, good, Math.round(CR_DECAY_REDUCTION * 100f) + "%");
-        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-        tooltip.addPara("%s 处于友方 %s 周围 %s 范围内时，峰值与战备停止衰减，每 %s 为全武器回复 %s 备弹。",
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_GravityReceiver", "tooltip.t03", "特殊效果"), Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_GravityReceiver", "tooltip.t04", "%s 处于友方 %s 周围 %s 范围内时，峰值与战备停止衰减，每 %s 为全武器回复 %s 备弹。"),
                 pad, new Color[]{hl, hl, hl, hl, good},
                 "#", antennaName, String.valueOf((int) range), (int) AMMO_RELOAD_INTERVAL + "秒", reloadPercent);
 
         if (!sMod) {
-            tooltip.addPara("%s 非 %s 设计的舰体，有效接收距离与补弹比例均衰减至 %s 。",
-                    pad, new Color[]{hl, hl, bad}, "#", "尼尔加重工", "40%");
+            tooltip.addPara(Moci_HullmodTooltip.text("Moci_GravityReceiver", "tooltip.t05", "%s 非 %s 设计的舰体，有效接收距离与补弹比例均衰减至 %s 。"),
+                    pad, new Color[]{hl, hl, bad},  "#", Moci_HullmodTooltip.text("Moci_GravityReceiver", "tooltip.t06", "尼尔加重工"),  "40%");
         } else if (isNelgar) {
-            tooltip.addPara("%s 内置强化：处于供能范围内时获得 %s 。",
-                    pad, new Color[]{hl, good}, "#", "零幅能加速常驻");
+            tooltip.addPara(Moci_HullmodTooltip.text("Moci_GravityReceiver", "tooltip.t07", "%s 内置强化：处于供能范围内时获得 %s 。"),
+                    pad, new Color[]{hl, good},  "#", Moci_HullmodTooltip.text("Moci_GravityReceiver", "tooltip.t08", "零幅能加速常驻"));
         } else {
-            tooltip.addPara("%s 内置强化： %s 。",
-                    pad, new Color[]{hl, good}, "#", "免除非尼尔加制造的衰减惩罚");
+            tooltip.addPara(Moci_HullmodTooltip.text("Moci_GravityReceiver", "tooltip.t09", "%s 内置强化： %s 。"),
+                    pad, new Color[]{hl, good},  "#", Moci_HullmodTooltip.text("Moci_GravityReceiver", "tooltip.t10", "免除非尼尔加制造的衰减惩罚"));
         }
-        tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl}, "#", "不兼容", antennaName);
+        tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl},  "#", Moci_HullmodTooltip.text("Moci_GravityReceiver", "tooltip.t11", "不兼容"), antennaName);
     }
     
     /**

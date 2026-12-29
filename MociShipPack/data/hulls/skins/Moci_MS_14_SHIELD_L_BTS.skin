@@ -1,7 +1,7 @@
 {
 	"baseHullId":"Moci_MS_14_SHIELD_L",
 	"skinHullId":"Moci_MS_14_SHIELD_L_BTS",
-	"hullName":"泛用肩盾(黑色三连星)",
+	"hullName":"泛用盾牌(黑色三连星)",
 	"incompatibleWithBaseHull":false, # for the autofit dialog
 	"descriptionId":"Moci_MS_14",
 	"descriptionPrefix":"该型号为Ace驾驶员进行了特殊改造。借此，该机体将发挥出不同以往的性能。",

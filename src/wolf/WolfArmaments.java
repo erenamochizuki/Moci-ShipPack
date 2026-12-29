@@ -92,26 +92,26 @@ public final class WolfArmaments extends BaseHullMod {
         boolean isGiant = spec != null && GIANT.equals(spec.getId());
 
         if (isGiant) {
-            tooltip.addPara("单手持重型巨锤出击，大幅强化近战锤击威力与轻舰击退能力。", pad);
-            tooltip.addSectionHeading("锤击伤害加成", Alignment.MID, opad);
+            tooltip.addPara(Moci_HullmodTooltip.text("Moci_wolf_armaments", "tooltip.t01", "单手持重型巨锤出击，大幅强化近战锤击威力与轻舰击退能力。"), pad);
+            tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_wolf_armaments", "tooltip.t02", "锤击伤害加成"), Alignment.MID, opad);
             Moci_HullmodTooltip.beginTable(tooltip, width,
                     "命中状态", 0.50f,
                     "基础伤害提升", 0.50f);
-            tooltip.addRow(Alignment.MID, hl, "裸露结构", Alignment.MID, good, "+25%");
-            tooltip.addRow(Alignment.MID, hl, "满状态装甲", Alignment.MID, good, "+50%");
-            tooltip.addRow(Alignment.MID, hl, "护盾", Alignment.MID, good, "+45%");
+            tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_wolf_armaments", "tooltip.t03", "裸露结构"), Alignment.MID, good,  "+25%");
+            tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_wolf_armaments", "tooltip.t04", "满状态装甲"), Alignment.MID, good,  "+50%");
+            tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_wolf_armaments", "tooltip.t05", "护盾"), Alignment.MID, good,  "+45%");
             tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
-            tooltip.addPara("%s 轻型目标受到更强的 %s 与 %s ，目标越重差距越小。",
-                    opad, new Color[]{hl, good, good}, "#", "击退", "偏转");
-            tooltip.addPara("%s 长按 %s 投锤换爪， %s 收锤； %s 投掷命中后按住 %s 再点右键可沿索追击。",
-                    pad, new Color[]{hl, hl, hl, hl, hl}, "#", "1", "右键", "S+右键", "S");
-            tooltip.addPara("%s 移除此插件可切换为 %s 。", pad, new Color[]{hl, hl}, "#", "可变大锤");
+            tooltip.addPara(Moci_HullmodTooltip.text("Moci_wolf_armaments", "tooltip.t06", "%s 轻型目标受到更强的 %s 与 %s ，目标越重差距越小。"),
+                    opad, new Color[]{hl, good, good},  "#", Moci_HullmodTooltip.text("Moci_wolf_armaments", "tooltip.t07", "击退"), Moci_HullmodTooltip.text("Moci_wolf_armaments", "tooltip.t08", "偏转"));
+            tooltip.addPara(Moci_HullmodTooltip.text("Moci_wolf_armaments", "tooltip.t09", "%s 长按 %s 投锤换爪， %s 收锤； %s 投掷命中后按住 %s 再点右键可沿索追击。"),
+                    pad, new Color[]{hl, hl, hl, hl, hl},  "#",  "1", Moci_HullmodTooltip.text("Moci_wolf_armaments", "tooltip.t10", "右键"), Moci_HullmodTooltip.text("Moci_wolf_armaments", "tooltip.t11", "S+右键"),  "S");
+            tooltip.addPara(Moci_HullmodTooltip.text("Moci_wolf_armaments", "tooltip.t12", "%s 移除此插件可切换为 %s 。"), pad, new Color[]{hl, hl},  "#", Moci_HullmodTooltip.text("Moci_wolf_armaments", "tooltip.t13", "可变大锤"));
         } else {
-            tooltip.addPara("标准锤击威力，兼顾爪形与锤形自由切换。", pad);
-            tooltip.addSectionHeading("操作与切换", Alignment.MID, opad);
-            tooltip.addPara("%s 默认以 %s 出击，按 %s 收锤，按 %s 展锤。",
-                    pad, new Color[]{hl, hl, hl, hl}, "#", "锤形", "1", "2");
-            tooltip.addPara("%s 移除此插件可切换为 %s 。", pad, new Color[]{hl, hl}, "#", "巨锤武装");
+            tooltip.addPara(Moci_HullmodTooltip.text("Moci_wolf_armaments", "tooltip.t14", "标准锤击威力，兼顾爪形与锤形自由切换。"), pad);
+            tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_wolf_armaments", "tooltip.t15", "操作与切换"), Alignment.MID, opad);
+            tooltip.addPara(Moci_HullmodTooltip.text("Moci_wolf_armaments", "tooltip.t16", "%s 默认以 %s 出击，按 %s 收锤，按 %s 展锤。"),
+                    pad, new Color[]{hl, hl, hl, hl},  "#", Moci_HullmodTooltip.text("Moci_wolf_armaments", "tooltip.t17", "锤形"),  "1",  "2");
+            tooltip.addPara(Moci_HullmodTooltip.text("Moci_wolf_armaments", "tooltip.t12", "%s 移除此插件可切换为 %s 。"), pad, new Color[]{hl, hl},  "#", Moci_HullmodTooltip.text("Moci_wolf_armaments", "tooltip.t18", "巨锤武装"));
         }
     }
 

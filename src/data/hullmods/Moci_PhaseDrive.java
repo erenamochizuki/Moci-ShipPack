@@ -111,24 +111,24 @@ public class Moci_PhaseDrive extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("相位冷却时间缩短 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_phasedrive", "tooltip.t01", "相位冷却时间缩短 %s 。"),
                 pad, good,
                 (int) Math.round(PHASE_COOLDOWN_REDUCTION) + "%");
 
-        Moci_HullmodTooltip.addPhaseSectionHeading(tooltip, "特殊效果", opad);
-        tooltip.addPara("%s 处于敌舰 %s 范围内时，根据与敌舰的距离，相位维持消耗最高降低 %s ，航速最高提高 %s 。",
+        Moci_HullmodTooltip.addPhaseSectionHeading(tooltip, Moci_HullmodTooltip.text("Moci_phasedrive", "tooltip.t02", "特殊效果"), opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_phasedrive", "tooltip.t03", "%s 处于敌舰 %s 范围内时，根据与敌舰的距离，相位维持消耗最高降低 %s ，航速最高提高 %s 。"),
                 pad, new Color[]{hl, hl, good, good},
                 "#", String.valueOf(CLOSE_RANGE), MAX_BONUS + "%", MAX_BONUS + "%");
 
         tooltip.addPara("%s %s %s 。",
                 opad, new Color[]{hl, bad, hl},
-                "#", "不兼容", Moci_HullmodTooltip.getModName("adaptive_coils", "自适应相位线圈"));
+                "#", Moci_HullmodTooltip.text("Moci_phasedrive", "tooltip.t04", "不兼容"), Moci_HullmodTooltip.getModName("adaptive_coils", "自适应相位线圈"));
     }
 
     @Override
     public String getUnapplicableReason(ShipAPI ship) {
         if ((ship != null) && ship.getVariant().hasHullMod("adaptive_coils")) {
-            return "无法与" + Moci_HullmodTooltip.getModName("adaptive_coils", "自适应相位线圈") + "同时安装";
+            return String.format(Moci_HullmodTooltip.text("Moci_phasedrive", "tooltip.unapplicable_conflict", "无法与 %s 同时安装"), Moci_HullmodTooltip.getModName("adaptive_coils", "自适应相位线圈"));
         }
         return super.getUnapplicableReason(ship);
     }

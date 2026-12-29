@@ -281,14 +281,14 @@ public class Moci_Ymato_ET_hullmods1 extends BaseHullMod {
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
 
-		tooltip.addPara("舰炮鲜红的光泽散发着无与伦比的杀气，最新锐的武器应该有最为强大的力量。", pad);
-		tooltip.addPara("光束武器幅能消耗降低 %s 。",
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_Ymato_ET_hullmods1", "tooltip.t01", "针对舰载高能光束回路实施的激进增压调校，大幅压低供能损耗并强化对护盾的硬幅能贯穿效率。"), pad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_Ymato_ET_hullmods1", "tooltip.t02", "光束武器幅能消耗降低 %s 。"),
 				opad, good, (int) BEAM_FLUX_COST_REDUCTION + "%");
-		tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-		tooltip.addPara("%s 所有 %s 对护盾造成 %s 的 %s 。",
-				pad, new Color[]{hl, hl, good, hl}, "#", "光束武器", "100%", "硬幅能");
-		tooltip.addPara("%s %s %s 和 %s 。",
-				pad, new Color[]{hl, bad, hl, hl}, "#", "不兼容",
+		tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_Ymato_ET_hullmods1", "tooltip.t03", "特殊效果"), Alignment.MID, opad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_Ymato_ET_hullmods1", "tooltip.t04", "%s 所有 %s 对护盾造成 %s 的 %s 。"),
+				pad, new Color[]{hl, hl, good, hl},  "#", Moci_HullmodTooltip.text("Moci_Ymato_ET_hullmods1", "tooltip.t05", "光束武器"),  "100%", Moci_HullmodTooltip.text("Moci_Ymato_ET_hullmods1", "tooltip.t06", "硬幅能"));
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_Ymato_ET_hullmods1", "tooltip.t07", "%s %s %s 和 %s 。"),
+				pad, new Color[]{hl, bad, hl, hl},  "#", Moci_HullmodTooltip.text("Moci_Ymato_ET_hullmods1", "tooltip.t08", "不兼容"),
 				Moci_HullmodTooltip.getModName(HullMods.ADVANCEDOPTICS, "先进光学器件"),
 				Moci_HullmodTooltip.getModName("high_scatter_amp", "高散射增幅器"));
 	}
@@ -303,10 +303,10 @@ public class Moci_Ymato_ET_hullmods1 extends BaseHullMod {
 		// 检查是否与冲突的船插同时存在
 		if (ship != null && ship.getVariant() != null) {
 			if (ship.getVariant().hasHullMod(HullMods.ADVANCEDOPTICS)) {
-				return "无法与" + Moci_HullmodTooltip.getModName(HullMods.ADVANCEDOPTICS, "先进光学器件") + "同时安装";
+				return String.format(Moci_HullmodTooltip.text("Moci_Ymato_ET_hullmods1", "tooltip.unapplicable_conflict", "无法与 %s 同时安装"), Moci_HullmodTooltip.getModName(HullMods.ADVANCEDOPTICS, "先进光学器件"));
 			}
 			if (ship.getVariant().hasHullMod("high_scatter_amp")) {
-				return "无法与" + Moci_HullmodTooltip.getModName("high_scatter_amp", "高散射增幅器") + "同时安装";
+				return String.format(Moci_HullmodTooltip.text("Moci_Ymato_ET_hullmods1", "tooltip.unapplicable_conflict", "无法与 %s 同时安装"), Moci_HullmodTooltip.getModName("high_scatter_amp", "高散射增幅器"));
 			}
 		}
 		return null;

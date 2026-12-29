@@ -1,7 +1,7 @@
 {
 	"baseHullId":"Moci_MS_14_SHIELD_R",
 	"skinHullId":"Moci_MS_14_SHIELD_R_Johnny",
-	"hullName":"泛用肩盾(真红闪电)",
+	"hullName":"泛用臂甲(真红闪电)",
 	"incompatibleWithBaseHull":false, # for the autofit dialog
 	"descriptionId":"Moci_MS_14",
 	"descriptionPrefix":"该型号为Ace驾驶员进行了特殊改造。借此，该机体将发挥出不同以往的性能。",

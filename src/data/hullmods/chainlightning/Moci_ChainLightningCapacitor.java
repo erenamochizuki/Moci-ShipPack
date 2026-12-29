@@ -82,7 +82,7 @@ public class Moci_ChainLightningCapacitor extends BaseHullMod {
 
     @Override
     public String getUnapplicableReason(ShipAPI ship) {
-        return isApplicableToShip(ship) ? null : "需要安装" + Moci_HullmodTooltip.getModName(Moci_ShroudedLaboratory.ID, "第八战斗群-隐匿实验室");
+        return isApplicableToShip(ship) ? null : String.format(Moci_HullmodTooltip.text("Moci_chain_lightning_capacitor", "tooltip.unapplicable_require", "需要安装 %s"), Moci_HullmodTooltip.getModName(Moci_ShroudedLaboratory.ID, "第八战斗群-隐匿实验室"));
     }
 
     @Override
@@ -160,24 +160,24 @@ public class Moci_ChainLightningCapacitor extends BaseHullMod {
         Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
 
-        tooltip.addPara("按时间与武器伤害积蓄雷暴充能，满额后向敌舰释放连锁裂隙闪电。", pad);
-        tooltip.addSectionHeading("充能与放电", Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_chain_lightning_capacitor", "tooltip.t01", "按时间与武器伤害积蓄雷暴充能，满额后向敌舰释放连锁裂隙闪电。"), pad);
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_chain_lightning_capacitor", "tooltip.t02", "充能与放电"), Alignment.MID, opad);
         Moci_HullmodTooltip.beginTable(tooltip, width,
                 "雷暴参数", 0.46f,
                 "基础数值", 0.54f);
-        tooltip.addRow(Alignment.MID, hl, "满额充能 / 自然充能",
+        tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_chain_lightning_capacitor", "tooltip.t03", "满额充能 / 自然充能"),
                 Alignment.MID, hl, (int) MAX_CHARGE + "点 / " + (int) BASE_CHARGE_PER_SECOND + "点每秒");
-        tooltip.addRow(Alignment.MID, hl, "伤害充能(上限25点/秒)",
+        tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_chain_lightning_capacitor", "tooltip.t04", "伤害充能(上限25点/秒)"),
                 Alignment.MID, good, "每" + (int) BASE_DAMAGE_THRESHOLD + "伤+1点");
-        tooltip.addRow(Alignment.MID, hl, "主链射程 / 弹跳射程",
+        tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_chain_lightning_capacitor", "tooltip.t05", "主链射程 / 弹跳射程"),
                 Alignment.MID, hl, (int) PRIMARY_RANGE + " / " + (int) SECONDARY_RANGE);
-        tooltip.addRow(Alignment.MID, hl, "主链伤害(能量+EMP)",
+        tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_chain_lightning_capacitor", "tooltip.t06", "主链伤害(能量+EMP)"),
                 Alignment.MID, good, (int) BASE_DAMAGE + " + " + (int) BASE_EMP_DAMAGE);
-        tooltip.addRow(Alignment.MID, hl, "默认弹跳 / 逐跳衰减",
+        tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_chain_lightning_capacitor", "tooltip.t07", "默认弹跳 / 逐跳衰减"),
                 Alignment.MID, hl, BASE_BOUNCES + "次 / " + (int) (BASE_DAMAGE_DECAY * 100f) + "%");
         tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
-        tooltip.addPara("%s 需搭载 %s 方可装配；可搭配雷暴调谐改变充能与弹跳特性。",
-                opad, new Color[]{hl, hl}, "#",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_chain_lightning_capacitor", "tooltip.t08", "%s 需搭载 %s 方可装配；可搭配雷暴调谐改变充能与弹跳特性。"),
+                opad, new Color[]{hl, hl},  "#",
                 Moci_HullmodTooltip.getModName(Moci_ShroudedLaboratory.ID, "第八战斗群-隐匿实验室"));
     }
 

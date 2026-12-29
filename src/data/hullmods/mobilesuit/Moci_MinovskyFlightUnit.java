@@ -125,11 +125,11 @@ public class Moci_MinovskyFlightUnit extends BaseHullMod {
             return "" + (int) SMOD_ZERO_FLUX_SPEED_BONUS;
         // S-Mod参数2: 零幅能转向倍率描述
         if (index == 2)
-            return Moci_TextLoader.getText(TEXT_ID, "description.smod_param_zero_flux_turn_mult");
-        // S-Mod参数2: 额外机动性
+            return Moci_TextLoader.getText(TEXT_ID, "description.smod_param_zero_flux_turn_mult", "翻倍");
+        // S-Mod参数3: 额外机动性
         if (index == 3)
-            return "+" + (int) SMOD_MANEUVER_BONUS;
-        // S-Mod参数2: 额外地面支援
+            return "+" + (int) SMOD_MANEUVER_BONUS + "%";
+        // S-Mod参数4: 额外地面支援
         if (index == 4)
             return "+" + (int) SMOD_GROUND_SUPPORT_BONUS;
         return null;
@@ -184,16 +184,16 @@ public class Moci_MinovskyFlightUnit extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("搭载米诺夫斯基粒子浮空推进装置，改善舰船机动并支持大气层内航行。", pad);
-        tooltip.addPara("舰船机动性提高 %s ，最大宇宙航速提高 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_MinovskyFlightUnit", "tooltip.t01", "搭载米诺夫斯基粒子浮空推进装置，改善舰船机动并支持大气层内航行。"), pad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_MinovskyFlightUnit", "tooltip.t02", "舰船机动性提高 %s ，最大宇宙航速提高 %s 。"),
                 opad, new Color[]{good, good}, (int) MANEUVER_BONUS + "%", String.valueOf(BURN_LEVEL_BONUS));
-        tooltip.addPara("殖民地突袭有效强度提高 %s (不超过所携陆战队员总数)。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_MinovskyFlightUnit", "tooltip.t03", "殖民地突袭有效强度提高 %s (不超过所携陆战队员总数)。"),
                 pad, good, String.valueOf((int) GROUND_SUPPORT_BONUS));
-        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-        tooltip.addPara("%s 具备 %s ，在支持此适性的战斗中免受大气层造成的机动性惩罚。",
-                pad, new Color[]{hl, hl}, "#", "大气层适性");
-        tooltip.addPara("%s %s %s 、 %s 和 %s 。",
-                pad, new Color[]{hl, bad, hl, hl, hl}, "#", "不兼容",
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_MinovskyFlightUnit", "tooltip.t04", "特殊效果"), Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_MinovskyFlightUnit", "tooltip.t05", "%s 具备 %s ，在支持此适性的战斗中免受大气层造成的机动性惩罚。"),
+                pad, new Color[]{hl, hl},  "#", Moci_HullmodTooltip.text("Moci_MinovskyFlightUnit", "tooltip.t06", "大气层适性"));
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_MinovskyFlightUnit", "tooltip.t07", "%s %s %s 、 %s 和 %s 。"),
+                pad, new Color[]{hl, bad, hl, hl, hl},  "#", Moci_HullmodTooltip.text("Moci_MinovskyFlightUnit", "tooltip.t08", "不兼容"),
                 Moci_HullmodTooltip.getModName("converted_hangar", "改装机库"),
                 Moci_HullmodTooltip.getModName("pointdefenseai", "整合点防御AI"),
                 Moci_HullmodTooltip.getModName("surveying_equipment", "勘探设备"));

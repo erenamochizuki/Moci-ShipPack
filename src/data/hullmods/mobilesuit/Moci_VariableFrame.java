@@ -203,29 +203,29 @@ public class Moci_VariableFrame extends BaseHullMod {
                 && ("Moci_MSZ_010".equals(ship.getHullSpec().getHullId())
                 || "Moci_MSZ_010".equals(ship.getHullSpec().getBaseHullId()));
 
-        tooltip.addPara("机体搭载可变式骨架，可在战斗中自由切换人形作战形态与高速巡航形态。", pad);
-        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_VariableFrame", "tooltip.t01", "机体搭载可变式骨架，可在战斗中自由切换人形作战形态与高速巡航形态。"), pad);
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_VariableFrame", "tooltip.t02", "特殊效果"), Alignment.MID, opad);
         if (isMsz010) {
-            tooltip.addPara("%s 玩家驾驶时长按 %s 键可在 %s 与 %s 形态之间切换(冷却 %s )。",
-                    pad, new Color[]{hl, hl, hl, hl, hl}, "#", "X", "MS", "G-Fortress", "4秒");
+            tooltip.addPara(Moci_HullmodTooltip.text("Moci_VariableFrame", "tooltip.t03", "%s 玩家驾驶时长按 %s 键可在 %s 与 %s 形态之间切换(冷却 %s )。"),
+                    pad, new Color[]{hl, hl, hl, hl, hl},  "#",  "X",  "MS",  "G-Fortress", Moci_HullmodTooltip.text("Moci_VariableFrame", "tooltip.t04", "4秒"));
             Moci_HullmodTooltip.beginTable(tooltip, width,
                     "当前形态", 0.30f,
                     "机动与武装特性", 0.70f);
-            tooltip.addRow(Alignment.MID, hl, "MS 形态",
-                    Alignment.MID, good, "机动性提高 35%，可使用全部机体武装");
-            tooltip.addRow(Alignment.MID, hl, "G-Fortress",
-                    Alignment.MID, good, "航速与加减速提高 45%，转为重型巡航姿态");
+            tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_VariableFrame", "tooltip.t05", "MS 形态"),
+                    Alignment.MID, good, Moci_HullmodTooltip.text("Moci_VariableFrame", "tooltip.t06", "机动性提高 35%，可使用全部机体武装"));
+            tooltip.addRow(Alignment.MID, hl,  "G-Fortress",
+                    Alignment.MID, good, Moci_HullmodTooltip.text("Moci_VariableFrame", "tooltip.t07", "航速与加减速提高 45%，转为重型巡航姿态"));
             tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
         } else {
-            tooltip.addPara("%s 玩家驾驶时按 %s 键可在 %s 与 %s 形态之间切换。",
-                    pad, new Color[]{hl, hl, hl, hl}, "#", "X", "MS", "Wave Rider");
+            tooltip.addPara(Moci_HullmodTooltip.text("Moci_VariableFrame", "tooltip.t08", "%s 玩家驾驶时按 %s 键可在 %s 与 %s 形态之间切换。"),
+                    pad, new Color[]{hl, hl, hl, hl},  "#",  "X",  "MS",  "Wave Rider");
             Moci_HullmodTooltip.beginTable(tooltip, width,
                     "当前形态", 0.30f,
                     "机动与武装特性", 0.70f);
-            tooltip.addRow(Alignment.MID, hl, "MS 形态",
-                    Alignment.MID, good, "侧重转向与制动机动，可使用全部机体武装");
-            tooltip.addRow(Alignment.MID, hl, "Wave Rider",
-                    Alignment.MID, good, "大幅提升巡航航速与直线推力，转为突击姿态");
+            tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_VariableFrame", "tooltip.t05", "MS 形态"),
+                    Alignment.MID, good, Moci_HullmodTooltip.text("Moci_VariableFrame", "tooltip.t09", "侧重转向与制动机动，可使用全部机体武装"));
+            tooltip.addRow(Alignment.MID, hl,  "Wave Rider",
+                    Alignment.MID, good, Moci_HullmodTooltip.text("Moci_VariableFrame", "tooltip.t10", "大幅提升巡航航速与直线推力，转为突击姿态"));
             tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
         }
     }

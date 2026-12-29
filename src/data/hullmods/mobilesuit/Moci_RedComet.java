@@ -78,17 +78,17 @@ public class Moci_RedComet extends BaseHullMod {
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
 
-		tooltip.addPara("高超的驾驶技术允许驾驶员解锁引擎的最大限制，始终保持在最高战速。", pad);
-		tooltip.addSectionHeading("王牌特化", Alignment.MID, opad);
-		tooltip.addPara("%s 最高航速提高 %s ，机动性提高 %s 。",
-				pad, new Color[]{hl, good, good}, "#",
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_RedComet", "tooltip.t01", "高超的驾驶技术允许驾驶员解锁引擎的最大限制，始终保持在最高战速。"), pad);
+		tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_RedComet", "tooltip.t02", "王牌特化"), Alignment.MID, opad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_RedComet", "tooltip.t03", "%s 最高航速提高 %s ，机动性提高 %s 。"),
+				pad, new Color[]{hl, good, good},  "#",
 				(int) Math.round(SPEED_BONUS) + "%",
 				(int) Math.round(MANEUVER_BONUS) + "%");
-		tooltip.addPara("%s 任意幅能水平下始终触发 %s 。", pad, new Color[]{hl, hl}, "#", "零幅能加速");
-		tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl}, "#", "不兼容",
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_RedComet", "tooltip.t04", "%s 任意幅能水平下始终触发 %s 。"), pad, new Color[]{hl, hl},  "#", Moci_HullmodTooltip.text("Moci_RedComet", "tooltip.t05", "零幅能加速"));
+		tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl},  "#", Moci_HullmodTooltip.text("Moci_RedComet", "tooltip.t06", "不兼容"),
 				Moci_HullmodTooltip.getModName("safetyoverrides", "安全协议超驰"));
 
-		tooltip.addSectionHeading("赤色彗星的传说", Alignment.MID, opad);
-		tooltip.addPara("那个红色的家伙，速度比我们快 %s !", pad, new Color(255, 100, 100), "三倍");
+		tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_RedComet", "tooltip.t07", "赤色彗星的传说"), Alignment.MID, opad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_RedComet", "tooltip.t08", "那个红色的家伙，速度比我们快 %s ！"), pad, hl, Moci_HullmodTooltip.text("Moci_RedComet", "tooltip.t09", "三倍"));
 	}
 } 

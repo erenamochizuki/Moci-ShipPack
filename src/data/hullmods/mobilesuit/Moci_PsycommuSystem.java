@@ -498,26 +498,26 @@ public class Moci_PsycommuSystem extends BaseHullMod {
 
         String intro = mult < 1f
                 ? "由活性神经组织与舰载传感器构建的准塞克谬接口，可在战术系统启动时同步放大驾驶员的神经反应信号。"
-                : "通过增幅脑电波让舰船的操作更加得心应手，使驾驶员能够做出常规操控下难以想象的动作。";
+                : Moci_HullmodTooltip.text("Moci_PsycommuSystem", "tooltip.t01", "通过增幅脑电波让舰船的操作更加得心应手，使驾驶员能够做出常规操控下难以想象的动作。");
         tooltip.addPara(intro, pad);
-        Moci_HullmodTooltip.addSystemSectionHeading(tooltip, "战术系统启动时生效", opad);
+        Moci_HullmodTooltip.addSystemSectionHeading(tooltip, Moci_HullmodTooltip.text("Moci_PsycommuSystem", "tooltip.t02", "战术系统启动时生效"), opad);
 
         if (hullSize == HullSize.CAPITAL_SHIP) {
-            tooltip.addPara("%s 舰船最大航速提高 %s 点，机动性大幅提升。",
-                    pad, new Color[]{hl, good}, "#", String.valueOf(speedBonus));
+            tooltip.addPara(Moci_HullmodTooltip.text("Moci_PsycommuSystem", "tooltip.t03", "%s 舰船最大航速提高 %s 点，机动性大幅提升。"),
+                    pad, new Color[]{hl, good},  "#", String.valueOf(speedBonus));
         } else {
-            tooltip.addPara("%s 武器射速提高 %s ，武器幅能消耗降低 %s 。",
-                    pad, new Color[]{hl, good, good}, "#", weaponBonus + "%", weaponBonus + "%");
+            tooltip.addPara(Moci_HullmodTooltip.text("Moci_PsycommuSystem", "tooltip.t04", "%s 武器射速提高 %s ，武器幅能消耗降低 %s 。"),
+                    pad, new Color[]{hl, good, good},  "#", weaponBonus + "%", weaponBonus + "%");
 
             boolean isFrigateWithIDCard = (hullSize == HullSize.FRIGATE)
                     && (ship != null && ship.getVariant() != null && ship.getVariant().hasHullMod("Moci_MobileSuits"));
             if (!isFrigateWithIDCard) {
-                tooltip.addPara("%s 期间获得 %s 碰撞判定，可穿越友方舰船与障碍物。",
-                        pad, new Color[]{hl, hl}, "#", "战机级");
+                tooltip.addPara(Moci_HullmodTooltip.text("Moci_PsycommuSystem", "tooltip.t05", "%s 期间获得 %s 碰撞判定，可穿越友方舰船与障碍物。"),
+                        pad, new Color[]{hl, hl},  "#", Moci_HullmodTooltip.text("Moci_PsycommuSystem", "tooltip.t06", "战机级"));
             }
         }
 
-        tooltip.addPara("%s 若驾驶员具备 %s 资质，额外获得 %s 时流。",
-                pad, new Color[]{hl, hl, good}, "#", "新人类", String.format("%.1f倍", NEWTYPE_TIME_MULT));
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_PsycommuSystem", "tooltip.t07", "%s 若驾驶员具备 %s 资质，额外获得 %s 时流。"),
+                pad, new Color[]{hl, hl, good},  "#", Moci_HullmodTooltip.text("Moci_PsycommuSystem", "tooltip.t08", "新人类"), String.format(Moci_HullmodTooltip.text("Moci_PsycommuSystem", "tooltip.t09", "%.1f倍"), NEWTYPE_TIME_MULT));
     }
 }

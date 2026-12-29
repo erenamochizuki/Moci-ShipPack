@@ -1,10 +1,10 @@
 {
   "baseHullId": "Moci_RX_93_v2",
   "skinHullId": "Moci_RX_93_v2_hand",
-  "hullName": "Hi-v高达 · 右臂展开炮",
+  "hullName": "Hi-Nu 高达(右臂重炮试装型)",
   "incompatibleWithBaseHull": true,
   "descriptionId": "Moci_RX_93_v2",
-  "descriptionPrefix": "普通海牛右臂展开炮试装型，可甩出右手武器、召唤重炮；收炮后可用空手挥拳，按住W加强推进，靠近原武器拾回。",
+  "descriptionPrefix": "加装右臂展开炮接驳机构的试装型 Hi-Nu 高达。作战时可抛离右手常规火器以接驳重炮支援，收炮后亦可徒手格斗并在接近原武装时重新拾回。",
   "tags": [
     "moci_ms",
     "Moci_RX_93_v2_hand"

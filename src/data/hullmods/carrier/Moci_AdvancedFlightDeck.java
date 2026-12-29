@@ -36,11 +36,11 @@ public class Moci_AdvancedFlightDeck extends BaseHullMod {
         Color h = Misc.getHighlightColor();
 
         tooltip.addPara(
-                Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.extra_bays",
+                Moci_TextLoader.getTextWithReplacements(TEXT_ID,  "description.extra_bays",
                         Moci_TextLoader.mapOf("extra_bays", String.valueOf((int) EXTRA_BAYS))),
                 10f,
                 h,
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.extra_bays_highlights",
+                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID,  "description.extra_bays_highlights",
                         Moci_TextLoader.mapOf("extra_bays", String.valueOf((int) EXTRA_BAYS))).toArray(new String[0])
         );
         tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.replacement_protection"), 10f);

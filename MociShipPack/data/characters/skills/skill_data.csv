@@ -5,7 +5,7 @@ Moci_OkitaSkill,不屈的舰长,1003,6,0,2,"""为了明天，今天的屈辱必�
 Moci_RuriSkill,电子妖精,1004,6,0,2,"""笨蛋。""",,TRUE,,,"player_only, npc_only",graphics/icons/skills/Moci_NT.png,
 Moci_TeresaSkill,耳语者,1005,6,0,2,"""那些知识不是学来的，是有人在耳边告诉我的。""",,TRUE,,,"player_only, npc_only",graphics/icons/skills/Moci_NT.png,
 ,,,,,,,,,,,,,
-Moci_OmegaAdministrationSkill,港区女王,1001,1,0,,"""我认为列克星敦就是世界的主宰,所有人都应该成为她忠心的奴仆！""",,,,TRUE,"player_only, npc_only",graphics/icons/skills/Moci_OmegaAdministration.png,
+Moci_OmegaAdministrationSkill,港区女王,1001,1,0,,"""我认为 Lexington 就是世界的主宰，所有人都应该成为她忠心的奴仆！""",,,,TRUE,"player_only, npc_only",graphics/icons/skills/Moci_OmegaAdministration.png,
 ,,,,,,,,,,,,,
 ,,,,,,,,,,,,,
 ,,,,,,,,,,,,,

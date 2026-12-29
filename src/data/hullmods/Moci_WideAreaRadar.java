@@ -78,12 +78,12 @@ public class Moci_WideAreaRadar extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("加装额外的战斗雷达，使航母的舰载机能够在更远的范围内交战；但安装庞大雷达需拆除护盾等部分原有系统。", pad);
-        tooltip.addPara("战场视野范围扩大 %s ，舰载机交战距离提高 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_WideAreaRadar", "tooltip.t01", "加装额外的战斗雷达，使航母的舰载机能够在更远的范围内交战；但安装庞大雷达需拆除护盾等部分原有系统。"), pad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_WideAreaRadar", "tooltip.t02", "战场视野范围扩大 %s ，舰载机交战距离提高 %s 。"),
                 opad, new Color[]{good, good}, (int) SIGHT_RADIUS_BONUS + "%", (int) FIGHTER_RANGE_BONUS + "%");
 
-        Moci_HullmodTooltip.addWarningHeading(tooltip, "限制", opad);
-        tooltip.addPara("%s %s %s 、 %s 与 %s 。",
-                pad, new Color[]{hl, bad, hl, hl, hl}, "#", "完全禁用", "护盾", "主动排幅", "零幅能加速");
+        Moci_HullmodTooltip.addWarningHeading(tooltip, Moci_HullmodTooltip.text("Moci_WideAreaRadar", "tooltip.t03", "限制"), opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_WideAreaRadar", "tooltip.t04", "%s %s %s 、 %s 与 %s 。"),
+                pad, new Color[]{hl, bad, hl, hl, hl},  "#", Moci_HullmodTooltip.text("Moci_WideAreaRadar", "tooltip.t05", "完全禁用"), Moci_HullmodTooltip.text("Moci_WideAreaRadar", "tooltip.t06", "护盾"), Moci_HullmodTooltip.text("Moci_WideAreaRadar", "tooltip.t07", "主动排幅"), Moci_HullmodTooltip.text("Moci_WideAreaRadar", "tooltip.t08", "零幅能加速"));
     }
 }

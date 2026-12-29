@@ -2,10 +2,10 @@
 	"baseHullId":"Moci_AMS_119",
 	"skinHullId":"Moci_AMS_119H_leader",
 	"shieldEfficiency":1.2,
-	"hullName":"基拉·多加(重武装式样型队长型)",
+	"hullName":"基拉·多加(重武装队长型)",
 	"incompatibleWithBaseHull":false, # for the autofit dialog
 	"descriptionId":"Moci_AMS_119",
-	"descriptionPrefix":"该型号加装了额外的指挥电台，借此。这艘舰船可以指挥一支小队而非单打独斗。",
+	"descriptionPrefix":"该型号加装了指挥通信组件，可作为队长机率领作战小队协同出击。",
 	"tags":["moci_ms", "no_dealer", " no_sell", "merc"],
 	"tech":"阿纳海姆电子",
 	"fleetPoints":19,

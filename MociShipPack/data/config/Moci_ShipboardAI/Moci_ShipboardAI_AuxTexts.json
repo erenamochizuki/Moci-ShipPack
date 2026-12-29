@@ -21,7 +21,7 @@
   },
   "Moci_Aux_ShieldModulation": {
     "name": "护盾调制",
-    "description": "护盾受伤 -{damage}%, 护盾维持耗散 -{upkeep}%"
+    "description": "护盾受伤 -{damage}%, 护盾维持幅能 -{upkeep}%"
   },
   "Moci_Aux_BallisticCalibration": {
     "name": "实弹校准",

@@ -3,7 +3,7 @@
 	"skinHullId":"Moci_RGM_89S",
 	"hullName":"杰刚(武装强化型)",
 	"incompatibleWithBaseHull":false, # for the autofit dialog
-	"descriptionId":"Moci_AMS_119",
+	"descriptionId":"Moci_RGM_89",
 	"descriptionPrefix":"该型号加装了额外的武装，火力前所未有的强横。",
 	"tags":["moci_ms", "no_dealer", " no_sell"],
 	"tech":"阿纳海姆电子",

@@ -152,19 +152,19 @@ public class Moci_PhaseShiftArmor extends BaseLogisticsHullMod {
 		Color hl = Misc.getHighlightColor();
 		Color good = Misc.getPositiveHighlightColor();
 
-		tooltip.addPara("运用次元歪曲转换技术偏转袭来的冲击与能量，为舰船提供多方位的特殊防护。", pad);
-		tooltip.addPara("舰船传感器特征降低 %s 。",
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_PhaseShiftArmor", "tooltip.t01", "运用次元歪曲转换技术偏转袭来的冲击与能量，为舰船提供多方位的特殊防护。"), pad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_PhaseShiftArmor", "tooltip.t02", "舰船传感器特征降低 %s 。"),
 				opad, good, Math.round((1f - SENSOR_PROFILE_MULT) * 100f) + "%");
-		tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-		tooltip.addPara("%s 开启护盾时，仍能以 %s 正常耗散速率排散硬幅能。",
-				pad, new Color[]{hl, good}, "#", HARD_FLUX_DISSIPATION_PERCENT + "%");
+		tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_PhaseShiftArmor", "tooltip.t03", "特殊效果"), Alignment.MID, opad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_PhaseShiftArmor", "tooltip.t04", "%s 开启护盾时，仍能以 %s 正常耗散速率排散硬幅能。"),
+				pad, new Color[]{hl, good},  "#", HARD_FLUX_DISSIPATION_PERCENT + "%");
 		if (ENABLE_COLLISION_IMMUNITY && ENABLE_EXPLOSION_IMMUNITY) {
-			tooltip.addPara("%s 完全免疫 %s 与舰船 %s 伤害，战损后 %s 可打捞。",
-					pad, new Color[]{hl, hl, hl, good}, "#", "碰撞", "殉爆", "必定");
+			tooltip.addPara(Moci_HullmodTooltip.text("Moci_PhaseShiftArmor", "tooltip.t05", "%s %s %s 与舰船 %s 伤害，战损后 %s 可打捞。"),
+					pad, new Color[]{hl, good, hl, hl, good},  "#", Moci_HullmodTooltip.text("Moci_PhaseShiftArmor", "tooltip.t06", "完全免疫"), Moci_HullmodTooltip.text("Moci_PhaseShiftArmor", "tooltip.t07", "碰撞"), Moci_HullmodTooltip.text("Moci_PhaseShiftArmor", "tooltip.t08", "殉爆"), Moci_HullmodTooltip.text("Moci_PhaseShiftArmor", "tooltip.t09", "必定"));
 		} else if (ENABLE_COLLISION_IMMUNITY) {
-			tooltip.addPara("%s 完全免疫 %s 伤害，战损后 %s 可打捞。", pad, new Color[]{hl, hl, good}, "#", "碰撞", "必定");
+			tooltip.addPara(Moci_HullmodTooltip.text("Moci_PhaseShiftArmor", "tooltip.t10", "%s %s %s 伤害，战损后 %s 可打捞。"), pad, new Color[]{hl, good, hl, good},  "#", Moci_HullmodTooltip.text("Moci_PhaseShiftArmor", "tooltip.t06", "完全免疫"), Moci_HullmodTooltip.text("Moci_PhaseShiftArmor", "tooltip.t07", "碰撞"), Moci_HullmodTooltip.text("Moci_PhaseShiftArmor", "tooltip.t09", "必定"));
 		} else if (ENABLE_EXPLOSION_IMMUNITY) {
-			tooltip.addPara("%s 完全免疫舰船 %s 伤害，战损后 %s 可打捞。", pad, new Color[]{hl, hl, good}, "#", "殉爆", "必定");
+			tooltip.addPara(Moci_HullmodTooltip.text("Moci_PhaseShiftArmor", "tooltip.t11", "%s %s 舰船 %s 伤害，战损后 %s 可打捞。"), pad, new Color[]{hl, good, hl, good},  "#", Moci_HullmodTooltip.text("Moci_PhaseShiftArmor", "tooltip.t06", "完全免疫"), Moci_HullmodTooltip.text("Moci_PhaseShiftArmor", "tooltip.t08", "殉爆"), Moci_HullmodTooltip.text("Moci_PhaseShiftArmor", "tooltip.t09", "必定"));
 		}
 	}
 

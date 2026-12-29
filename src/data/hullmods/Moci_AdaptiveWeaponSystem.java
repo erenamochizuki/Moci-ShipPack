@@ -84,14 +84,14 @@ public class Moci_AdaptiveWeaponSystem extends BaseHullMod {
         Color bad = Misc.getNegativeHighlightColor();
         String soName = Moci_HullmodTooltip.getModName("safetyoverrides", "安全协议超驰");
 
-        tooltip.addPara("智能火控系统能够适应舰船的超频状态，即便解除安全协议，火控系统依旧能够保持稳定运转。", pad);
-        tooltip.addPara("所有大型能量武器的装配点消耗降低 %s 点。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_adaptive_weapon_system", "tooltip.t01", "智能火控系统能够适应舰船的超频状态，即便解除安全协议，火控系统依旧能够保持稳定运转。"), pad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_adaptive_weapon_system", "tooltip.t02", "所有大型能量武器的装配点消耗降低 %s 点。"),
                 opad, good, String.valueOf((int) LARGE_ENERGY_OP_REDUCTION));
-        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-        tooltip.addPara("%s 同时安装 %s 时，武器射程衰减阈值提高至 %s 。",
-                pad, new Color[]{hl, hl, good}, "#", soName, String.valueOf((int) (450f + SAFETY_OVERRIDES_RANGE_BOOST)));
-        tooltip.addPara("%s 安装 %s 期间，峰值耗尽后的战备(CR)衰减速率增加 %s ，AI性格强制转为 %s 。",
-                pad, new Color[]{hl, hl, bad, hl}, "#", soName, (int) CR_DEGRADATION_PENALTY + "%", "鲁莽");
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_adaptive_weapon_system", "tooltip.t03", "特殊效果"), Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_adaptive_weapon_system", "tooltip.t04", "%s 同时安装 %s 时，武器射程衰减阈值提高至 %s 。"),
+                pad, new Color[]{hl, hl, good},  "#", soName, String.valueOf((int) (450f + SAFETY_OVERRIDES_RANGE_BOOST)));
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_adaptive_weapon_system", "tooltip.t05", "%s 安装 %s 期间，峰值耗尽后的战备(CR)衰减速率增加 %s ，AI性格强制转为 %s 。"),
+                pad, new Color[]{hl, hl, bad, hl},  "#", soName, (int) CR_DEGRADATION_PENALTY + "%", Moci_HullmodTooltip.text("Moci_adaptive_weapon_system", "tooltip.t06", "鲁莽"));
     }
 
     @Override

@@ -383,7 +383,7 @@ public final class UnicornNtdOverloadSkill implements AutoCloseable {
         public Hotkey(ShipAPI ship){super(ship);}
         @Override protected String keySettingId(){return "Moci_UnicornEwKey";}
         @Override protected String hintText(){return "点按一次：消耗750软幅能发动电子战";}
-        @Override public String getDisplayText(){return "NTD 电子战";}
+        @Override public String getDisplayText(){return "NT-D 电子战";}
         // 排在喷射背包(9)、NTD(8)之后。
         @Override public int getOrder(){return ORDER_SHIP_MODULAR-1;}
     }
@@ -392,13 +392,13 @@ public final class UnicornNtdOverloadSkill implements AutoCloseable {
         String phase=view.charging()?String.format(Locale.ROOT,"蓄力%.0f%%",Math.min(1,view.chargeElapsed())*100)
                 :view.ready()?"就绪":view.cooldownRemaining()>0?String.format(Locale.ROOT,"冷却%.1fs",view.cooldownRemaining()):"未就绪";
         Hotkey hotkey=Moci_HotkeySubsystem.find(player,Hotkey.class);
-        if(hotkey!=null)hotkey.setStatus(!view.charging()&&view.cooldownRemaining()<=0&&!view.ntdActive()?"需要NTD":phase,
+        if(hotkey!=null)hotkey.setStatus(!view.charging()&&view.cooldownRemaining()<=0&&!view.ntdActive()?"需要NT-D":phase,
                 view.charging()?Math.min(1,view.chargeElapsed()/CHARGE_SECONDS):view.cooldownRemaining()>0?1-view.cooldownRemaining()/COOLDOWN_SECONDS:1);
         if(!engine.isUIShowingHUD())return;
         String text=view.charging()?String.format(Locale.ROOT,"自动蓄力 %.1f/1秒 · 松键继续 · 本机禁火 · %d目标",Math.min(1,view.chargeElapsed()),charge.targets.size())
-                :String.format(Locale.ROOT,"NTD%s · CD%.1fs · 锁定%d/%d · 幅能空间%.0f/750 · 自动蓄力1秒",
-                    view.ntdActive()?"开":"未满足",view.cooldownRemaining(),view.validTargetCount(),view.lockedTargetCount(),Math.max(0,view.fluxSpace()));
-        if(view.charging()||view.ntdActive()||view.cooldownRemaining()>0)engine.maintainStatusForPlayerShip(KEY,ICON,"NTD：电子战 ["+view.keyName()+"] 点按一次 · "+phase,text,!view.ready()&&!view.charging());
+                :String.format(Locale.ROOT,"NT-D%s · 冷却%.1f秒 · 锁定%d/%d · 幅能余量%.0f/750 · 点按触发",
+                    view.ntdActive()?"开启":"未开启",view.cooldownRemaining(),view.validTargetCount(),view.lockedTargetCount(),Math.max(0,view.fluxSpace()));
+        if(view.charging()||view.ntdActive()||view.cooldownRemaining()>0)engine.maintainStatusForPlayerShip(KEY,ICON,"NT-D 电子战 ["+view.keyName()+"] · "+phase,text,!view.ready()&&!view.charging());
         if(feedbackRemaining>0&&feedbackSource==player)engine.maintainStatusForPlayerShip(KEY+".feedback",ICON,
                 feedbackError?"电子战未受理":feedbackCharging?"电子战蓄力中":"电子战已受理",feedback,feedbackError);
         else if(!view.ready()&&!view.charging()&&view.ntdActive())engine.maintainStatusForPlayerShip(KEY+".condition",ICON,"电子战条件 · 无需长按",view.reason(),true);

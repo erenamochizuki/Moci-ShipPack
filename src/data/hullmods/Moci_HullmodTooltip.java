@@ -5,6 +5,7 @@ import com.fs.starfarer.api.loading.HullModSpecAPI;
 import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
+import data.scripts.util.Moci_TextLoader;
 
 import java.awt.Color;
 
@@ -75,6 +76,13 @@ public final class Moci_HullmodTooltip {
             cols[i + 1] = width * ((Number) headersAndFractions[i + 1]).floatValue();
         }
         tooltip.beginTable(base, dark, bright, ROW_HEIGHT, cols);
+    }
+
+    /**
+     * Reads externalized hullmod text from Moci_Hullmod_Texts.json with safe fallback.
+     */
+    public static String text(String textId, String key, String fallback) {
+        return Moci_TextLoader.getText(textId, key, fallback);
     }
 
     /**

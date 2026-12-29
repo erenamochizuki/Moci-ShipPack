@@ -45,13 +45,13 @@ public class Moci_OmegaCoreAISystem extends Moci_RandomAICoreSystemBase {
 
         if (!installed) {
             String coreName = Global.getSettings().getCommoditySpec(Commodities.OMEGA_CORE).getName();
-            String highlighted = Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.core_cost",
+            String highlighted = Moci_TextLoader.getTextWithReplacements(TEXT_ID,  "description.core_cost",
                     Moci_TextLoader.mapOf("core_name", coreName));
             tooltip.addPara(
-                    Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.install",
+                    Moci_TextLoader.getTextWithReplacements(TEXT_ID,  "description.install",
                             Moci_TextLoader.mapOf("core_cost", highlighted)),
                     10f, Misc.getHighlightColor(),
-                    Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.install_highlights",
+                    Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID,  "description.install_highlights",
                             Moci_TextLoader.mapOf("core_cost", highlighted)).toArray(new String[0]));
             return;
         }
@@ -59,10 +59,10 @@ public class Moci_OmegaCoreAISystem extends Moci_RandomAICoreSystemBase {
         String fallbackName = Moci_TextLoader.getText(TEXT_ID, "description.ai_fallback_name", AI_TYPE_ID);
         String aiName = escapeTooltipFormat(getShipboardAIControlDisplayName(ship, AI_TYPE_ID, fallbackName));
         tooltip.addPara(
-                Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.control",
+                Moci_TextLoader.getTextWithReplacements(TEXT_ID,  "description.control",
                         Moci_TextLoader.mapOf("ai_name", aiName)),
                 10f, Misc.getHighlightColor(),
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.control_highlights",
+                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID,  "description.control_highlights",
                         Moci_TextLoader.mapOf("ai_name", aiName)).toArray(new String[0]));
         addShipboardAIDescriptionSection(tooltip, ship, AI_TYPE_ID);
     }

@@ -66,7 +66,7 @@ public class Moci_Electro_Magnetic_Fluid_Control extends BaseLogisticsHullMod {
     public String getUnapplicableReason(ShipAPI ship) {
         if (ship != null && ship.getVariant() != null
                 && ship.getVariant().hasHullMod(INCOMPATIBLE_HULLMOD_ID)) {
-            return "无法与" + Moci_HullmodTooltip.getModName(INCOMPATIBLE_HULLMOD_ID, "自适应相位线圈") + "同时安装";
+            return String.format(Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.unapplicable_conflict", "无法与 %s 同时安装"), Moci_HullmodTooltip.getModName(INCOMPATIBLE_HULLMOD_ID, "自适应相位线圈"));
         }
         return super.getUnapplicableReason(ship);
     }
@@ -211,30 +211,30 @@ public class Moci_Electro_Magnetic_Fluid_Control extends BaseLogisticsHullMod {
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
 
-		tooltip.addPara("利用精密的磁流体控制技术压低舰船的传感器信号特征，并在极端星域环境下提供额外保护。", pad);
-		tooltip.addPara("舰船传感器特征降低 %s 。",
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t01", "利用精密的磁流体控制技术压低舰船的传感器信号特征，并在极端星域环境下提供额外保护。"), pad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t02", "舰船传感器特征降低 %s 。"),
 				opad, good, Math.round((1f - SENSOR_PROFILE_MULT) * 100f) + "%");
-		tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-		tooltip.addPara("%s 完全免疫 %s 等恒星环境伤害。",
-				pad, new Color[]{hl, hl}, "#", "日冕");
+		tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t03", "特殊效果"), Alignment.MID, opad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t04", "%s %s %s 等恒星环境伤害。"),
+				pad, new Color[]{hl, good, hl},  "#", Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t05", "完全免疫"), Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t06", "日冕"));
 		if (ENABLE_COLLISION_IMMUNITY && ENABLE_EXPLOSION_IMMUNITY) {
-			tooltip.addPara("%s 完全免疫 %s 与舰船 %s 伤害，战损后 %s 可打捞。",
-					pad, new Color[]{hl, hl, hl, good}, "#", "碰撞", "殉爆", "必定");
+			tooltip.addPara(Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t07", "%s %s %s 与舰船 %s 伤害，战损后 %s 可打捞。"),
+					pad, new Color[]{hl, good, hl, hl, good},  "#", Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t05", "完全免疫"), Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t08", "碰撞"), Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t09", "殉爆"), Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t10", "必定"));
 		} else if (ENABLE_COLLISION_IMMUNITY) {
-			tooltip.addPara("%s 完全免疫 %s 伤害，战损后 %s 可打捞。",
-					pad, new Color[]{hl, hl, good}, "#", "碰撞", "必定");
+			tooltip.addPara(Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t11", "%s %s %s 伤害，战损后 %s 可打捞。"),
+					pad, new Color[]{hl, good, hl, good},  "#", Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t05", "完全免疫"), Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t08", "碰撞"), Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t10", "必定"));
 		} else if (ENABLE_EXPLOSION_IMMUNITY) {
-			tooltip.addPara("%s 完全免疫舰船 %s 伤害，战损后 %s 可打捞。",
-					pad, new Color[]{hl, hl, good}, "#", "殉爆", "必定");
+			tooltip.addPara(Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t12", "%s %s 舰船 %s 伤害，战损后 %s 可打捞。"),
+					pad, new Color[]{hl, good, hl, good},  "#", Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t05", "完全免疫"), Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t09", "殉爆"), Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t10", "必定"));
 		}
-		Moci_HullmodTooltip.addPhaseSectionHeading(tooltip, "特殊效果", opad);
-		tooltip.addPara("%s 相位或深潜期间，最大航速与机动性额外提高 %s 至 %s (随硬幅能占比线性增长)。",
+		Moci_HullmodTooltip.addPhaseSectionHeading(tooltip, Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t03", "特殊效果"), opad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t13", "%s 相位或深潜期间，最大航速与机动性额外提高 %s 至 %s (随硬幅能占比线性增长)。"),
 				pad, new Color[]{hl, good, good},
 				"#",
 				Math.round(PHASE_MOBILITY_MIN_PERCENT) + "%",
 				Math.round(PHASE_MOBILITY_MAX_PERCENT) + "%");
 		tooltip.addPara("%s %s %s 。", opad, new Color[]{hl, bad, hl},
-				"#", "不兼容", Moci_HullmodTooltip.getModName(INCOMPATIBLE_HULLMOD_ID, "自适应相位线圈"));
+				"#", Moci_HullmodTooltip.text("Moci_ElectroMagneticFluidControl", "tooltip.t14", "不兼容"), Moci_HullmodTooltip.getModName(INCOMPATIBLE_HULLMOD_ID, "自适应相位线圈"));
 	}
 
 	/**

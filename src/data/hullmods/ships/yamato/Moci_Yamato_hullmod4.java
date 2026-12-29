@@ -94,15 +94,15 @@ public class Moci_Yamato_hullmod4 extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("该舰在与人造黑洞战斗的过程中超限使用波动炮，使船体留下了难以磨灭的巨大损伤。", pad);
-        tooltip.addPara("峰值时间提高 %s ，战备(CR)衰减速度加快 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_Yamato_hullmod4", "tooltip.t01", "该舰在与人造黑洞战斗的过程中超限使用波动炮，使船体留下了难以磨灭的巨大损伤。"), pad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_Yamato_hullmod4", "tooltip.t02", "峰值时间提高 %s ，战备(CR)衰减速度加快 %s 。"),
                 opad, new Color[]{good, bad}, PEAK_CR + "%", CR_LOSS + "%");
-        tooltip.addPara("小型实弹与能量武器装配点降低 %s 点。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_Yamato_hullmod4", "tooltip.t03", "小型实弹与能量武器装配点降低 %s 点。"),
                 pad, good, "" + (int) COST_REDUCTION);
-        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-        tooltip.addPara("%s 基础射程不足 %s 的武器提升至 %s 。",
-                pad, new Color[]{hl, hl, good}, "#", "" + (int) MIN_WEAPON_RANGE, "" + (int) MIN_WEAPON_RANGE);
-        tooltip.addPara("%s 停机或被摧毁后不会产生 %s 。", pad, new Color[]{hl, hl}, "#", "D-mod");
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_Yamato_hullmod4", "tooltip.t04", "特殊效果"), Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_Yamato_hullmod4", "tooltip.t05", "%s 基础射程不足 %s 的武器提升至 %s 。"),
+                pad, new Color[]{hl, hl, good},  "#", "" + (int) MIN_WEAPON_RANGE, "" + (int) MIN_WEAPON_RANGE);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_Yamato_hullmod4", "tooltip.t06", "%s 停机或被摧毁后不会产生 %s 。"), pad, new Color[]{hl, hl},  "#",  "D-mod");
     }
 
     /**

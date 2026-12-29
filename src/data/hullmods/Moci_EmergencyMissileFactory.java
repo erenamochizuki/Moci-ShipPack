@@ -121,22 +121,22 @@ public class Moci_EmergencyMissileFactory extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("腾出部分弹药库空间加装自动化生产线，提供战场上的持续导弹补给。", pad);
-        tooltip.addPara("所有导弹武器最大备弹量降低 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_emergency_missile_factory", "tooltip.t01", "腾出部分弹药库空间加装自动化生产线，提供战场上的持续导弹补给。"), pad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_emergency_missile_factory", "tooltip.t02", "所有导弹武器最大备弹量降低 %s 。"),
                 opad, bad, Math.round(MISSILE_AMMO_REDUCTION * 100f) + "%");
 
-        tooltip.addSectionHeading("导弹自动补弹周期", Alignment.MID, opad);
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_emergency_missile_factory", "tooltip.t03", "导弹自动补弹周期"), Alignment.MID, opad);
         Moci_HullmodTooltip.beginTable(tooltip, width,
                 "导弹槽位", 0.35f,
                 "补弹周期", 0.35f,
                 "单次回复", 0.30f);
-        tooltip.addRow(Alignment.MID, hl, "小型导弹", Alignment.MID, good, (int) SMALL_RELOAD_INTERVAL + "秒", Alignment.MID, good, "+1发");
-        tooltip.addRow(Alignment.MID, hl, "中型导弹", Alignment.MID, good, (int) MEDIUM_RELOAD_INTERVAL + "秒", Alignment.MID, good, "+1发");
-        tooltip.addRow(Alignment.MID, hl, "大型导弹", Alignment.MID, good, (int) LARGE_RELOAD_INTERVAL + "秒", Alignment.MID, good, "+1发");
+        tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_emergency_missile_factory", "tooltip.t04", "小型导弹"), Alignment.MID, good, (int) SMALL_RELOAD_INTERVAL + "秒", Alignment.MID, good, Moci_HullmodTooltip.text("Moci_emergency_missile_factory", "tooltip.t05", "+1发"));
+        tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_emergency_missile_factory", "tooltip.t06", "中型导弹"), Alignment.MID, good, (int) MEDIUM_RELOAD_INTERVAL + "秒", Alignment.MID, good, Moci_HullmodTooltip.text("Moci_emergency_missile_factory", "tooltip.t05", "+1发"));
+        tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_emergency_missile_factory", "tooltip.t07", "大型导弹"), Alignment.MID, good, (int) LARGE_RELOAD_INTERVAL + "秒", Alignment.MID, good, Moci_HullmodTooltip.text("Moci_emergency_missile_factory", "tooltip.t05", "+1发"));
         tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
 
         tooltip.addPara("%s %s %s 。",
-                opad, new Color[]{hl, bad, hl}, "#", "不兼容", Moci_HullmodTooltip.getModName("missleracks", "扩展发射架"));
+                opad, new Color[]{hl, bad, hl},  "#", Moci_HullmodTooltip.text("Moci_emergency_missile_factory", "tooltip.t08", "不兼容"), Moci_HullmodTooltip.getModName("missleracks", "扩展发射架"));
     }
     
     @Override
@@ -144,7 +144,7 @@ public class Moci_EmergencyMissileFactory extends BaseHullMod {
         if (ship == null) return null;
 
         if (ship.getVariant().hasHullMod("missleracks"))
-                return "无法与" + Moci_HullmodTooltip.getModName("missleracks", "扩展发射架") + "同时安装";
+                return String.format(Moci_HullmodTooltip.text("Moci_emergency_missile_factory", "tooltip.unapplicable_conflict", "无法与 %s 同时安装"), Moci_HullmodTooltip.getModName("missleracks", "扩展发射架"));
         return null;
     }
     

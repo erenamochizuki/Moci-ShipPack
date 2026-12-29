@@ -106,67 +106,88 @@ public class Moci_ArmorToHull extends BaseHullMod {
 
     @Override
     public String getUnapplicableReason(ShipAPI ship) {
-        // 返回提示信息告诉玩家为什么不能安装
         if (ship.getVariant().hasHullMod("ablative_armor")) {
-            return "无法安装在配备" + Moci_HullmodTooltip.getModName("ablative_armor", "烧蚀装甲") + "的舰船上";
+            return String.format(Moci_HullmodTooltip.text(TEXT_ID, "tooltip.unapplicable_equipped", "无法安装在配备 %s 的舰船上"),
+                    Moci_HullmodTooltip.getModName("ablative_armor", "烧蚀装甲"));
         }
         if (ship.getVariant().hasHullMod("Moci_LivingShip")) {
-            return Moci_TextLoader.getText(TEXT_ID, "description.unapplicable_living");
+            return Moci_HullmodTooltip.text(TEXT_ID, "description.unapplicable_living", "无法安装在活体舰船上");
         }
         if (ship.getVariant().hasHullMod("heavyarmor")) {
-            return "无法与" + Moci_HullmodTooltip.getModName("heavyarmor", "重型装甲") + "同时安装";
+            return String.format(Moci_HullmodTooltip.text(TEXT_ID, "tooltip.unapplicable_conflict", "无法与 %s 同时安装"),
+                    Moci_HullmodTooltip.getModName("heavyarmor", "重型装甲"));
         }
         if (ship.getVariant().hasHullMod("armoredweapons")) {
-            return "无法与" + Moci_HullmodTooltip.getModName("armoredweapons", "炮塔装甲") + "同时安装";
+            return String.format(Moci_HullmodTooltip.text(TEXT_ID, "tooltip.unapplicable_conflict", "无法与 %s 同时安装"),
+                    Moci_HullmodTooltip.getModName("armoredweapons", "炮塔装甲"));
         }
         return null;
     }
-    
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
     @Override
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, 
                                          ShipAPI ship, float width, boolean isForModSpec) {
-        if (ship == null) return;
-        
-        float pad = 6f;
-        Color highlight = Misc.getHighlightColor();
-        Color warning = Misc.getTextColor();
-        
-        // 添加小标题（无 Sector 时安全兜底配色）
-        Moci_HullmodTooltip.addPlayerSectionHeading(tooltip,
-            Moci_TextLoader.getText(TEXT_ID, "description.current_heading"),
-            pad);
-        
-        // 获取原始装甲值
-        float baseArmor = ship.getHullSpec().getArmorRating();
-        
-        // 检查是否有受损装甲
-        boolean hasDamagedArmor = ship.getVariant().hasHullMod("comp_armor");
-        float ratio = getArmorToHullRatio(ship.getHullSize(), hasDamagedArmor);
-        float convertedHull = baseArmor * ratio;
-        
-        // 添加红色警告
-        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.remove_armor"), pad, 
-            Misc.getNegativeHighlightColor(),
-            Moci_TextLoader.getHighlights(TEXT_ID, "description.remove_armor_highlights").toArray(new String[0]));
-        
-        tooltip.addPara(Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.hull_bonus",
-                Moci_TextLoader.mapOf("converted_hull", String.format("%.0f", convertedHull))), pad, 
-            highlight, 
-            Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.hull_bonus_highlights",
-                    Moci_TextLoader.mapOf("converted_hull", String.format("%.0f", convertedHull))).toArray(new String[0]));
-        
-        if (hasDamagedArmor) {
-            tooltip.addPara(Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.ratio_damaged",
-                    Moci_TextLoader.mapOf("ratio_summary", getArmorToHullRatioSummary(true))), pad,
-                warning, 
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.ratio_damaged_highlights",
-                        Moci_TextLoader.mapOf("ratio_summary", getArmorToHullRatioSummary(true))).toArray(new String[0]));
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
+        Color bad = Misc.getNegativeHighlightColor();
+
+        tooltip.addPara(Moci_HullmodTooltip.text(TEXT_ID,  "tooltip.intro",
+                "借鉴虚空生物钙质甲壳的再生机理，拆除常规外层装甲并填充高韧性多孔骨骼结构以大幅提高船体承受上限。"), pad);
+
+        Moci_HullmodTooltip.addWarningHeading(tooltip,
+                Moci_HullmodTooltip.text(TEXT_ID, "tooltip.heading_warning", "注意"), opad);
+        tooltip.addPara(Moci_HullmodTooltip.text(TEXT_ID,  "tooltip.warning_remove_armor",
+                "%s 舰船有效装甲值降至 %s ，按基础装甲与舰级转化为额外船体结构值。"),
+                pad, new Color[]{hl, bad},  "#",  "0");
+
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text(TEXT_ID, "tooltip.heading_table", "装甲转结构倍率"),
+                com.fs.starfarer.api.ui.Alignment.MID, opad);
+        Moci_HullmodTooltip.beginTable(tooltip, width,
+                Moci_HullmodTooltip.text(TEXT_ID, "tooltip.col_size", "舰船级别"), 0.30f,
+                Moci_HullmodTooltip.text(TEXT_ID, "tooltip.col_normal", "完好甲板转换"), 0.35f,
+                Moci_HullmodTooltip.text(TEXT_ID, "tooltip.col_damaged", "受损装甲转换"), 0.35f);
+        tooltip.addRow(com.fs.starfarer.api.ui.Alignment.MID, hl, Moci_HullmodTooltip.text(TEXT_ID, "tooltip.row_frigate", "护卫舰"),
+                com.fs.starfarer.api.ui.Alignment.MID, good, "1 : " + (int) FRIGATE_ARMOR_TO_HULL_RATIO,
+                com.fs.starfarer.api.ui.Alignment.MID, hl, "1 : " + (int) FRIGATE_ARMOR_TO_HULL_RATIO_DAMAGED);
+        tooltip.addRow(com.fs.starfarer.api.ui.Alignment.MID, hl, Moci_HullmodTooltip.text(TEXT_ID, "tooltip.row_destroyer", "驱逐舰"),
+                com.fs.starfarer.api.ui.Alignment.MID, good, "1 : " + (int) DESTROYER_ARMOR_TO_HULL_RATIO,
+                com.fs.starfarer.api.ui.Alignment.MID, hl, "1 : " + (int) DESTROYER_ARMOR_TO_HULL_RATIO_DAMAGED);
+        tooltip.addRow(com.fs.starfarer.api.ui.Alignment.MID, hl, Moci_HullmodTooltip.text(TEXT_ID, "tooltip.row_cruiser", "巡洋舰"),
+                com.fs.starfarer.api.ui.Alignment.MID, good, "1 : " + (int) CRUISER_ARMOR_TO_HULL_RATIO,
+                com.fs.starfarer.api.ui.Alignment.MID, hl, "1 : " + (int) CRUISER_ARMOR_TO_HULL_RATIO_DAMAGED);
+        tooltip.addRow(com.fs.starfarer.api.ui.Alignment.MID, hl, Moci_HullmodTooltip.text(TEXT_ID, "tooltip.row_capital", "主力舰"),
+                com.fs.starfarer.api.ui.Alignment.MID, good, "1 : " + (int) CAPITAL_ARMOR_TO_HULL_RATIO,
+                com.fs.starfarer.api.ui.Alignment.MID, hl, "1 : " + (int) CAPITAL_ARMOR_TO_HULL_RATIO_DAMAGED);
+        tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
+
+        if (ship != null && ship.getVariant() != null) {
+            float baseArmor = ship.getHullSpec().getArmorRating();
+            boolean hasDamagedArmor = ship.getVariant().hasHullMod("comp_armor");
+            float ratio = getArmorToHullRatio(ship.getHullSize(), hasDamagedArmor);
+            float convertedHull = baseArmor * ratio;
+            tooltip.addPara(Moci_HullmodTooltip.text(TEXT_ID,  "tooltip.current_converted",
+                    "%s 当前舰船转化获得 %s 点船体结构值。"),
+                    opad, new Color[]{hl, good},  "#", "+" + String.format("%.0f", convertedHull));
+            tooltip.addPara(Moci_HullmodTooltip.text(TEXT_ID,  "tooltip.incompatible",
+                    "%s %s %s 、 %s 和 %s 。"),
+                    pad, new Color[]{hl, bad, hl, hl, hl},  "#", Moci_HullmodTooltip.text("Moci_armor_to_hull", "tooltip.t01", "不兼容"),
+                    Moci_HullmodTooltip.getModName("ablative_armor", "烧蚀装甲"),
+                    Moci_HullmodTooltip.getModName("heavyarmor", "重型装甲"),
+                    Moci_HullmodTooltip.getModName("armoredweapons", "炮塔装甲"));
         } else {
-            tooltip.addPara(Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.ratio_normal",
-                    Moci_TextLoader.mapOf("ratio_summary", getArmorToHullRatioSummary(false))), pad,
-                highlight, 
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.ratio_normal_highlights",
-                        Moci_TextLoader.mapOf("ratio_summary", getArmorToHullRatioSummary(false))).toArray(new String[0]));
+            tooltip.addPara(Moci_HullmodTooltip.text(TEXT_ID,  "tooltip.incompatible",
+                    "%s %s %s 、 %s 和 %s 。"),
+                    opad, new Color[]{hl, bad, hl, hl, hl},  "#", Moci_HullmodTooltip.text("Moci_armor_to_hull", "tooltip.t01", "不兼容"),
+                    Moci_HullmodTooltip.getModName("ablative_armor", "烧蚀装甲"),
+                    Moci_HullmodTooltip.getModName("heavyarmor", "重型装甲"),
+                    Moci_HullmodTooltip.getModName("armoredweapons", "炮塔装甲"));
         }
     }
     

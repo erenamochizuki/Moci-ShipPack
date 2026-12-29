@@ -1,12 +1,12 @@
 {
 	"baseHullId":"Moci_RX_93_v2",
 	"skinHullId":"Moci_RX_93_v2_HWS",
-	"hullName":"Hi-v高达(HWS装备)",
+	"hullName":"Hi-Nu 高达(HWS装备)",
 	"incompatibleWithBaseHull":false, # for the autofit dialog
 	"descriptionId":"Moci_RX_93_v2",
-	"descriptionPrefix":"完全武装的Hi-v高达，加装了额外的HWS装备，火力投射能力得到了空前的提升。",
+	"descriptionPrefix":"加装重武装方案(HWS)增设装甲与大口径远程火器的 Hi-Nu 高达，正面防护与持续火力显著提升。",
 	"tags":["moci_ms", "no_dealer", " no_sell"],
-	"tech":"阿纳海姆设计(特装)",
+	"tech":"阿纳海姆电子(特装)",
 	"fleetPoints":30,
 	"ordnancePoints":100,
 	"baseValueMult":1.5,

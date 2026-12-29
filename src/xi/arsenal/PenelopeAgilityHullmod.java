@@ -35,7 +35,9 @@ public final class PenelopeAgilityHullmod extends BaseHullMod {
         stat.modifyFlat(MODIFIER, target - stat.getBaseValue());
     }
     @Override public boolean isApplicableToShip(ShipAPI ship) { return false; }
-    @Override public String getUnapplicableReason(ShipAPI ship) { return "佩涅罗佩精神力武装型的固定机动与光束防护组件"; }
+    @Override public String getUnapplicableReason(ShipAPI ship) {
+        return Moci_HullmodTooltip.text("Moci_RX_104FF_high_mobility", "tooltip.unapplicable", "佩涅罗佩精神力武装型的固定内置机动与光束防护底盘");
+    }
     @Override public String getDescriptionParam(int index, ShipAPI.HullSize size) {
         return index == 0 ? "35%" : null;
     }
@@ -50,19 +52,19 @@ public final class PenelopeAgilityHullmod extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("佩涅罗佩专属重装机动与光束防护底盘，侧重持续火力压制，兼容其余船插与技能。", pad);
-        tooltip.addSectionHeading("底盘与米飞机动", Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_RX_104FF_high_mobility", "tooltip.t01", "佩涅罗佩专属重装机动与光束防护底盘，侧重持续火力压制，兼容其余船插与技能加成。"), pad);
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_RX_104FF_high_mobility", "tooltip.t02", "机动与防护特性"), Alignment.MID, opad);
         Moci_HullmodTooltip.beginTable(tooltip, width,
                 "机动参数", 0.34f,
-                "基础基准", 0.32f,
-                "米飞开启", 0.34f);
-        tooltip.addRow(Alignment.MID, hl, "最高航速", Alignment.MID, hl, "220", Alignment.MID, good, "+170(390)");
-        tooltip.addRow(Alignment.MID, hl, "加速 / 减速", Alignment.MID, hl, "200 / 110", Alignment.MID, good, "1.5倍 / 1.08倍");
-        tooltip.addRow(Alignment.MID, hl, "转速 / 转向", Alignment.MID, hl, "40°/秒 / 100", Alignment.MID, good, "+15 / 1.2倍");
+                "常规基准", 0.32f,
+                "米氏飞行激活", 0.34f);
+        tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_RX_104FF_high_mobility", "tooltip.t03", "最高航速"), Alignment.MID, hl,  "220", Alignment.MID, good,  "+170(390)");
+        tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_RX_104FF_high_mobility", "tooltip.t04", "加速 / 减速"), Alignment.MID, hl,  "200 / 110", Alignment.MID, good, Moci_HullmodTooltip.text("Moci_RX_104FF_high_mobility", "tooltip.t05", "1.5倍 / 1.08倍"));
+        tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_RX_104FF_high_mobility", "tooltip.t06", "转速 / 转向"), Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_RX_104FF_high_mobility", "tooltip.t07", "40°/秒 / 100"), Alignment.MID, good, Moci_HullmodTooltip.text("Moci_RX_104FF_high_mobility", "tooltip.t08", "+15 / 1.2倍"));
         tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
-        tooltip.addPara("%s 原生照射光束与离散光束弹伤害额外降低 %s 。", opad, new Color[]{hl, good}, "#", "35%");
-        tooltip.addPara("%s 双臂米加粒子炮与 %s 枚导弹三波齐射侧重持续火力，回转与急停 %s 柯西。",
-                pad, new Color[]{hl, hl, bad}, "#", "64", "弱于");
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_RX_104FF_high_mobility", "tooltip.t09", "%s 受到的所有光束类武器伤害额外降低 %s 。"), opad, new Color[]{hl, good},  "#",  "35%");
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_RX_104FF_high_mobility", "tooltip.t10", "%s 双臂米加粒子炮与 %s 枚导弹三波齐射侧重持续压制，回转与急停性能 %s 柯西。"),
+                pad, new Color[]{hl, hl, bad},  "#",  "64", Moci_HullmodTooltip.text("Moci_RX_104FF_high_mobility", "tooltip.t11", "弱于"));
     }
     public static boolean isPenelope(ShipHullSpecAPI spec) {
         if (spec == null) return false;

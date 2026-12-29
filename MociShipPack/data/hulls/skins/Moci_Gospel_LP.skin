@@ -3,7 +3,7 @@
 	"skinHullId":"Moci_Gospel_LP",
 	"hullName":"福音 (LP)",
 	"descriptionId":"Moci_Gospel",  # optional
-	"descriptionPrefix":"被 卢德左径 的狂热分子们强行占用，并通过剔除掉所有非必要的设备改造成的一个随时与意外相伴的圣战船",
+	"descriptionPrefix":"被卢德左径狂信徒强行征用，拆除了所有冗余安全设施，改造成一艘随时可能失控的圣战突击舰。",
 	"tags":["LP_bp"],
 	"tech":"卢德左径",
 	"ordnancePoints":90,

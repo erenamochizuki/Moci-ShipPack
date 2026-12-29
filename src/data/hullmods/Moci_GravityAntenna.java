@@ -39,7 +39,7 @@ public class Moci_GravityAntenna extends BaseLogisticsHullMod {
     public String getUnapplicableReason(ShipAPI ship) {
         // 检查是否已经安装了重力波接收器
         if (ship != null && ship.getVariant().hasHullMod("Moci_GravityReceiver")) {
-            return "无法与" + Moci_HullmodTooltip.getModName("Moci_GravityReceiver", "重力波接收器") + "同时安装";
+            return String.format(Moci_HullmodTooltip.text("Moci_GravityAntenna", "tooltip.unapplicable_conflict", "无法与 %s 同时安装"), Moci_HullmodTooltip.getModName("Moci_GravityReceiver", "重力波接收器"));
         }
         return null;
     }
@@ -70,13 +70,13 @@ public class Moci_GravityAntenna extends BaseLogisticsHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("抚子号的相转移引擎可产生重力波，并经重力波天线远程传输至安装有接收器的机体；只要连接不断，友舰即可持续获得供能，免去频繁返航整备的麻烦。", pad);
-        tooltip.addPara("最低船员需求降低 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_GravityAntenna", "tooltip.t01", "借由相转移引擎向外发射定向重力波束，为作用范围内配备接收器的友军单位无线供能与补给。"), pad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_GravityAntenna", "tooltip.t02", "最低船员需求降低 %s 。"),
                 opad, good, Math.round((1f - CREW_REDUCTION_MULT) * 100f) + "%");
-        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_GravityAntenna", "tooltip.t03", "特殊效果"), Alignment.MID, opad);
         String receiverName = Moci_HullmodTooltip.getModName("Moci_GravityReceiver", "重力波接收器");
-        tooltip.addPara("%s 覆盖范围内装备 %s 的友舰将维持峰值与战备，并持续回复 %s 。",
-                pad, new Color[]{hl, hl, hl}, "#", receiverName, "备弹");
-        tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl}, "#", "不兼容", receiverName);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_GravityAntenna", "tooltip.t04", "%s 覆盖范围内装备 %s 的友舰将维持峰值与战备，并持续回复 %s 。"),
+                pad, new Color[]{hl, hl, hl},  "#", receiverName, Moci_HullmodTooltip.text("Moci_GravityAntenna", "tooltip.t05", "备弹"));
+        tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl},  "#", Moci_HullmodTooltip.text("Moci_GravityAntenna", "tooltip.t06", "不兼容"), receiverName);
     }
 }

@@ -21,6 +21,6 @@ public class Moci_GNShield extends BaseHullMod implements org.moci.filmshield.ap
     @Override
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize,
                                           ShipAPI ship, float width, boolean isForModSpec) {
-        tooltip.addPara("通过英仙座技术重现了原本需要特殊反应堆才能实现的防御效果，将护盾替换为覆盖于机体表面的镀层。", Moci_HullmodTooltip.PAD);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_GNShield", "tooltip.t01", "通过英仙座技术重现了原本需要特殊反应堆才能实现的防御效果，将护盾替换为覆盖于机体表面的镀层。"), Moci_HullmodTooltip.PAD);
     }
 }
