@@ -87,18 +87,18 @@ public class Moci_FighterExpand extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("重新设计的机库允许每个战机联队部署更多战机，但超额出击的机群也会大幅增加塔台调度与后勤维护的压力。", pad);
-        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-        tooltip.addPara("%s 每个舰载机联队可同时部署的战机数量提升至 %s 。",
-                pad, new Color[]{hl, good}, "#", FIGHTER_COUNT_MULTIPLIER + "倍");
-        tooltip.addPara("%s 舰载机作战范围缩短 %s ，甲板整备率下降速度加快 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_fighter_expand", "tooltip.t01", "重新设计的机库允许每个战机联队部署更多战机，但超额出击的机群也会大幅增加塔台调度与后勤维护的压力。"), pad);
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_fighter_expand", "tooltip.t02", "特殊效果"), Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_fighter_expand", "tooltip.t03", "%s 每个舰载机联队可同时部署的战机数量提升至 %s 。"),
+                pad, new Color[]{hl, good},  "#", FIGHTER_COUNT_MULTIPLIER + "倍");
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_fighter_expand", "tooltip.t04", "%s 舰载机作战范围缩短 %s ，甲板整备率下降速度加快 %s 。"),
                 pad, new Color[]{hl, bad, bad},
                 "#",
                 Math.round((1f - RANGE_MULTIPLIER) * 100f) + "%",
                 Math.round((REPLACEMENT_RATE_MULT - 1f) * 100f) + "%");
 
-        Moci_HullmodTooltip.addWarningHeading(tooltip, "注意", opad);
-        tooltip.addPara("%s 仅适用于拥有 %s 的舰船。", pad, new Color[]{hl, hl}, "#", "飞行甲板");
+        Moci_HullmodTooltip.addWarningHeading(tooltip, Moci_HullmodTooltip.text("Moci_fighter_expand", "tooltip.t05", "注意"), opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_fighter_expand", "tooltip.t06", "%s 仅适用于拥有 %s 的舰船。"), pad, new Color[]{hl, hl},  "#", Moci_HullmodTooltip.text("Moci_fighter_expand", "tooltip.t07", "飞行甲板"));
     }
 
     public static class MociDeckListener implements AdvanceableListener {

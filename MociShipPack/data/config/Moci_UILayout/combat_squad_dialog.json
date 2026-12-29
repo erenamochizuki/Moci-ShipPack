@@ -7,7 +7,7 @@
     "h": 704
   },
   "slots": {
-    "_note": "坐标相对父槽位（in；没有 in = 弹窗根），y 向下，逻辑屏 1280×800。重复槽位：有 cols 时 x+(i%cols)×pitchX、y+⌊i/cols⌋×pitchY；没有 cols 时 x+i×pitchX、y+i×pitchY。缺失的槽位用代码默认值。",
+    "_note": "坐标相对父槽位（in；没有 in = 弹窗根），y 向下，逻辑屏 1280×800。重复槽位：有 cols 时 x+(i%cols)×pitchX、y+floor(i/cols)×pitchY；没有 cols 时 x+i×pitchX、y+i×pitchY。缺失的槽位用代码默认值。",
     "header": {
       "_note": "顶栏：标题、提示、关闭按钮",
       "x": 0,
@@ -95,7 +95,7 @@
       "h": 52
     },
     "memberList": {
-      "_note": "成员卡片列表视口（可滚动）；内容宽 = w − 15（滚动条），卡片用 memberCard 重复槽位排列",
+      "_note": "成员卡片列表视口（可滚动）；内容宽 = w - 15（滚动条），卡片用 memberCard 重复槽位排列",
       "in": "body",
       "x": 0,
       "y": 116,
@@ -103,7 +103,7 @@
       "h": 502
     },
     "memberCard": {
-      "_note": "成员卡片：x + (i % cols) × pitchX，y + ⌊i / cols⌋ × pitchY；两列 577 + 15 + 577 = 1169 正好填满列表内宽",
+      "_note": "成员卡片：x + (i % cols) × pitchX，y + floor(i / cols) × pitchY；两列 577 + 15 + 577 = 1169 正好填满列表内宽",
       "in": "memberList",
       "x": 0,
       "y": 0,
@@ -371,7 +371,7 @@
       "h": 432
     },
     "popupPortraitCell": {
-      "_note": "头像格：x + (i % cols) × pitchX，y + ⌊i / cols⌋ × pitchY",
+      "_note": "头像格：x + (i % cols) × pitchX，y + floor(i / cols) × pitchY",
       "in": "popupPortraitGrid",
       "x": 0,
       "y": 0,

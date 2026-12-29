@@ -33,13 +33,21 @@ public class Moci_legion_LXVI extends BaseHullMod {
                                           ShipAPI ship, float width, boolean isForModSpec) {
         float pad = 3f;
         float opad = 10f;
+        String textId =  "Moci_legion_LXVI";
         Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
 
-        tooltip.addPara("第六十六军团特种复合装甲与全屏蔽电路结构。", pad);
-        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-        tooltip.addPara("%s 完全免疫 %s 伤害。", pad, new Color[]{hl, hl}, "#", "EMP");
-        tooltip.addPara("%s 装甲承受的 %s 与 %s 伤害系数均修正为 %s 。",
-                pad, new Color[]{hl, hl, hl, hl}, "#", "动能", "高爆", "100%");
+        tooltip.addPara(Moci_HullmodTooltip.text(textId,  "tooltip.intro",
+                "第六十六卫队特种复合装甲与全屏蔽电路结构。"), pad);
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text(textId, "tooltip.heading_special", "特殊效果"),
+                Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text(textId, "tooltip.effect_emp", "%s %s %s 伤害。"),
+                pad, new Color[]{hl, good, hl},  "#",
+                Moci_HullmodTooltip.text(textId, "tooltip.immune", "完全免疫"),  "EMP");
+        tooltip.addPara(Moci_HullmodTooltip.text(textId,  "tooltip.effect_damage",
+                "%s 装甲承受的 %s 伤害系数修正为 %s ，全舰承受的 %s 伤害降低 %s 。"),
+                pad, new Color[]{hl, hl, hl, hl, good},  "#",
+                Moci_HullmodTooltip.text(textId, "tooltip.kinetic", "动能"),  "100%",
+                Moci_HullmodTooltip.text(textId, "tooltip.he", "高爆"),  "50%");
     }
 }

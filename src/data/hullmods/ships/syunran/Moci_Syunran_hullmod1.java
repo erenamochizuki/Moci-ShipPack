@@ -118,17 +118,17 @@ public class Moci_Syunran_hullmod1 extends BaseHullMod {
         Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
 
-        tooltip.addPara("勇气就是人类的赞歌，人类的伟大就是勇气的伟大。春兰的船员们哪怕粉身碎骨、血染星河，也会给敌人最致命的一击。", pad);
-        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-        tooltip.addPara("%s 与敌舰处于 %s 范围内交战时获得线性增伤， %s 范围内达到最高 %s 。",
-                pad, new Color[]{hl, hl, hl, good}, "#",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_Syunran_hullmod1", "tooltip.t01", "以近距离决死突击为前提调校的火控与波动供能回路，越逼近敌舰阵列，齐射破坏力越强。"), pad);
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_Syunran_hullmod1", "tooltip.t02", "特殊效果"), Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_Syunran_hullmod1", "tooltip.t03", "%s 与敌舰处于 %s 范围内交战时获得线性增伤， %s 范围内达到最高 %s 。"),
+                pad, new Color[]{hl, hl, hl, good},  "#",
                 String.valueOf((int) MAX_DISTANCE),
                 String.valueOf((int) MIN_DISTANCE),
                 (int) (MAX_DAMAGE_BONUS * 100f) + "%");
 
-        Moci_HullmodTooltip.addSystemSectionHeading(tooltip, "战术系统启动时生效", opad);
-        tooltip.addPara("%s 武器转速提高 %s ，弹丸速度提高 %s 。",
-                pad, new Color[]{hl, good, good}, "#",
+        Moci_HullmodTooltip.addSystemSectionHeading(tooltip, Moci_HullmodTooltip.text("Moci_Syunran_hullmod1", "tooltip.t04", "战术系统启动时生效"), opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_Syunran_hullmod1", "tooltip.t05", "%s 武器转速提高 %s ，弹丸速度提高 %s 。"),
+                pad, new Color[]{hl, good, good},  "#",
                 (int) (TURRET_ROTATION_BONUS * 100f) + "%",
                 (int) (PROJECTILE_SPEED_BONUS * 100f) + "%");
     }

@@ -68,13 +68,13 @@ public class Moci_HighEnergyFocus extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("集成化的高能聚焦系统，通过额外的武器供能管线使能量武器发挥出远超原本的性能。", pad);
-        tooltip.addPara("所有能量武器伤害提高 %s ，幅能消耗增加 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_high_energy_focus", "tooltip.t01", "集成化的高能聚焦系统，通过额外的武器供能管线使能量武器发挥出远超原本的性能。"), pad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_high_energy_focus", "tooltip.t02", "所有能量武器伤害提高 %s ，幅能消耗增加 %s 。"),
                 opad, new Color[]{good, bad},
                 Math.round(ENERGY_DAMAGE_BONUS * 100f) + "%",
                 Math.round((ENERGY_FLUX_MULT - 1f) * 100f) + "%");
 
-        Moci_HullmodTooltip.addWarningHeading(tooltip, "注意", opad);
-        tooltip.addPara("%s %s 舰船的 %s 。", pad, new Color[]{hl, bad, hl}, "#", "完全禁用", "战术系统");
+        Moci_HullmodTooltip.addWarningHeading(tooltip, Moci_HullmodTooltip.text("Moci_high_energy_focus", "tooltip.t03", "注意"), opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_high_energy_focus", "tooltip.t04", "%s %s 舰船的 %s 。"), pad, new Color[]{hl, bad, hl},  "#", Moci_HullmodTooltip.text("Moci_high_energy_focus", "tooltip.t05", "完全禁用"), Moci_HullmodTooltip.text("Moci_high_energy_focus", "tooltip.t06", "战术系统"));
     }
 }

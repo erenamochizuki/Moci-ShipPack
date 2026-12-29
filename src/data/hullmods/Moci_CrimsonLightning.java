@@ -131,20 +131,20 @@ public class Moci_CrimsonLightning extends BaseHullMod {
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
 
-		tooltip.addPara("经由王牌驾驶员的改装，抛弃了多余的防御，全部配置都用来提供更猛烈的火力。", pad);
-		tooltip.addSectionHeading("王牌特化", Alignment.MID, opad);
-		tooltip.addPara("%s 战术系统最大充能、充能速率提高 %s ，冷却时间缩短 %s 。",
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_CrimsonLightning", "tooltip.t01", "经由王牌驾驶员的改装，抛弃了多余的防御，全部配置都用来提供更猛烈的火力。"), pad);
+		tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_CrimsonLightning", "tooltip.t02", "王牌特化"), Alignment.MID, opad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_CrimsonLightning", "tooltip.t03", "%s 战术系统最大充能、充能速率提高 %s ，冷却时间缩短 %s 。"),
 				pad, new Color[]{hl, good, good},
 				"#",
 				(int) Math.round(SYSTEM_BONUS) + "%",
 				(int) Math.round(SYSTEM_BONUS) + "%");
-		tooltip.addPara("%s 所有武器转向速度提高 %s 度/秒。",
-				pad, new Color[]{hl, good}, "#", String.valueOf((int) Math.round(WEAPON_TURN_RATE_BONUS)));
-		tooltip.addPara("%s 护盾、装甲与结构承受的伤害增加 %s 。",
-				pad, new Color[]{hl, bad}, "#", (int) Math.round((DAMAGE_TAKEN_MULT - 1f) * 100f) + "%");
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_CrimsonLightning", "tooltip.t04", "%s 所有武器转向速度提高 %s 度/秒。"),
+				pad, new Color[]{hl, good},  "#", String.valueOf((int) Math.round(WEAPON_TURN_RATE_BONUS)));
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_CrimsonLightning", "tooltip.t05", "%s 护盾、装甲与结构承受的伤害增加 %s 。"),
+				pad, new Color[]{hl, bad},  "#", (int) Math.round((DAMAGE_TAKEN_MULT - 1f) * 100f) + "%");
 
-		Moci_HullmodTooltip.addSystemSectionHeading(tooltip, "战术系统启动时生效", opad);
-		tooltip.addPara("%s 为全部有弹药武器回复 %s 最大备弹。",
+		Moci_HullmodTooltip.addSystemSectionHeading(tooltip, Moci_HullmodTooltip.text("Moci_CrimsonLightning", "tooltip.t06", "战术系统启动时生效"), opad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_CrimsonLightning", "tooltip.t07", "%s 为全部有弹药武器回复 %s 最大备弹。"),
 				pad, new Color[]{hl, good},
 				"#", (int) Math.round(AMMO_RELOAD_PERCENT) + "%");
 	}

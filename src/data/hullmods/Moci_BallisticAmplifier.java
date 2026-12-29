@@ -75,12 +75,12 @@ public class Moci_BallisticAmplifier extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("通过降低实弹武器的射速来提高单发威力与弹丸速度。", pad);
-        tooltip.addPara("实弹武器单发伤害提高 %s ，弹丸速度提高 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_BallisticAmplifier", "tooltip.t01", "通过降低实弹武器的射速来提高单发威力与弹丸速度。"), pad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_BallisticAmplifier", "tooltip.t02", "实弹武器单发伤害提高 %s ，弹丸速度提高 %s 。"),
                 opad, new Color[]{good, good},
                 Math.round((DAMAGE_MULT - 1f) * 100f) + "%",
                 Math.round((PROJ_SPEED_MULT - 1f) * 100f) + "%");
-        tooltip.addPara("实弹武器射速降低 %s ，幅能消耗提高 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_BallisticAmplifier", "tooltip.t03", "实弹武器射速降低 %s ，幅能消耗提高 %s 。"),
                 pad, new Color[]{bad, bad},
                 Math.round((1f - FIRE_RATE_MULT) * 100f) + "%",
                 Math.round((FLUX_GEN_MULT - 1f) * 100f) + "%");

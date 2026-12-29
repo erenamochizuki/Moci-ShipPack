@@ -1,5 +1,7 @@
 package data.hullmods.mobilesuit;
 
+
+import data.hullmods.Moci_HullmodTooltip;
 import java.awt.Color;
 
 import com.fs.starfarer.api.combat.*;
@@ -247,106 +249,67 @@ public class Moci_MobileArmour extends BaseLogisticsHullMod {
     @Override
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
         float pad = 3f;
+        float opad = 10f;
         Color h = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
         tooltip.addPara(
-                Moci_TextLoader.getText(TEXT_ID, "description.main"),
-                pad,
-                h,
-                Moci_TextLoader.getHighlights(TEXT_ID, "description.main_highlights").toArray(new String[0])
-        );
-
-        tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.defense_heading"),
-                com.fs.starfarer.api.ui.Alignment.MID, pad);
-
-        tooltip.addPara(
-                Moci_TextLoader.getText(TEXT_ID, "description.defense_main"),
-                pad,
-                h,
-                Moci_TextLoader.getHighlights(TEXT_ID, "description.defense_main_highlights").toArray(new String[0])
+                data.hullmods.Moci_HullmodTooltip.text(TEXT_ID,  "tooltip.intro",
+                        "作为重型特装作战单位， %s 的防护结构与控制体系与常规星舰截然不同。"),
+                pad, h,
+                data.hullmods.Moci_HullmodTooltip.text(TEXT_ID, "tooltip.intro_hl", "机动装甲(MA)")
         );
 
         tooltip.addPara(
-                Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.weapon_engine_damage",
-                        Moci_TextLoader.mapOf("weapon_engine_damage", String.valueOf((int) (WEAPON_ENGINE_DAMAGE_REDUCTION * 100f)))),
-                pad,
-                good,
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.weapon_engine_damage_highlights",
-                        Moci_TextLoader.mapOf("weapon_engine_damage", String.valueOf((int) (WEAPON_ENGINE_DAMAGE_REDUCTION * 100f)))).toArray(new String[0])
+                data.hullmods.Moci_HullmodTooltip.text(TEXT_ID,  "tooltip.stat_damage_reduction",
+                        "武器与引擎受到的伤害降低 %s ，受到的 %s 伤害降低 %s 。"),
+                opad, new Color[]{good, h, good},
+                (int) (WEAPON_ENGINE_DAMAGE_REDUCTION * 100f) + "%",
+                "EMP",
+                (int) (EMP_DAMAGE_REDUCTION * 100f) + "%"
         );
 
         tooltip.addPara(
-                Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.emp_damage",
-                        Moci_TextLoader.mapOf("emp_damage", String.valueOf((int) (EMP_DAMAGE_REDUCTION * 100f)))),
-                pad,
-                good,
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.emp_damage_highlights",
-                        Moci_TextLoader.mapOf("emp_damage", String.valueOf((int) (EMP_DAMAGE_REDUCTION * 100f)))).toArray(new String[0])
-        );
-
-        tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.flux_heading"),
-                com.fs.starfarer.api.ui.Alignment.MID, pad);
-
-        tooltip.addPara(
-                Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.hard_flux",
-                        Moci_TextLoader.mapOf("hard_flux", String.valueOf((int) HARD_FLUX_DISSIPATION))),
-                pad,
-                new Color[]{good, h},
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.hard_flux_highlights",
-                        Moci_TextLoader.mapOf("hard_flux", String.valueOf((int) HARD_FLUX_DISSIPATION))).toArray(new String[0])
+                data.hullmods.Moci_HullmodTooltip.text(TEXT_ID,  "tooltip.stat_sensor",
+                        "传感器信号特征降低 %s ，战场视野范围扩大 %s 。"),
+                pad, new Color[]{good, good},
+                (int) ((1f - SENSOR_PROFILE_MULT) * 100f) + "%",
+                (int) SIGHT_RANGE_BONUS + "%"
         );
 
         tooltip.addPara(
-                Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.vent_penalty",
-                        Moci_TextLoader.mapOf("vent_penalty", String.valueOf((int) ((1f - VENT_RATE_MULT) * 100f)))),
-                pad,
-                bad,
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.vent_penalty_highlights",
-                        Moci_TextLoader.mapOf("vent_penalty", String.valueOf((int) ((1f - VENT_RATE_MULT) * 100f)))).toArray(new String[0])
+                data.hullmods.Moci_HullmodTooltip.text(TEXT_ID,  "tooltip.stat_vent",
+                        "主动排散幅能速度降低 %s 。"),
+                pad, bad,
+                (int) ((1f - VENT_RATE_MULT) * 100f) + "%"
         );
 
-        tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.sensor_heading"),
-                com.fs.starfarer.api.ui.Alignment.MID, pad);
+        tooltip.addSectionHeading(
+                data.hullmods.Moci_HullmodTooltip.text(TEXT_ID, "tooltip.heading_special", "特殊规则"),
+                com.fs.starfarer.api.ui.Alignment.MID, opad);
 
         tooltip.addPara(
-                Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.sensor_profile",
-                        Moci_TextLoader.mapOf("sensor_profile", String.valueOf((int) ((1f - SENSOR_PROFILE_MULT) * 100f)))),
-                pad,
-                good,
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.sensor_profile_highlights",
-                        Moci_TextLoader.mapOf("sensor_profile", String.valueOf((int) ((1f - SENSOR_PROFILE_MULT) * 100f)))).toArray(new String[0])
+                data.hullmods.Moci_HullmodTooltip.text(TEXT_ID,  "tooltip.effect_hard_flux",
+                        "%s 展开护盾期间，仍可以正常速率的 %s 排散 %s 。"),
+                pad, new Color[]{h, good, h},
+                "#", (int) HARD_FLUX_DISSIPATION + "%", "硬幅能"
         );
 
         tooltip.addPara(
-                Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.sight_range",
-                        Moci_TextLoader.mapOf("sight_range", String.valueOf((int) SIGHT_RANGE_BONUS))),
-                pad,
-                good,
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.sight_range_highlights",
-                        Moci_TextLoader.mapOf("sight_range", String.valueOf((int) SIGHT_RANGE_BONUS))).toArray(new String[0])
-        );
-
-        tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.traits_heading"),
-                com.fs.starfarer.api.ui.Alignment.MID, pad);
-
-        tooltip.addPara(
-                Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.no_officer_cr",
-                        Moci_TextLoader.mapOf("no_officer_cr", String.valueOf((int) (NO_OFFICER_CR_PENALTY * 100f)))),
-                pad,
-                bad,
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.no_officer_cr_highlights",
-                        Moci_TextLoader.mapOf("no_officer_cr", String.valueOf((int) (NO_OFFICER_CR_PENALTY * 100f)))).toArray(new String[0])
+                data.hullmods.Moci_HullmodTooltip.text(TEXT_ID,  "tooltip.effect_blast_collision",
+                        "%s 大幅降低受到的舰船 %s 与 %s 伤害。"),
+                pad, new Color[]{h, h, h},
+                "#", Moci_HullmodTooltip.text("Moci_MobileArmour", "tooltip.t01", "殉爆"), "碰撞"
         );
 
         tooltip.addPara(
-                Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.no_officer_crew",
-                        Moci_TextLoader.mapOf("no_officer_crew", String.valueOf((int) (NO_OFFICER_CREW_PENALTY * 100f)))),
-                pad,
-                bad,
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.no_officer_crew_highlights",
-                        Moci_TextLoader.mapOf("no_officer_crew", String.valueOf((int) (NO_OFFICER_CREW_PENALTY * 100f)))).toArray(new String[0])
+                data.hullmods.Moci_HullmodTooltip.text(TEXT_ID,  "tooltip.effect_no_officer",
+                        "%s 无军官驾驶时，最大战备(CR)降低 %s ，最低船员需求变为 %s 。"),
+                pad, new Color[]{h, bad, bad},
+                "#",
+                (int) (NO_OFFICER_CR_PENALTY * 100f) + "%",
+                (int) NO_OFFICER_CREW_PENALTY + "倍"
         );
     }
 } 

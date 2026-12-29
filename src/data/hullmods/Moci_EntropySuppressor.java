@@ -43,10 +43,10 @@ public class Moci_EntropySuppressor extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("通过对不明舰船的熵抑制器逆向工程实现的改装，在武器与引擎位置加装小型熵抑制器以快速修复战损部件。", pad);
-        tooltip.addPara("战斗中武器与引擎修复时间缩短 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_entropy_suppressor", "tooltip.t01", "通过对不明舰船的熵抑制器逆向工程实现的改装，在武器与引擎位置加装小型熵抑制器以快速修复战损部件。"), pad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_entropy_suppressor", "tooltip.t02", "战斗中武器与引擎修复时间缩短 %s 。"),
                 opad, good, Math.round(WEAPON_RECOVERY_BONUS * 100f) + "%");
-        tooltip.addPara("舰体装甲值降低 %s ，幅能容量上限降低 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_entropy_suppressor", "tooltip.t03", "舰体装甲值降低 %s ，幅能容量上限降低 %s 。"),
                 pad, new Color[]{bad, bad},
                 Math.round((1f - ARMOR_MULT) * 100f) + "%",
                 Math.round((1f - FLUX_CAPACITY_MULT) * 100f) + "%");

@@ -87,11 +87,11 @@ public class Moci_AutoFighter extends BaseHullMod {
 		float opad = Moci_HullmodTooltip.OPAD;
 		Color hl = Misc.getHighlightColor();
 
-		tooltip.addPara("高度集成化的 AI 系统可对搭载的舰载机进行精细操控，大幅提升舰载机联队的作战能力。", pad);
-		tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-		tooltip.addPara("%s 所有舰载机改装为 %s ，战损不再造成 %s 。",
-				pad, new Color[]{hl, hl, hl}, "#", "自动AI战机", "船员伤亡");
-		tooltip.addPara("%s 每架舰载机搭载一枚 %s 。",
-				pad, new Color[]{hl, hl}, "#", "伽马AI核心");
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_autofighter", "tooltip.t01", "高度集成化的 AI 系统可对搭载的舰载机进行精细操控，大幅提升舰载机联队的作战能力。"), pad);
+		tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_autofighter", "tooltip.t02", "特殊效果"), Alignment.MID, opad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_autofighter", "tooltip.t03", "%s 所有舰载机改装为 %s ，战损不再造成 %s 。"),
+				pad, new Color[]{hl, hl, hl},  "#", Moci_HullmodTooltip.text("Moci_autofighter", "tooltip.t04", "自动AI战机"), Moci_HullmodTooltip.text("Moci_autofighter", "tooltip.t05", "船员伤亡"));
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_autofighter", "tooltip.t06", "%s 每架舰载机搭载一枚 %s 。"),
+				pad, new Color[]{hl, hl},  "#", Moci_HullmodTooltip.text("Moci_autofighter", "tooltip.t07", "伽马AI核心"));
 	}
 }

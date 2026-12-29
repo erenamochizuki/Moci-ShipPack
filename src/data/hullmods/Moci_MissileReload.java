@@ -56,16 +56,23 @@ public class Moci_MissileReload extends BaseHullMod {
     }
 
     @Override
+    public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
-        float pad = 10f;
-        float opad = 5f;
+        float pad = Moci_HullmodTooltip.PAD;
+        float opad = Moci_HullmodTooltip.OPAD;
         Color highlight = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
-        tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.warning_heading"),
-                new Color(255,150,150,255), //文字颜色
-                new Color(200,0,0,150), //背景颜色
-                Alignment.MID, // 文字位置
-                opad); // 与其他元素之间的间距
+
+        tooltip.addPara(Moci_HullmodTooltip.text(TEXT_ID,  "tooltip.intro",
+                "释放纳米拆解虫群回收战场残骸，在参与摧毁敌舰后即时为本舰导弹发射器补充备弹。"), pad);
+
+        Moci_HullmodTooltip.addWarningHeading(tooltip,
+                Moci_TextLoader.getText(TEXT_ID, "description.warning_heading", "注意"), opad);
 
         tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.warning_main"),
                 pad, highlight,
@@ -73,10 +80,10 @@ public class Moci_MissileReload extends BaseHullMod {
         // 添加分段标题
         tooltip.addSectionHeading(Moci_TextLoader.getText(TEXT_ID, "description.mechanism_heading"), Alignment.MID, opad);
         tooltip.addPara(
-                Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.mechanism_main",
+                Moci_TextLoader.getTextWithReplacements(TEXT_ID,  "description.mechanism_main",
                         Moci_TextLoader.mapOf("kill_timeout", String.valueOf((int) KILL_TIMEOUT))),
-                opad, highlight,
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.mechanism_main_highlights",
+                pad, highlight,
+                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID,  "description.mechanism_main_highlights",
                         Moci_TextLoader.mapOf("kill_timeout", String.valueOf((int) KILL_TIMEOUT))).toArray(new String[0])
         );
 
@@ -89,20 +96,24 @@ public class Moci_MissileReload extends BaseHullMod {
                 Moci_TextLoader.getText(TEXT_ID, "description.table_replenish_ratio"), 0.6f);
 
         // 添加表格行
-        tooltip.addRow(highlight, Moci_TextLoader.getText(TEXT_ID, "description.table_frigate"), "" + (int)(AMMO_REPLENISH.get(HullSize.FRIGATE)*100) + "%");
-        tooltip.addRow(highlight, Moci_TextLoader.getText(TEXT_ID, "description.table_destroyer"), "" + (int)(AMMO_REPLENISH.get(HullSize.DESTROYER)*100) + "%");
-        tooltip.addRow(highlight, Moci_TextLoader.getText(TEXT_ID, "description.table_cruiser"), "" + (int)(AMMO_REPLENISH.get(HullSize.CRUISER)*100) + "%");
-        tooltip.addRow(highlight, Moci_TextLoader.getText(TEXT_ID, "description.table_capital"), "" + (int)(AMMO_REPLENISH.get(HullSize.CAPITAL_SHIP)*100) + "%");
+        tooltip.addRow(Alignment.MID, highlight, Moci_TextLoader.getText(TEXT_ID, "description.table_frigate"),
+                Alignment.MID, good, "+" + (int)(AMMO_REPLENISH.get(HullSize.FRIGATE)*100) + "%");
+        tooltip.addRow(Alignment.MID, highlight, Moci_TextLoader.getText(TEXT_ID, "description.table_destroyer"),
+                Alignment.MID, good, "+" + (int)(AMMO_REPLENISH.get(HullSize.DESTROYER)*100) + "%");
+        tooltip.addRow(Alignment.MID, highlight, Moci_TextLoader.getText(TEXT_ID, "description.table_cruiser"),
+                Alignment.MID, good, "+" + (int)(AMMO_REPLENISH.get(HullSize.CRUISER)*100) + "%");
+        tooltip.addRow(Alignment.MID, highlight, Moci_TextLoader.getText(TEXT_ID, "description.table_capital"),
+                Alignment.MID, good, "+" + (int)(AMMO_REPLENISH.get(HullSize.CAPITAL_SHIP)*100) + "%");
 
         tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD); // 结束表格
 
         // 添加其他说明
-        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.effect_limited"), Moci_HullmodTooltip.OPAD, highlight, "#");
+        tooltip.addPara(Moci_TextLoader.getText(TEXT_ID, "description.effect_limited"), opad, highlight,  "#");
         tooltip.addPara(
-                Moci_TextLoader.getTextWithReplacements(TEXT_ID, "description.repair_penalty",
+                Moci_TextLoader.getTextWithReplacements(TEXT_ID,  "description.repair_penalty",
                         Moci_TextLoader.mapOf("repair_penalty", String.valueOf(Math.round((REPAIR_TIME_MULT - 1f) * 100f)))),
-                Moci_HullmodTooltip.PAD, new Color[]{highlight, bad},
-                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID, "description.repair_penalty_highlights",
+                pad, new Color[]{highlight, bad},
+                Moci_TextLoader.getHighlightsWithReplacements(TEXT_ID,  "description.repair_penalty_highlights",
                         Moci_TextLoader.mapOf("repair_penalty", String.valueOf(Math.round((REPAIR_TIME_MULT - 1f) * 100f)))).toArray(new String[0]));
     }
 

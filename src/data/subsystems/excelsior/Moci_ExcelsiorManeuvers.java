@@ -28,8 +28,8 @@ import static data.subsystems.excelsior.Moci_ExcelsiorPose.Clip;
 public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
     private static final String KEY = "moci.excelsior.flight";
     private static final int SIGHT_BONUS = 2000;
-    private static final String ROLL_NAME = "桶滚";
-    private static final String TURN_NAME = "响尾蛇机动";
+    private static final String ROLL_NAME = Moci_HullmodTooltip.text("Moci_excelsior_maneuvers", "tooltip.roll_name", "桶滚");
+    private static final String TURN_NAME = Moci_HullmodTooltip.text("Moci_excelsior_maneuvers", "tooltip.turn_name", "响尾蛇机动");
     private static final int ROLL_SECONDS = 1, ROLL_COOLDOWN = 6, TURN_COOLDOWN = 5;
     private static final float TURN_SECONDS = 1.25f;
     // Refit formats the CSV with String.format. Percent signs belong in the arguments.
@@ -63,10 +63,10 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("战场视野半径增加 %s 点。", pad, good, String.valueOf(SIGHT_BONUS));
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_excelsior_maneuvers", "tooltip.t01", "战场视野半径增加 %s 点。"), pad, good, String.valueOf(SIGHT_BONUS));
 
-        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-        tooltip.addPara("%s 提供 %s 个特殊的 %s 。", 5f, new Color[]{hl, hl, hl}, "#", "2", "子系统");
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_excelsior_maneuvers", "tooltip.t02", "特殊效果"), Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_excelsior_maneuvers", "tooltip.t03", "%s 提供 %s 个特殊的 %s 。"), 5f, new Color[]{hl, hl, hl},  "#",  "2", Moci_HullmodTooltip.text("Moci_excelsior_maneuvers", "tooltip.t04", "子系统"));
         Moci_HullmodTooltip.beginTable(tooltip, width,
                 "机动", 0.28f,
                 "持续", 0.17f,
@@ -75,14 +75,14 @@ public final class Moci_ExcelsiorManeuvers extends BaseHullMod {
         tooltip.addRow(Alignment.MID, hl, ROLL_NAME,
                 Alignment.MID, hl, ROLL_SECONDS + "秒",
                 Alignment.MID, hl, ROLL_COOLDOWN + "秒",
-                Alignment.MID, good, "无视碰撞体积");
+                Alignment.MID, good, Moci_HullmodTooltip.text("Moci_excelsior_maneuvers", "tooltip.t05", "无视碰撞体积"));
         tooltip.addRow(Alignment.MID, hl, TURN_NAME,
                 Alignment.MID, hl, TURN_SECONDS + "秒",
                 Alignment.MID, hl, TURN_COOLDOWN + "秒",
-                Alignment.MID, good, "快速掉头180°");
+                Alignment.MID, good, Moci_HullmodTooltip.text("Moci_excelsior_maneuvers", "tooltip.t06", "快速掉头180°"));
         tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
 
-        tooltip.addPara("%s %s 期间 %s 。", opad, new Color[]{hl, hl, bad}, "#", TURN_NAME, "无法开火");
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_excelsior_maneuvers", "tooltip.t07", "%s %s 期间 %s 。"), opad, new Color[]{hl, hl, bad},  "#", TURN_NAME, Moci_HullmodTooltip.text("Moci_excelsior_maneuvers", "tooltip.t08", "无法开火"));
     }
 
     public static void load() throws IOException, JSONException {

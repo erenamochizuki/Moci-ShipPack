@@ -219,29 +219,29 @@ public class Moci_EnergyWeaponCountRangefinder extends BaseHullMod {
 		Color gray = Misc.getGrayColor();
 
 		int[] weaponCounts = countEnergyWeapons(ship);
-		tooltip.addPara("联动校准不同尺寸 %s 的测距仪以提高基础射程，但武器过多时协同效果会变差(不含点防武器)。", pad, hl, "能量武器");
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_energyweaponcountrangefinder", "tooltip.t01", "联动校准不同尺寸 %s 的测距仪以提高基础射程，但武器过多时协同效果会变差(不含点防武器)。"), pad, hl, Moci_HullmodTooltip.text("Moci_energyweaponcountrangefinder", "tooltip.t02", "能量武器"));
 
-		tooltip.addSectionHeading("跨尺寸射程协同", Alignment.MID, opad);
+		tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_energyweaponcountrangefinder", "tooltip.t03", "跨尺寸射程协同"), Alignment.MID, opad);
 		Moci_HullmodTooltip.beginTable(tooltip, width,
 				"协同来源", 0.22f,
 				"受加成目标", 0.30f,
 				"基础射程", 0.24f,
 				"超额递减", 0.24f);
-		tooltip.addRow(Alignment.MID, hl, "大型能量", Alignment.MID, hl, "中/小型",
+		tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_energyweaponcountrangefinder", "tooltip.t04", "大型能量"), Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_energyweaponcountrangefinder", "tooltip.t05", "中/小型"),
 				Alignment.MID, good, "+" + (int) LARGE_TO_MEDIUM_BASE,
 				Alignment.MID, bad, "-" + (int) LARGE_DIMINISH_RATE + "/门");
-		tooltip.addRow(Alignment.MID, hl, "中型能量", Alignment.MID, hl, "大型 / 小型",
+		tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_energyweaponcountrangefinder", "tooltip.t06", "中型能量"), Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_energyweaponcountrangefinder", "tooltip.t07", "大型 / 小型"),
 				Alignment.MID, good, "+" + (int) MEDIUM_TO_LARGE_BASE + "/+" + (int) MEDIUM_TO_SMALL_BASE,
 				Alignment.MID, bad, "-" + (int) MEDIUM_DIMINISH_RATE + "/门");
-		tooltip.addRow(Alignment.MID, hl, "小型能量", Alignment.MID, hl, "大/中型",
+		tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_energyweaponcountrangefinder", "tooltip.t08", "小型能量"), Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_energyweaponcountrangefinder", "tooltip.t09", "大/中型"),
 				Alignment.MID, good, "+" + (int) SMALL_TO_LARGE_BASE,
 				Alignment.MID, bad, "-" + (int) SMALL_DIMINISH_RATE + "/门");
 		tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
-		tooltip.addPara("%s 每种尺寸首门提供满额基础加成，同尺寸每多装 1 门按上表递减(最低为 0 )。",
-				opad, new Color[]{hl}, "#");
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_energyweaponcountrangefinder", "tooltip.t10", "%s 每种尺寸首门提供满额基础加成，同尺寸每多装 1 门按上表递减(最低为 0 )。"),
+				opad, new Color[]{hl},  "#");
 
 		if (ship != null) {
-			tooltip.addSectionHeading("当前装配实测", Alignment.MID, opad);
+			tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_energyweaponcountrangefinder", "tooltip.t11", "当前装配实测"), Alignment.MID, opad);
 			if (weaponCounts[0] + weaponCounts[1] + weaponCounts[2] > 0) {
 				int largeBonus = 0;
 				int mediumBonus = 0;
@@ -257,22 +257,22 @@ public class Moci_EnergyWeaponCountRangefinder extends BaseHullMod {
 						"武器尺寸", 0.34f,
 						"有效数量", 0.33f,
 						"基础射程加成", 0.33f);
-				tooltip.addRow(Alignment.MID, hl, "大型能量", Alignment.MID, hl, weaponCounts[0] + "门",
+				tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_energyweaponcountrangefinder", "tooltip.t04", "大型能量"), Alignment.MID, hl, weaponCounts[0] + "门",
 						Alignment.MID, largeBonus > 0 ? good : gray, "+" + largeBonus);
-				tooltip.addRow(Alignment.MID, hl, "中型能量", Alignment.MID, hl, weaponCounts[1] + "门",
+				tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_energyweaponcountrangefinder", "tooltip.t06", "中型能量"), Alignment.MID, hl, weaponCounts[1] + "门",
 						Alignment.MID, mediumBonus > 0 ? good : gray, "+" + mediumBonus);
-				tooltip.addRow(Alignment.MID, hl, "小型能量", Alignment.MID, hl, weaponCounts[2] + "门",
+				tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_energyweaponcountrangefinder", "tooltip.t08", "小型能量"), Alignment.MID, hl, weaponCounts[2] + "门",
 						Alignment.MID, smallBonus > 0 ? good : gray, "+" + smallBonus);
 				tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
 			} else {
-				tooltip.addPara("%s 当前未装配可参与协同的非点防能量武器。", pad, new Color[]{hl}, "#");
+				tooltip.addPara(Moci_HullmodTooltip.text("Moci_energyweaponcountrangefinder", "tooltip.t12", "%s 当前未装配可参与协同的非点防能量武器。"), pad, new Color[]{hl},  "#");
 			}
 		}
 
-		tooltip.addSectionHeading("适用限制", Alignment.MID, opad);
-		tooltip.addPara("%s 无法安装于 %s 。",
-				pad, new Color[]{hl, hl}, "#", "主力舰");
-		tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl}, "#", "不兼容",
+		tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_energyweaponcountrangefinder", "tooltip.t13", "适用限制"), Alignment.MID, opad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_energyweaponcountrangefinder", "tooltip.t14", "%s 无法安装于 %s 。"),
+				pad, new Color[]{hl, hl},  "#", Moci_HullmodTooltip.text("Moci_energyweaponcountrangefinder", "tooltip.t15", "主力舰"));
+		tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl},  "#", Moci_HullmodTooltip.text("Moci_energyweaponcountrangefinder", "tooltip.t16", "不兼容"),
 				Moci_HullmodTooltip.getModName("Moci_ballisticweaponcountrangefinder", "实弹武器协调系统"));
 	}
 	
@@ -301,7 +301,7 @@ public class Moci_EnergyWeaponCountRangefinder extends BaseHullMod {
 	public String getUnapplicableReason(ShipAPI ship) {
 		// 检查是否已安装实弹版本
 		if (ship != null && ship.getVariant().hasHullMod("Moci_ballisticweaponcountrangefinder")) {
-			return "无法与" + Moci_HullmodTooltip.getModName("Moci_ballisticweaponcountrangefinder", "实弹武器协调系统") + "同时安装";
+			return String.format(Moci_HullmodTooltip.text("Moci_energyweaponcountrangefinder", "tooltip.unapplicable_conflict", "无法与 %s 同时安装"), Moci_HullmodTooltip.getModName("Moci_ballisticweaponcountrangefinder", "实弹武器协调系统"));
 		}
         
 		if (ship != null && 

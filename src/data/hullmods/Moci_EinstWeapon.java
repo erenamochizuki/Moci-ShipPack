@@ -158,14 +158,14 @@ public class Moci_EinstWeapon extends BaseHullMod {
         Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
 
-        tooltip.addPara("机体经历了某种未知改造，表现出类似生物性质的特征，受损的装甲与结构会随时间缓缓回复。", pad);
-        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-        tooltip.addPara("%s 战斗中每秒自动修复 %s 最大结构值与 %s 装甲。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_EinstWeapon", "tooltip.t01", "机体经历了某种未知改造，表现出类似生物性质的特征，受损的装甲与结构会随时间缓缓回复。"), pad);
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_EinstWeapon", "tooltip.t02", "特殊效果"), Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_EinstWeapon", "tooltip.t03", "%s 战斗中每秒自动修复 %s 最大结构值与 %s 装甲。"),
                 pad, new Color[]{hl, good, good},
                 "#",
                 String.format("%.1f%%", HULL_REPAIR_RATE),
                 String.format("%.1f%%", ARMOR_REPAIR_RATE));
-        tooltip.addPara("%s 舰船战损后 %s 可打捞回收。", pad, new Color[]{hl, good}, "#", "必定");
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_EinstWeapon", "tooltip.t04", "%s 舰船战损后 %s 可打捞回收。"), pad, new Color[]{hl, good},  "#", Moci_HullmodTooltip.text("Moci_EinstWeapon", "tooltip.t05", "必定"));
     }
 
     @Override

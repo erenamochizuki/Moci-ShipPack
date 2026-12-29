@@ -109,15 +109,15 @@ public class Moci_Yamato_hullmod2 extends BaseHullMod {
         boolean sMod = ship != null && isSMod(ship);
         int dmg = sMod ? WEAPON_DAMAGE_INCREASE_S : WEAPON_DAMAGE_INCREASE;
 
-        tooltip.addPara("波动引擎的核心能够将卷曲为卡拉比-丘流形态的紧密高维度展开，在此过程中释放出庞大的能量与超光速粒子，直接向推进系统与武器供能。", pad);
-        tooltip.addPara("最高航速、加减速与转向加速度提高 %s ，实弹与能量武器伤害提高 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_Yamato_hullmod2", "tooltip.t01", "通过展开卷曲的高维流形释放超光速粒子流，直接向推进器与舰载武器输送高能动力。"), pad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_Yamato_hullmod2", "tooltip.t02", "最高航速、加减速与转向加速度提高 %s ，实弹与能量武器伤害提高 %s 。"),
                 opad, new Color[]{good, good}, MANEUVER_INCREASE + "%", dmg + "%");
         if (!sMod) {
-            tooltip.addPara("每月维护补给消耗增加 %s 。", pad, bad, SUPPLY_PM + "%");
+            tooltip.addPara(Moci_HullmodTooltip.text("Moci_Yamato_hullmod2", "tooltip.t03", "每月维护补给消耗增加 %s 。"), pad, bad, SUPPLY_PM + "%");
         }
-        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-        tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl}, "#", "禁用", "零幅能加速");
-        tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl}, "#", "不兼容",
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_Yamato_hullmod2", "tooltip.t04", "特殊效果"), Alignment.MID, opad);
+        tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl},  "#", Moci_HullmodTooltip.text("Moci_Yamato_hullmod2", "tooltip.t05", "禁用"), Moci_HullmodTooltip.text("Moci_Yamato_hullmod2", "tooltip.t06", "零幅能加速"));
+        tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl},  "#", Moci_HullmodTooltip.text("Moci_Yamato_hullmod2", "tooltip.t07", "不兼容"),
                 Moci_HullmodTooltip.getModName(HullMods.AUXILIARY_THRUSTERS, "辅助推进器"));
     }
 

@@ -72,6 +72,7 @@
 4. **括号统一用英文半角 `()`**
    - 中文字库中的全角括号 `（）` 左右留白过宽且容易诱发异常折行，船插说明统一写 `(CR)`、`(最少 1发 )` 等英文半角括号。
 5. **字库、文本管理与 CSV 百分号转义**
+   - **人名与星系/天体名铁律**：凡在文案中提及人物姓名或星系、行星、空间站名称，一律使用英文原名，不得翻译为中文。
    - 禁止使用游戏位图字库缺失字符（见 [CONTRIBUTING.md](../CONTRIBUTING.md) 字符规范），改动后检查 8 套字库 0 缺字。
    - `hull_mods.csv` 的 `desc` 与 `sModDesc` 列在游戏内会走 `String.format`，凡在 CSV 描述中直接写出字面量 `%`（如 `15%%`）必须双写为 `%%`，否则悬停船插会直接报 `UnknownFormatConversionException`！
    - 新增或大改多段说明时，优先将文案集中维护在 `MociShipPack/data/config/Moci_Hullmod_Texts/Moci_Hullmod_Texts.json` 并通过 `Moci_TextLoader` 读取。

@@ -32,7 +32,9 @@ public final class XiAgilityHullmod extends BaseHullMod {
         stat.modifyFlat(MODIFIER,Math.max(0f,target-stat.getBaseValue()));
     }
     @Override public boolean isApplicableToShip(ShipAPI ship) { return false; }
-    @Override public String getUnapplicableReason(ShipAPI ship) { return "仅为柯西精神力武装型的固定内置机动组件"; }
+    @Override public String getUnapplicableReason(ShipAPI ship) {
+        return Moci_HullmodTooltip.text("Moci_RX_105_high_mobility", "tooltip.unapplicable", "仅为柯西精神力武装型的固定内置机动底盘");
+    }
     @Override public boolean shouldAddDescriptionToTooltip(ShipAPI.HullSize size, ShipAPI ship, boolean forSpec) {
         return false;
     }
@@ -43,17 +45,17 @@ public final class XiAgilityHullmod extends BaseHullMod {
         Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
 
-        tooltip.addPara("柯西精神力武装型专属高机动底盘，兼容其余船插与军官技能加成。", pad);
-        tooltip.addSectionHeading("底盘与米飞机动", Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_RX_105_high_mobility", "tooltip.t01", "柯西精神力武装型专属高机动底盘，兼容其余船插与军官技能加成。"), pad);
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_RX_105_high_mobility", "tooltip.t02", "机动与装配特性"), Alignment.MID, opad);
         Moci_HullmodTooltip.beginTable(tooltip, width,
                 "机动参数", 0.34f,
-                "基础基准", 0.32f,
-                "米飞开启", 0.34f);
-        tooltip.addRow(Alignment.MID, hl, "最高航速", Alignment.MID, hl, "220", Alignment.MID, good, "+220(440)");
-        tooltip.addRow(Alignment.MID, hl, "加速 / 减速", Alignment.MID, hl, "260 / 360", Alignment.MID, good, "3.2倍 / 3.6倍");
-        tooltip.addRow(Alignment.MID, hl, "转速 / 转向", Alignment.MID, hl, "80°/秒 / 240", Alignment.MID, good, "+95 / 3.6倍");
+                "常规基准", 0.32f,
+                "米氏飞行激活", 0.34f);
+        tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_RX_105_high_mobility", "tooltip.t03", "最高航速"), Alignment.MID, hl,  "220", Alignment.MID, good,  "+220(440)");
+        tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_RX_105_high_mobility", "tooltip.t04", "加速 / 减速"), Alignment.MID, hl,  "260 / 360", Alignment.MID, good, Moci_HullmodTooltip.text("Moci_RX_105_high_mobility", "tooltip.t05", "3.2倍 / 3.6倍"));
+        tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_RX_105_high_mobility", "tooltip.t06", "转速 / 转向"), Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_RX_105_high_mobility", "tooltip.t07", "80°/秒 / 240"), Alignment.MID, good, Moci_HullmodTooltip.text("Moci_RX_105_high_mobility", "tooltip.t08", "+95 / 3.6倍"));
         tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
-        tooltip.addPara("%s 装配点 %s ，框架散热口与电容上限各提高 %s 至 %s 。",
-                opad, new Color[]{hl, hl, good, good}, "#", "120", "20", "40");
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_RX_105_high_mobility", "tooltip.t09", "%s 机体基础装配点容量为 %s ，幅能耗散通道与幅能电容上限各增加 %s (上限 %s )。"),
+                opad, new Color[]{hl, hl, good, good},  "#",  "120",  "20",  "40");
     }
 }

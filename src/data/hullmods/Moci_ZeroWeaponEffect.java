@@ -45,11 +45,11 @@ public class Moci_ZeroWeaponEffect extends BaseHullMod {
         Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
 
-        tooltip.addPara("所有实弹、能量与导弹武器射速提高 %s 。", pad, good, (int) WEAPON_BONUS + "%");
-        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-        tooltip.addPara("%s 基础射程不足 %s 的武器提升至 %s 。",
-                pad, new Color[]{hl, hl, good}, "#", String.valueOf((int) MIN_WEAPON_RANGE), String.valueOf((int) MIN_WEAPON_RANGE));
-        tooltip.addPara("%s 战斗中具备 %s 碰撞判定，可穿越友方常规舰船。", pad, new Color[]{hl, hl}, "#", "战机级");
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_ZeroWeaponEffect", "tooltip.t01", "所有实弹、能量与导弹武器射速提高 %s 。"), pad, good, (int) WEAPON_BONUS + "%");
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_ZeroWeaponEffect", "tooltip.t02", "特殊效果"), Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_ZeroWeaponEffect", "tooltip.t03", "%s 基础射程不足 %s 的武器提升至 %s 。"),
+                pad, new Color[]{hl, hl, good},  "#", String.valueOf((int) MIN_WEAPON_RANGE), String.valueOf((int) MIN_WEAPON_RANGE));
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_ZeroWeaponEffect", "tooltip.t04", "%s 战斗中具备 %s 碰撞判定，可穿越友方常规舰船。"), pad, new Color[]{hl, hl},  "#", Moci_HullmodTooltip.text("Moci_ZeroWeaponEffect", "tooltip.t05", "战机级"));
     }
 
     @Override

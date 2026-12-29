@@ -271,15 +271,15 @@ public class Moci_VolatileAmmunition extends BaseHullMod {
         Color hl = Misc.getHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("这艘舰船原本的炮塔被强行改装成了导弹发射器，不兼容的改装带来了严重的安全隐患——但对于卢德左径分子来说，这也许正是他们所需要的。", pad);
-        Moci_HullmodTooltip.addWarningHeading(tooltip, "殉爆风险", opad);
-        tooltip.addPara("%s 结构单次受超过 %s 伤害时，有 %s 几率引爆最近导弹武器。",
-                pad, new Color[]{hl, hl, bad}, "#", "" + (int) DAMAGE_THRESHOLD, (int) (EXPLOSION_CHANCE * 100f) + "%");
-        tooltip.addPara("%s 导弹殉爆造成该武器 %s 高爆伤害，并可能引发连锁反应。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_VolatileAmmunition", "tooltip.t01", "这艘舰船原本的炮塔被强行改装成了导弹发射器，不兼容的改装带来了严重的安全隐患——但对于卢德左径分子来说，这也许正是他们所需要的。"), pad);
+        Moci_HullmodTooltip.addWarningHeading(tooltip, Moci_HullmodTooltip.text("Moci_VolatileAmmunition", "tooltip.t02", "殉爆风险"), opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_VolatileAmmunition", "tooltip.t03", "%s 结构单次受超过 %s 伤害时，有 %s 几率引爆最近导弹武器。"),
+                pad, new Color[]{hl, hl, bad},  "#", "" + (int) DAMAGE_THRESHOLD, (int) (EXPLOSION_CHANCE * 100f) + "%");
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_VolatileAmmunition", "tooltip.t04", "%s 导弹殉爆造成该武器 %s 高爆伤害，并可能引发连锁反应。"),
                 pad, new Color[]{hl, bad},
                 "#",
                 (int) (MISSILE_EXPLOSION_DAMAGE_RATIO * 100f) + "%");
-        tooltip.addPara("%s 舰船殉爆伤害提高 %s ，殉爆范围扩大 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_VolatileAmmunition", "tooltip.t05", "%s 舰船殉爆伤害提高 %s ，殉爆范围扩大 %s 。"),
                 pad, new Color[]{hl, bad, bad},
                 "#",
                 (int) ((DAMAGE_MULT - 1f) * 100f) + "%",

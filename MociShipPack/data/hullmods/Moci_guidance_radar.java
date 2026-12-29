@@ -50,12 +50,12 @@ public class Moci_guidance_radar extends BaseHullMod {
 		Color hl = Misc.getHighlightColor();
 		Color good = Misc.getPositiveHighlightColor();
 
-		tooltip.addPara("大型高精度导弹制导雷达阵列，同步拓展战场侦察能力与导弹引导精度。", pad);
-		tooltip.addPara("探测强度提高 %s ，战场视野范围扩大 %s 。",
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_guidance_radar", "tooltip.t01", "大型高精度导弹制导雷达阵列，同步拓展战场侦察能力与导弹引导精度。"), pad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_guidance_radar", "tooltip.t02", "探测强度提高 %s ，战场视野范围扩大 %s 。"),
 				opad, new Color[]{good, good},
 				String.valueOf(10 * Math.round(RANGE_BONUS)),
 				String.valueOf(10 * Math.round(RANGE_BONUS)));
-		tooltip.addPara("导弹射程与机动性提高 %s ，导弹伤害提高 %s 。",
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_guidance_radar", "tooltip.t03", "导弹射程与机动性提高 %s ，导弹伤害提高 %s 。"),
 				pad, new Color[]{good, good},
 				Math.round(SPEED_BONUS) + "%",
 				Math.round(DAMAGE_BONUS) + "%");

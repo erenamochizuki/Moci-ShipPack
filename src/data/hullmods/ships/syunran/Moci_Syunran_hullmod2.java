@@ -73,14 +73,14 @@ public class Moci_Syunran_hullmod2 extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("战略性撤退后的春兰陷落于时间裂隙中，船员们凭借着强大的意志再次启动了波动跃迁。在跃迁与时间裂隙的作用下，春兰的舰体受到了来自波动引擎的巨大强化。", pad);
-        tooltip.addPara("船体结构值提高 %s ，结构受损造成的船员伤亡降低 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_Syunran_hullmod2", "tooltip.t01", "脱离时间裂隙时的超负荷波动跃迁重塑了主龙骨分子结构，令舰体异常坚韧。"), pad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_Syunran_hullmod2", "tooltip.t02", "船体结构值提高 %s ，结构受损造成的船员伤亡降低 %s 。"),
                 opad, new Color[]{good, good}, (int) REINFORCED_HULL_BONUS + "%", (int) CASUALTY_REDUCTION + "%");
-        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-        tooltip.addPara("%s 战损后不会解体且 %s 可打捞。",
-                pad, new Color[]{hl, good}, "#", "必定");
-        tooltip.addPara("%s %s %s 和 %s 。",
-                pad, new Color[]{hl, bad, hl, hl}, "#", "不兼容",
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_Syunran_hullmod2", "tooltip.t03", "特殊效果"), Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_Syunran_hullmod2", "tooltip.t04", "%s 战损后不会解体且 %s 可打捞。"),
+                pad, new Color[]{hl, good},  "#", Moci_HullmodTooltip.text("Moci_Syunran_hullmod2", "tooltip.t05", "必定"));
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_Syunran_hullmod2", "tooltip.t06", "%s %s %s 和 %s 。"),
+                pad, new Color[]{hl, bad, hl, hl},  "#", Moci_HullmodTooltip.text("Moci_Syunran_hullmod2", "tooltip.t07", "不兼容"),
                 Moci_HullmodTooltip.getModName(HullMods.REINFORCEDHULL, "强化舱壁"),
                 Moci_HullmodTooltip.getModName(HullMods.BLAST_DOORS, "防爆气密门"));
     }
@@ -96,10 +96,10 @@ public class Moci_Syunran_hullmod2 extends BaseHullMod {
         // 检查是否与冲突的船插同时存在
         if (ship != null && ship.getVariant() != null) {
             if (ship.getVariant().hasHullMod(HullMods.REINFORCEDHULL)) {
-                return "无法与" + Moci_HullmodTooltip.getModName(HullMods.REINFORCEDHULL, "强化舱壁") + "同时安装";
+                return String.format(Moci_HullmodTooltip.text("Moci_Syunran_hullmod2", "tooltip.unapplicable_conflict", "无法与 %s 同时安装"), Moci_HullmodTooltip.getModName(HullMods.REINFORCEDHULL, "强化舱壁"));
             }
             if (ship.getVariant().hasHullMod(HullMods.BLAST_DOORS)) {
-                return "无法与" + Moci_HullmodTooltip.getModName(HullMods.BLAST_DOORS, "防爆气密门") + "同时安装";
+                return String.format(Moci_HullmodTooltip.text("Moci_Syunran_hullmod2", "tooltip.unapplicable_conflict", "无法与 %s 同时安装"), Moci_HullmodTooltip.getModName(HullMods.BLAST_DOORS, "防爆气密门"));
             }
         }
         return null;

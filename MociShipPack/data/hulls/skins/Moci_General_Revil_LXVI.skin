@@ -6,7 +6,7 @@
 	"descriptionId":"Moci_General_Revil",
 	"descriptionPrefix":"六十六卫队的改装型号。",
 	"tags":["no_dealer", "no_sell"],
-	"tech":"第六十六卫队 ",
+	"tech":"第六十六卫队",
 	"fleetPoints":75,
 	"ordnancePoints":420,
 	"baseValueMult":1.55,

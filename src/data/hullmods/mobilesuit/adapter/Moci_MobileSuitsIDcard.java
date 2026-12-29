@@ -305,7 +305,7 @@ public class Moci_MobileSuitsIDcard extends data.hullmods.mobilesuit.Moci_Mobile
 		Color bad = Misc.getNegativeHighlightColor();
 
 		// 船插ID，用于从配置文件加载文本
-		String hullmodId = "Moci_MobileSuitsIDcard";
+		String hullmodId =  "Moci_MobileSuitsIDcard";
 
 		// 准备数值替换映射
 		Map<String, String> replacements = new HashMap<>();

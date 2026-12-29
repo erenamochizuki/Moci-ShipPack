@@ -68,11 +68,11 @@ public class Moci_AntiBeamCoating extends BaseLogisticsHullMod {
 		Color hl = Misc.getHighlightColor();
 		Color good = Misc.getPositiveHighlightColor();
 
-		tooltip.addPara("在舰船表面涂覆特殊抗光束涂层，使低功率光束难以造成有效伤害，并抵御恒星环境辐射。", pad);
-		tooltip.addPara("舰船受到的光束武器伤害降低 %s 。",
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_antibeamcoating", "tooltip.t01", "在舰船表面涂覆特殊抗光束涂层，使低功率光束难以造成有效伤害，并抵御恒星环境辐射。"), pad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_antibeamcoating", "tooltip.t02", "舰船受到的光束武器伤害降低 %s 。"),
 				opad, good, Math.round(BEAM_DAMAGE_MULT * 100f) + "%");
-		tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-		tooltip.addPara("%s 完全免疫 %s 与太阳风暴等恒星环境伤害。",
-				pad, new Color[]{hl, hl}, "#", "日冕");
+		tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_antibeamcoating", "tooltip.t03", "特殊效果"), Alignment.MID, opad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_antibeamcoating", "tooltip.t04", "%s %s %s 与太阳风暴等恒星环境伤害。"),
+				pad, new Color[]{hl, good, hl},  "#", Moci_HullmodTooltip.text("Moci_antibeamcoating", "tooltip.t05", "完全免疫"), Moci_HullmodTooltip.text("Moci_antibeamcoating", "tooltip.t06", "日冕"));
 	}
 }

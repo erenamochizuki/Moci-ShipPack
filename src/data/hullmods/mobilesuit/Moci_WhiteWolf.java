@@ -86,26 +86,26 @@ public class Moci_WhiteWolf extends BaseHullMod {
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
 
-		tooltip.addPara("定制化的改装让该机体不仅拥有更厚的装甲，还能在战斗中打出更为致命的重火力。", pad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_WhiteWolf", "tooltip.t01", "定制化的改装让该机体不仅拥有更厚的装甲，还能在战斗中打出更为致命的重火力。"), pad);
 
-		tooltip.addSectionHeading("王牌特化", Alignment.MID, opad);
-		tooltip.addPara("%s 装甲值提高 %s 点，总装甲值额外提高 %s 。",
-				pad, new Color[]{hl, good, good}, "#",
+		tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_WhiteWolf", "tooltip.t02", "王牌特化"), Alignment.MID, opad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_WhiteWolf", "tooltip.t03", "%s 装甲值提高 %s 点，总装甲值额外提高 %s 。"),
+				pad, new Color[]{hl, good, good},  "#",
 				String.valueOf((int) Math.round(ARMOR_FLAT_BONUS)),
 				(int) Math.round(ARMOR_PERCENT_BONUS) + "%");
-		tooltip.addPara("%s 机动性降低 %s 。",
-				pad, new Color[]{hl, bad}, "#", (int) Math.round(MANEUVER_PENALTY) + "%");
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_WhiteWolf", "tooltip.t04", "%s 机动性降低 %s 。"),
+				pad, new Color[]{hl, bad},  "#", (int) Math.round(MANEUVER_PENALTY) + "%");
 
-		Moci_HullmodTooltip.addSystemSectionHeading(tooltip, "战术系统启动时生效", opad);
-		tooltip.addPara("%s 护盾、装甲、结构与EMP承伤均降低 %s 。",
-				pad, new Color[]{hl, good}, "#", (int) Math.round(SYSTEM_DAMAGE_REDUCTION) + "%");
-		tooltip.addPara("%s 全武器射程提高 %s ，实弹与能量伤害提高 %s ，弹丸速度提高 %s 。",
-				pad, new Color[]{hl, good, good, good}, "#",
+		Moci_HullmodTooltip.addSystemSectionHeading(tooltip, Moci_HullmodTooltip.text("Moci_WhiteWolf", "tooltip.t05", "战术系统启动时生效"), opad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_WhiteWolf", "tooltip.t06", "%s 护盾、装甲、结构与EMP承伤均降低 %s 。"),
+				pad, new Color[]{hl, good},  "#", (int) Math.round(SYSTEM_DAMAGE_REDUCTION) + "%");
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_WhiteWolf", "tooltip.t07", "%s 全武器射程提高 %s ，实弹与能量伤害提高 %s ，弹丸速度提高 %s 。"),
+				pad, new Color[]{hl, good, good, good},  "#",
 				(int) Math.round(SYSTEM_RANGE_BONUS) + "%",
 				(int) Math.round(SYSTEM_WEAPON_DAMAGE_BONUS) + "%",
 				(int) Math.round(SYSTEM_PROJECTILE_SPEED_BONUS) + "%");
-		tooltip.addPara("%s 最高航速与机动性降低 %s ，全武器射速降低 %s 。",
-				pad, new Color[]{hl, bad, bad}, "#",
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_WhiteWolf", "tooltip.t08", "%s 最高航速与机动性降低 %s ，全武器射速降低 %s 。"),
+				pad, new Color[]{hl, bad, bad},  "#",
 				(int) Math.round(SYSTEM_SPEED_PENALTY) + "%",
 				(int) Math.round(SYSTEM_ROF_PENALTY) + "%");
 	}

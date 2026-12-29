@@ -208,28 +208,28 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
         Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
 
-        tooltip.addPara("过载时间缩短 %s ，主动排散速度提高 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_excelsiorreactor", "tooltip.t01", "过载时间缩短 %s ，主动排散速度提高 %s 。"),
                 pad, new Color[]{good, good},
                 (int) OVERLOAD_MULT + "%", (int) VENT_BONUS + "%");
-        tooltip.addPara("受到的 %s 与 %s 伤害降低 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_excelsiorreactor", "tooltip.t02", "受到的 %s 与 %s 伤害降低 %s 。"),
                 pad, new Color[]{hl, hl, good},
-                "EMP", "光束", (int) BEAM_DAMAGE_REDUCTION + "%");
+                "EMP", Moci_HullmodTooltip.text("Moci_excelsiorreactor", "tooltip.t03", "光束"), (int) BEAM_DAMAGE_REDUCTION + "%");
 
-        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-        tooltip.addPara("%s 舰船被 %s 命中会提高 %s 。",
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_excelsiorreactor", "tooltip.t04", "特殊效果"), Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_excelsiorreactor", "tooltip.t05", "%s 舰船被 %s 命中会提高 %s 。"),
                 pad, new Color[]{hl, hl, hl},
-                "#", "光束", "硬幅能");
-        tooltip.addPara("%s 处于 %s 状态时，会吸收 %s 并转换为 %s 。",
+                "#", Moci_HullmodTooltip.text("Moci_excelsiorreactor", "tooltip.t03", "光束"), Moci_HullmodTooltip.text("Moci_excelsiorreactor", "tooltip.t06", "硬幅能"));
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_excelsiorreactor", "tooltip.t07", "%s 处于 %s 状态时，会吸收 %s 并转换为 %s 。"),
                 pad, new Color[]{hl, hl, hl, hl},
-                "#", "相位", "光束", "软幅能");
+                "#", Moci_HullmodTooltip.text("Moci_excelsiorreactor", "tooltip.t08", "相位"), Moci_HullmodTooltip.text("Moci_excelsiorreactor", "tooltip.t03", "光束"), Moci_HullmodTooltip.text("Moci_excelsiorreactor", "tooltip.t09", "软幅能"));
 
         if (!Moci_ExcelsiorMomentum.ENABLE_KILL_RECOVERY
                 && !Moci_ExcelsiorMomentum.ENABLE_KILL_OVERDRIVE
                 && !Moci_ExcelsiorMomentum.ENABLE_KILL_AMMO) {
             return;
         }
-        tooltip.addSectionHeading("击杀激励", Alignment.MID, opad);
-        tooltip.addPara("击毁敌方常规舰船时触发，按目标舰级结算：", 5f);
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_excelsiorreactor", "tooltip.t10", "击杀激励"), Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_excelsiorreactor", "tooltip.t11", "击毁敌方常规舰船时触发，按目标舰级结算："), 5f);
 
         boolean showCr = Moci_ExcelsiorMomentum.ENABLE_KILL_RECOVERY;
         boolean showAmmo = Moci_ExcelsiorMomentum.ENABLE_KILL_AMMO;
@@ -254,22 +254,22 @@ public class Moci_ExcelsiorReactor extends BaseHullMod {
                     "舰船级别", 0.45f,
                     "激励持续时间", 0.55f);
         }
-        addMomentumRow(tooltip, hl, good, "护卫舰", HullSize.FRIGATE, showCr, showAmmo);
-        addMomentumRow(tooltip, hl, good, "驱逐舰", HullSize.DESTROYER, showCr, showAmmo);
-        addMomentumRow(tooltip, hl, good, "巡洋舰", HullSize.CRUISER, showCr, showAmmo);
-        addMomentumRow(tooltip, hl, good, "主力舰", HullSize.CAPITAL_SHIP, showCr, showAmmo);
+        addMomentumRow(tooltip, hl, good, Moci_HullmodTooltip.text("Moci_excelsiorreactor", "tooltip.t12", "护卫舰"), HullSize.FRIGATE, showCr, showAmmo);
+        addMomentumRow(tooltip, hl, good, Moci_HullmodTooltip.text("Moci_excelsiorreactor", "tooltip.t13", "驱逐舰"), HullSize.DESTROYER, showCr, showAmmo);
+        addMomentumRow(tooltip, hl, good, Moci_HullmodTooltip.text("Moci_excelsiorreactor", "tooltip.t14", "巡洋舰"), HullSize.CRUISER, showCr, showAmmo);
+        addMomentumRow(tooltip, hl, good, Moci_HullmodTooltip.text("Moci_excelsiorreactor", "tooltip.t15", "主力舰"), HullSize.CAPITAL_SHIP, showCr, showAmmo);
         tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
 
         float afterTablePad = opad;
         if (showCr) {
-            tooltip.addPara("%s 击杀回复的战备值(CR)最高可叠加至 %s 。",
-                    afterTablePad, new Color[]{hl, good}, "#", "200%");
+            tooltip.addPara(Moci_HullmodTooltip.text("Moci_excelsiorreactor", "tooltip.t16", "%s 击杀回复的战备值(CR)最高可叠加至 %s 。"),
+                    afterTablePad, new Color[]{hl, good},  "#",  "200%");
             afterTablePad = pad;
         }
         if (Moci_ExcelsiorMomentum.ENABLE_KILL_OVERDRIVE) {
-            tooltip.addPara("%s 触发击杀激励期间 %s 将临时 %s ，最高 %s 。",
+            tooltip.addPara(Moci_HullmodTooltip.text("Moci_excelsiorreactor", "tooltip.t17", "%s 触发击杀激励期间 %s 将临时 %s ，最高 %s 。"),
                     afterTablePad, new Color[]{hl, hl, good, good},
-                    "#", "幅能等级", "+1", "+2");
+                    "#", Moci_HullmodTooltip.text("Moci_excelsiorreactor", "tooltip.t18", "幅能等级"),  "+1",  "+2");
         }
     }
 

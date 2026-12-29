@@ -24,10 +24,10 @@ public class Moci_ChainLightningOverload extends BaseHullMod {
     public String getUnapplicableReason(ShipAPI ship) {
         if (ship == null || ship.getVariant() == null ||
                 !ship.getVariant().hasHullMod(Moci_ChainLightningCapacitor.ID)) {
-            return "需要先安装" + Moci_HullmodTooltip.getModName(Moci_ChainLightningCapacitor.ID, "连锁雷暴电容器");
+            return String.format(Moci_HullmodTooltip.text("Moci_chain_lightning_overload", "tooltip.unapplicable_require", "需要先安装 %s"), Moci_HullmodTooltip.getModName(Moci_ChainLightningCapacitor.ID, "连锁雷暴电容器"));
         }
         if (ship.getVariant().hasHullMod(Moci_ChainLightningCapacitor.BRANCHING_ID)) {
-            return "无法与" + Moci_HullmodTooltip.getModName(Moci_ChainLightningCapacitor.BRANCHING_ID, "稳定雷暴调谐") + "同时安装";
+            return String.format(Moci_HullmodTooltip.text("Moci_chain_lightning_overload", "tooltip.unapplicable_conflict", "无法与 %s 同时安装"), Moci_HullmodTooltip.getModName(Moci_ChainLightningCapacitor.BRANCHING_ID, "稳定雷暴调谐"));
         }
         return null;
     }
@@ -70,12 +70,12 @@ public class Moci_ChainLightningOverload extends BaseHullMod {
         int bouncePen = Moci_ChainLightningCapacitor.OVERLOAD_BOUNCE_PENALTY;
         int threshBonus = (int) Moci_ChainLightningCapacitor.OVERLOAD_DAMAGE_THRESHOLD_BONUS;
 
-        tooltip.addPara("%s 的调谐插件，减少弹跳次数以提高自然充能速度与闪电链伤害。", pad, hl, capName);
-        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-        tooltip.addPara("%s 自然充能速度提高 %s ，闪电链伤害提高 %s 。",
-                pad, new Color[]{hl, good, good}, "#", chargePct + "%", dmgPct + "%");
-        tooltip.addPara("%s 弹跳次数减少 %s ，每点伤害充能所需实际伤害提高 %s 。",
-                pad, new Color[]{hl, bad, bad}, "#", bouncePen + "次", threshBonus + "点");
-        tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl}, "#", "不兼容", branchName);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_chain_lightning_overload", "tooltip.t01", "%s 的调谐插件，减少弹跳次数以提高自然充能速度与闪电链伤害。"), pad, hl, capName);
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_chain_lightning_overload", "tooltip.t02", "特殊效果"), Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_chain_lightning_overload", "tooltip.t03", "%s 自然充能速度提高 %s ，闪电链伤害提高 %s 。"),
+                pad, new Color[]{hl, good, good},  "#", chargePct + "%", dmgPct + "%");
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_chain_lightning_overload", "tooltip.t04", "%s 弹跳次数减少 %s ，每点伤害充能所需实际伤害提高 %s 。"),
+                pad, new Color[]{hl, bad, bad},  "#", bouncePen + "次", threshBonus + "点");
+        tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl},  "#", Moci_HullmodTooltip.text("Moci_chain_lightning_overload", "tooltip.t05", "不兼容"), branchName);
     }
 }

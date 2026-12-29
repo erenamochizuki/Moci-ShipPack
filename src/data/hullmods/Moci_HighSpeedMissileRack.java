@@ -187,10 +187,10 @@ public class Moci_HighSpeedMissileRack extends BaseHullMod {
 	public String getUnapplicableReason(ShipAPI ship) {
 		if (ship != null && ship.getVariant() != null) {
 			if (ship.getVariant().hasHullMod("missile_autoloader")) {
-				return "无法与" + Moci_HullmodTooltip.getModName("missile_autoloader", "导弹自动装填器") + "同时安装";
+				return String.format(Moci_HullmodTooltip.text("Moci_highspeed_missilerack", "tooltip.unapplicable_conflict", "无法与 %s 同时安装"), Moci_HullmodTooltip.getModName("missile_autoloader", "导弹自动装填器"));
 			}
 			if (hasIncompatibleHullMod(ship)) {
-				return "无法与" + Moci_HullmodTooltip.getModName(HULLMOD_ID, "维克多工业设计") + "同时安装";
+				return String.format(Moci_HullmodTooltip.text("Moci_highspeed_missilerack", "tooltip.unapplicable_conflict", "无法与 %s 同时安装"), Moci_HullmodTooltip.getModName(HULLMOD_ID, "维克多工业设计"));
 			}
 		}
 		return null;
@@ -238,27 +238,27 @@ public class Moci_HighSpeedMissileRack extends BaseHullMod {
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
 
-		tooltip.addPara("改装导弹的装填系统，用额外驱动的装弹机与高速挂架实现导弹极速连射。", pad);
-		tooltip.addPara("所有导弹武器最大备弹量降低 %s 。",
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_highspeed_missilerack", "tooltip.t01", "改装导弹的装填系统，用额外驱动的装弹机与高速挂架实现导弹极速连射。"), pad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_highspeed_missilerack", "tooltip.t02", "所有导弹武器最大备弹量降低 %s 。"),
 				opad, bad, Math.round((1f - AMMO_REDUCTION) * 100f) + "%");
 
-		tooltip.addSectionHeading("高速齐射与代价", Alignment.MID, opad);
+		tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_highspeed_missilerack", "tooltip.t03", "高速齐射与代价"), Alignment.MID, opad);
 		Moci_HullmodTooltip.beginTable(tooltip, width,
 				"导弹尺寸", 0.30f,
 				"单次硬幅能", 0.35f,
 				"连射递减窗口", 0.35f);
-		tooltip.addRow(Alignment.MID, hl, "小型导弹", Alignment.MID, bad, "2.5%最大幅能", Alignment.MID, hl, "0.5秒");
-		tooltip.addRow(Alignment.MID, hl, "中型导弹", Alignment.MID, bad, "5%最大幅能", Alignment.MID, hl, "1秒");
-		tooltip.addRow(Alignment.MID, hl, "大型导弹", Alignment.MID, bad, "10%最大幅能", Alignment.MID, hl, "1.25秒");
+		tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_highspeed_missilerack", "tooltip.t04", "小型导弹"), Alignment.MID, bad, Moci_HullmodTooltip.text("Moci_highspeed_missilerack", "tooltip.t05", "2.5%最大幅能"), Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_highspeed_missilerack", "tooltip.t06", "0.5秒"));
+		tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_highspeed_missilerack", "tooltip.t07", "中型导弹"), Alignment.MID, bad, Moci_HullmodTooltip.text("Moci_highspeed_missilerack", "tooltip.t08", "5%最大幅能"), Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_highspeed_missilerack", "tooltip.t09", "1秒"));
+		tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_highspeed_missilerack", "tooltip.t10", "大型导弹"), Alignment.MID, bad, Moci_HullmodTooltip.text("Moci_highspeed_missilerack", "tooltip.t11", "10%最大幅能"), Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_highspeed_missilerack", "tooltip.t12", "1.25秒"));
 		tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
 
-		tooltip.addPara("%s 首次发射将导弹冷却缩短至基础值的 %s ；窗口内连续发射会逐次回调至最高 %s 。",
-				opad, new Color[]{hl, good, bad}, "#", "10%", "50%");
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_highspeed_missilerack", "tooltip.t13", "%s 首次发射将导弹冷却缩短至基础值的 %s ；窗口内连续发射会逐次回调至最高 %s 。"),
+				opad, new Color[]{hl, good, bad},  "#",  "10%",  "50%");
 
-		Moci_HullmodTooltip.addWarningHeading(tooltip, "限制", opad);
-		tooltip.addPara("%s 对可 %s 的导弹武器不生效。", pad, new Color[]{hl, hl}, "#", "自动装填弹药");
+		Moci_HullmodTooltip.addWarningHeading(tooltip, Moci_HullmodTooltip.text("Moci_highspeed_missilerack", "tooltip.t14", "限制"), opad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_highspeed_missilerack", "tooltip.t15", "%s 对可 %s 的导弹武器不生效。"), pad, new Color[]{hl, hl},  "#", Moci_HullmodTooltip.text("Moci_highspeed_missilerack", "tooltip.t16", "自动装填弹药"));
 		tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl},
-				"#", "不兼容",
+				"#", Moci_HullmodTooltip.text("Moci_highspeed_missilerack", "tooltip.t17", "不兼容"),
 				Moci_HullmodTooltip.getModName("missile_autoloader", "导弹自动装填器"));
 	}
 

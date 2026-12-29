@@ -54,12 +54,12 @@ public class Moci_ShroudedLaboratory extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("第八战斗群-隐匿实验室更倾向于在远距离进行火力投射。", pad);
-        tooltip.addPara("所有武器射程提高 %s ，所有武器射速提高 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_legion_VIII_shrouded_lab", "tooltip.t01", "第八战斗群-隐匿实验室更倾向于在远距离进行火力投射。"), pad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_legion_VIII_shrouded_lab", "tooltip.t02", "所有武器射程提高 %s ，所有武器射速提高 %s 。"),
                 opad, new Color[]{good, good},
                 Math.round(RANGE_BONUS) + "%",
                 Math.round((RATE_OF_FIRE_MULT - 1f) * 100f) + "%");
-        tooltip.addPara("所有武器单发伤害降低 %s ，舰体装甲值降低 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_legion_VIII_shrouded_lab", "tooltip.t03", "所有武器单发伤害降低 %s ，舰体装甲值降低 %s 。"),
                 pad, new Color[]{bad, bad},
                 Math.round((1f - DAMAGE_MULT) * 100f) + "%",
                 Math.round((1f - ARMOR_MULT) * 100f) + "%");

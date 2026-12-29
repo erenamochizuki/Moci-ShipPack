@@ -53,8 +53,8 @@ public class Moci_Ymato_ET_hullmods2 extends BaseHullMod {
 		Color hl = Misc.getHighlightColor();
 		Color good = Misc.getPositiveHighlightColor();
 
-		tooltip.addPara("黑暗宇宙中鲜红的传奇，在船坞中突发的波动跃迁使波动引擎与船体的契合度变得更高了。", pad);
-		tooltip.addPara("舰船总幅能容量提高 %s ，总幅能耗散提高 %s 。",
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_Ymato_ET_hullmods2", "tooltip.t01", "黑暗宇宙中鲜红的传奇，在船坞中突发的波动跃迁使波动引擎与船体的契合度变得更高了。"), pad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_Ymato_ET_hullmods2", "tooltip.t02", "舰船总幅能容量提高 %s ，总幅能耗散提高 %s 。"),
 				opad, new Color[]{good, good}, (int) FLUX_CAPACITY_BONUS + "%", (int) FLUX_DISSIPATION_BONUS + "%");
 	}
 }

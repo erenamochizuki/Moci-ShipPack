@@ -249,9 +249,9 @@ public final class UnicornNtdEnhancement implements AutoCloseable, data.scripts.
         float fatigue=actor.backlash.remaining();String mode;
         // 状态栏只在 NT-D 开着或反噬中显示这几行；待机时的按键说明在子系统栏里。
         boolean ntdOn=state==MagicSubsystem.State.IN||state==MagicSubsystem.State.ACTIVE||state==MagicSubsystem.State.OUT,busy=ntdOn||fatigue>0;
-        if(toggle==null)mode="自有常驻NTD尚未安装";
+        if(toggle==null)mode="常驻 NT-D 模块未就绪";
         else if(fatigue>0)mode="反噬：过载 / 武器停摆 · "+String.format(Locale.ROOT,"%.1f秒",fatigue);
-        else if(player.getFluxTracker().isOverloaded())mode="过载优先：NTD强制解除";
+        else if(player.getFluxTracker().isOverloaded())mode="过载中断：NT-D 强制解除";
         else if(state==MagicSubsystem.State.IN)mode="正在展开 · 常驻开关";
         else if(state==MagicSubsystem.State.ACTIVE)mode=toggle.resonanceLocked()?"已开启 · 共振锁定，不能手动关闭":"已开启 · 再按子系统键关闭";
         else if(state==MagicSubsystem.State.OUT)mode="正在解除 · 结算本次反噬";
@@ -272,7 +272,7 @@ public final class UnicornNtdEnhancement implements AutoCloseable, data.scripts.
         boolean interferenceOn=fatigue<=0&&actor.ntd!=null&&actor.ntd.isAwakened()
                 &&(state==MagicSubsystem.State.IN||state==MagicSubsystem.State.ACTIVE)&&actor.ntd.getCurrentEffectLevel()>=.8f&&!player.getFluxTracker().isOverloaded();
         if(interferenceOn)engine.maintainStatusForPlayerShip(KEY+".interference","graphics/icons/hullsys/temporal_shell.png",
-                "NTD：干扰 · "+(interferenceOn?"生效":"未生效"),interferenceOn?"极限机动 / 马格南火控 / 电子压制":"NT-D展开到位后自动生效",false);
+                "NT-D 精神力场 · "+(interferenceOn?"生效":"未生效"),interferenceOn?"极限机动 / 马格南火控 / 电子压制":"NT-D 展开到位后自动生效",false);
     }
     private void publish() {
         facts.put("closed", closed); facts.put("frames", frames); facts.put("rosterUpdates", rosterUpdates);

@@ -4,7 +4,7 @@
 	"shieldEfficiency":1.2,
 	"hullName":"杰斯塔(强袭型)",
 	"incompatibleWithBaseHull":true, # for the autofit dialog
-	"descriptionId":"Moci_MSN_03",
+	"descriptionId":"Moci_RGM_96X",
 	"descriptionPrefix":"该型号为接近作战进行了特殊改造，借此，该机体将发挥出不同以往的性能。",
 	"tags":["moci_ms", "no_dealer", " no_sell"],
 	"tech":"阿纳海姆电子(特装)",

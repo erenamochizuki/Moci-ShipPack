@@ -34,6 +34,6 @@ Moci_RGM_79SP,Moci_RMS_179_Beam,RMS-179_光束型,4,helmsmanship;combat_enduranc
 # RGM-79P吉姆
 Moci_RGM_79P,Moci_RGM_79_Cannon,RGM-79_炮击型,4,helmsmanship;combat_endurance;impact_mitigation;energy_weapon_mastery,aggressive,Moci_RGM_79_Cannon,RGM-79_炮击型,4,helmsmanship;combat_endurance;impact_mitigation;energy_weapon_mastery,aggressive
 # MSN-03b乍得多加
-Moci_MSN_03b,Moci_MSN_03_Beam,MSN_03_光束型,5,helmsmanship;combat_endurance;impact_mitigation;damage_control;energy_weapon_mastery,aggressive,Moci_MSN_03_Beam,MSN_03_光束型,5,helmsmanship;combat_endurance;impact_mitigation;damage_control;energy_weapon_mastery,aggressive
+Moci_MSN_03b,Moci_MSN_03_Beam,MSN-03_光束型,5,helmsmanship;combat_endurance;impact_mitigation;damage_control;energy_weapon_mastery,aggressive,Moci_MSN_03_Beam,MSN-03_光束型,5,helmsmanship;combat_endurance;impact_mitigation;damage_control;energy_weapon_mastery,aggressive
 # FA-78-3全装甲高达
 Moci_FA_78_3,Moci_RGM_86_Cannon,RGM-86_炮击型,5,helmsmanship;combat_endurance;impact_mitigation;damage_control;energy_weapon_mastery,aggressive,Moci_RGM_86_Cannon,RGM-86_炮击型,5,helmsmanship;combat_endurance;impact_mitigation;damage_control;energy_weapon_mastery,aggressive

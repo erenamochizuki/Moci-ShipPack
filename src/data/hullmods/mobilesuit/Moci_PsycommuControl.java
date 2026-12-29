@@ -48,13 +48,13 @@ public final class Moci_PsycommuControl extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tip.addPara("面向 %s 的脑波操控与感知系统，将意念直连机体与武器。", pad, hl, "NewType");
-        tip.addPara("峰值时间提高 %s ，战备(CR)衰减速率加快 %s 。",
+        tip.addPara(Moci_HullmodTooltip.text("Moci_PsycommuControl", "tooltip.t01", "面向 %s 的脑波操控与感知系统，将意念直连机体与武器。"), pad, hl,  "NewType");
+        tip.addPara(Moci_HullmodTooltip.text("Moci_PsycommuControl", "tooltip.t02", "峰值时间提高 %s ，战备(CR)衰减速率加快 %s 。"),
                 opad, new Color[]{good, bad}, PEAK + "%", DECAY + "%");
-        tip.addPara("武器转向速度提高 %s ，加减速、转向加速度与机体行动响应速度提高 %s 。",
+        tip.addPara(Moci_HullmodTooltip.text("Moci_PsycommuControl", "tooltip.t03", "武器转向速度提高 %s ，加减速、转向加速度与机体行动响应速度提高 %s 。"),
                 pad, new Color[]{good, good}, TRACKING + "%", CONTROL + "%");
-        tip.addSectionHeading("特殊效果", Alignment.MID, opad);
-        tip.addPara("%s 所有武器均具备 %s 能力，并提升自动瞄准与点防提前量精度。",
-                pad, new Color[]{hl, hl}, "#", "点防御");
+        tip.addSectionHeading(Moci_HullmodTooltip.text("Moci_PsycommuControl", "tooltip.t04", "特殊效果"), Alignment.MID, opad);
+        tip.addPara(Moci_HullmodTooltip.text("Moci_PsycommuControl", "tooltip.t05", "%s 所有武器均具备 %s 能力，并提升自动瞄准与点防提前量精度。"),
+                pad, new Color[]{hl, hl},  "#", Moci_HullmodTooltip.text("Moci_PsycommuControl", "tooltip.t06", "点防御"));
     }
 }

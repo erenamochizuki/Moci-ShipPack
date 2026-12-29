@@ -609,8 +609,8 @@ public class Moci_OkitaMissionPlugin extends BaseIntelPlugin {
     private static PersonAPI createStage2MamoruOfficer() {
         PersonAPI officer = createBaseOfficer(
                 "moci_okita_stage2_mamoru",
-                "Kodai",
                 "Mamoru",
+                "Kodai",
                 FullName.Gender.MALE,
                 14,
                 "graphics/portraits/characters/Moci_Kodai_Mamoru.png",
@@ -624,8 +624,8 @@ public class Moci_OkitaMissionPlugin extends BaseIntelPlugin {
     private static PersonAPI createStage3SusumuOfficer() {
         PersonAPI officer = createBaseOfficer(
                 "moci_okita_stage3_susumu",
-                "Kodai",
                 "Susumu",
+                "Kodai",
                 FullName.Gender.MALE,
                 14,
                 "graphics/portraits/characters/Moci_Kodai_Susumu.png",
@@ -639,8 +639,8 @@ public class Moci_OkitaMissionPlugin extends BaseIntelPlugin {
     private static PersonAPI createStage1KyosukeOfficer() {
         PersonAPI officer = createBaseOfficer(
                 "moci_okita_stage1_kyosuke",
-                Moci_TextLoader.getText("code_Moci_OkitaMissionPlugin", "t001", "南部"),
-                Moci_TextLoader.getText("code_Moci_OkitaMissionPlugin", "t002", "响介"),
+                Moci_TextLoader.getText("code_Moci_OkitaMissionPlugin", "t001", "Kyosuke"),
+                Moci_TextLoader.getText("code_Moci_OkitaMissionPlugin", "t002", "Nanbu"),
                 FullName.Gender.MALE,
                 10,
                 "graphics/portraits/characters/ATX_Kyosuke_Nanbu.png");
@@ -652,8 +652,8 @@ public class Moci_OkitaMissionPlugin extends BaseIntelPlugin {
     private static PersonAPI createStage2ChitoseOfficer() {
         PersonAPI officer = createBaseOfficer(
                 "moci_okita_stage2_chitose",
-                "Kisaragi",
                 "Chitose",
+                "Kisaragi",
                 FullName.Gender.FEMALE,
                 14,
                 "graphics/portraits/gacha/CHITOSE.png",
@@ -667,8 +667,8 @@ public class Moci_OkitaMissionPlugin extends BaseIntelPlugin {
     private static PersonAPI createStage3SojiOfficer() {
         PersonAPI officer = createBaseOfficer(
                 "moci_okita_stage3_soji",
-                "Murakumo",
                 "Soji",
+                "Murakumo",
                 FullName.Gender.MALE,
                 14,
                 "graphics/portraits/gacha/SOUJI.png",
@@ -682,8 +682,8 @@ public class Moci_OkitaMissionPlugin extends BaseIntelPlugin {
     private static PersonAPI createStage1ExcellenOfficer() {
         PersonAPI officer = createBaseOfficer(
                 "moci_okita_stage1_excellen",
-                Moci_TextLoader.getText("code_Moci_OkitaMissionPlugin", "t003", "艾克塞琳"),
-                Moci_TextLoader.getText("code_Moci_OkitaMissionPlugin", "t004", "勃朗宁"),
+                Moci_TextLoader.getText("code_Moci_OkitaMissionPlugin", "t003", "Excellen"),
+                Moci_TextLoader.getText("code_Moci_OkitaMissionPlugin", "t004", "Browning"),
                 FullName.Gender.FEMALE,
                 10,
                 "graphics/portraits/characters/ATX_Excellen_Browning.png");
@@ -695,8 +695,8 @@ public class Moci_OkitaMissionPlugin extends BaseIntelPlugin {
     private static PersonAPI createStage1ArdeliaOfficer() {
         PersonAPI officer = createBaseOfficer(
                 "moci_okita_stage1_ardelia",
-                Moci_TextLoader.getText("code_Moci_OkitaMissionPlugin", "t005", "阿莉艾尔"),
-                Moci_TextLoader.getText("code_Moci_OkitaMissionPlugin", "t006", "奥格"),
+                Moci_TextLoader.getText("code_Moci_OkitaMissionPlugin", "t005", "Arriere"),
+                Moci_TextLoader.getText("code_Moci_OkitaMissionPlugin", "t006", "Org"),
                 FullName.Gender.FEMALE,
                 10,
                 "graphics/portraits/characters/ATX_Arriere_Orge.png");

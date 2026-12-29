@@ -5,7 +5,7 @@
 	"hullName":"扎古(队长型)",
 	"incompatibleWithBaseHull":false, # for the autofit dialog
 	"descriptionId":"Moci_MS_06",
-	"descriptionPrefix":"该型号加装了额外的指挥电台，借此。这艘舰船可以指挥一支小队而非单打独斗。",
+	"descriptionPrefix":"该型号加装了指挥通信组件，可作为队长机率领作战小队协同出击。",
 	"tags":["moci_ms","rare_bp","merc"],
 	"tech":"吉翁尼克重工",
 	"fleetPoints":10,

@@ -4,7 +4,7 @@
 	"hullName":"夏日花量产型(I)",
 	"incompatibleWithBaseHull":false, # for the autofit dialog
 	"descriptionId":"Moci_Aestivalis_AKITO",
-	"descriptionPrefix":"一台被重新涂装过的夏日花，除此之外它与其他量产款并没有什么不同",
+	"descriptionPrefix":"重新涂装的夏日花量产机，机体结构与常规量产型一致。",
 	"tags":["moci_ms", "no_dealer", " no_sell"],
 	"tech":"尼尔加重工",
 	"fleetPoints":18,

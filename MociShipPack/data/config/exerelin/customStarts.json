@@ -10,7 +10,7 @@
 			"id":"Moci_CustomStart",
 			"name":"新人类",
 			"difficulty":"NewType",
-			"desc":"你似乎做了一个梦，在梦里，没有MS，没有米诺夫斯基粒子，也没有联邦和吉翁，只有无边无垠的太空等你去探索。",
+			"desc":"你做了一个漫长的梦。梦里没有米诺夫斯基粒子的干扰，也没有联邦与吉翁的战火，只有一片陌生而辽阔的星海；当你睁开眼时，几台整备完毕的机动战士正静静停泊在英仙座冰冷的机库甲板上。",
 			"className":"data.campaign.customstart.Moci_CustomStart",
 			"randomSector":-1,
 		},

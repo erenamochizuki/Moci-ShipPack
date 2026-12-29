@@ -24,10 +24,10 @@ public class Moci_ChainLightningBranching extends BaseHullMod {
     public String getUnapplicableReason(ShipAPI ship) {
         if (ship == null || ship.getVariant() == null ||
                 !ship.getVariant().hasHullMod(Moci_ChainLightningCapacitor.ID)) {
-            return "需要先安装" + Moci_HullmodTooltip.getModName(Moci_ChainLightningCapacitor.ID, "连锁雷暴电容器");
+            return String.format(Moci_HullmodTooltip.text("Moci_chain_lightning_branching", "tooltip.unapplicable_require", "需要先安装 %s"), Moci_HullmodTooltip.getModName(Moci_ChainLightningCapacitor.ID, "连锁雷暴电容器"));
         }
         if (ship.getVariant().hasHullMod(Moci_ChainLightningCapacitor.OVERLOAD_ID)) {
-            return "无法与" + Moci_HullmodTooltip.getModName(Moci_ChainLightningCapacitor.OVERLOAD_ID, "超载雷暴调谐") + "同时安装";
+            return String.format(Moci_HullmodTooltip.text("Moci_chain_lightning_branching", "tooltip.unapplicable_conflict", "无法与 %s 同时安装"), Moci_HullmodTooltip.getModName(Moci_ChainLightningCapacitor.OVERLOAD_ID, "超载雷暴调谐"));
         }
         return null;
     }
@@ -66,12 +66,12 @@ public class Moci_ChainLightningBranching extends BaseHullMod {
         int decayPct = Math.round(Moci_ChainLightningCapacitor.BRANCHING_DAMAGE_DECAY * 100f);
         int threshBonus = (int) Moci_ChainLightningCapacitor.BRANCHING_DAMAGE_THRESHOLD_BONUS;
 
-        tooltip.addPara("%s 的调谐插件，增加闪电链的弹跳次数并降低弹跳伤害衰减。", pad, hl, capName);
-        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-        tooltip.addPara("%s 弹跳次数增加 %s ，单次弹跳伤害衰减降低至 %s 。",
-                pad, new Color[]{hl, good, good}, "#", bounceBonus + "次", decayPct + "%");
-        tooltip.addPara("%s 每点伤害充能所需实际伤害提高 %s 。",
-                pad, new Color[]{hl, bad}, "#", threshBonus + "点");
-        tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl}, "#", "不兼容", overloadName);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_chain_lightning_branching", "tooltip.t01", "%s 的调谐插件，增加闪电链的弹跳次数并降低弹跳伤害衰减。"), pad, hl, capName);
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_chain_lightning_branching", "tooltip.t02", "特殊效果"), Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_chain_lightning_branching", "tooltip.t03", "%s 弹跳次数增加 %s ，单次弹跳伤害衰减降低至 %s 。"),
+                pad, new Color[]{hl, good, good},  "#", bounceBonus + "次", decayPct + "%");
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_chain_lightning_branching", "tooltip.t04", "%s 每点伤害充能所需实际伤害提高 %s 。"),
+                pad, new Color[]{hl, bad},  "#", threshBonus + "点");
+        tooltip.addPara("%s %s %s 。", pad, new Color[]{hl, bad, hl},  "#", Moci_HullmodTooltip.text("Moci_chain_lightning_branching", "tooltip.t05", "不兼容"), overloadName);
     }
 }

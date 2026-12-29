@@ -89,19 +89,19 @@ public class Moci_LionThrone extends BaseHullMod {
 
         boolean hasFlavor = Global.getSector() != null && Global.getSector().getMemoryWithoutUpdate()
                 .getBoolean(Moci_HuntTheLionMissionPlugin.KEY_COMPLETED_CAPITAL);
-        tooltip.addPara("幅能容量提高 %s ，幅能耗散速率提高 %s ，主动排幅速率提高 %s 。",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_lion_throne", "tooltip.t01", "幅能容量提高 %s ，幅能耗散速率提高 %s ，主动排幅速率提高 %s 。"),
                 hasFlavor ? opad : pad, new Color[]{good, good, good},
                 (int) FLUX_CAPACITY_BONUS + "%",
                 (int) FLUX_DISSIPATION_BONUS + "%",
                 (int) VENT_RATE_BONUS + "%");
 
-        Moci_HullmodTooltip.addPlayerSectionHeading(tooltip, "特殊效果", opad);
-        tooltip.addPara("%s 基于当前硬幅能水平，仅用于减伤计算的等效装甲最高提高 %s ，所受 EMP 伤害最高降低 %s 。",
-                pad, new Color[]{hl, good, good}, "#",
+        Moci_HullmodTooltip.addPlayerSectionHeading(tooltip, Moci_HullmodTooltip.text("Moci_lion_throne", "tooltip.t02", "特殊效果"), opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_lion_throne", "tooltip.t03", "%s 基于当前硬幅能水平，仅用于减伤计算的等效装甲最高提高 %s ，所受 EMP 伤害最高降低 %s 。"),
+                pad, new Color[]{hl, good, good},  "#",
                 (int) EFFECTIVE_ARMOR_MAX_BONUS + "%",
                 (int) EMP_REDUCTION_MAX_PERCENT + "%");
-        tooltip.addPara("%s 无护盾与相位系统的舰船保底按 %s 硬幅能计算。",
-                pad, new Color[]{hl, hl}, "#",
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_lion_throne", "tooltip.t04", "%s 无护盾与相位系统的舰船保底按 %s 硬幅能计算。"),
+                pad, new Color[]{hl, hl},  "#",
                 (int) (MIN_SHIELDLESS_FLUX_LEVEL * 100f) + "%");
     }
 }

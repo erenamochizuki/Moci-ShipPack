@@ -40,7 +40,7 @@ public class Moci_OmegaLexingtonAICorePlugin extends BaseAICoreOfficerPluginImpl
             person.setPortraitSprite("graphics/portraits/Moci_omega_lexington_portrait.png");
             person.setName(new FullName(spec.getName(), "", FullName.Gender.ANY));
             person.setId("Moci_Omega_Lexington");
-            person.getName().setFirst(Moci_TextLoader.getText("code_Moci_OmegaLexingtonAICorePlugin", "t001", "欧米茄·Lex"));
+            person.getName().setFirst(Moci_TextLoader.getText("code_Moci_OmegaLexingtonAICorePlugin", "t001", "Omega·Lex"));
             
             // 设置等级和技能
             person.getStats().setLevel(11);
@@ -83,9 +83,9 @@ public class Moci_OmegaLexingtonAICorePlugin extends BaseAICoreOfficerPluginImpl
         Color bg = person.getFaction().getDarkUIColor();
         CommoditySpecAPI spec = Global.getSettings().getCommoditySpec(person.getAICoreId());
         
-        tooltip.addSectionHeading(Moci_TextLoader.getText("code_Moci_OmegaLexingtonAICorePlugin", "t002", "鲁莽 — 欧米茄·列克星敦"), text, bg, Alignment.MID, 20.0f);
-        tooltip.addPara(Moci_TextLoader.getText("code_Moci_OmegaLexingtonAICorePlugin", "t003", "欧米茄·列克星敦是一个极其强大的AI核心，拥有超凡的战术能力。") +
-                Moci_TextLoader.getText("code_Moci_OmegaLexingtonAICorePlugin", "t004", "它采用极度激进的作战风格，毫不犹豫地投入战斗，追求压倒性的火力优势。") +
-                Moci_TextLoader.getText("code_Moci_OmegaLexingtonAICorePlugin", "t005", "这个AI核心精通各类武器系统，能够最大化发挥舰船的进攻潜力。"), 10.0f);
+        tooltip.addSectionHeading(Moci_TextLoader.getText("code_Moci_OmegaLexingtonAICorePlugin", "t002", "鲁莽 — Omega·Lexington"), text, bg, Alignment.MID, 20.0f);
+        tooltip.addPara(Moci_TextLoader.getText("code_Moci_OmegaLexingtonAICorePlugin", "t003", "兼具欧米伽级运算架构与独立拟人思维的特异核心。") +
+                Moci_TextLoader.getText("code_Moci_OmegaLexingtonAICorePlugin", "t004", "接管舰桥后会毫不迟疑地压近交战距离，将全舰电容与重火器推至过载边缘。") +
+                Moci_TextLoader.getText("code_Moci_OmegaLexingtonAICorePlugin", "t005", "在她的火控序列中没有保守试探，只有以绝对火力优势碾碎当面敌阵。"), 10.0f);
     }
 }

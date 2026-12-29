@@ -117,10 +117,10 @@ public class Moci_AllTerrainAdaptation extends BaseLogisticsHullMod {
         Color hl = Misc.getHighlightColor();
         Color good = Misc.getPositiveHighlightColor();
 
-        tooltip.addPara("宇宙探索用母舰的设计令舰船可以适应任何苛刻环境，不仅能够自由航行在宇宙中最狂暴的天体附近，也能突破大气层航行至地表，甚至潜入海底。", pad);
-        tooltip.addPara("地面袭击强度提高 %s 点。", opad, good, String.valueOf((int) GROUND_SUPPORT_BONUS));
-        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-        tooltip.addPara("%s 完全免疫 %s 等恒星环境伤害。", pad, new Color[]{hl, hl}, "#", "日冕");
-        tooltip.addPara("%s 战斗中战备值(CR)永远不会低于当前 %s 。", pad, new Color[]{hl, hl}, "#", "结构完整度");
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_allterrainadaptation", "tooltip.t01", "源自外宇宙探查母舰的全环境密封与推进设计，可自如进出强辐射恒星近轨、行星大气层与深海。"), pad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_allterrainadaptation", "tooltip.t02", "地面袭击强度提高 %s 点。"), opad, good, String.valueOf((int) GROUND_SUPPORT_BONUS));
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_allterrainadaptation", "tooltip.t03", "特殊效果"), Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_allterrainadaptation", "tooltip.t04", "%s %s %s 等恒星环境伤害。"), pad, new Color[]{hl, good, hl},  "#", Moci_HullmodTooltip.text("Moci_allterrainadaptation", "tooltip.t05", "完全免疫"), Moci_HullmodTooltip.text("Moci_allterrainadaptation", "tooltip.t06", "日冕"));
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_allterrainadaptation", "tooltip.t07", "%s 战斗中战备值(CR)永远不会低于当前 %s 。"), pad, new Color[]{hl, hl},  "#", Moci_HullmodTooltip.text("Moci_allterrainadaptation", "tooltip.t08", "结构完整度"));
     }
 }

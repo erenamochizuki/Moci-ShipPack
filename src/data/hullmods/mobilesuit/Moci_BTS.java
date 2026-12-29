@@ -74,16 +74,16 @@ public class Moci_BTS extends BaseHullMod {
 		Color gray = Misc.getGrayColor();
 		String dmg = "+" + (int) Math.round(DAMAGE_BONUS) + "%";
 
-		tooltip.addPara("经由王牌驾驶员之间的协同作战，机体擅长找到更大机体的弱点并一击毙命。", pad);
-		tooltip.addSectionHeading("越级伤害加成", Alignment.MID, opad);
+		tooltip.addPara(Moci_HullmodTooltip.text("Moci_BTS", "tooltip.t01", "经由王牌驾驶员之间的协同作战，机体擅长找到更大机体的弱点并一击毙命。"), pad);
+		tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_BTS", "tooltip.t02", "越级伤害加成"), Alignment.MID, opad);
 		Moci_HullmodTooltip.beginTable(tooltip, width,
 				"自身舰级", 0.30f,
 				"生效目标", 0.45f,
 				"伤害加成", 0.25f);
-		tooltip.addRow(Alignment.MID, hl, "护卫舰", Alignment.MID, hl, "驱逐 / 巡洋 / 主力", Alignment.MID, good, dmg);
-		tooltip.addRow(Alignment.MID, hl, "驱逐舰", Alignment.MID, hl, "巡洋 / 主力", Alignment.MID, good, dmg);
-		tooltip.addRow(Alignment.MID, hl, "巡洋舰", Alignment.MID, hl, "主力舰", Alignment.MID, good, dmg);
-		tooltip.addRow(Alignment.MID, gray, "主力舰", Alignment.MID, gray, "无更高级目标", Alignment.MID, gray, "0%");
+		tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_BTS", "tooltip.t03", "护卫舰"), Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_BTS", "tooltip.t04", "驱逐 / 巡洋 / 主力"), Alignment.MID, good, dmg);
+		tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_BTS", "tooltip.t05", "驱逐舰"), Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_BTS", "tooltip.t06", "巡洋 / 主力"), Alignment.MID, good, dmg);
+		tooltip.addRow(Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_BTS", "tooltip.t07", "巡洋舰"), Alignment.MID, hl, Moci_HullmodTooltip.text("Moci_BTS", "tooltip.t08", "主力舰"), Alignment.MID, good, dmg);
+		tooltip.addRow(Alignment.MID, gray, Moci_HullmodTooltip.text("Moci_BTS", "tooltip.t08", "主力舰"), Alignment.MID, gray, Moci_HullmodTooltip.text("Moci_BTS", "tooltip.t09", "无更高级目标"), Alignment.MID, gray,  "0%");
 		tooltip.addTable("", 0, Moci_HullmodTooltip.TABLE_TOP_PAD);
 	}
 } 

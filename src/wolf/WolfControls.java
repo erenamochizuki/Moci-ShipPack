@@ -1672,7 +1672,7 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
             pilot.setAngularVelocity(0f);
         }
         lastAim = aim.target == null ? "自由瞄准" :
-            (aim.source == WolfAim.Source.NATIVE_LOCK ? "原版锁定  " : "鼠标索敌  ") + aim.target.getHullSpec().getHullName();
+            (aim.source == WolfAim.Source.NATIVE_LOCK ? "目标锁定  " : "鼠标索敌  ") + aim.target.getHullSpec().getHullName();
         aimFeedbackTime = .8f;
         return aim;
     }
@@ -1680,7 +1680,7 @@ public final class WolfControls extends BaseEveryFrameCombatPlugin {
     private void showTrainingStep(int step, Style style, Button button, Direction direction) {
         String action = "近战";
         if (button == Button.SPECIAL) {
-            action = direction == Direction.NEUTRAL ? "射击" : "远程派生待编排";
+            action = direction == Direction.NEUTRAL ? "射击" : "机动射击";
             if (direction == Direction.NEUTRAL) {
                 pose.cannonGesture();
                 for (WeaponAPI weapon : pilot.getAllWeapons()) {

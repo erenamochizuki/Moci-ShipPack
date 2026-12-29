@@ -48,14 +48,14 @@ public final class WolfBeamCoating extends BaseHullMod {
         Color good = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
 
-        tooltip.addPara("覆于装甲表层的被动光学纳米层压涂层，专精偏折光束与电磁冲击。", pad);
-        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
-        tooltip.addPara("%s 光束照射装甲时， %s 能量沿甲面偏折，仅余 %s 由装甲与结构承受。",
-                pad, new Color[]{hl, good, hl}, "#", "93.5%", "5%");
-        tooltip.addPara("%s 另有 %s 光束能量被吸收并转化为 %s (不会直接触发过载)。",
-                pad, new Color[]{hl, hl, hl}, "#", "1.5%", "软幅能");
-        tooltip.addPara("%s 免疫 %s 伤害与 %s 环境影响，且在 %s 期间涂层持续生效。",
-                pad, new Color[]{hl, hl, hl, hl}, "#", "EMP", "日冕", "过载");
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_wolf_beam_coating", "tooltip.t01", "覆于装甲表层的被动光学纳米层压涂层，专精偏折光束与电磁冲击。"), pad);
+        tooltip.addSectionHeading(Moci_HullmodTooltip.text("Moci_wolf_beam_coating", "tooltip.t02", "特殊效果"), Alignment.MID, opad);
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_wolf_beam_coating", "tooltip.t03", "%s 光束照射装甲时， %s 能量沿甲面偏折，仅余 %s 由装甲与结构承受。"),
+                pad, new Color[]{hl, good, hl},  "#",  "93.5%",  "5%");
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_wolf_beam_coating", "tooltip.t04", "%s 另有 %s 光束能量被吸收并转化为 %s (不会直接触发过载)。"),
+                pad, new Color[]{hl, hl, hl},  "#",  "1.5%", Moci_HullmodTooltip.text("Moci_wolf_beam_coating", "tooltip.t05", "软幅能"));
+        tooltip.addPara(Moci_HullmodTooltip.text("Moci_wolf_beam_coating", "tooltip.t06", "%s %s %s 伤害与 %s 环境影响，且在 %s 期间涂层持续生效。"),
+                pad, new Color[]{hl, good, hl, hl, hl},  "#", Moci_HullmodTooltip.text("Moci_wolf_beam_coating", "tooltip.t07", "免疫"),  "EMP", Moci_HullmodTooltip.text("Moci_wolf_beam_coating", "tooltip.t08", "日冕"), Moci_HullmodTooltip.text("Moci_wolf_beam_coating", "tooltip.t09", "过载"));
     }
 
     private static final class BeamHeat implements DamageTakenModifier {
