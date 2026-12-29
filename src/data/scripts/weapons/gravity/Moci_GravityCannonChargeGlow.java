@@ -2546,7 +2546,7 @@ public class Moci_GravityCannonChargeGlow extends Moci_ProjectileVisuals.Effect
         CombatRenderingManager.addEntity(trail);
         
         // 添加到活跃列表
-        activeAccretionTrails.add(new AccretionTrailWrapper(trail, ACCRETION_TRAIL_DURATION, startPos, center));
+        activeAccretionTrails.add(new AccretionTrailWrapper(trail, direction));
     }
     
     /**
@@ -2563,69 +2563,45 @@ public class Moci_GravityCannonChargeGlow extends Moci_ProjectileVisuals.Effect
             AccretionTrailWrapper wrapper = iterator.next();
             wrapper.age += amount;
             
-            float progress = wrapper.age / wrapper.maxAge;
-            
-            // 延伸阶段 maxAge 结束后，再留出 BoxUtil 的淡出时间才删除，让淡出能完整播放
-            if (wrapper.age >= wrapper.maxAge + ACCRETION_TRAIL_FADE_OUT || wrapper.trail.hasDelete()) {
-                if (!wrapper.trail.hasDelete()) {
-                    wrapper.trail.delete();
-                }
+            // 只在原定延伸和淡出时间结束后删除。沿用 BoxUtil 自己的计时、抖动与闪烁。
+            if (wrapper.trail.hasDelete()) {
+                iterator.remove();
+            } else if (wrapper.age >= ACCRETION_TRAIL_DURATION + ACCRETION_TRAIL_FADE_OUT) {
+                wrapper.trail.delete();
                 iterator.remove();
             } else {
-                progress = Math.min(1f, progress);
-                // 更新方向（光线逐渐延伸到中心）
-                Vector2f currentDirection = new Vector2f(
-                    wrapper.fullDirection.x * progress,
-                    wrapper.fullDirection.y * progress
-                );
-                
-                List<Vector2f> nodes = wrapper.trail.getNodes();
-                if (nodes != null && nodes.size() >= 2) {
-                    nodes.get(0).set(0, 0);
-                    nodes.get(1).set(currentDirection);
-                    
-                    wrapper.trail.setNodeRefreshIndex(0);
-                    wrapper.trail.setNodeRefreshSize(2);
-                    wrapper.trail.submitNodes();
-                }
-                
-                // 淡出效果
-                float alpha = 1.0f;
-                if (progress > 0.7f) {
-                    alpha = (1.0f - progress) / 0.3f;
-                }
-                
-                Color endColor = new Color(
-                    ACCRETION_TRAIL_END.getRed(),
-                    ACCRETION_TRAIL_END.getGreen(),
-                    ACCRETION_TRAIL_END.getBlue(),
-                    (int)(ACCRETION_TRAIL_END.getAlpha() * alpha)
-                );
-                
-                wrapper.trail.setEndColor(endColor);
+                wrapper.update();
             }
         }
     }
-    
-    /**
-     * 汇聚光线包装类
-     */
-    private static class AccretionTrailWrapper {
-        public final TrailEntity trail;
-        public final float maxAge;
-        public float age;
-        public final Vector2f startPos;
-        public final Vector2f fullDirection;
-        
-        public AccretionTrailWrapper(TrailEntity trail, float maxAge, Vector2f startPos, Vector2f center) {
+
+    /** 光线只有两个节点。到达中心并成功上传后，淡出期间只剩计时和材质动画。 */
+    private static final class AccretionTrailWrapper {
+        final TrailEntity trail;
+        final Vector2f fullDirection;
+        float age;
+        boolean complete;
+
+        AccretionTrailWrapper(TrailEntity trail, Vector2f direction) {
             this.trail = trail;
-            this.maxAge = maxAge;
-            this.age = 0f;
-            this.startPos = new Vector2f(startPos);
-            this.fullDirection = new Vector2f(
-                center.x - startPos.x,
-                center.y - startPos.y
-            );
+            this.fullDirection = direction;
+        }
+
+        void update() {
+            if (complete) return;
+            float progress = Math.min(1f, age / ACCRETION_TRAIL_DURATION);
+            List<Vector2f> nodes = trail.getNodes();
+            if (nodes != null && nodes.size() >= 2) {
+                nodes.get(0).set(0, 0);
+                nodes.get(1).set(fullDirection.x * progress, fullDirection.y * progress);
+                trail.setNodeRefreshIndex(0);
+                trail.setNodeRefreshSize(2);
+                // 非零返回值说明本次提交没有完成，下一帧继续重试。
+                complete = trail.submitNodes() == BoxEnum.STATE_SUCCESS && progress >= 1f;
+            }
+            // RGB 在创建时已设置。保留原 Color 构造时的 8 位透明度截断。
+            float alpha = progress > .7f ? (1f - progress) / .3f : 1f;
+            trail.setEndColorAlpha((int)(ACCRETION_TRAIL_END.getAlpha() * alpha) / 255f);
         }
     }
-} 
+}

@@ -37,7 +37,7 @@ public final class Moci_HiNuShieldCannon implements AutoCloseable, Moci_CombatSi
     private boolean installed, closed, fireHeld, owning, aimed;
     private ShipAPI shield, aiTarget;
     private final List<WeaponAPI> cannons = new ArrayList<>();
-    private float local, retarget;
+    private float local, appliedLocal, retarget;
     private String reason = "待命";
 
     private Moci_HiNuShieldCannon(ShipAPI ship, CombatEngineAPI engine, WeaponAPI link) {
@@ -64,12 +64,19 @@ public final class Moci_HiNuShieldCannon implements AutoCloseable, Moci_CombatSi
         return value instanceof Moci_HiNuShieldCannon own && own.installed && !own.closed ? own : null;
     }
 
+    /** 瞄准和回正期间，自动防御都必须把左臂留给盾炮。 */
+    public static boolean ownsArm(ShipAPI ship) {
+        Moci_HiNuShieldCannon own = instance(ship);
+        return own != null && own.owning && own.shield != null;
+    }
+
     /** 左臂 advanceAfter 的最后一步（AdaptiveShieldArmEffects 调用）：瞄准期间由本类写左臂与盾牌朝向。 */
     public static void applyArm(WeaponAPI arm) {
         if (arm == null || arm.getSlot() == null || !"ARM_L".equals(arm.getSlot().getId())) return;
         Moci_HiNuShieldCannon own = instance(arm.getShip());
         if (own == null || !own.owning || own.shield == null) return;
         AdaptiveShieldGuard.writeJointPose(own.ship, arm, own.shield, own.local);
+        own.appliedLocal = own.local;
     }
 
     // ---------------------------------------------------------------- 总线
@@ -229,8 +236,9 @@ public final class Moci_HiNuShieldCannon implements AutoCloseable, Moci_CombatSi
     }
 
     public Map<String, Object> status() {
+        // 每帧先在武器回调写关节，再由总线算下一步。回正时这两个角度会相差一帧。
         return Map.of("installed", installed, "owning", owning, "aimed", aimed, "local", local, "fireHeld", fireHeld,
-                "cannons", cannons.size(), "reason", reason);
+                "appliedLocal", appliedLocal, "cannons", cannons.size(), "reason", reason);
     }
 
     @Override public void close() {

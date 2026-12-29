@@ -1,6 +1,16 @@
 # Moci 的随意之作 · Moci ShipPack
 
-适用于 Starsector 0.98a。中文发布包位于 `MociShipPack/`，源码和构建说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。[下载 Beta5.5 中文安装包](https://github.com/erenamochizuki/Moci-ShipPack/releases/tag/vBeta5.5)。请同时安装 [MechLib 1.4.2](https://github.com/erenamochizuki/MechLib/releases/tag/v1.4.2)、[贴膜盾前置 1.1.1](https://github.com/erenamochizuki/Moci-FilmShield/releases/tag/v1.1.1)、LazyLib、MagicLib、BoxUtil、GraphicsLib 及其依赖。升级前请备份存档，完整替换本体和旧版贴膜盾目录，每个 Mod 只保留一份。
+适用于 Starsector 0.98a。中文发布包位于 `MociShipPack/`，源码和构建说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。[下载 Beta5.6 中文安装包](https://github.com/erenamochizuki/Moci-ShipPack/releases/tag/vBeta5.6)。请同时安装 [MechLib 1.4.2](https://github.com/erenamochizuki/MechLib/releases/tag/v1.4.2)、[贴膜盾前置 1.2.0](https://github.com/erenamochizuki/Moci-FilmShield/releases/tag/v1.2.0)、LazyLib、MagicLib、BoxUtil、GraphicsLib 及其依赖。升级前请备份存档，完整替换本体和旧版贴膜盾目录，每个 Mod 只保留一份。
+
+## Beta5.6 更新
+
+- 配套贴膜盾前置 1.2.0。支持实例化的显卡默认合并绘制舰体和武器，LunaLib 设置里可关闭贴膜法线，下一场战斗生效。
+- 舰旁状态共用字体图集。I 力场浮条使用 I-Field，GN 力场破盾后只显示“重启中”。原生状态栏保留倒计时和充能进度。
+- 实体盾臂共用一套持盾逻辑和战斗内武器索引，保留机体各自的变形、挥刀和手操动作。海牛 HWS 空闲时能举盾拦截，盾炮瞄准和回正期间优先控制左臂。
+- 合并机体推进器的尾焰绘制。重力炮的汇聚光线到达终点后停止重复上传节点，淡出时间不变。
+- 纯白骑士改用列阵版“暴走亡灵”，原系统保留为“暴走亡灵_旧”。
+- 钢坦克和钢加农护卫舰的部署点、战后恢复补给及月维护补给从 8 分别调至 11 和 10。钢坦克战机版的装配点从 80 调至 45。
+- 刃海的结构值从 5500 调至 5000，装配点从 180 调至 185，最高航速从 125 调至 135。
 
 ## Beta5.5 更新
 
