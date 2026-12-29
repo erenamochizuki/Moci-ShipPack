@@ -1318,7 +1318,7 @@
     "status": {
       "interface_label": "力场值",
       "label": "力场",
-      "restarting": "力场  重启中 %.1fs"
+      "restart_label": "重启中"
     }
   },
   "Moci_GravityAntenna": {

@@ -23,10 +23,12 @@ def main():
         cp = os.pathsep.join(map(str, [temp, *libraries]))
         subprocess.run([compiler, '--release', '17', '-encoding', 'UTF-8', '-proc:none', '-cp', cp,
                         '-d', temp, ROOT / 'scripts/tests/Moci_CoreRegression.java',
-                        ROOT / 'scripts/tests/MapExposureRegression.java'], cwd=temp, check=True)
+                        ROOT / 'scripts/tests/MapExposureRegression.java',
+                        ROOT / 'scripts/tests/ShieldGuardRegression.java'], cwd=temp, check=True)
         # The game uses disabled verification for its obfuscated engine classes.
         runtime = Path(compiler).resolve().with_name('java.exe' if os.name == 'nt' else 'java')
-        for test in ('data.campaign.fighter.Moci_CoreRegression', 'xi.arsenal.MapExposureRegression'):
+        for test in ('data.campaign.fighter.Moci_CoreRegression', 'xi.arsenal.MapExposureRegression',
+                     'xi.arsenal.ShieldGuardRegression'):
             subprocess.run([runtime, '-Xverify:none', '-Djava.awt.headless=true',
                             '-Dfile.encoding=UTF-8', '-cp', cp, test], cwd=temp, check=True)
 

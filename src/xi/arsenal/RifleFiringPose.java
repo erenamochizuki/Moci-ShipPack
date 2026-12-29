@@ -101,6 +101,11 @@ public final class RifleFiringPose {
         if (wanted == Stage.CLOSING && pose.blend <= .00001f && pose.chestBlend <= .00001f) clear(ship);
     }
     public static boolean blocksShieldGuard(ShipAPI ship) { Pose pose = state(ship); return pose != null && pose.stage != Stage.HOLDING; }
+    /** 盾臂在收势尚未完成时也要让位，无需构造完整的姿态诊断快照。 */
+    static boolean occupiesShieldArm(ShipAPI ship) {
+        Pose pose = state(ship);
+        return pose != null && (pose.stage != Stage.HOLDING || pose.blend > .00001f);
+    }
     public static boolean readyForBeam(ShipAPI ship) { Pose pose = state(ship); return pose != null && pose.stage == Stage.PRESENTING && pose.blend >= .99999f; }
     public static float gunAimAngle(WeaponAPI rifle, float nativeAim) { Pose pose = state(rifle.getShip()); return pose == null ? nativeAim : pose.gunAimAngle(nativeAim); }
     public static void onNativeFirstLight(ShipAPI ship) { Pose pose = state(ship); if (pose == null || pose.blend < .99999f) throw new IllegalStateException("Native rifle illuminated before presenting pose completed"); pose.transition(Stage.FIRING); pose.recoilAge = 0; }

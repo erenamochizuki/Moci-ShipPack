@@ -299,14 +299,13 @@ public class Moci_Kratogen_EngineSimulator extends BaseCombatLayeredRenderingPlu
 	@Override
 	public void render(CombatEngineLayers layerC, ViewportAPI view) {
 
-		// if (shouldPause()) return;
-
 		if (!active || Moci_MobileSuitsIDcard.isEngineRenderSuppressed(ship) || engineLevel <= 0f) return;
 
+		ShipEngineControllerAPI controller = ship.getEngineController();
 		float engineLength = baseLength * 2.5f * lengthMult;
 		float engineWidth = baseWidth * widthMult;
-		float engineWidthExtend = 1.3f + ship.getEngineController().getExtendWidthFraction().getCurr();
-		float engineLengthExtend = 1f + ship.getEngineController().getExtendLengthFraction().getCurr() * 0.5f;
+		float engineWidthExtend = 1.3f + controller.getExtendWidthFraction().getCurr();
+		float engineLengthExtend = 1f + controller.getExtendLengthFraction().getCurr() * 0.5f;
 		engineLength *= engineLengthExtend;
 		engineWidth *= engineWidthExtend;
 
@@ -333,149 +332,107 @@ public class Moci_Kratogen_EngineSimulator extends BaseCombatLayeredRenderingPlu
 		if (rotationAngleFactorBasedOnShip < -rotationThreshold) rotationAngleFactorBasedOnShip = -rotationThreshold;
 		else if (rotationAngleFactorBasedOnShip > rotationThreshold) rotationAngleFactorBasedOnShip = rotationThreshold;
 
-		Vector2f location = bindingEngine.getLocation();
-		if (locationOverride != null) location = locationOverride;
+		Vector2f location = getLocation();
+		Color engineColor = colorOverride == null ? bindingEngine.getEngineColor() : colorOverride;
+		Color color = controller.getFlameColorShifter().getCurrForBase(engineColor);
 
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
 		GL11.glEnable(GL11.GL_BLEND);
 		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
 
 		GL11.glPushMatrix();
-		GL11.glTranslatef(location.getX(), location.getY(), 0f);
-		GL11.glRotatef(facing, 0f, 0f, 1f);
+		try {
+			GL11.glTranslatef(location.getX(), location.getY(), 0f);
+			GL11.glRotatef(facing, 0f, 0f, 1f);
 
-		Color engineColor = bindingEngine.getEngineColor();
-		if (colorOverride != null) engineColor = colorOverride;
-		Color color = ship.getEngineController().getFlameColorShifter().getCurrForBase(engineColor);
-
-		float textureForSubEngine = textureElapsed;
-		int maxCount = ENGINE_PARTS;
-		if (layerC == layer) for (int i = 0; i < maxCount; i++) {
-
-			glowSprite.bindTexture();
-			GL11.glPushMatrix();
-
-			float rotationAngleBasedOnShip = (maxCount - i - 1f) / maxCount * rotationAngleFactorBasedOnShip;
-			GL11.glRotatef(rotationAngleBasedOnShip, 0f, 0f, 1f);
-
-			float facing = 1f;
-			if (i % 2 == 0) {
-				facing = -1f;
+			if (layerC == layer) {
+				glowSprite.bindTexture();
+				drawFlames(color, totalRenderLength, totalRenderWidth * .5f, partRenderLength,
+						textureFactorForPart, textureFactorForTotal, extraAlphaLevel,
+						rotationAngleFactorBasedOnShip, spreadRotateFactor);
+				glowOutline.bindTexture();
+				GL11.glColor4ub((byte)color.getRed(), (byte)color.getGreen(), (byte)color.getBlue(),
+						(byte)(int)(engineLevel * 50f * color.getAlpha() / 255f * extraAlphaLevel));
+				drawStrip(0f, totalRenderLength, totalRenderWidth * .5f);
 			}
 
-			float rotationFactor = (i + 1f) / 2f;
-			GL11.glRotatef((maxCount / 2f - rotationFactor - 1f) / (maxCount / 2f) * facing * 2f * spreadRotateFactor, 0f, 0f, 1f);
-			GL11.glTranslatef((maxCount - i - 1f) * partRenderLength / (maxCount * 2f), 0f, 0f);
-			GL11.glScalef(0.5f + 0.5f * (i + 1f) / maxCount, 1f * (maxCount - i) / maxCount, 1f);
+			if (layerC == glowLayer) {
+				float circleAlphaLevel = Math.min(0.75f + glowLevel, 1f);
+				circleAlphaLevel = Math.min(circleAlphaLevel, extraAlphaLevel);
 
-			GL11.glBegin(GL11.GL_QUAD_STRIP);
-			GL11.glColor4ub((byte) color.getRed(),
-					(byte) color.getGreen(),
-					(byte) color.getBlue(),
-					(byte) ((float)color.getAlpha() * i * 5f / 255f * extraAlphaLevel));
-			GL11.glTexCoord2f(textureForSubEngine, 0f + SLIGHT_SPACE);
-			GL11.glVertex2f(0f, -totalRenderWidth / 2f);
-			GL11.glTexCoord2f(textureForSubEngine, 1f - SLIGHT_SPACE);
-			GL11.glVertex2f(0f, totalRenderWidth / 2f);
+				float circleSizeFactor = circleAlphaLevel * 0.25f;
+				if (circleAlphaLevel < 0.5f) {
+					circleSizeFactor *= (0.15f + 0.85f * (circleAlphaLevel / 0.5f));
+				}
 
-			GL11.glColor4ub((byte) color.getRed(),
-					(byte) color.getGreen(),
-					(byte) color.getBlue(),
-					(byte) ((float)color.getAlpha() * 100f / 255f * extraAlphaLevel));
-			GL11.glTexCoord2f(textureForSubEngine + textureFactorForPart, 0f + SLIGHT_SPACE);
-			GL11.glVertex2f(partRenderLength, -totalRenderWidth / 2f);
-			GL11.glTexCoord2f(textureForSubEngine + textureFactorForPart, 1f - SLIGHT_SPACE);
-			GL11.glVertex2f(partRenderLength, totalRenderWidth / 2f);
-
-			GL11.glColor4ub((byte) color.getRed(),
-					(byte) color.getGreen(),
-					(byte) color.getBlue(),
-					(byte) 0);
-			GL11.glTexCoord2f(textureForSubEngine + textureFactorForTotal, 0f + SLIGHT_SPACE);
-			GL11.glVertex2f(totalRenderLength, -totalRenderWidth / 2f);
-			GL11.glTexCoord2f(textureForSubEngine + textureFactorForTotal, 1f - SLIGHT_SPACE);
-			GL11.glVertex2f(totalRenderLength, totalRenderWidth / 2f);
-			GL11.glEnd();
-			GL11.glPopMatrix();
-
-			textureForSubEngine += 1f / maxCount;
-		}
-
-		float outlineAngle = 0f;
-		if (layerC == layer) {
-			glowOutline.bindTexture();
-			GL11.glPushMatrix();
-
-			GL11.glRotatef(outlineAngle, 0f, 0f, 1f);
-
-			GL11.glColor4ub((byte)color.getRed(), (byte)color.getGreen(), (byte)color.getBlue(), (byte)(int)(engineLevel * 50f * color.getAlpha() / 255f * extraAlphaLevel));
-			GL11.glBegin(GL11.GL_POLYGON_BIT);
-			GL11.glTexCoord2f(0f + SLIGHT_SPACE, 0f + SLIGHT_SPACE);
-			GL11.glVertex2f(0f, -totalRenderWidth / 2f);
-			GL11.glTexCoord2f(0f + SLIGHT_SPACE, 1f - SLIGHT_SPACE);
-			GL11.glVertex2f(0f, totalRenderWidth / 2f);
-			GL11.glTexCoord2f(1f - SLIGHT_SPACE, 0f + SLIGHT_SPACE);
-			GL11.glVertex2f(totalRenderLength, -totalRenderWidth / 2f);
-			GL11.glTexCoord2f(1f - SLIGHT_SPACE, 1f - SLIGHT_SPACE);
-			GL11.glVertex2f(totalRenderLength, totalRenderWidth / 2f);
-			GL11.glEnd();
+				if (circleAlphaLevel > 0f) {
+					float engineGlowExtend = 1f + controller.getExtendGlowFraction().getCurr();
+					float engineGlow = 50f * engineGlowExtend;
+					glowCircle.bindTexture();
+					float halfSize = engineGlow * circleSizeFactor * 0.75f * glowSizeMult * .5f;
+					GL11.glColor4ub((byte)color.getRed(), (byte)color.getGreen(), (byte)color.getBlue(),
+							(byte)(int)(circleAlphaLevel * color.getAlpha()));
+					drawStrip(-halfSize, halfSize, halfSize);
+				}
+			}
+		} finally {
 			GL11.glPopMatrix();
 		}
+	}
 
-		if (layerC == glowLayer) {
-			float circleAlphaLevel = Math.min(0.75f + glowLevel, 1f);
-			circleAlphaLevel = Math.min(circleAlphaLevel, extraAlphaLevel);
-
-			float circleSizeFactor = circleAlphaLevel * 0.25f;
-			if (circleAlphaLevel < 0.5f) {
-				circleSizeFactor *= (0.15f + 0.85f * (circleAlphaLevel / 0.5f));
-			}
-
-			if (circleAlphaLevel > 0f) {
-
-				float engineGlowExtend = 1f + ship.getEngineController().getExtendGlowFraction().getCurr();
-				float engineGlow = 50f * engineGlowExtend;
-				float underCircleSizeFactor = Math.min(circleSizeFactor, 15f) * 2f;
-
-				glowCircle.bindTexture();
-				GL11.glPushMatrix();
-				GL11.glRotatef(outlineAngle, 0f, 0f, 1f);
-
-				float size = engineGlow * (circleSizeFactor * 0.75f + underCircleSizeFactor) * glowSizeMult;
-				Color colorForGlow = color;
-				/*
-			    GL11.glColor4ub((byte)colorForGlow.getRed(), (byte)colorForGlow.getGreen(), (byte)colorForGlow.getBlue(), (byte)(int)(circleAlphaLevel * colorForGlow.getAlpha()));
-				GL11.glBegin(GL11.GL_POLYGON_BIT);
-				GL11.glTexCoord2f(0f + SLIGHT_SPACE, 0f + SLIGHT_SPACE);
-				GL11.glVertex2f(-size / 2f, -size / 2f);
-				GL11.glTexCoord2f(0f + SLIGHT_SPACE, 1f - SLIGHT_SPACE);
-				GL11.glVertex2f(-size / 2f, size / 2f);
-				GL11.glTexCoord2f(1f - SLIGHT_SPACE, 0f + SLIGHT_SPACE);
-				GL11.glVertex2f(size / 2f, -size / 2f);
-				GL11.glTexCoord2f(1f - SLIGHT_SPACE, 1f - SLIGHT_SPACE);
-				GL11.glVertex2f(size / 2f, size / 2f);
-				GL11.glEnd();
-				*/
-
-				size = engineGlow * circleSizeFactor * 0.75f * glowSizeMult;
-				// colorForGlow = Color.WHITE;
-				GL11.glColor4ub((byte)colorForGlow.getRed(), (byte)colorForGlow.getGreen(), (byte)colorForGlow.getBlue(), (byte)(int)(circleAlphaLevel * colorForGlow.getAlpha()));
-				GL11.glBegin(GL11.GL_POLYGON_BIT);
-				GL11.glTexCoord2f(0f + SLIGHT_SPACE, 0f + SLIGHT_SPACE);
-				GL11.glVertex2f(-size / 2f, -size / 2f);
-				GL11.glTexCoord2f(0f + SLIGHT_SPACE, 1f - SLIGHT_SPACE);
-				GL11.glVertex2f(-size / 2f, size / 2f);
-				GL11.glTexCoord2f(1f - SLIGHT_SPACE, 0f + SLIGHT_SPACE);
-				GL11.glVertex2f(size / 2f, -size / 2f);
-				GL11.glTexCoord2f(1f - SLIGHT_SPACE, 1f - SLIGHT_SPACE);
-				GL11.glVertex2f(size / 2f, size / 2f);
-				GL11.glEnd();
-
-				GL11.glPopMatrix();
-			}
+	// 每个喷口只合并使用同一贴图的六束尾焰。保留喷口的外层矩阵、图层和绘制顺序。
+	private void drawFlames(Color color, float length, float halfWidth, float knee,
+			float kneeUV, float endUV, float alpha, float turn, float spread) {
+		final int n = ENGINE_PARTS;
+		byte red = (byte)color.getRed(), green = (byte)color.getGreen(), blue = (byte)color.getBlue();
+		byte middle = (byte)(color.getAlpha() * 100f / 255f * alpha);
+		float u = textureElapsed;
+		GL11.glBegin(GL11.GL_QUADS);
+		for (int i = 0; i < n; ++i) {
+			float k = n - i - 1f;
+			float sign = (i & 1) == 0 ? -1f : 1f;
+			float offsetAngle = (n * .5f - (i + 1f) * .5f - 1f) * (2f / n) * sign;
+			float angle = k * (1f / n) * turn + offsetAngle * 2f * spread;
+			double rad = Math.toRadians(angle);
+			float c = angle == 0f ? 1f : (float)Math.cos(rad);
+			float s = angle == 0f ? 0f : (float)Math.sin(rad);
+			// 原局部矩阵先缩放，再平移，最后绕喷口旋转。
+			float offset = k * knee * (.5f / n);
+			float scale = .5f + (i + 1f) * (.5f / n);
+			float w = halfWidth * ((n - i) * (1f / n));
+			float dx = -s * w, dy = c * w;
+			float x0 = c * offset, y0 = s * offset;
+			float x1 = c * (offset + scale * knee), y1 = s * (offset + scale * knee);
+			float x2 = c * (offset + scale * length), y2 = s * (offset + scale * length);
+			// 按原四边形带的顺序展开两个面，避免相邻尾焰之间出现连接面。
+			GL11.glColor4ub(red, green, blue, (byte)(color.getAlpha() * i * 5f / 255f * alpha));
+			vertex(u, SLIGHT_SPACE, x0 - dx, y0 - dy);
+			vertex(u, 1f - SLIGHT_SPACE, x0 + dx, y0 + dy);
+			GL11.glColor4ub(red, green, blue, middle);
+			vertex(u + kneeUV, 1f - SLIGHT_SPACE, x1 + dx, y1 + dy);
+			vertex(u + kneeUV, SLIGHT_SPACE, x1 - dx, y1 - dy);
+			vertex(u + kneeUV, SLIGHT_SPACE, x1 - dx, y1 - dy);
+			vertex(u + kneeUV, 1f - SLIGHT_SPACE, x1 + dx, y1 + dy);
+			GL11.glColor4ub(red, green, blue, (byte)0);
+			vertex(u + endUV, 1f - SLIGHT_SPACE, x2 + dx, y2 + dy);
+			vertex(u + endUV, SLIGHT_SPACE, x2 - dx, y2 - dy);
+			u += 1f / n;
 		}
+		GL11.glEnd();
+	}
 
-		GL11.glPopMatrix();
+	private static void vertex(float u, float v, float x, float y) {
+		GL11.glTexCoord2f(u, v);
+		GL11.glVertex2f(x, y);
+	}
+
+	private static void drawStrip(float left, float right, float halfWidth) {
+		GL11.glBegin(GL11.GL_QUAD_STRIP);
+		vertex(SLIGHT_SPACE, SLIGHT_SPACE, left, -halfWidth);
+		vertex(SLIGHT_SPACE, 1f - SLIGHT_SPACE, left, halfWidth);
+		vertex(1f - SLIGHT_SPACE, SLIGHT_SPACE, right, -halfWidth);
+		vertex(1f - SLIGHT_SPACE, 1f - SLIGHT_SPACE, right, halfWidth);
+		GL11.glEnd();
 	}
 
 	@Override
