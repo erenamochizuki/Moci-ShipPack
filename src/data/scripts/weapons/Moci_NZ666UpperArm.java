@@ -11,10 +11,10 @@ import xi.arsenal.KshatriyaChestCannon;
 
 /** Shoulder-to-elbow connector, using WolfClawStrike's procedural upper-arm solver. */
 public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
-    private WeaponAPI upper, shoulder, saber, wrist;
+    private WeaponAPI upper, shoulder, wrist;
     private WeaponSlotAPI wristSlot;
     private float restAngle, restAlpha, posedYaw, wristExtension;
-    private boolean left;
+    private boolean left, usingGun;
     private int renderedCut = -1;
     private float renderedTime;
     public int renderedCut() { return renderedCut; }
@@ -46,12 +46,18 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
         wrist.getSprite().setCenter(pinX - pin.x, pinY - pin.y);
     }
 
-    private float yawForPose(CombatEngineAPI engine, WeaponAPI arm, float nativeYaw, float dt) {
+    @Override protected boolean shouldApplyRecoil(WeaponAPI weapon) {
+        return usingGun && super.shouldApplyRecoil(weapon);
+    }
+
+    @Override protected boolean shouldApplySourceRecoil() {
+        return usingGun && super.shouldApplySourceRecoil();
+    }
+
+    private float yawForPose(WeaponAPI arm, float nativeYaw, float dt, boolean inspecting) {
         ShipAPI ship = arm.getShip();
         float goal = nativeYaw;
-        WeaponGroupAPI group = saber == null ? null : ship.getWeaponGroupFor(saber);
-        if (group != null && group == ship.getSelectedGroupAPI() && ship == engine.getPlayerShip()
-                && engine.getCombatUI() != null && !engine.getCombatUI().isAutopilotOn() && !ship.controlsLocked()) {
+        if (inspecting) {
             Vector2f cursor = ship.getMouseTarget();
             if (cursor != null) {
                 float x = cursor.x - arm.getLocation().x, y = cursor.y - arm.getLocation().y;
@@ -166,7 +172,6 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
                 if (("WRIST"+side).equals(w.getSlot().getId())) wrist=w;
                 if (("SHOULDER"+side).equals(w.getSlot().getId())) shoulder=w;
                 if ((slot+"_SOURCE").equals(w.getSlot().getId())) source=w;
-                if (("SABER"+side).equals(w.getSlot().getId())) saber=w;
             }
             if (upper==null || shoulder==null || wristSlot==null || wrist==null) return;
             Vector2f neutralSocket = socketOffset(arm,basis);
@@ -180,28 +185,30 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
             if (source.getAnimation() != null) source.getAnimation().setAlphaMult(0f);
         }
         if (engine.isPaused() || amount <= 0f) return;
+        KshatriyaSaberCombo combo = KshatriyaSaberCombo.current(ship);
+        boolean attacking = combo != null && combo.usesHand(left);
+        boolean inspecting = combo != null && combo.inspecting(left);
+        KshatriyaChestCannon chest = KshatriyaChestCannon.current(ship);
+        boolean braced = chest != null && chest.ownsArms();
+        // The other hand of a single cut still follows its own mount, including recoil.
+        usingGun = !attacking && !inspecting && !braced;
         super.advance(amount,engine,arm);
         float nativeYaw = source == null ? 0f : (float)Math.IEEEremainder(source.getCurrAngle()-ship.getFacing(),360);
-        KshatriyaSaberCombo combo = KshatriyaSaberCombo.current(ship);
-        boolean attacking = combo != null && combo.active();
         renderedCut = attacking ? combo.cutIndex() : -1;
         renderedTime = attacking ? combo.poseTime() : 0f;
         if (attacking) posedYaw = combo.armYaw(left, wristSlot);
-        KshatriyaChestCannon chest = KshatriyaChestCannon.current(ship);
-        float armAngle;
-        if (!attacking && chest != null && chest.posesArms()) {
-            armAngle = posedYaw = chest.braceYaw(left,posedYaw,amount);
-        } else {
-            armAngle = attacking ? posedYaw : yawForPose(engine,arm,nativeYaw,amount);
-        }
+        else if (braced) posedYaw = chest.braceYaw(left,posedYaw,amount);
+        else posedYaw = yawForPose(arm, nativeYaw, amount, inspecting);
+        float armAngle = posedYaw;
         arm.setCurrAngle(ship.getFacing()+armAngle);
         SpriteAPI lower=arm.getSprite();
         WeaponGroupAPI gunGroup = source == null ? null : ship.getWeaponGroupFor(source);
-        boolean gunSelected = !attacking && (chest == null || !chest.posesArms()) && ship == engine.getPlayerShip()
+        boolean gunSelected = usingGun && ship == engine.getPlayerShip() && ship.getShipAI() == null
                 && gunGroup != null && gunGroup == ship.getSelectedGroupAPI()
                 && engine.getCombatUI() != null && !engine.getCombatUI().isAutopilotOn();
+        boolean gunFiring = usingGun && source != null && (source.isFiring() || source.isInBurst());
         float reachStep = amount * GUN_REACH_RATE;
-        gunReach += Math.max(-reachStep, Math.min(reachStep, (gunSelected ? 1f : 0f) - gunReach));
+        gunReach += Math.max(-reachStep, Math.min(reachStep, (gunSelected || gunFiring ? 1f : 0f) - gunReach));
         float straight = gunReach*gunReach*(3f-2f*gunReach);
         if (attacking) {
             straight = Math.max(straight, combo.armStraight(left));
@@ -224,9 +231,7 @@ public class Moci_NZ666UpperArm extends Moci_MechProjDecoWeaponEffect_noHide {
         } else {
             placeOutwardUpperArm(arm, basis, armAngle, lower, recoil);
         }
-        WeaponGroupAPI group = saber == null ? null : ship.getWeaponGroupFor(saber);
-        boolean inspecting = group != null && group == ship.getSelectedGroupAPI();
-        poseWrist(arm, -inward, attacking || inspecting, combo, amount);
+        poseWrist(arm, -inward, attacking || inspecting, attacking ? combo : null, amount);
         if (source != null) placeMuzzle();
     }
 

@@ -15,6 +15,7 @@ import org.lwjgl.util.vector.Vector2f;
 /** Each native single-handed shot moves instance-local arm and rifle slots. */
 public final class XiSingleHandRecoil implements AutoCloseable {
     public static final String KEY = "xi.arsenal.xiSingleHandRecoil";
+    private static final float RECOIL_DISTANCE = 10f;
     private static final Set<String> MOVING_SLOTS = Set.of("ARM_R", "SHOULDER_R", "SHOULDER_R_UNDER",
             "ARM_R_SOURCE", "ARSENAL_RIFLE_CHARGE");
     private static final Class<?> BEAM_CLASS, PROJECTILE_CLASS;
@@ -89,8 +90,8 @@ public final class XiSingleHandRecoil implements AutoCloseable {
 
     public Map<String, Object> status() {
         return Map.of("active", age <= 1.1f, "age", age, "intensity", age <= 1.1f ? intensity(age) : 0,
-                "peak", peak, "impulses", impulses, "armPixels", 10, "gunPixels", 11,
-                "driver", "native-slot-position; archived v32 0.05s rise / exp(-6*t) recovery");
+                "peak", peak, "impulses", impulses, "armPixels", RECOIL_DISTANCE, "gunPixels", RECOIL_DISTANCE,
+                "driver", "native-slot-position");
     }
 
     @Override public void close() {
@@ -105,7 +106,6 @@ public final class XiSingleHandRecoil implements AutoCloseable {
         final nullsuper slot;
         final VarHandle handle;
         final Vector2f base;
-        final float distance;
         Vector2f written;
 
         Joint(WeaponAPI weapon) {
@@ -119,7 +119,6 @@ public final class XiSingleHandRecoil implements AutoCloseable {
             slot = nativeSlot.clone();
             RifleFiringPose.detachLocation(slot);
             base = new Vector2f(slot.getLocation());
-            distance = Set.of("ARM_R_SOURCE", "ARSENAL_RIFLE_CHARGE").contains(slot.getId()) ? 11 : 10;
             handle.set(weapon, slot);
             if (weapon.getSlot() != slot) {
                 handle.set(weapon, original);
@@ -128,7 +127,7 @@ public final class XiSingleHandRecoil implements AutoCloseable {
         }
 
         void apply(Vector2f shift) {
-            written = new Vector2f(base.x + shift.x * distance, base.y + shift.y * distance);
+            written = new Vector2f(base.x + shift.x * RECOIL_DISTANCE, base.y + shift.y * RECOIL_DISTANCE);
             slot.getLocation().set(written);
         }
 

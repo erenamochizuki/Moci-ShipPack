@@ -40,7 +40,7 @@ final class ChestCannonBrace {
     /** Once per frame, from the cannon. */
     static void advance(ShipAPI ship, KshatriyaChestCannon cannon, float dt) {
         ChestCannonBrace pose = current(ship);
-        boolean wanted = cannon.posesArms() && !FullSalvoPose.ownsArms(ship);
+        boolean wanted = cannon.ownsArms() && (MechActions.managed(ship) || !FullSalvoPose.ownsArms(ship));
         if (pose == null) {
             // The first frame only claims the arms, so a salvo pose that begins in the same frame
             // still captures them where they rest.
@@ -81,7 +81,7 @@ final class ChestCannonBrace {
             rightArm.setCurrAngle(normalize(ship.getFacing() + right));
         } else if (weapon == rifle) {
             rifle.setCurrAngle(normalize(ship.getFacing() + right));
-            rifle.setForceNoFireOneFrame(true);
+            if (!MechActions.managed(ship)) rifle.setForceNoFireOneFrame(true);
         }
     }
 

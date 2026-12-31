@@ -28,6 +28,11 @@ import java.util.Set;
 
 /** Moci_MobileSuits 专属数值、外观、AI 和说明。通用身份卡由 MechLib 提供。 */
 public class Moci_MobileSuitsIDcard extends data.hullmods.mobilesuit.Moci_MobileSuitsIDcard {
+	@Override public void applyEffectsAfterShipCreation(ShipAPI ship, String id) {
+		super.applyEffectsAfterShipCreation(ship, id);
+		xi.arsenal.MechActions.install(ship);
+	}
+
 	static {
 		CollisionAPI.registerAdvancedHullmod("Moci_EinstWeapon");
 		CollisionAPI.registerAdvancedHullmod("Moci_SuperAlloyArmor");

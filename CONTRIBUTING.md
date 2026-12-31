@@ -19,7 +19,7 @@
 
 - **JDK 17**（`release 17`）。用 JDK 21 编译产物也能运行，但会少一批 `Outer$1` 合成类，和正式发布的 jar 不一致，建议统一用 17。
 - **Maven 3.8+**。
-- **[MechLib 1.4.2](https://github.com/erenamochizuki/MechLib/releases/tag/v1.4.2)或兼容后续版**。船包通过 `AuraManager` 读取 RX-0 在场名单，1.4.1 缺少该接口。船包使用 `AtmosphereAPI`、`FunnelAPI` 和 `FunnelSortieStats`。先构建同级 `../MechLib` 工程，或将相应的 `MechLib.jar` 放入 `lib/`。可用 `-Dmoci.mechlib.jar=D:/path/to/MechLib.jar` 覆盖。游戏安装时同时更新 MechLib 的 JAR 和数据。内容注册见 `MociShipPack/data/config/mechlib/`，详见 MechLib 的 `docs/接入指南.md`。
+- **MechLib 1.5.0 或兼容后续版**。船包通过 `MechActionAPI` 协调武器与机体动作，并使用 `AuraManager`、`AtmosphereAPI`、`FunnelAPI` 和 `FunnelSortieStats`。先构建同级 `../MechLib` 工程，或将相应的 `MechLib.jar` 放入 `lib/`。可用 `-Dmoci.mechlib.jar=D:/path/to/MechLib.jar` 覆盖。游戏安装时同时更新 MechLib 的 JAR 和数据。内容注册见 `MociShipPack/data/config/mechlib/`，详见 MechLib 的 `docs/接入指南.md`。
 - **Starsector 0.98a**，并安装这些前置 mod：LazyLib、MagicLib、LunaLib、GraphicsLib、BoxUtil、Nexerelin、**独立版 Moci的贴膜盾前置 1.2.0**（`moci_filmshield`，须包含 `ShieldProfile.Builder.nativeShieldArc` 接口）。
 
 ## 构建
@@ -66,6 +66,56 @@ mvn package
 
 更新工作区 JAR 后可运行 `python scripts/test_ms_core.py`，检查快照隔离、嵌套集合、内部写入和雷达注册顺序。
 
+### 机体武器互斥与协同
+
+先看[操作示例、标签配置与 Java 接入](docs/mech-weapon-actions.md)。文末列出了自动开火、动作交接和肩甲遮挡的检查方法。
+
+柯西与刹帝利使用 MechLib 1.5.0 的 `MechActionAPI`。在 `weapon_data.csv` 的 `tags` 中填写 `Mech_WP_GROUP_部位名` 表示占用，可以同时占用多个部位。填写同一个 `Mech_WP_COOP_动作名` 的武器按一次动作申请许可。保持原生 `hints`、`groupTag` 和玩家编组。可换装的手部武器在[船包注册表](MociShipPack/data/config/mechlib/moci_shippack.json)的 `weaponActions` 中按槽位声明。
+
+- [MechActions](src/xi/arsenal/MechActions.java) 按舰在武器组之前收集意图并执行获准动作。原生武器由库预禁火。脚本动作在 `collect` 中申报参与者、必需及可选部位，在 `afterDecision` 后使用许可。已启动的动作续用至收势结束，下一招重新申请。
+- 柯西的八个导弹挂架共享 `XI_MISSILE`，只计本轮有发射任务的挂架。步枪的两种射法共用 `XI_RIFLE`，左手忙时仍可单持。刹帝利的 `NZ_SABER` 按本次实际用刀的手申请，保留同组与自动跟刀规则。
+- 接入示例见同级 MechLib 的 `docs/WeaponActions.md`。诊断时按需读取 `MechActionAPI.status(ship)`。离线运行 `python scripts/test_psycommu.py` 和 `python ../MechLib/tests/test_actions.py`。两个工作区 JAR 均更新后，在 MociTestLab 运行 `node scripts/mech-actions-check.mjs auto`。
+
+### 战斗每帧开销
+
+改 `advance`、`advanceAfter`、`render` 或 HUD 时，先算一帧要重复多少次。重点检查随舰数、武器数、在场弹丸数或字数增长的扫描、分配、上传和绘制提交。
+
+| 改动 | 需要保留的做法 |
+|---|---|
+| 武器和模块查询 | 同一帧复用有效的名单，避免每个部件或绘制通道各调一次 `getAllWeapons()`、`getChildModulesCopy()`。跨帧缓存武器名单时，换舰体或变体要重建，同一变体增删武器也要能刷新。位置、朝向、损坏、显隐和动态射程在使用时读取。离场或战斗结束后清理实体引用。 |
+| 实体盾选敌 | 每场战斗通过 [ShieldGuardManager](src/xi/arsenal/ShieldGuardManager.java) 共享武器索引。先筛开火或蓄力状态和炮口方向，再查动态射程。各盾臂保留自己的查询范围、遍历顺序和截断上限。 |
+| 实体盾动作 | 在武器原生 `advanceAfter` 中调用 [AdaptiveShieldGuard.applyAfter](src/xi/arsenal/AdaptiveShieldGuard.java)，保留本舰时流和盾炮、挥刀、变形等动作优先级。写姿态前复核盾牌仍挂在对应槽位。 |
+| 特效与舰旁文字 | 先判断可见性。图层、材质和混合状态兼容且遮挡顺序不变时合批，按批次保护和恢复 GL 状态。[推进器的 `drawFlames`](src/data/scripts/weapons/render/Moci_Kratogen_EngineSimulator.java) 一次画完同一喷口的六束尾焰。[Moci_FieldLabel](src/data/scripts/gn/Moci_FieldLabel.java) 复用字体图集和固定文字排版。缓存动态文字时要限制条目数。 |
+| 几何数据上传 | 复用缓冲。几何定型且最后一次上传成功后，停止重复上传。提交失败要能重试。继续推进淡出和材质动画，到期释放资源。参考[重力炮汇聚光线](src/data/scripts/weapons/gravity/Moci_GravityCannonChargeGlow.java)的 `AccretionTrailWrapper`。 |
+
+视口裁剪只跳过绘制，仍按原时序推进动画和战斗逻辑。优化要保留特效数量、外观、拦截时机和伤害结算。是否采用 GPU 实例化看实际瓶颈和兼容性，保留可用的回退路径。
+
+**评审与验证**
+
+- 新增高频逻辑时，在 PR 里说明调用频率、哪些对象增多会放大开销、哪些工作可以复用。新增缓存要说明由谁维护、何时失效和清理。
+- 能稳定计数的重复工作，优先用回归测试约束调用次数。例如 `python scripts/test_ms_core.py` 会运行 [ShieldGuardRegression](scripts/tests/ShieldGuardRegression.java)，检查两个防御者查询同一敌舰时只取一次武器名单，炮口朝向不符时不查射程。
+- 先验证行为和画面。改选敌时给定相同输入，对照目标和触发时机。改绘制时对照同帧画面，检查遮挡、边缘和回退。核对可见部件数、实际命中数等，避免把漏画、漏判当成收益。
+- 报告提速时注明基线与改动版本，固定装配、镜头、画质、帧率上限和垂直同步设置。预热后尽量同场交替采样，截图放在计时段外。多舰固定场景和 AI 混战分开报告。
+- 按改动列出每帧扫描或绘制提交次数、相关回调耗时和整帧耗时（含 P95）。GPU 时间与回调时间可能重叠，不能相加。未计时就说明未测，历史帧率和批次数不作为统一门槛。
+
+### 玩家文案
+
+面向所有玩家可见文本（图鉴 `descriptions.csv`、武器与舰船表、船插说明、战役对话与悬赏、战斗状态栏与提示）。船插排版另见[船插说明设计规范](docs/hullmod-tooltip-guide.md)。
+
+- **语境与锚点**：沿用英仙座冷硬军工档案与黑色幽默口吻。大崩塌后无跨星系“星网”（仅有星系内中继器与速子数据平板），旧时代称“人之领时期 / 旧世代”而非泛称“古代”。**人名与星系、行星、空间站名称一律保留英文原名**（如 `Philip Andrada`、`Askonia`、`Von Braun`），禁止音译；统一术语（`幅能`、`星币`、`泽克诺瓦`、`作战小队`）。同类装备先核对并复用已有名称、通用描述与真实数值。
+- **严禁工程泄露与越界教程**：不写脚本实现、代码自证黑话（`原生发射`、`离散光束`、`真实步枪`、`硬编码`、`刷新`、`BUFF`、`塞满武器槽`）、调试开关或分镜批注；不残留 `机体_部位` 下划线占位名、尾部空格或 `主要作用：未知`。装备图鉴与背景介绍不写按键教学或逐步动作演示；按键、编组与操作顺序放在专门的操作提示、设置或教程中。
+- **反 AI 腔硬禁令（写完逐句自检）**：
+  - **禁套路句式**：禁用“不是 A，而是 B / 并非…而是…”“对 X 而言从来不是…”“与其说…不如说…”“有人在 A，有人在 B，还有人…”“不仅…更…”叠用。
+  - **禁申论拔高与水词通胀**：禁用“诠释着…哲学”“精神图腾”“科技梦魇”“标杆之作”“无不体现着”“击碎刻板认知”“恐怖的”“毁灭性的”“令人战栗”“威力巨大，能爆发出惊人的威力”，禁用感叹号怼脸煽情，禁用“这个武器 / 会被…所影响 / 你被告知”等生硬翻译腔。
+  - **用事实、代价与台词替代形容词**：装备只写**物理结构（膛压、磁约束、供弹/散热）、改装来历与实战代价（幅能负荷、射界、装填真空）**；剧情与悬赏用**符合身份的直接对白、番号与账单细节**推进，禁止用零台词的工单摘要或“他军事素养极高”式旁白按头总结。
+  - **正反对照**：
+    - 差（AI 腔）：*“这门主炮追求的不是单纯的火力，而是极致的压制哲学，其恐怖的光束能造成毁灭性打击，成为撕裂防线的标杆之作！”*
+    - 好（本包标杆）：*“直连中央主反应堆的脊轴高能主炮。激发回路本身并不算繁复，但唯有将整艘无畏舰的龙骨与电网都围绕炮身排布，才能承受单次齐射时的峰值功率。”*
+- **字段边界与高亮校验**：
+  - **武器表** `weapon_data.csv`：`primaryRoleStr` 优先沿用原版标准短词（`反护盾`、`反装甲`、`通用`、`点防御`、`打击`、`终结打击`、`远程支援`、`鱼雷`、`近战`），机制细节放入 `customPrimary` / `customAncillary` 且数值须与代码/CSV 一致。
+  - **战术系统** `descriptions.csv`（`SHIP_SYSTEM`）：`text1` 写完整战术效果与代价（不写按键教学或分镜外观说明），`text2` 必填分类标签（`进攻`、`防御`、`特殊`、`移动`、`防御/移动`、`战术`、`旅行驱动`），`text3` 必填供舰船悬浮窗显示的一句精炼摘要（不留空、不原样塞入百字长文）；战斗左下角 `StatusData` 与准星提示 `getInfoText` 统一用简明中文，不留英文占位词。
+  - **高亮与字库**：所有 `%s` 两侧必须留半角空格（` %s `）并与高亮项数量严格相等；`hull_mods.csv` 字面量 `%` 双写为 `%%`；改完运行 `python tools/check_font_glyphs.py` 确认 0 缺字。
+
 ## 项目规则
 
 - **自绘弹体与手动尾迹共用一个管理器。** 按[弹体特效规范](docs/Moci_弹体特效规范.md)区分随弹层和路径余迹，都交给 `Moci_ProjectileVisuals`。MagicLib 的 CSV 自动尾迹保持原有入口。崇高无匹两门超分流武器由 Java 手动发射尾迹，纳入统一管理。
@@ -77,7 +127,7 @@ mvn package
 - **武器效果类的 `init` 遇到非专用槽位不能抛异常。** 改成不绑定、保持不工作，`advance` 等后续回调对未绑定的实例直接返回。游戏的 `createFakeWeapon` 会用 ID 为 `blah` 的假槽位构造武器并调用 `WeaponEffectPluginWithInit.init`，原版和其他 mod 都会用它（AshLib 在标题画面对全部武器这么做），这时抛异常会让游戏直接崩溃。参考写法：`xi.arsenal.ZetaRearRocketEffect`、`xi.arsenal.ZetaWristMount`。
 - **不要用 `try/catch` 把异常吞掉让游戏继续跑。** 宁可崩溃，出问题时能立刻看到并定位；吞掉异常只会让问题变成“某个效果不声不响地停了”，更难排查。要解决某个崩溃，就去修导致异常的根因（比如上一条：让 `init` 正确处理假槽位）。
 - **游戏里显示的文字只能用字库里有的字符**，否则显示成 `?`。适用于状态栏、HUD、对话、提示等显示给玩家的字符串和 `MociShipPack/data` 里的文本；日志和注释不受限。
-  - 不要用：全角空格、全角 `＋` `｜`、`「」『』《》`、箭头 `→←↑↓`、`✓✗` 等符号和表情、`± ² ≥ ≈`、数学减号 `−`、短破折号 `–`、零宽字符，以及部分生僻字（已知 `晖`、`內`、`舾`）。
+  - 不要用：全角空格、全角 `＋` `｜`、`「」『』《》`、箭头 `→←↑↓`、`✓✗` 等符号和表情、`± ² ≥ ≈`、数学减号 `−`、短破折号 `–`、零宽字符，以及部分生僻字（已知 `晖`、`內`、`舾`、`舯`）。
   - 可以用：半角空格、`+`、`|`、`“”` `‘’` `【】`、`·`、`×` `÷`、`～`、`°`、`％`、`—`、`…`，以及常用中文标点 `：；，。！？（）、`。
 - **着色器文件（`MociShipPack/data/shaders/*.frag`、`*.vert`）只能写 ASCII，注释也用英文。** 游戏按 UTF-8 读入，中文注释会让 NVIDIA 驱动编译失败（`syntax error, unexpected $undefined`），整段特效不显示，游戏日志里是 `[MOCI_SHADER] Compile failed`。
 - **能写成乘法就不用除法。** 着色器和每帧都跑的代码（`advance`、`render`、逐像素、逐粒子）里，除以常数直接写成乘它的倒数（`x / 90.0` 写成 `x * 0.0111111`）；除数是变量但在一段计算里重复用到时，先算一次倒数再乘。除法明显慢于乘法，片段着色器里每个像素都要算一遍。

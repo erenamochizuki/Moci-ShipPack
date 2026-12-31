@@ -5,6 +5,7 @@ import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.loading.ProjectileWeaponSpecAPI;
+import org.moci.mechlib.api.MechActionAPI.Action;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -27,6 +28,9 @@ public final class PsychoSalvoCoordinator {
     private String phase = "idle";
     private static final float TAP_GAP=.12f, TAP_GRACE=.62f;
     private int taps;
+    private boolean pendingAll, automatic, pilotAtScan;
+    private int pendingLimit;
+    private long bindingVersion = -1;
     private float lastTap, lastFireLocalElapsed;
     private int sourceOwner, lastFrame = Integer.MIN_VALUE, emitted;
     private long round;
@@ -68,6 +72,83 @@ public final class PsychoSalvoCoordinator {
         return isActive(ship) || FullSalvoPose.isBlockingRifle(ship);
     }
 
+    boolean pending() { return pendingLimit > 0; }
+    void submitScan(boolean all, int targetLimit, boolean auto) {
+        if (!MechActions.managed(ship)) {
+            beginScannedSalvo(all, targetLimit);
+            return;
+        }
+        // A scan already in flight can arrive while the previous grant only covers recovery.
+        if (active() || pending() || FullSalvoPose.ownsArms(ship)) return;
+        pendingAll = all;
+        automatic = auto;
+        pendingLimit = targetLimit;
+        pilotAtScan = ship.getShipAI() == null;
+    }
+
+    static void collect(ShipAPI ship, Action action) {
+        if (!(ship.getCustomData().get(KEY) instanceof PsychoSalvoCoordinator c)) return;
+        if (c.bindingVersion != action.bindingVersion()) c.bindLaunchers(action);
+        if (c.active() || FullSalvoPose.ownsArms(ship)) {
+            action.commit();
+        } else {
+            if (!c.pending()) return;
+            if (c.pilotAtScan != (ship.getShipAI() == null) || !c.scanner.validOrder(c.automatic)
+                    || !c.ready() || !c.planSalvo(c.pendingAll,c.pendingLimit)) {
+                c.pendingLimit = 0;
+                return;
+            }
+            action.request(c.automatic ? 200 : 500);
+        }
+        for (int i=0; i<c.mounts.size(); i++) {
+            Mount m = c.mounts.get(i);
+            if (m.budget > 0) action.include(m.weapon);
+        }
+    }
+
+    // Keep the actual native clocks when a different part of the loadout changes.
+    private void bindLaunchers(Action action) {
+        bindingVersion = action.bindingVersion();
+        List<Mount> next = new ArrayList<>();
+        for (int i=0; i<action.memberCount(); i++) {
+            WeaponAPI weapon = action.member(i);
+            if (!(weapon.getEffectPlugin() instanceof PsychoWeaponClock)) continue;
+            Mount previous = find(weapon);
+            next.add(previous == null ? new Mount(weapon) : previous);
+        }
+        if (next.size() > MAX_MOUNTS) throw new IllegalStateException("Too many psycho mounts on one ship");
+        if (active()) {
+            for (Mount m : mounts) if (m.budget > 0 && !next.contains(m)) {
+                cancel("launcher-removed");
+                break;
+            }
+            for (Mount m : next) if (!mounts.contains(m)) m.nativeStarted = m.complete = true;
+        }
+        next.sort(Comparator.comparing(m -> m.weapon.getSlot().getId()));
+        mounts.clear();
+        mounts.addAll(next);
+    }
+
+    // On RC8 the native trigger has already been sampled by the time the weapon effect runs.
+    static void afterDecision(ShipAPI ship, Action action, float dt) {
+        if (!(ship.getCustomData().get(KEY) instanceof PsychoSalvoCoordinator c)) return;
+        if (!action.isGranted()) {
+            if (!c.automatic) c.pendingLimit = 0;
+            return;
+        }
+        if (!c.active() && c.pending()) {
+            c.pendingLimit = 0;
+            c.startPlannedSalvo();
+        }
+        c.step(dt);
+        for (int i=0; i<c.mounts.size(); i++) {
+            Mount m = c.mounts.get(i);
+            if (c.active() && m.budget > 0 && !m.nativeStarted) {
+                if (!m.weapon.isForceNoFireOneFrame()) m.weapon.setForceFireOneFrame(true);
+            } else m.weapon.setForceNoFireOneFrame(true);
+        }
+    }
+
     /** Read-only snapshot of this salvo and its mounts. */
     public static Map<String, Object> status(ShipAPI ship) {
         Object value = ship.getCustomData().get(KEY);
@@ -94,6 +175,10 @@ public final class PsychoSalvoCoordinator {
         int frame = Float.floatToIntBits(engine.getTotalElapsedTime(false));
         if (frame == lastFrame) return;
         lastFrame = frame;
+        step(amount);
+    }
+
+    private void step(float amount) {
         maximumStep = Math.max(maximumStep, Math.min(0.25f, amount));
         if (active()) {
             localElapsed += amount;
@@ -192,7 +277,7 @@ public final class PsychoSalvoCoordinator {
     }
 
     private void discover() {
-        if (!mounts.isEmpty()) return;
+        if (!mounts.isEmpty() || bindingVersion >= 0) return;
         for (WeaponAPI weapon : ship.getAllWeapons()) {
             if (!PsychoSalvoProfile.ownsWeapon(weapon.getId())
                     || !(weapon.getEffectPlugin() instanceof PsychoWeaponClock)) continue;
@@ -203,22 +288,30 @@ public final class PsychoSalvoCoordinator {
     }
 
     boolean beginScannedSalvo(boolean all,int targetLimit) {
-        if (active() || !ready()) return false;
+        if (active() || !ready() || !planSalvo(all,targetLimit)) return false;
+        startPlannedSalvo();
+        return true;
+    }
+
+    private void startPlannedSalvo() {
+        for (Mount m : mounts) if (m.budget > 0) { begin(m.weapon,false); return; }
+    }
+
+    private boolean planSalvo(boolean all,int targetLimit) {
         taps=all || targetLimit!=Integer.MAX_VALUE ? 0:1;
         lastTap=0;
-        List<Mount> available=new ArrayList<>();
+        int cells = 0;
         for (Mount m:mounts) {
             m.budget=0;
-            if (available(m.weapon)) available.add(m);
+            if (available(m.weapon)) cells=Math.max(cells,m.weapon.getAmmo());
         }
         // A small fighter sortie uses one round per ready tube before drawing a second cell.
-        int cells=available.stream().mapToInt(m->m.weapon.getAmmo()).max().orElse(0);
+        if (cells <= 0 || targetLimit <= 0) return false;
         for (int cell=0; cell<cells && targetLimit>0; cell++) {
-            for (Mount m:available) if (targetLimit>0 && m.weapon.getAmmo()>cell) {
+            for (Mount m:mounts) if (targetLimit>0 && available(m.weapon) && m.weapon.getAmmo()>cell) {
                 m.budget++; targetLimit--;
             }
         }
-        begin(available.get(0).weapon, false);
         return true;
     }
 
@@ -227,7 +320,8 @@ public final class PsychoSalvoCoordinator {
         // A cancellation's current native input was already captured before our
         // callback. Let its queued no-fire and closing pose settle before any
         // newly observed charge can commit another round.
-        if (!active() && (FullSalvoPose.isBlockingRifle(ship) || BeamRifleModes.aiBeamActive(ship))) return false;
+        if (!active() && FullSalvoPose.ownsArms(ship)) return false;
+        if (!MechActions.managed(ship) && !active() && (FullSalvoPose.isBlockingRifle(ship) || BeamRifleModes.aiBeamActive(ship))) return false;
         if (mounts.isEmpty() || invalidReason() != null) return false;
         if (scanner!=null) return mounts.stream().anyMatch(m -> available(m.weapon));
         for (Mount mount : mounts) {
@@ -286,7 +380,7 @@ public final class PsychoSalvoCoordinator {
         suppressRifle();
         // Other native mounts may not have been advanced yet this frame. Force only the
         // pending first shot, never an extra native shot from a mount already in its schedule.
-        for (Mount mount : mounts) prepare(mount.weapon);
+        if (!MechActions.managed(ship)) for (Mount mount : mounts) prepare(mount.weapon);
     }
 
     boolean nativeFirstShot(WeaponAPI weapon) {
@@ -380,6 +474,7 @@ public final class PsychoSalvoCoordinator {
     }
 
     private void suppressRifle() {
+        if (MechActions.managed(ship)) return;
         if (!isRifleBlocked(ship)) return;
         for (WeaponAPI weapon : ship.getAllWeapons()) {
             if (weapon.getSlot() != null && "ARM_R_SOURCE".equals(weapon.getSlot().getId())) {

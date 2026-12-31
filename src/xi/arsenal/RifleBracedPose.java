@@ -43,7 +43,9 @@ public final class RifleBracedPose implements AutoCloseable {
         this.ship=Objects.requireNonNull(ship);this.gun=Objects.requireNonNull(gun);
         profile=Objects.requireNonNull(RifleBraceProfile.forWeapon(gun),"Measured rifle/arm profile required");
         if(gun.getShip()!=ship||gun.getSlot()==null||!"ARM_R_SOURCE".equals(gun.getSlot().getId()))throw new IllegalArgumentException("Brace requires this ship's visible right rifle");
-        if(ship.getCustomData().containsKey(KEY)||ship.getCustomData().containsKey(RifleFiringPose.KEY)||(!profile.scaledRig()&&ship.getCustomData().containsKey(RifleFiringPose.KEY+".releaseRig"))||FullSalvoPose.isBlockingRifle(ship))throw new IllegalStateException("Another upper-body pose owns this ship");
+        boolean denied = MechActions.managed(ship) ? !MechActions.owns(ship, MechActions.RIFLE, "ARM_L")
+                : FullSalvoPose.isBlockingRifle(ship);
+        if(ship.getCustomData().containsKey(KEY)||ship.getCustomData().containsKey(RifleFiringPose.KEY)||(!profile.scaledRig()&&ship.getCustomData().containsKey(RifleFiringPose.KEY+".releaseRig"))||denied)throw new IllegalStateException("Another upper-body pose owns this ship");
         for(WeaponAPI w:ship.getAllWeapons())if(w.getSlot()!=null){
             String slot=w.getSlot().getId();
             boolean xiLeg="LEGS".equals(slot)&&profile==RifleBraceProfile.XI&&XiRifleLegPose.supports(ship)
@@ -126,7 +128,8 @@ public final class RifleBracedPose implements AutoCloseable {
     public void applyAll(){
         requireOwner();if(closed)return;if(ship.getCustomData().get(KEY)!=this)throw new IllegalStateException("Brace ownership replaced");
         applications++;
-        if(profile.scaledRig())aim=gun.getCurrAngle();
+        // 柯西只用可见步枪的当前瞄准角，避免转动时双手沿用隐藏光束上一帧的角度。
+        if (profile == RifleBraceProfile.XI || profile.scaledRig()) aim = gun.getCurrAngle();
         float facing=ship.getFacing();Vector2f b=body.baseOrigin();
         // Xi can enter from an angled shield guard. The entry angle is a blend endpoint;
         // the arm joint limits stay relative to the neutral torso throughout the brace.
@@ -166,7 +169,8 @@ public final class RifleBracedPose implements AutoCloseable {
         Vector2f rightOrigin=Vector2f.add(BimanualRifleKinematics.orbit(nativeRight,b,bodyYaw),moveR,null);
         Vector2f leftOrigin=Vector2f.add(BimanualRifleKinematics.orbit(nativeLeft,b,bodyYaw),moveL,null);
         Vector2f handR=Vector2f.add(rightOrigin,rotate(rightPalm,rightAngle),null),handL=Vector2f.add(leftOrigin,rotate(leftPalm,leftAngle),null);
-        Vector2f gunOrigin=profile.scaledRig()?Vector2f.sub(handR,rotate(gunGrip,aim),null):rightOrigin;
+        Vector2f gunOrigin = profile == RifleBraceProfile.XI || profile.scaledRig()
+                ? Vector2f.sub(handR, rotate(gunGrip, aim), null) : rightOrigin;
         gunShift.set(Vector2f.sub(gunOrigin,gun.getLocation(),null));
         // Native weapon-only recoil cannot slide a rigid rifle out of two closed hands.
         // Blend that independent slide out as the bimanual constraint closes.

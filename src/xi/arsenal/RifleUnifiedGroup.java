@@ -53,11 +53,22 @@ final class RifleUnifiedGroup implements AutoCloseable {
     }
 
     RifleUnifiedGroup(ShipAPI ship, WeaponAPI pulse, WeaponAPI beam) {
-        this(ship, pulse, beam, nativeAccess(ship));
+        this(ship, pulse, beam, null);
     }
 
     RifleUnifiedGroup(ShipAPI ship, WeaponAPI pulse, WeaponAPI beam, UnicornMagnumGroups.Access access) {
         this.ship = ship;
+        // Xi does not need a new group. Its player may have linked the rifle with the saber
+        // or enabled background fire. Never restore a stale snapshot on an autopilot handover.
+        if (XiRifleIdentity.isXi(ship)) {
+            this.access = null;
+            originalOrder = List.of();
+            created = false;
+            unlistBeam(ship, beam, access);
+            group = pulseGroup = chargeGroup = ship.getWeaponGroupFor(pulse);
+            return;
+        }
+        if (access == null) access = nativeAccess(ship);
         this.access = access;
         managed.add(pulse);
         managed.add(beam);
@@ -121,9 +132,11 @@ final class RifleUnifiedGroup implements AutoCloseable {
     }
 
     Map<String, Object> status() {
-        int index = access.groups().indexOf(group);
+        List<WeaponGroupAPI> current = access == null ? ship.getWeaponGroupsCopy() : access.groups();
+        int index = current.indexOf(group);
         return Map.of("unified", true, "pulseGroupIndex", index, "chargeGroupIndex", index,
-                "groupCount", access.groups().size(), "input", "CLICK_OR_HOLD_RELEASE");
+                "groupCount", current.size(), "input",
+                XiRifleIdentity.isXi(ship) ? "XI_KEY_SWITCH" : "CLICK_OR_HOLD_RELEASE");
     }
 
     private static boolean sameMembers(List<WeaponAPI> current, List<WeaponAPI> expected) {
@@ -177,6 +190,7 @@ final class RifleUnifiedGroup implements AutoCloseable {
     public void close() {
         if (closed) return;
         closed = true;
+        if (access == null) return;
         for (Snapshot snapshot : originals) {
             WeaponGroupAPI original = snapshot.group;
             List<WeaponAPI> members = original.getWeaponsCopy();

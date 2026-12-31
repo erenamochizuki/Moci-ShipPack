@@ -28,10 +28,23 @@ public final class BeamRifleChargeEffect implements EveryFrameWeaponEffectPlugin
         BeamRifleModes.afterWeapon(weapon);BeamRifleModes own=BeamRifleModes.instance(weapon.getShip());
         if(own!=null){if(nativeEmp==null)nativeEmp=new NativeRifleEmp();nativeEmp.advance(amount,engine,own.source(),weapon,own.status());}
     }}
-    @Override public void advance(float amount,CombatEngineAPI engine,BeamAPI beam){if(closed||beam==null||beam.getWeapon()==null)return;DamageAPI actual=beam.getDamage();if(actual!=null){if(previous!=null&&previous!=actual)previous.getModifier().unmodify(damageId);float scale=BeamRifleModes.firingScale(beam.getWeapon());actual.getModifier().modifyMult(damageId,Math.max(1,Math.min(BeamRifleModes.MAX_FINAL_DAMAGE_SCALE,scale)));previous=actual;}
-        BeamRiflePalette palette=palette(beam.getWeapon());beam.setWidth(BeamRifleModes.firingWidth(beam.getWeapon()));
-        BeamRifleModes own=BeamRifleModes.instance(beam.getWeapon().getShip());
-        float power=own==null?0:((Number)own.status().getOrDefault("overlimitPower",0f)).floatValue();
+    @Override public void advance(float amount, CombatEngineAPI engine, BeamAPI beam) {
+        if (closed || beam == null) return;
+        WeaponAPI weapon = beam.getWeapon();
+        if (weapon == null) return;
+        DamageAPI actual = beam.getDamage();
+        if (actual != null) {
+            // Each live beam owns its damage. Leave Penelope and the kinetic projectile untouched.
+            if (BeamRifleModes.XI_CHARGE.equals(weapon.getId())) actual.setForceHardFlux(true);
+            if (previous != null && previous != actual) previous.getModifier().unmodify(damageId);
+            float scale = BeamRifleModes.firingScale(weapon);
+            actual.getModifier().modifyMult(damageId, Math.max(1, Math.min(BeamRifleModes.MAX_FINAL_DAMAGE_SCALE, scale)));
+            previous = actual;
+        }
+        BeamRiflePalette palette=palette(weapon);
+        beam.setWidth(BeamRifleModes.firingWidth(weapon));
+        BeamRifleModes own=BeamRifleModes.instance(weapon.getShip());
+        float power=own==null?0:own.shotOverlimitPower();
         beam.setCoreColor(RifleChargeOptics.mix(palette.inner,RifleChargeOptics.ELECTRIC_CORE,power*.45f));
         beam.setFringeColor(RifleChargeOptics.mix(palette.primary,RifleChargeOptics.ELECTRIC,power*.52f));
     }

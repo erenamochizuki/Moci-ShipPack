@@ -108,6 +108,10 @@ public class BeamRifleMount implements EveryFrameWeaponEffectPluginWithAdvanceAf
     }
 
     private static Vector2f localMuzzle(WeaponAPI weapon, SpriteAPI barrel) {
+        return localMuzzle(weapon, barrel, new Vector2f());
+    }
+
+    private static Vector2f localMuzzle(WeaponAPI weapon, SpriteAPI barrel, Vector2f out) {
         boolean penelope = BeamRiflePalette.PENELOPE_WEAPON.equals(weapon.getId());
         float imageWidth = penelope ? PENELOPE_IMAGE_WIDTH : IMAGE_WIDTH;
         float imageHeight = penelope ? PENELOPE_IMAGE_HEIGHT : IMAGE_HEIGHT;
@@ -115,16 +119,23 @@ public class BeamRifleMount implements EveryFrameWeaponEffectPluginWithAdvanceAf
         float muzzleV = penelope ? PENELOPE_MUZZLE_V : MUZZLE_V;
         float right = muzzleU * barrel.getWidth() / imageWidth - barrel.getCenterX();
         float up = (imageHeight - muzzleV) * barrel.getHeight() / imageHeight - barrel.getCenterY();
-        return new Vector2f(up, -right);
+        out.set(up, -right);
+        return out;
     }
 
     /** Independent PNG-to-world transform of the actual rendered gun layer, not getFirePoint(). */
     public static Vector2f visibleMuzzleWorld(WeaponAPI weapon) {
-        Vector2f local = localMuzzle(weapon, visibleGunSprite(weapon));
+        Vector2f result = new Vector2f();
+        visibleMuzzleWorld(weapon, result);
+        return result;
+    }
+
+    static void visibleMuzzleWorld(WeaponAPI weapon, Vector2f out) {
+        localMuzzle(weapon, visibleGunSprite(weapon), out);
         double angle = Math.toRadians(weapon.getCurrAngle());
         Vector2f pivot = weapon.getLocation();
-        return new Vector2f(pivot.x + local.x * (float) Math.cos(angle) - local.y * (float) Math.sin(angle),
-                pivot.y + local.x * (float) Math.sin(angle) + local.y * (float) Math.cos(angle));
+        float c = (float)Math.cos(angle), s = (float)Math.sin(angle);
+        out.set(pivot.x + out.x*c - out.y*s, pivot.y + out.x*s + out.y*c);
     }
 
     public static void nativeShot(WeaponAPI weapon) {

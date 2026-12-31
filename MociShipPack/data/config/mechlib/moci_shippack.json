@@ -1,4 +1,23 @@
 {
+  "weaponActions": {
+    "Moci_RX_105": {
+      "priority": ["XI_SABER", "XI_MISSILE", "CHEST", "XI_RIFLE", "GUARD"],
+      "slots": {
+        "WS0002": {"action": "CHEST", "heavy": true},
+        "SABER_L": {"action": "XI_SABER"}
+      }
+    },
+    "Moci_NZ_666": {
+      "priority": ["NZ_SABER", "CHEST", "ARM_L_SOURCE", "ARM_R_SOURCE"],
+      "slots": {
+        "ARM_L_SOURCE": {"groups": ["ARM_L"]},
+        "ARM_R_SOURCE": {"groups": ["ARM_R"]},
+        "SABER_L": {"groups": ["ARM_L"]},
+        "SABER_R": {"groups": ["ARM_R"]},
+        "CHEST_MEGA": {"action": "CHEST", "heavy": true}
+      }
+    }
+  },
   "atmosphereHullmods": ["Moci_MinovskyFlightUnit"],
   "squadDirectory": "data/config/MociCombatSquad/",
   "wingTags": [

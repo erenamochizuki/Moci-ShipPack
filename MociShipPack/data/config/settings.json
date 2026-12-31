@@ -193,6 +193,13 @@
 		"fx":{
             "moci_nz666_funnel_pitch":"graphics/ships/Mobile_Suit/NZ_666/funnel_pitch.png",
             "moci_nz666_funnel_roll":"graphics/ships/Mobile_Suit/NZ_666/funnel_roll.png",
+            "moci_rx105_arm_left_forearm":"graphics/ships/Mobile_Suit/RX_105/arms/RX_105_arm_left_forearm.png",
+            "moci_rx105_arm_left_wrist":"graphics/ships/Mobile_Suit/RX_105/arms/RX_105_arm_left_wrist.png",
+            "moci_rx105_arm_left_saber":"graphics/ships/Mobile_Suit/RX_105/arms/RX_105_arm_left_saber.png",
+            "moci_rx105_arm_right_forearm":"graphics/ships/Mobile_Suit/RX_105/arms/RX_105_arm_right_forearm.png",
+            "moci_rx105_arm_right_wrist":"graphics/ships/Mobile_Suit/RX_105/arms/RX_105_arm_right_wrist.png",
+            "moci_rx105_arm_right_saber":"graphics/ships/Mobile_Suit/RX_105/arms/RX_105_arm_right_saber.png",
+            "moci_rx105_saber_blade":"graphics/ships/Mobile_Suit/RX_105/arms/RX_105_saber_blade.png",
             "moci_nz666_saber_blade":"graphics/ships/Mobile_Suit/NZ_666/arms/NZ_666_saber_01.png",
             "moci_nz666_cap_left_back_0":"graphics/ships/Mobile_Suit/NZ_666/wings/saber_caps/Moci_NZ_666_wing_left_back_sabre_00.png",
             "moci_nz666_cap_left_back_1":"graphics/ships/Mobile_Suit/NZ_666/wings/saber_caps/Moci_NZ_666_wing_left_back_sabre_01.png",

@@ -81,6 +81,9 @@ public final class BeamRifleHost implements Moci_CombatSink {
             close();
             return;
         }
+        // On a managed Xi the arbiter supplies the ship-local time before native weapon groups.
+        // During pause it does not run, so still reconcile possession and release stale execution time.
+        if (modes.managed() && !engine.isPaused()) return;
         float time = ship.getMutableStats() == null ? 1f : ship.getMutableStats().getTimeMult().getModifiedValue();
         modes.advance(amount * (Float.isFinite(time) ? time : 1f));
     }

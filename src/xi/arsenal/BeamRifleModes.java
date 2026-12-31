@@ -4,10 +4,15 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.listeners.WeaponRangeModifier;
 import com.fs.starfarer.api.input.InputEventAPI;
+import com.fs.starfarer.api.loading.WeaponGroupType;
 import data.scripts.weapons.units.Moci_RX104FFLegAnimationController;
+import lunalib.lunaSettings.LunaSettings;
+import org.lwjgl.input.Keyboard;
 import java.util.*;
 import java.util.function.BooleanSupplier;
 import org.lwjgl.util.vector.Vector2f;
+import org.moci.mechlib.api.MechActionAPI;
+import org.moci.mechlib.api.MechActionAPI.Action;
 
 /** Authoritative semantic actions separated from the local mapped-input adapter.
  * Native mode groups and actual native first-light own firing/ammunition/flux. */
@@ -25,7 +30,7 @@ public final class BeamRifleModes implements AutoCloseable {
      *  所有破限表现（伤害、射程、宽度、拉长的甩枪、电弧、宕机）都从 estimate() 的 overlimit 派生，关这一处即全关。 */
     public static final boolean OVERLIMIT_ENABLED=false;
     public static final float NORMAL_FULL_HOLD=MAX_HOLD,OVERLIMIT_HOLD=10f,OVERLIMIT_FULL_HOLD=15f,MAX_ACTUAL_DAMAGE_SCALE=4f,OVERLIMIT_LOCKOUT_SECONDS=5f;
-    /** 只限制 AI 实际点射间隔。留出幅能给米加炮和防御。 */
+    /** 佩涅罗佩和 Z 超载时的 AI 间隔。柯西实弹只读原生武器冷却。 */
     static final float AI_PULSE_INTERVAL = .60f;
     private static final float AI_RIFLE_FLUX_LIMIT = .75f;
     /** 处决那一发额外 ×2（m01502 裁决）：直接乘进光束伤害倍率本身，HUD 显示的就是这个合成值。
@@ -39,18 +44,27 @@ public final class BeamRifleModes implements AutoCloseable {
     public enum Phase{IDLE,HOLDING,PRESENTING,RELEASING,FIRING,COOLDOWN,CLOSED}
     public record Request(boolean accepted,String reason){}
     public record Charge(float duration,float damageScale,boolean overlimit,float overlimitPower,float rangeMultiplier,float width){}
+    private static final Charge XI_BEAM = new Charge(1.5f, 1f, false, 0f, 1f, 48f);
+    private static final String XI_SELECTION = KEY + ".xiSelection";
+    private static final String XI_COOLDOWN = KEY + ".xiCooldown";
+    private final int switchKey;
+    // 切档只决定下一发。照射中 mode 仍指向当前正在出光的武器。
+    private Mode selectedMode = Mode.PULSE;
     private final Thread owner=Thread.currentThread();
     private final ShipAPI ship;
     private final CombatEngineAPI engine;
     private final WeaponAPI pulse,beam;
+    private final Vector2f beamMuzzle = new Vector2f();
     private final RifleUnifiedGroup groups;
     private final UnicornMagnumAmmo ammo;
     private final WeaponRangeModifier rangeModifier;
     /** 自动驾驶不处理玩家输入，也不启动处决。 */
     private final boolean aiMode;
     private final BeamRifleAutofireAI rifleAI;
+    private static final String[] SUPPORT = {"ARM_L", "BODY"};
+    private boolean background, aiPrepared, aiWantsBeam, pressPending;
     private ShipAPI openingTarget;
-    private double nextAiPulse;
+    private double nextPenelopePulse;
     private Mode mode=Mode.PULSE;
     private Phase phase=Phase.IDLE;
     private boolean fireDown,confirmed,closed,wasLocal,mappedInput,pulseTapQueued;
@@ -63,7 +77,6 @@ public final class BeamRifleModes implements AutoCloseable {
     private String executionNote="";
     /** 处决门此刻是否放行；状态栏只显示这一个结论。 */
     private boolean executionOpen;
-    private float previewHold=-1f;
     private long authorityEpoch,shots,cancellations;
     private BooleanSupplier authority;
     private float activeRangeMult=1,shotWidth=42,overlimitPower,lockoutRemaining,lockoutAge=-1;
@@ -73,36 +86,7 @@ public final class BeamRifleModes implements AutoCloseable {
     private int staleTicks;
     private final boolean executionProfile;
     public static final int PULSE_EXECUTION_ROUNDS=14;
-    /** A short tap reserves an input, never a round. Only native onFire consumes it. */
-    static final class ClickBuffer {
-        private int pending;
-        private double deadline;
-
-        boolean enqueue(int reserve, double now) {
-            if (pending < 3 && pending < reserve) {
-                pending++;
-                deadline = now + .70;
-            }
-            return pending > 0;
-        }
-
-        boolean consume() {
-            if (pending > 0) pending--;
-            return pending > 0;
-        }
-
-        boolean expired(double now) {
-            return pending > 0 && now >= deadline;
-        }
-
-        boolean clear() {
-            boolean hadClicks = pending > 0;
-            pending = 0;
-            return hadClicks;
-        }
-    }
-
-    private final ClickBuffer clicks = new ClickBuffer();
+    private double pulseDeadline;
     private boolean pulseExecution;
     private int pulseExecutionRounds;
     private final RifleStancePolicy stancePolicy=new RifleStancePolicy();
@@ -142,7 +126,18 @@ public final class BeamRifleModes implements AutoCloseable {
         if(ship.getCustomData().containsKey(KEY+".owner"))throw new IllegalStateException("Rifle mode owner already installed");
         executionProfile=sampleXi();
         aiMode=!controlOwned(ship,engine);
-        rifleAI = aiMode ? BeamRifleAutofireAI.forPulse(ship, pulse) : null;
+        switchKey = executionProfile && !aiMode ? xiSwitchKey() : 0;
+        if (executionProfile) {
+            if (!aiMode && ship.getCustomData().get(XI_SELECTION) instanceof Mode previous) {
+                selectedMode = mode = previous;
+            }
+            if (ship.getCustomData().get(XI_COOLDOWN) instanceof Float remaining && remaining > 0f) {
+                cooldown = remaining;
+                phase = Phase.COOLDOWN;
+            }
+            applyCharge(XI_BEAM);
+        }
+        rifleAI = aiMode || executionProfile ? BeamRifleAutofireAI.forPulse(ship, pulse) : null;
         rangeModifier=new WeaponRangeModifier(){
             public float getWeaponRangePercentMod(ShipAPI s,WeaponAPI w){return 0;}
             public float getWeaponRangeFlatMod(ShipAPI s,WeaponAPI w){return 0;}
@@ -151,7 +146,8 @@ public final class BeamRifleModes implements AutoCloseable {
         // Installation runs on one combat thread. Record each inverse before a native setter can fail.
         Deque<Runnable> rollback = new ArrayDeque<>();
         try {
-            singleRecoil = !aiMode && sampleXi() ? new XiSingleHandRecoil(ship, pulse) : null;
+            singleRecoil = executionProfile && ship instanceof com.fs.starfarer.combat.entities.Ship
+                    ? new XiSingleHandRecoil(ship, pulse) : null;
             if (singleRecoil != null) rollback.push(singleRecoil::close);
             int oldPulseAmmo = pulse.getAmmo(), oldBeamAmmo = beam.getAmmo();
             var tracker = beam.getAmmoTracker();
@@ -160,7 +156,7 @@ public final class BeamRifleModes implements AutoCloseable {
             rollback.push(() -> beam.setAmmo(oldBeamAmmo));
             rollback.push(() -> pulse.setAmmo(oldPulseAmmo));
             ammo = new UnicornMagnumAmmo(pulse, beam);
-            if (rifleAI != null) {
+            if (aiMode) {
                 groups = null;
                 RifleUnifiedGroup.unlistBeam(ship, beam, groupAccess);
             } else {
@@ -235,6 +231,28 @@ public final class BeamRifleModes implements AutoCloseable {
     }
     /** true 表示自动驾驶。 */
     public boolean aiMode(){return aiMode;}
+    boolean managed() { return executionProfile && MechActions.managed(ship); }
+    private boolean automatic() { return aiMode || background; }
+    private boolean allowed() { return !managed() || MechActions.allowed(ship, MechActions.RIFLE); }
+    private boolean supportAllowed() {
+        return managed() ? MechActions.owns(ship, MechActions.RIFLE, "ARM_L")
+                : !FullSalvoPose.isBlockingRifle(ship);
+    }
+    private boolean rifleBlocked() {
+        return managed() ? !allowed() : FullSalvoPose.isBlockingRifle(ship);
+    }
+    private boolean active(WeaponGroupAPI group) {
+        return group != null && (group.getType() != WeaponGroupType.ALTERNATING || group.getActiveWeapon() == pulse);
+    }
+    private boolean manualGroup() {
+        WeaponGroupAPI group = ship.getWeaponGroupFor(pulse);
+        return group == ship.getSelectedGroupAPI() && active(group);
+    }
+    boolean automaticPulseAllowed() {
+        return automatic() && pulseTapQueued && allowed() && blockAi().isEmpty() && !pulse.isForceNoFireOneFrame();
+    }
+    /** The AI can track a nearby ship with its rifle before the hull AI has a hard lock. */
+    ShipAPI trackedShip() { return rifleAI == null ? null : rifleAI.getTargetShip(); }
     public static BeamRifleModes instance(ShipAPI ship){
         Object p=ship==null?null:ship.getCustomData().get(KEY+".owner");
         return p instanceof BeamRifleModes m&&!m.closed?m:null;
@@ -292,11 +310,31 @@ public final class BeamRifleModes implements AutoCloseable {
         check();
         if(authority!=null&&authorityOwner.equals(controller)&&authorityEpoch==epoch){cancel("控制权已释放");authority=()->false;publish();}
     }
+    private static int xiSwitchKey() {
+        if (Global.getSettings() != null && Global.getSettings().getModManager() != null
+                && Global.getSettings().getModManager().isModEnabled("lunalib")) {
+            Integer configured = LunaSettings.getInt("moci_shippack", "Moci_RifleModeSwitchKey");
+            if (configured != null && configured > 0 && configured < Keyboard.KEYBOARD_SIZE) return configured;
+        }
+        return Keyboard.KEY_G;
+    }
+
     public Request requestMode(Mode wanted){
         check();
         Objects.requireNonNull(wanted);
         if(groups==null)return no("AI 载机不接管原生武器组");
         if(!live())return no("机体失效");
+        if (executionProfile) {
+            if (!manualGroup()) return no("未选择步枪组");
+            if (wanted != selectedMode) {
+                clearXiTrigger();
+                selectedMode = wanted;
+                ship.setCustomData(XI_SELECTION, wanted);
+                if (!shotInProgress()) mode = wanted;
+            }
+            publish();
+            return new Request(true, "步枪模式已切换");
+        }
         if(wanted!=mode)cancel("切换步枪模式");
         if(!groups.select(wanted==Mode.CHARGE))return no("原生武器组已被移除");
         mode=wanted;
@@ -310,9 +348,10 @@ public final class BeamRifleModes implements AutoCloseable {
         check();
         selection();
         if (aiMode) return no("AI使用原生武器语义");
+        if (executionProfile) return xiFire(down);
         if (down) {
             if (!fireDown) {
-                if ((pulseTapQueued && !executionProfile) || pulse.isInBurst()) return no("等待本次点射结束");
+                if (pulseTapQueued || pulse.isInBurst()) return no("等待本次点射结束");
                 mode = Mode.CHARGE;
             }
             return beginCharge();
@@ -323,14 +362,145 @@ public final class BeamRifleModes implements AutoCloseable {
                 cancel(why);
                 return no(why);
             }
-            cancel("短按点射", true);
+            cancel("短按点射");
             mode = Mode.PULSE;
-            if (!executionProfile) return requestPulseShot();
-            pulseTapQueued = clicks.enqueue(ammo.reserve(), localElapsed);
-            return new Request(pulseTapQueued, "点射");
+            return requestPulseShot();
         }
         return releaseCharge();
     }
+    private boolean shotInProgress() {
+        return phase == Phase.PRESENTING || phase == Phase.RELEASING || phase == Phase.FIRING;
+    }
+
+    static void collect(ShipAPI ship, Action action, float dt) {
+        BeamRifleModes own = instance(ship);
+        if (own != null && own.executionProfile && own.aiMode != controlOwned(ship))
+            own.collect(action, dt);
+    }
+
+    private void collect(Action action, float dt) {
+        WeaponGroupAPI group = ship.getWeaponGroupFor(pulse);
+        boolean selected = group == ship.getSelectedGroupAPI() && active(group);
+        if (!selected) fireDown = mappedInput = pressPending = false;
+        boolean busy = shotInProgress() || executionPose != null || pendingExecutionTarget != null
+                || pulse.isInBurst() || !dark();
+        // A shot retains its original source through first light and recovery. Do not turn a
+        // selected automatic shot into a manual execution (or interrupt it on a group switch).
+        if (!busy) {
+            boolean next = !aiMode && authority == null && engine.getPlayerShip() == ship
+                    && group != null && group != ship.getSelectedGroupAPI() && group.isAutofiring() && active(group);
+            if (background != next) {
+                background = next;
+                rifleAI.reset();
+                pulseTapQueued = false;
+            }
+        }
+        aiPrepared = false;
+        if (busy) {
+            action.commit();
+            return;
+        }
+        if (automatic()) {
+            if (!active(group) || !blockAi().isEmpty()) return;
+            boolean beamReady = phase == Phase.IDLE && cooldown <= 0f;
+            aiWantsBeam = rifleAI.updateXi(engine, beam, dt, beamReady, null);
+            aiPrepared = true;
+            if (rifleAI.getTargetShip() == null) return;
+            boolean ready = ship.getFluxLevel() < AI_RIFLE_FLUX_LIMIT && ammo.reserve() > 0
+                    && (aiWantsBeam ? beamReady : pulse.getCooldownRemaining() <= 0f);
+            action.request(ready ? MechActionAPI.NORMAL : 1);
+        } else {
+            if (!selected || !live() || weaponsSuppressed() || ship.controlsLocked() || ship.isPhased()
+                    || ship.getFluxTracker().isOverloadedOrVenting()) return;
+            boolean ready = (pressPending || fireDown || pulseTapQueued) && ammo.reserve() > 0
+                    && (selectedMode == Mode.PULSE ? pulse.getCooldownRemaining() <= 0f : phase == Phase.IDLE);
+            action.request(ready ? MechActionAPI.MANUAL : 1);
+        }
+        // A flying Xi only needs the right arm. The optional pair is all-or-nothing and
+        // yields to an independent left-hand action even when the rifle is manually fired.
+        float max = RifleStancePolicy.MAX_BRACED_SPEED;
+        if (ship.getVelocity().lengthSquared() <= max * max || !automatic()
+                && selectedMode == Mode.CHARGE && (pressPending || fireDown) && ship.getShipTarget() != null)
+            action.prefer(SUPPORT);
+    }
+
+    static void afterDecision(ShipAPI ship, float dt) {
+        BeamRifleModes own = instance(ship);
+        if (own == null || !own.executionProfile || own.aiMode == controlOwned(ship)) return;
+        if (!own.supportAllowed()) own.closeBrace();
+        own.advance(dt);
+        own.pressPending = false;
+        own.applyDecision();
+    }
+
+    /** Projectile triggers are sampled before their effect runs. Only write them here, once. */
+    private void applyDecision() {
+        boolean permitted = allowed() && block().isEmpty();
+        boolean pulseWanted = permitted && (pulseExecution ? firingOpening() : pulseTapQueued);
+        boolean beamWanted = permitted && !pulseExecution && firingOpening();
+        if (pulseWanted && !pulse.isForceNoFireOneFrame()) pulse.setForceFireOneFrame(true);
+        else if (!pulse.isInBurst() || !permitted) pulse.setForceNoFireOneFrame(true);
+        if (beamWanted && !beam.isForceNoFireOneFrame()) beam.setForceFireOneFrame(true);
+        else beam.setForceNoFireOneFrame(true);
+    }
+
+    private void clearXiTrigger() {
+        fireDown = mappedInput = pressPending = false;
+        if (pulseTapQueued) {
+            pulseTapQueued = false;
+            pulse.setForceFireOneFrame(false);
+        }
+    }
+
+    private Request xiFire(boolean down) {
+        if (!down) {
+            fireDown = false;
+            return new Request(true, "停止连续射击");
+        }
+        if (managed()) {
+            if (!manualGroup()) return no("未选择步枪组");
+            fireDown = pressPending = true;
+            return new Request(true, "已按下扳机");
+        }
+        String why = block();
+        if (!why.isEmpty()) return no(why);
+        fireDown = true;
+        ammo.observe();
+        advanceXiTrigger();
+        return new Request(true, "已按下扳机");
+    }
+
+    private void advanceXiTrigger() {
+        if (!shotInProgress()) mode = selectedMode;
+        if (!fireDown && !pulseTapQueued && !pressPending) return;
+        if (managed() && !allowed()) {
+            if (!manualGroup() || weaponsSuppressed() || ship.controlsLocked() || ship.isPhased()
+                    || ship.getFluxTracker().isOverloadedOrVenting()) clearXiTrigger();
+            else pulseTapQueued = false;
+            return;
+        }
+        if (!block().isEmpty() || rifleBlocked() || ship.isPhased()) {
+            clearXiTrigger();
+            return;
+        }
+        if (!fireDown && pulseTapQueued && localElapsed >= pulseDeadline) clearXiTrigger();
+        if ((!fireDown && !pressPending) || shotInProgress() || pulseExecution || executionPose != null
+                || pendingExecutionTarget != null || ammo.reserve() < 1 || !dark()) return;
+        if (mode == Mode.PULSE) {
+            // 单击只保留已就绪的一发，按住时由原生冷却和 onFire 驱动下一发。
+            if (pulseTapQueued || pulse.isInBurst() || pulse.getCooldownRemaining() > 0f) return;
+            queueXiPulse();
+        } else if (phase == Phase.IDLE && cooldown <= 0f && !pulse.isInBurst()) {
+            presentBeam(XI_BEAM);
+        }
+    }
+
+    private void queueXiPulse() {
+        pulseTapQueued = true;
+        pulseDeadline = localElapsed + .35;
+        if (!managed() && !pulse.isForceNoFireOneFrame()) pulse.setForceFireOneFrame(true);
+    }
+
     private Request beginCharge(){
         if(lockoutPending||lockoutRemaining>0)return no(String.format(Locale.ROOT,"破限后右臂武装宕机 %.1f秒",lockoutPending?OVERLIMIT_LOCKOUT_SECONDS:lockoutRemaining));
         if(fireDown)return new Request(true,"保持蓄力");
@@ -342,26 +512,32 @@ public final class BeamRifleModes implements AutoCloseable {
         /* 点射冷却只属于点射模式，蓄力模式不受它影响 */
         if(mode==Mode.PULSE&&pulse.getCooldownRemaining()>.0001f)return no("点射冷却未完成");
         ammo.observe();if(ammo.reserve()<1)return no("步枪弹仓为空");
-        fireDown=true;hold=0;confirmed=false;overlimit=false;overlimitPower=0;lockoutApplied=false;activeRangeMult=1;shotWidth=42;firstLightLocal=-1;phase=Phase.HOLDING;reason="按住蓄力，松手照射";executionNote="";executionOpen=false;previewHold=-1f;
+        fireDown=true;hold=0;confirmed=false;overlimit=false;overlimitPower=0;lockoutApplied=false;activeRangeMult=1;shotWidth=42;firstLightLocal=-1;phase=Phase.HOLDING;reason="按住蓄力，松手照射";executionNote="";executionOpen=false;
         prime();
         publish();
         return new Request(true,reason);
     }
     private Request releaseCharge(){
         if(!fireDown||phase!=Phase.HOLDING)return new Request(false,reason);
-        clearClicks();
         fireDown=false;
         String block=block();
         if(!block.isEmpty()){cancel(block);return no(block);}
         if(isShortTap(hold)){cancel("蓄力不足0.2秒");return no(reason);}
-        applyCharge(estimate(hold));
+        return presentBeam(estimate(hold));
+    }
+    private Request presentBeam(Charge charge) {
+        applyCharge(charge);
+        confirmed = false;
+        firstLightLocal = -1f;
+        executionOpen = false;
+        executionNote = "";
         phase=Phase.PRESENTING;presenting=wait=fired=0;confirmed=false;
         if(executionProfile&&!aiMode){ // 处决姿态与时间缓只属于本地驾驶机体语义，AI 不触发。
             ShipAPI target=ship.getShipTarget();
             RifleExecutionGate.Snapshot candidate=RifleExecutionGate.evaluate(engine,ship,target);
             executionEntry=candidate.status();
             executionNote=executionVerdict(candidate,target);
-            if(candidate.allowed()&&engine.getPlayerShip()==ship&&ContentTargetLocks.inRange(ship,target,beam.getRange())
+            if(candidate.allowed()&&supportAllowed()&&engine.getPlayerShip()==ship&&ContentTargetLocks.inRange(ship,target,beam.getRange())
                     &&(!sampleXi()||startExecutionTime())){
                 if(bracePose!=null){
                     pendingExecutionTarget=target;
@@ -373,7 +549,7 @@ public final class BeamRifleModes implements AutoCloseable {
                        绝不允许吞掉这一发：beginExecution() 保持 PRESENTING 并已写好降级 reason，
                        下面 armAfterPresenting() 按普通托握照射继续。 */
                 }
-            }else reason="蓄力释放 · 普通照射";
+            }else reason="普通照射";
         }else reason="端枪对准后照射";
         if(sampleXi()&&!aiMode&&executionPose==null&&pendingExecutionTarget==null)startXiChargePose();
         prime();
@@ -384,8 +560,15 @@ public final class BeamRifleModes implements AutoCloseable {
     }
     public Request requestPulseShot(){
         check();if(aiMode)return no("AI使用原生武器语义");selection();if(ship.getSelectedGroupAPI()!=groups.pulseGroup||engine.isPaused()||ship.controlsLocked()||ship.isHoldFire()||ship.isHoldFireOneFrame()||pulse.isDisabled()||pulse.isForceDisabled()||engine.getPlayerShip()!=ship&&authority==null)return no("当前点射控制不可用");ammo.observe();if(ammo.reserve()<1)return no("步枪弹仓为空");if(mode!=Mode.PULSE||phase!=Phase.IDLE||executionPose!=null||pendingExecutionTarget!=null||pulse.getCooldownRemaining()>0||!live()||ship.getFluxTracker().isOverloadedOrVenting()||rightArmLocked())return no("点射尚未就绪");
+        // 手动驾驶只发一枚实弹。旧连射动作只供显式绑定的外部控制器调用，也遵守原生冷却。
+        if (executionProfile && authority == null) {
+            if (managed()) pressPending = true;
+            else queueXiPulse();
+            return new Request(true, "实弹射击");
+        }
+        if (managed() && (!allowed() || !supportAllowed())) return no("步枪姿态尚未就绪");
         ShipAPI target=ship.getShipTarget();var entry=RifleExecutionGate.evaluate(engine,ship,target);executionEntry=entry.status();
-        if(!sampleXi()||!entry.allowed()){pulseTapQueued=true;pulse.setForceNoFireOneFrame(false);pulse.setForceFireOneFrame(true);return new Request(true,"原生点射");}
+        if(!sampleXi()||!entry.allowed()){queueXiPulse();return new Request(true,"原生点射");}
         if(engine.getPlayerShip()!=ship||!ContentTargetLocks.inRange(ship,target,pulse.getRange()))return no("处决目标不可达");
         pulseExecution=true;pulseExecutionRounds=0;pulseGunShake.reset();confirmed=false;overlimit=false;overlimitPower=0;activeRangeMult=1;lockoutApplied=false;duration=3f;phase=Phase.PRESENTING;presenting=wait=fired=0;
         if(!startExecutionTime()){pulseExecution=false;phase=Phase.IDLE;return no("处决时间控制不可用");}
@@ -398,14 +581,15 @@ public final class BeamRifleModes implements AutoCloseable {
     public static void nativePulseFired(WeaponAPI weapon,DamagingProjectileAPI projectile){
         BeamRifleModes m=instance(weapon.getShip());
         if(m==null || weapon!=m.pulse)return;
-        if (m.aiMode) {
-            m.nextAiPulse = m.localElapsed + AI_PULSE_INTERVAL;
+        if (m.automatic()) {
+            if (!m.executionProfile) m.nextPenelopePulse = m.localElapsed + AI_PULSE_INTERVAL;
             m.pulseTapQueued = false;
             m.rifleAI.allowPulse(false);
+            if (m.singleHand()) m.singleRecoil.trigger();
             return;
         }
-        m.pulseTapQueued=m.clicks.consume();
-        if(!m.pulseExecution){if(m.singleRecoil!=null&&m.stancePolicy.flying()&&m.bracePose==null&&m.executionPose==null)m.singleRecoil.trigger();return;}
+        m.pulseTapQueued=false;
+        if(!m.pulseExecution){if(m.singleHand())m.singleRecoil.trigger();return;}
         if(m.phase!=Phase.RELEASING&&m.phase!=Phase.FIRING)return;
         if(m.phase==Phase.RELEASING){m.confirmed=true;m.phase=Phase.FIRING;m.fired=0;m.executionStrike=0;m.executionPose.onNativeFirstLight();m.firstLightLocal=m.localElapsed;}
         m.shots++;m.executionShots++;m.pulseExecutionRounds++;
@@ -415,7 +599,32 @@ public final class BeamRifleModes implements AutoCloseable {
     public void cancelCharge(String reason){check();cancel(reason==null?"蓄力已取消":reason);publish();}
     public void processInput(List<InputEventAPI> events){
         check();
-        if(aiMode||engine.getPlayerShip()!=ship||authority!=null)return;
+        if(aiMode||engine.getPlayerShip()!=ship||authority!=null||events==null)return;
+        if (executionProfile) {
+            if (engine.isPaused() || uiOccupied() || ship.controlsLocked() || ship.getShipAI()!=null
+                    || !org.lwjgl.opengl.Display.isActive()) {
+                clearXiTrigger();
+                return;
+            }
+            for (InputEventAPI event : events) {
+                if (event.isConsumed() || event.isRepeat()) continue;
+                if (event.isControlUpEvent("SHIP_FIRE") && mappedInput) {
+                    requestFire(false);
+                    mappedInput = false;
+                    if (groups.group != null && groups.group.getWeaponsCopy().size() == 1) event.consume();
+                } else if (manualGroup()) {
+                    if (event.isControlDownEvent("SHIP_FIRE")) {
+                        mappedInput = true;
+                        requestFire(true);
+                        if (groups.group.getWeaponsCopy().size() == 1) event.consume();
+                    } else if (event.isKeyDownEvent() && event.isUnmodified() && event.getEventValue() == switchKey) {
+                        requestMode(selectedMode == Mode.PULSE ? Mode.CHARGE : Mode.PULSE);
+                        event.consume();
+                    }
+                }
+            }
+            return;
+        }
         /* 暂停中不处理扳机：否则一次「暂停 + 松手」会把已经蓄好的这一发 cancel 掉。
            恢复后重新松手即可正常释放。 */
         if(engine.isPaused())return;
@@ -434,38 +643,56 @@ public final class BeamRifleModes implements AutoCloseable {
     }
     public void advance(float localStep){
         try{
-            if (clicks.expired(localElapsed)) clearClicks();
             check();
-            if(engine.isPaused()){reconcileExecutionOwnership();return;}
+            if(engine.isPaused()){
+                if (executionProfile && !aiMode && mappedInput) clearXiTrigger();
+                reconcileExecutionOwnership();return;
+            }
             if(!Float.isFinite(localStep)||localStep<0)throw new IllegalArgumentException("Invalid rifle local time");
             localElapsed+=localStep;
             tickLockout(localStep);
             ammo.observe();
             reconcileExecutionOwnership();
             if (BeamRiflePalette.XI_WEAPON.equals(pulse.getId())) stancePolicy.update(ship.getVelocity().length());
-            if(aiMode){advanceAi(localStep);return;}
+            if (automatic()) {
+                Mode before = mode;
+                Phase previous = phase;
+                advanceAi(localStep);
+                advanceRecoil(localStep);
+                if (executionProfile && (mode != before || phase != previous)) publish();
+                if (background) hud();
+                return;
+            }
             confirm();
             selection();
-            if(phase==Phase.HOLDING)previewExecution();
-            if(groups.chargeGroup.isAutofiring())groups.chargeGroup.toggleOff();
+            if(!executionProfile && groups.chargeGroup.isAutofiring())groups.chargeGroup.toggleOff();
             trackLocalOwnership();
             enforceActionBlock();
             advancePhase(localStep);
-            if(phase==Phase.IDLE&&!fireDown&&!pulseExecution)mode=Mode.PULSE;
+            if (executionProfile) advanceXiTrigger();
+            else if(phase==Phase.IDLE&&!fireDown&&!pulseExecution)mode=Mode.PULSE;
             ShipAPI facingTarget=pendingExecutionTarget!=null?pendingExecutionTarget:executionTarget;
             if(sampleXi()&&facingTarget!=null&&!executionRecovering&&facingTarget.isAlive())XiExecutionFacing.advance(ship,facingTarget);
             pulseGunShake.advance(localStep);
             advanceBrace(localStep);
             advanceExecution(localStep);
             advanceXiChargePose(localStep);
-            if(singleRecoil!=null)singleRecoil.advance(localStep,live()&&stancePolicy.flying()&&!whipRelease&&bracePose==null&&executionPose==null&&!rightArmLocked()&&!FullSalvoPose.isBlockingRifle(ship));
+            advanceRecoil(localStep);
             prime();
-            align();
+            if (allowed()) align();
             armAfterPresenting();
             settleShot();
             publish();
             hud();
         }catch(RuntimeException|LinkageError failure){fail("步枪控制器异常："+failure);}
+    }
+    private boolean singleHand() {
+        return singleRecoil != null && !whipRelease && bracePose == null && executionPose == null
+                && (stancePolicy.flying() || !supportAllowed());
+    }
+    private void advanceRecoil(float dt) {
+        if (singleRecoil != null)
+            singleRecoil.advance(dt, live() && singleHand() && allowed() && !rightArmLocked());
     }
     /** 超限锁出计时：remaining 归零时同步关掉 age 视图。 */
     private void tickLockout(float localStep){
@@ -477,14 +704,18 @@ public final class BeamRifleModes implements AutoCloseable {
         if(authority==null&&wasLocal&&!local)cancel("驾驶机体已切换");
         wasLocal=local;
     }
-    /** 柯西和佩涅罗佩只在脱战时蓄力。进入射程后冻结已有蓄力，等双臂空闲、枪口对准再释放。 */
+    /** 佩涅罗佩保留脱战预蓄。柯西每次依据实际射线重新选择弹种。 */
     private void advanceAi(float dt) {
         confirm();
         if (phase != Phase.HOLDING) advancePhase(dt);
         settleShot();
         boolean blocked = !blockAi().isEmpty();
-        boolean busy = FullSalvoPose.isBlockingRifle(ship);
+        boolean busy = rifleBlocked();
         boolean canSpend = ship.getFluxLevel() < AI_RIFLE_FLUX_LIMIT;
+        if (executionProfile) {
+            advanceXiAi(dt, !blocked && !busy, canSpend);
+            return;
+        }
         rifleAI.update(engine, beam, dt, phase == Phase.HOLDING || firingOpening(), firingOpening() ? openingTarget : null);
         if (!blocked && !busy) rifleAI.trackIfNeeded(dt);
         if (blocked) {
@@ -519,9 +750,42 @@ public final class BeamRifleModes implements AutoCloseable {
         if (!firingOpening()) openingTarget = null;
         mode = opening ? Mode.CHARGE : Mode.PULSE;
         // 从原生 onFire 回调计时，瞄准失败、转身、排幅都不消耗射击机会。
-        pulseTapQueued = !blocked && !busy && !opening && canSpend && localElapsed + 1e-6 >= nextAiPulse
+        pulseTapQueued = !blocked && !busy && !opening && canSpend && localElapsed + 1e-6 >= nextPenelopePulse
                 && pulse.getCooldownRemaining() <= 0f && ammo.reserve() > 0 && dark()
                 && rifleAI.canHit(engine, pulse.getRange());
+        rifleAI.allowPulse(pulseTapQueued);
+        advanceBrace(dt);
+        if (firingOpening()) align();
+    }
+
+    private void advanceXiAi(float dt, boolean available, boolean canSpend) {
+        boolean beamReady = phase == Phase.IDLE && cooldown <= 0f && dark();
+        boolean wantsBeam = aiPrepared ? aiWantsBeam
+                : rifleAI.updateXi(engine, beam, dt, beamReady, firingOpening() ? openingTarget : null);
+        aiPrepared = false;
+        if (available) rifleAI.trackIfNeeded(dt);
+        if (firingOpening()) {
+            if (!available || !rifleAI.canHit(engine, beam.getRange())) {
+                cancel("照射目标或姿态失效");
+                // 失去射线后要重新稳定跟踪，不能沿用被挡住前的计时。
+                rifleAI.reset();
+            }
+        } else if (available && canSpend && beamReady && wantsBeam && rifleAI.stableTarget()
+                && rifleAI.canHit(engine, beam.getRange()) && ammo.reserveBeam()) {
+            applyCharge(XI_BEAM);
+            confirmed = false;
+            firstLightLocal = -1f;
+            openingTarget = rifleAI.getTargetShip();
+            phase = Phase.RELEASING;
+            wait = fired = 0f;
+        }
+        if (!firingOpening()) openingTarget = null;
+        mode = wantsBeam || firingOpening() ? Mode.CHARGE : Mode.PULSE;
+        pulseTapQueued = available && canSpend && mode == Mode.PULSE
+                && pulse.getCooldownRemaining() <= 0f && ammo.reserve() > 0 && dark()
+                && rifleAI.canHit(engine, pulse.getRange());
+        // 由同一轮裁决在武器组处理前扣扳机，不覆盖外部禁火。
+        if (pulseTapQueued) queueXiPulse();
         rifleAI.allowPulse(pulseTapQueued);
         advanceBrace(dt);
         if (firingOpening()) align();
@@ -534,24 +798,25 @@ public final class BeamRifleModes implements AutoCloseable {
     /** 只在步枪 AI 已承诺照射时占用双臂，预蓄不会阻挡导弹或米加炮。 */
     static boolean aiBeamActive(ShipAPI ship) {
         BeamRifleModes own = instance(ship);
-        return own != null && own.rifleAI != null && own.firingOpening();
+        return own != null && own.automatic() && own.firingOpening();
     }
 
     private String blockAi(){
         if(ship.getCustomData().containsKey(Moci_RX104FFLegAnimationController.FLIGHT_ARMOR_ACTIVE_KEY))return "侧滚中";
         if(closed||!live()||Global.getCombatEngine()!=engine)return "机体或战场失效";
         if(engine.isPaused()||ship.controlsLocked())return "当前控制已暂停";
-        if(ship.isPhased()||ship.isHoldFire()||ship.isHoldFireOneFrame()||controlOwned(ship))return "当前步枪禁火";
+        if(ship.isPhased()||ship.isHoldFire()||ship.isHoldFireOneFrame()||controlOwned(ship) && !background)return "当前步枪禁火";
         if(ship.getFluxTracker().isOverloadedOrVenting())return "过载或排幅取消蓄力";
         if(rifleDisabled())return "步枪已禁火";
         return "";
     }
     /** 检查步枪本体和隐藏光束的部位状态。 */
     private boolean rifleDisabled(){
-        return pulse.isDisabled()||beam.isDisabled()||pulse.isForceDisabled()||beam.isForceDisabled();
+        return pulse.isDisabled()||beam.isDisabled()||pulse.isForceDisabled()||beam.isForceDisabled()
+                || pulse.isPermanentlyDisabled() || beam.isPermanentlyDisabled();
     }
     private void beforeWeaponAi(WeaponAPI weapon){
-        if (FullSalvoPose.isBlockingRifle(ship) || !blockAi().isEmpty()) {
+        if (rifleBlocked() || !blockAi().isEmpty()) {
             weapon.setForceNoFireOneFrame(true);
             return;
         }
@@ -567,7 +832,15 @@ public final class BeamRifleModes implements AutoCloseable {
     }
     private void afterWeaponAi(WeaponAPI weapon){
         if (weapon == beam) confirm();
-        if (firingOpening() && (weapon == pulse || weapon == beam)) align();
+        if (firingOpening() && (weapon == pulse || weapon == beam)) {
+            align();
+        } else if (managed() && (weapon == pulse || weapon == beam)) {
+            followIdleMuzzle();
+        } else if (executionProfile && bracePose != null && (weapon == pulse
+                || weapon.getSlot() != null && "ARM_R".equals(weapon.getSlot().getId()))) {
+            // 原生跟踪和手臂动作结束后，实弹与照射都从同一处可见枪口发射。
+            applyVisibleMuzzleToNativeBeam();
+        }
     }
     /** 蓄力/抬枪/释放/照射期间任何阻断条件都立刻取消。 */
     private void enforceActionBlock(){
@@ -608,19 +881,26 @@ public final class BeamRifleModes implements AutoCloseable {
     }
     private void selection(){
         if(groups==null)return; // AI 载机不接管原生武器组
+        if (managed()) {
+            if (!manualGroup() && !background) clearXiTrigger();
+            return;
+        }
         if(ship.getSelectedGroupAPI()!=groups.group&&(fireDown||pulseTapQueued||phase==Phase.PRESENTING||phase==Phase.RELEASING||phase==Phase.FIRING))cancel("原生武器组已切换");
     }
     /** 空串 = 当前允许原生开火；非空 = 阻断原因（也是日志里的可读原因）。 */
     private String block(){
         if(ship.getCustomData().containsKey(Moci_RX104FFLegAnimationController.FLIGHT_ARMOR_ACTIVE_KEY))return "侧滚中";
-        if(aiMode)return blockAi();
+        if(automatic())return blockAi();
         if(closed||!live()||Global.getCombatEngine()!=engine)return "机体或战场失效";
         if(engine.isPaused()||ship.controlsLocked())return "当前控制已暂停";
         if(authority==null&&engine.getPlayerShip()!=ship)return "不是当前本地驾驶机体";
         if(authority!=null&&!authority.getAsBoolean())return "远程控制代次已失效";
         if(authority==null&&mappedInput&&!org.lwjgl.opengl.Display.isActive())return "失去窗口焦点，取消本地蓄力";
         if(authority==null&&uiOccupied())return "界面正在占用操作";
-        if(ship.getSelectedGroupAPI()!=(pulseExecution?groups.pulseGroup:groups.chargeGroup))return "未选择当前步枪组";
+        if (managed() ? !shotInProgress() && !manualGroup()
+                : ship.getSelectedGroupAPI() != (pulseExecution ? groups.pulseGroup : groups.chargeGroup))
+            return "未选择当前步枪组";
+        if (ship.isPhased()) return "当前步枪禁火";
         if(ship.getFluxTracker().isOverloadedOrVenting())return "过载或排幅取消蓄力";
         String poseBlock=RifleFiringPose.blockedReason(ship);
         if(!poseBlock.isEmpty())return poseBlock;
@@ -631,27 +911,15 @@ public final class BeamRifleModes implements AutoCloseable {
         return engine.isUIShowingDialog()||engine.getCombatUI()!=null&&(engine.getCombatUI().isShowingCommandUI()||engine.getCombatUI().isShowingDeploymentDialog());
     }
     private boolean weaponsSuppressed(){
-        return pulse.isDisabled()||beam.isDisabled()||pulse.isForceDisabled()||beam.isForceDisabled()||ship.isHoldFire()||ship.isHoldFireOneFrame();
+        return rifleDisabled() || ship.isHoldFire() || ship.isHoldFireOneFrame();
     }
     private boolean live(){return ship.isAlive()&&!ship.isHulk()&&!ship.wasRemoved()&&engine.isEntityInPlay(ship);}
     private boolean dark(){
         for (BeamAPI ray : beam.getBeams()) if (ray.getBrightness() > .0001f) return false;
         return true;
     }
-    private void clearClicks() {
-        if (clicks.clear()) {
-            pulseTapQueued = false;
-            pulse.setForceFireOneFrame(false);
-        }
-    }
-
     private void cancel(String why) {
-        cancel(why, false);
-    }
-
-    private void cancel(String why, boolean convertingTap){
-        if (!convertingTap) clearClicks();
-        if (aiMode && firingOpening()) {
+        if ((aiMode || executionProfile) && firingOpening()) {
             // 原生扳机可能已排到下一帧。撤销预留前同时撤掉它，避免失锁退款后仍短暂出光。
             beam.setForceFireOneFrame(false);
             beam.setForceNoFireOneFrame(true);
@@ -662,7 +930,7 @@ public final class BeamRifleModes implements AutoCloseable {
             if(confirmed){phase=Phase.COOLDOWN;cooldown=Math.max(cooldown,COOLDOWN);finishConfirmedShot();}else phase=Phase.IDLE;
             reason=why;
         }
-        fireDown=false;mappedInput=false;pulseTapQueued=false;pulse.setForceFireOneFrame(false);hold=wait=presenting=0;
+        fireDown=false;mappedInput=false;pressPending=false;pulseTapQueued=false;pulse.setForceFireOneFrame(false);hold=wait=presenting=0;
         pendingExecutionTarget=null;
         if(whipRelease){whipRelease=false;RifleFiringPose.clear(ship);}
         if(executionPose==null){pulseExecution=false;pulseGunShake.reset();}
@@ -687,17 +955,21 @@ public final class BeamRifleModes implements AutoCloseable {
     private Request no(String why){reason=why;publish();return new Request(false,why);}
     /** 原生禁火闸门：没有 xi 所有者的载机一律不碰（AI 走原生语义）。 */
     private void prime(){
-        if(aiMode)return; // AI 的禁火/放行闸门在 beforeWeaponAi（每帧、每武器各一次），这里不参与。
+        if(aiMode || managed())return;
         if(rightArmLocked())for(WeaponAPI attack:rightArmAttacks())attack.setForceNoFireOneFrame(true);
         if(nativeBeamHoldBlocked())beam.setForceNoFireOneFrame(true);
         if(nativePulseHoldBlocked())pulse.setForceNoFireOneFrame(true);
     }
     private boolean nativeBeamHoldBlocked(){return pulseExecution||phase!=Phase.RELEASING&&phase!=Phase.FIRING||lockoutPending||lockoutRemaining>0;}
-    private boolean nativePulseHoldBlocked(){return pulseExecution?(phase!=Phase.RELEASING&&phase!=Phase.FIRING):!pulseTapQueued&&!pulse.isInBurst()||mode==Mode.CHARGE||phase==Phase.FIRING||cooldown>0||lockoutPending||lockoutRemaining>0;}
+    private boolean nativePulseHoldBlocked(){return pulseExecution?(phase!=Phase.RELEASING&&phase!=Phase.FIRING):!pulseTapQueued&&!pulse.isInBurst()||mode==Mode.CHARGE||phase==Phase.FIRING||(!executionProfile&&cooldown>0)||lockoutPending||lockoutRemaining>0;}
     public static void beforeWeapon(WeaponAPI weapon){
         try{
             BeamRifleModes own=instance(weapon.getShip());
             if(own==null){suppressOwnerlessChargeRifle(weapon);return;}
+            if (own.managed()) {
+                if (own.allowed()) own.align();
+                return;
+            }
             if(own.aiMode){own.beforeWeaponAi(weapon);return;}
             own.selection();
             own.align();
@@ -719,12 +991,11 @@ public final class BeamRifleModes implements AutoCloseable {
     private void suppressPulse(WeaponAPI weapon){
         if(pulseExecution){
             if((phase==Phase.RELEASING||phase==Phase.FIRING)&&!weapon.isForceNoFireOneFrame()){
-                if(phase==Phase.FIRING&&weapon.getCooldownRemaining()>.05f)weapon.setRemainingCooldownTo(.05f);
                 weapon.setForceFireOneFrame(true);
             }else weapon.setForceNoFireOneFrame(true);
             return;
         }
-        if(mode!=Mode.PULSE||!pulseTapQueued&&!pulse.isInBurst()||phase==Phase.HOLDING||phase==Phase.PRESENTING||phase==Phase.RELEASING||phase==Phase.FIRING||cooldown>0||lockoutPending||lockoutRemaining>0||ship.getSelectedGroupAPI()!=groups.group)weapon.setForceNoFireOneFrame(true);
+        if(nativePulseHoldBlocked()||phase==Phase.HOLDING||phase==Phase.PRESENTING||phase==Phase.RELEASING||ship.getSelectedGroupAPI()!=groups.group)weapon.setForceNoFireOneFrame(true);
         else if(pulseTapQueued)weapon.setForceFireOneFrame(true);
     }
     private void suppressOrReleaseBeam(WeaponAPI weapon){
@@ -736,7 +1007,11 @@ public final class BeamRifleModes implements AutoCloseable {
         try{
             BeamRifleModes own=instance(weapon.getShip());
             if(own!=null){
-                if(own.aiMode){own.afterWeaponAi(weapon);return;}
+                if (!own.allowed()) {
+                    if (weapon == own.pulse || weapon == own.beam) own.followIdleMuzzle();
+                    return;
+                }
+                if(own.automatic()){own.afterWeaponAi(weapon);return;}
                 own.align();own.armAfterPresenting();if(weapon==own.beam)own.confirm();own.settleShot();
             }
         }catch(RuntimeException|LinkageError failure){
@@ -779,17 +1054,36 @@ public final class BeamRifleModes implements AutoCloseable {
     /** 原生光束的发射点必须落在可见枪口上：先同步可见炮管，再把本地枪口写进三组 fireOffsets。 */
     private void applyVisibleMuzzleToNativeBeam(){
         BeamRifleMount.reconcileNativePose(pulse);
-        if(beam.getSpec()==null)return;
-        Vector2f at=BeamRifleMount.visibleMuzzleWorld(pulse),pivot=beam.getLocation();
-        double a=Math.toRadians(beam.getCurrAngle());
-        float x=at.x-pivot.x,y=at.y-pivot.y;
-        Vector2f local=new Vector2f(x*(float)Math.cos(a)+y*(float)Math.sin(a),-x*(float)Math.sin(a)+y*(float)Math.cos(a));
-        for(var list:List.of(beam.getSpec().getTurretFireOffsets(),beam.getSpec().getHardpointFireOffsets(),beam.getSpec().getHiddenFireOffsets()))
-            for(Vector2f offset:list)offset.set(local);
+        copyMuzzleToBeam();
+    }
+
+    // A denied rifle must still move its hidden emitter after native tracking. Read the actual
+    // barrel without touching the visible gun, pose, trigger, or the other action's ownership.
+    private void followIdleMuzzle() {
+        beam.setCurrAngle(pulse.getCurrAngle());
+        copyMuzzleToBeam();
+    }
+
+    private void copyMuzzleToBeam() {
+        var spec = beam.getSpec();
+        if (spec == null) return;
+        BeamRifleMount.visibleMuzzleWorld(pulse, beamMuzzle);
+        Vector2f pivot = beam.getLocation();
+        double a = Math.toRadians(beam.getCurrAngle());
+        float c = (float)Math.cos(a), s = (float)Math.sin(a);
+        float x = beamMuzzle.x - pivot.x, y = beamMuzzle.y - pivot.y;
+        beamMuzzle.set(x*c + y*s, -x*s + y*c);
+        writeOffsets(spec.getTurretFireOffsets());
+        writeOffsets(spec.getHardpointFireOffsets());
+        writeOffsets(spec.getHiddenFireOffsets());
         beam.updateBeamFromPoints();
     }
+
+    private void writeOffsets(List<Vector2f> offsets) {
+        for (int i=0; i<offsets.size(); i++) offsets.get(i).set(beamMuzzle);
+    }
     private void armAfterPresenting(){
-        if(aiMode)return;
+        if(automatic())return;
         if(phase!=Phase.PRESENTING||pendingExecutionTarget!=null)return;
         if(executionPose!=null){
             if(!executionPose.readyForBeam()||sampleXi()&&executionTarget!=null&&!XiExecutionFacing.ready(ship,executionTarget)){
@@ -830,7 +1124,7 @@ public final class BeamRifleModes implements AutoCloseable {
         firstLightLocal=localElapsed;
         shots++;
         if(whipRelease)RifleFiringPose.onNativeFirstLight(ship);
-        else if(executionPose==null&&singleRecoil!=null&&bracePose==null)singleRecoil.trigger();
+        else if(singleHand())singleRecoil.trigger();
         if(executionPose!=null){executionPose.onNativeFirstLight();executionShots++;}
         align();
         reason=executionPose!=null?"处决照射中 · 同一发弹药":whipRelease||bracePose!=null?"端枪照射中":"单手照射中";
@@ -838,11 +1132,12 @@ public final class BeamRifleModes implements AutoCloseable {
         publish();
     }
     private void advanceBrace(float dt){
-        if(bracePose!=null&&FullSalvoPose.isBlockingRifle(ship))closeBrace();
+        if(bracePose!=null&&!supportAllowed())closeBrace();
         boolean wanted=braceWanted();
         if(bracePose==null&&wanted&&!ship.getCustomData().containsKey(RifleFiringPose.KEY)&&!ship.getCustomData().containsKey(RifleFiringPose.KEY+".releaseRig"))bracePose=new RifleBracedPose(ship,pulse);
         if(bracePose!=null){
-            bracePose.advance(dt,wanted,rifleAI!=null||mode==Mode.PULSE?pulse.getCurrAngle():beam.getCurrAngle());
+            bracePose.advance(dt, wanted, executionProfile || rifleAI != null || mode == Mode.PULSE
+                    ? pulse.getCurrAngle() : beam.getCurrAngle());
             if(bracePose.finished())closeBrace();
         }
         if(bracePose==null&&pendingExecutionTarget!=null){
@@ -881,14 +1176,16 @@ public final class BeamRifleModes implements AutoCloseable {
     }
     /** 双手托握是否该存在：蓄力组被选中、无处决动作、机体可用且拥有 xi 语义。 */
     private boolean braceWanted(){
-        if (rifleAI != null) {
-            return blockAi().isEmpty() && !FullSalvoPose.isBlockingRifle(ship)
+        if (!supportAllowed()) return false;
+        if (automatic()) {
+            return blockAi().isEmpty()
                     && (rifleAI.getTargetShip() != null || phase == Phase.HOLDING || firingOpening());
         }
-        if (engine.getPlayerShip()!=ship || groups==null || ship.getSelectedGroupAPI()!=groups.group
+        if (engine.getPlayerShip()!=ship || groups==null || (ship.getSelectedGroupAPI()!=groups.group
+                && !(managed() && shotInProgress()))
                 || whipRelease || stancePolicy.flying() || mode!=Mode.CHARGE && !sampleXi()) return false;
         return executionPose==null && pendingExecutionTarget==null && live() && !ship.getFluxTracker().isOverloadedOrVenting()
-                && !rightArmLocked() && !FullSalvoPose.isBlockingRifle(ship) && !ship.controlsLocked();
+                && !rightArmLocked() && !ship.controlsLocked();
     }
     private boolean beginExecution(ShipAPI target){
         RifleExecutionTimeLease temporal=null;RifleExecutionPose pose=null;
@@ -1040,13 +1337,16 @@ public final class BeamRifleModes implements AutoCloseable {
     }
     public Map<String,Object> status(){
         Map<String,Object> r=new LinkedHashMap<>();
-        r.put("inputPolicy","SINGLE_GROUP_CLICK_OR_HOLD_RELEASE");r.put("tapThreshold",MIN_HOLD);r.put("pulseTapQueued",pulseTapQueued);r.put("singleRecoil",singleRecoil==null?Map.of():singleRecoil.status());r.put("flightStance",stancePolicy.flying());r.put("speed",ship.getVelocity().length());r.put("pulseExecution",pulseExecution);
+        r.put("inputPolicy",executionProfile?"XI_KEY_SWITCH":"SINGLE_GROUP_CLICK_OR_HOLD_RELEASE");
+        r.put("selectedMode",executionProfile&&!aiMode?selectedMode.name():mode.name());
+        r.put("switchKey",switchKey);
+        r.put("tapThreshold",executionProfile?0f:MIN_HOLD);r.put("pulseTapQueued",pulseTapQueued);r.put("singleRecoil",singleRecoil==null?Map.of():singleRecoil.status());r.put("flightStance",stancePolicy.flying());r.put("speed",ship.getVelocity().length());r.put("pulseExecution",pulseExecution);
         r.put("brace",bracePose==null?Map.of("active",false):bracePose.status());r.put("execution",executionStatus());r.put("lastExecution",lastExecution);
         r.put("mode",mode.name());r.put("phase",phase.name());r.put("heldLocal",hold);r.put("maximumHold",-1);r.put("normalFullHold",NORMAL_FULL_HOLD);
         r.put("overlimitThreshold",OVERLIMIT_HOLD);r.put("overlimitFullHold",OVERLIMIT_FULL_HOLD);r.put("holdHasHardCap",false);
         r.put("duration",duration);r.put("damageScale",scale);r.put("finalDamageScale",displayScale());r.put("firedLocal",fired);r.put("presentingLocal",presenting);r.put("presentSeconds",presentationSeconds());
         r.put("chargeRatio",chargeRatio(beam));r.put("firstLightLocal",firstLightLocal);r.put("localElapsed",localElapsed);
-        r.put("aiMode",aiMode);r.put("aiChargeSeconds",aiMode && mode==Mode.CHARGE ? hold : 0f);
+        r.put("aiMode",aiMode);r.put("background",background);r.put("aiChargeSeconds",aiMode && mode==Mode.CHARGE ? hold : 0f);
         r.put("aiChargeRatio",aiMode ? chargeRatio(beam) : 0f);r.put("aiChargeFiring",aiMode && phase==Phase.FIRING);
         r.put("overlimit",overlimit);r.put("overlimitPower",overlimitPower);r.put("lockoutRemaining",lockoutRemaining);r.put("lockoutAge",lockoutAge);r.put("lockoutEpoch",lockoutEpoch);
         r.put("rightArmLocked",lockoutPending||lockoutRemaining>0);r.put("armLockoutRemaining",lockoutPending?OVERLIMIT_LOCKOUT_SECONDS:lockoutRemaining);r.put("armLockoutAge",lockoutAge);r.put("armLockoutEpoch",lockoutEpoch);
@@ -1061,17 +1361,27 @@ public final class BeamRifleModes implements AutoCloseable {
     private void publish(){ship.setCustomData(KEY,status());}
     private void hud(){
         if(engine.getPlayerShip()!=ship)return;
+        if (executionProfile) {
+            String name = selectedMode == Mode.PULSE ? "动能实弹" : "高爆光束";
+            if (mode != selectedMode && shotInProgress()) name = "下次" + name;
+            String detail = switch (phase) {
+                case IDLE -> ship.getSelectedGroupAPI() != groups.group ? "请先选中步枪组"
+                        : selectedMode == Mode.PULSE ? "按住连射" : "照射 1.5 秒";
+                case COOLDOWN -> selectedMode == Mode.PULSE ? "按住连射"
+                        : String.format(Locale.ROOT, "光束冷却 %.1f 秒", cooldown);
+                case FIRING -> String.format(Locale.ROOT, executionStrikeActive(beam)
+                        ? "处决照射 %.1f 秒 · 伤害翻倍" : "照射剩余 %.1f 秒", Math.max(0f, duration - fired));
+                case RELEASING -> "即将照射";
+                default -> hudText();
+            };
+            engine.maintainStatusForPlayerShip(KEY, "graphics/icons/hullsys/temporal_shell.png",
+                    "步枪 · " + name + " · " + ammoCount() + "发",
+                    "[" + Keyboard.getKeyName(switchKey) + "] 切换 · " + detail, false);
+            return;
+        }
         engine.maintainStatusForPlayerShip(KEY,"graphics/icons/hullsys/temporal_shell.png","光束步枪 · "+(mode==Mode.PULSE?"点射":"蓄力照射")+" · "+ammoCount()+"发",(phase==Phase.IDLE?"点击点射 / 长按蓄力 · ":"")+hudText(),false);
     }
     private int ammoCount(){return ammo.reserve();}
-    /** 蓄力期间的处决门预览：只读判定，不改任何战斗状态；10Hz 节流避免每帧拷贝模块表。 */
-    private void previewExecution(){
-        if(!executionProfile||aiMode||engine.getPlayerShip()!=ship)return;
-        if(previewHold>=0f&&hold-previewHold<0.1f)return;
-        previewHold=hold;
-        ShipAPI target=ship.getShipTarget();
-        executionNote=executionVerdict(RifleExecutionGate.evaluate(engine,ship,target),target);
-    }
     /** 把处决门的只读判定翻成一句人话，写进 status，并记下是否放行；不改判定本身。 */
     private String executionVerdict(RifleExecutionGate.Snapshot snapshot,ShipAPI target){
         executionOpen=false;
@@ -1112,6 +1422,7 @@ public final class BeamRifleModes implements AutoCloseable {
         closed=true;
         try{cancel("步枪模式已结束");}catch(RuntimeException|LinkageError ignored){CaughtLog.once("BeamRifleModes.close",ignored);}
         try{closeExecution();}catch(RuntimeException|LinkageError ignored){CaughtLog.once("BeamRifleModes.close",ignored);}
+        if (executionProfile) ship.setCustomData(XI_COOLDOWN, cooldown);
         if(bracePose!=null){try{bracePose.close();}catch(RuntimeException|LinkageError ignored){CaughtLog.once("BeamRifleModes.close",ignored);}bracePose=null;}
         if(singleRecoil!=null)singleRecoil.close();
         phase=Phase.CLOSED;
