@@ -711,7 +711,7 @@ final class WolfHammerThrow extends BaseCombatLayeredRenderingPlugin {
     @Override public void render(CombatEngineLayers layer,ViewportAPI viewport){
         if(layer!=(plate==null?CombatEngineLayers.ABOVE_SHIPS_LAYER:CombatEngineLayers.UNDER_SHIPS_LAYER))return;
         if(!loose() || owner.isPhased() || owner.isDoNotRender())return;
-        float width=giant?68f:36f,height=giant?300f:199f;
+        float width=giant?WolfArmaments.GIANT_WIDTH:36f,height=giant?WolfArmaments.GIANT_HEIGHT:199f;
         sprite.setSize(width,height);sprite.setCenter(width/2,height/2);sprite.setColor(Color.WHITE);
         boolean smeared=blurred();
         if(smeared && !hooked)return;

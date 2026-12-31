@@ -124,7 +124,11 @@ final class WolfClawStrike {
         travelLegs = WolfTravelLegs.of(ship);
         damageSkin=new WolfDamagedParts(ship);
         try {
-            JSONObject clip = Global.getSettings().loadJSON(ROOT + "strike/" + (WolfArmaments.giant(ship) && fileName.startsWith("mace-") ? "giant/" : "") + fileName, modId);
+            // Giant guard has its own arm and hand tracks. All other strikes share the normal pose.
+            boolean giant = WolfArmaments.giant(ship) || fileName.startsWith("giant/");
+            String clipName = fileName.startsWith("giant/") ? fileName.substring("giant/".length()) : fileName;
+            if (giant && "mace-guard.json".equals(clipName)) clipName = "giant/" + clipName;
+            JSONObject clip = Global.getSettings().loadJSON(ROOT + "strike/" + clipName, modId);
             if(burstHand>=0)clip=WolfCannonSequence.leadBurst(clip,burstHand);
             boolean mace=clip.has("maceHands");
             if(guardHand>=0){
@@ -190,8 +194,7 @@ final class WolfClawStrike {
             recoverySpans = recoverySpans(clip, poses.length(), step);
             // 自动连接的两段共用一次输入截止。只在读源动作时解析后半段的时间数据。
             if ("mace-haft-rake.json".equals(fileName)) {
-                JSONObject follow = Global.getSettings().loadJSON(ROOT + "strike/"
-                        + (WolfArmaments.giant(ship) ? "giant/" : "") + "mace-rake-follow.json", modId);
+                JSONObject follow = Global.getSettings().loadJSON(ROOT + "strike/mace-rake-follow.json", modId);
                 float tick = (float) follow.getDouble("frameMs") * .001f;
                 followThrough = (follow.getJSONArray("frames").length() - 1) * tick;
                 earlyFollowThrough = follow.getJSONObject("hammerSwing").getJSONArray("windows")
@@ -212,8 +215,8 @@ final class WolfClawStrike {
             handFades = new int[parts.length()][];
             for (int part = 0; part < sprites.length; part++) {
                 String file = parts.getJSONObject(part).getString("file");
-                spritePaths[part]=file.equals("mace-equip/hammer.png") && (WolfArmaments.giant(ship) || fileName.startsWith("giant/"))
-                        ? WolfArmaments.GIANT_SPRITE : ROOT+file;
+                boolean giantHammer = giant && file.equals("mace-equip/hammer.png");
+                spritePaths[part]=giantHammer ? WolfArmaments.GIANT_SPRITE : ROOT+file;
                 JSONArray span = parts.getJSONObject(part).optJSONArray("visibleFrames");
                 if (span != null) visibility[part] = new int[]{span.getInt(0), span.getInt(1)};
                 boolean heldWeapon = file.startsWith("mace-right/") || file.startsWith("mace-left/") || file.startsWith("mace-equip/");
@@ -233,7 +236,9 @@ final class WolfClawStrike {
                     damageRestPaths[part]=ROOT+(name.contains("_")?"rig/":"strike/")+name;
                 }
                 sprites[part] = Global.getSettings().getSprite(spritePaths[part]);
-                if (heldWeapon) {
+                if (giantHammer) {
+                    sprites[part].setSize(WolfArmaments.GIANT_WIDTH, WolfArmaments.GIANT_HEIGHT);
+                } else if (heldWeapon) {
                     JSONArray size = parts.getJSONObject(part).getJSONArray("size");
                     sprites[part].setSize((float)size.getDouble(0),(float)size.getDouble(1));
                 }
@@ -375,7 +380,7 @@ final class WolfClawStrike {
                     for (int axis = 0; axis < 3; axis++) frames[index][part*3+axis] = (float)position.getDouble(axis);
                 }
             }
-            maceRig=mace ? new WolfMaceRig(clip,armSide,shoulders,forearms,torsoPart,tailPart,nozzlePart,frames) : null;
+            maceRig=mace ? new WolfMaceRig(clip,armSide,shoulders,forearms,torsoPart,tailPart,nozzlePart,frames,giant) : null;
             if(hammer!=null){
                 hammer.maceRig=maceRig;
                 if(clip.has("alignedArmFrames"))

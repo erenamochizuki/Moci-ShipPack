@@ -16,7 +16,7 @@ import data.campaign.fighter.ui.Moci_AirSquadronArt;
  * 改“画面长什么样”看本类；改“展示多久／什么时候揭晓”优先看 RevealSequence / BatchSequence。
  */
 public final class Moci_GachaPortalRenderer {
-    public static final String BACKGROUND = "graphics/illustrations/moci_gacha_portal.png";
+    public static final String BACKGROUND = "graphics/illustrations/moci_gacha_portal.jpg";
     public static final float WIDTH = 1280f, HEIGHT = 720f;
     private static final float CX = 640f, CY = 316f;
     private static final int[] GLASS_COLORS = {0xa3ff66, 0xdcff8c, 0x5ce5c9, 0x70badf, 0xd4aaef, 0xeb9b72};
