@@ -1,6 +1,6 @@
 # 柯西与刹帝利的武器协同及新机体接入指南
 
-适用于 Starsector 0.98a、Moci 中文工作区和 MechLib 1.5.0。已发布的 MechLib 1.4.3 没有本文使用的 `MechActionAPI`。
+适用于 Starsector 0.98a、Moci Beta5.7 中文包和 MechLib 1.5.0。MechLib 1.4.3 没有本文使用的 `MechActionAPI`。
 
 **同一条手臂一次只听一个动作指挥。** 柯西左手挥刀时，右手仍能射击。要展开双臂发射导弹，就得等两只手都空出来。机体每次推进时统一判断一次，各武器不用逐一询问其他武器正在做什么。
 
