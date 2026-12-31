@@ -1,6 +1,5 @@
 package xi.arsenal;
 
-import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.loading.WeaponSlotAPI;
 import com.fs.starfarer.api.input.InputEventAPI;
@@ -11,6 +10,7 @@ import data.scripts.weapons.units.Moci_NZ666FullBodyAnimationController;
 import wolf.KshatriyaMeleeAssist;
 import org.lwjgl.util.vector.Vector2f;
 import org.lazywizard.lazylib.CollisionUtils;
+import org.moci.mechlib.api.MechActionAPI;
 
 /** Both hands sample one ship-local timeline, including blade ignition, single-saber and wingless chains, and AI hooks. */
 public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
@@ -23,6 +23,8 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
     private static final int SINGLE_SLASH_1 = 7, SINGLE_SLASH_2 = 8, SINGLE_THRUST = 9;
     // Seconds the ready pose waits for the next press, and the unpowered return from that pose.
     private static final float CHAIN_WINDOW = .7f, RELEASE_TIME = .36f;
+    // The second move backs off for .69s and lets the binders brake for .23s before the cuts.
+    private static final float RETREAT_TIME = .92f;
     // The first twin cut hands over this long after its swing. The other arm tucks during that swing.
     private static final float TWIN_HANDOFF = .10f;
     private static final float SINGLE_SWING_START = .42f, SINGLE_SWEEP = .28f, SINGLE_RECOVERY = .38f;
@@ -33,23 +35,35 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
      * Single-saber chain (right hand: left slash -> right slash -> thrust; left hand mirrors).
      */
     private enum Move {
-        CROSS_CUT(AIM), TWIN_CUT(0), SPIN_CUT(SPIN),
+        CROSS_CUT(AIM), TWIN_CUT(RETREAT), SPIN_CUT(SPIN),
         SINGLE_1(SINGLE_SLASH_1), SINGLE_2(SINGLE_SLASH_2), SINGLE_3(SINGLE_THRUST);
         final int entry;
         Move(int entry) { this.entry = entry; }
     }
     private Move move = Move.CROSS_CUT;
-    private boolean queued, awaiting, wingsRetracting;
-    private boolean singleHand, singleLeft, aiControlled;
+    private boolean wingsRetracting;
+    private boolean singleHand, singleLeft, aiControlled, background;
     private float aimDelay, cutEntry;
     private static final float SPIN_SPEED = 650f, SPIN_ANGLE = 360f;
     private final CombatEngineAPI engine;
     private final ShipAPI ship;
     private final WeaponAPI leftArm, rightArm, leftSaber, rightSaber;
+    final KshatriyaSaberAutofireAI.Aim aim = new KshatriyaSaberAutofireAI.Aim();
+    // The trigger, requested hands and granted move have distinct lifetimes. Changing group
+    // withdraws a buffered command without changing the hands already driving a stroke.
+    private WeaponGroupAPI pressed, requestedGroup;
+    private boolean held, retry, approach;
+    private ShipAPI requestedTarget;
+    private SaberHands requestedHands = SaberHands.NONE, readyHands = SaberHands.NONE;
     private WeaponGroupAPI firingGroup;
+    private WeaponGroupAPI followupGroup;
+    private Move followupMove;
+    private SaberHands followupHands;
+    private boolean followupAuto;
+    private float followupRemaining;
     private int cut;
     private float time, leftStart, rightStart;
-    private float plannedAngle, requestedRate, startAngle, startRate, returnTime = -1f;
+    private float plannedAngle, requestedRate, startAngle;
     private int wingDirection;
     private final KshatriyaMeleeAssist assist;
     private float aimRate;
@@ -83,7 +97,7 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
         if (cut == SINGLE_SLASH_1 || cut == SINGLE_SLASH_2) {
             return assist.velocity(velocity);
         }
-        if ((cut == 1 && queued && time >= recoverAt() && hasPoweredWing() || cut == SPIN) && validTarget(target)) {
+        if ((cut == 1 && (pressed != null || aiControlled) && time >= recoverAt() && hasPoweredWing() || cut == SPIN) && validTarget(target)) {
             Vector2f origin = ship.getLocation(), enemy = target.getLocation();
             float distance = Misc.getDistance(origin, enemy);
             Vector2f surface = KshatriyaSaberSweep.surface(target, origin, enemy);
@@ -106,7 +120,7 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
                 speed = Math.min(speed, Math.max(0f,gap)*6f);
             }
         } else if (cut == RETREAT) {
-            speed = -285f * profile(time/.10f,1f) * (1f-profile((time-.46f)/.23f,1f));
+            speed = -285f * profile(time * 10f, 1f) * (1f - profile((time - .46f) * (1f / .23f), 1f));
         }
         double angle = Math.toRadians(attackBearing);
         velocity.set(speed*(float)Math.cos(angle),speed*(float)Math.sin(angle));
@@ -159,11 +173,12 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
 
     public boolean active() { return firingGroup != null; }
     public boolean isAiAttacking() { return active() && aiControlled; }
-    public boolean isBackgroundAutofire() { return aiControlled && piloting(); }
-    public void clearAiControl() { if (aiControlled) stopCombo(); }
+    public boolean isBackgroundAutofire() { return aiControlled && (background || piloting()); }
+    public boolean usesHand(boolean left) { return active() && (!singleHand || singleLeft == left); }
+    public boolean inspecting(boolean left) { return left ? readyHands.left : readyHands.right; }
 
     private static boolean saberUsable(WeaponAPI saber) {
-        return saber != null && !saber.isDisabled() && !saber.isPermanentlyDisabled();
+        return saber != null && !saber.isDisabled() && !saber.isPermanentlyDisabled() && !saber.isForceDisabled();
     }
 
     private boolean isSingleCut() {
@@ -219,7 +234,7 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
     static float spinExtensionAt(float t) { return profile(t/.085f,1f); }
     float wingExtension() {
         if (spinning()) return spinExtensionAt(time);
-        if (active() && cut == AIM && wingsRetracting) return 1f-profile(time/.10f,1f);
+        if (active() && wingsRetracting) return 1f-profile(time/.10f,1f);
         return 0f;
     }
     private float sweep() {
@@ -309,22 +324,6 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
             turnSegment(from,to,time-BODY_RELEASE,peakAt-BODY_RELEASE,.085f);
         } else {
             turnSegment(-FOLLOW_THROUGH,0f,time-peakAt,recoverAt()+RECOVERY-peakAt,.085f);
-        }
-    }
-
-    private void interruptWings(float dt) {
-        final float brake = .18f, settle = .66f;
-        returnTime += dt;
-        float stopAngle = startAngle + startRate * (ALIGN_WINGS + brake*.5f);
-        if (returnTime < ALIGN_WINGS+brake) {
-            float u = Math.max(0f, (returnTime - ALIGN_WINGS)/brake);
-            wingDirection = (int)-Math.signum(startRate);
-            requestedRate = startRate * (1f-u*u*(3f-2f*u));
-            plannedAngle = startAngle + startRate*(returnTime - brake*u*u*u*(1f-.5f*u));
-        } else {
-            float elapsed = returnTime - (2f*ALIGN_WINGS + brake);
-            turnSegment(stopAngle, 0f, elapsed, settle, .17f);
-            if (elapsed >= settle) { returnTime = -1f; wingDirection = 0; }
         }
     }
 
@@ -423,17 +422,11 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
         if (!active()) return ready;
         if (isSingleCut()) {
             if (!takesCut(left)) return 0f;
-            if (time < recoverAt()) {
-                float igniteStart = Math.max(0f, swingStart() - IGNITION);
-                return blend(0f, 1f, (time - igniteStart) / IGNITION, 1f);
-            }
-            return blend(1f, 0f, (time - recoverAt()) / (.65f * recoveryDuration()), 1f);
+            return SaberAudio.singleLevel(time, swingStart(), recoverAt(), recoverAt() + recoveryDuration());
         }
         if (cut == SPIN) return 0f;
-        // The ready pose after a spin stays dark until the next press arrives.
-        if (cut == AIM) return awaiting || time < aimDelay ? 0f : profile((time - aimDelay) / IGNITION, 1f);
-        if (cut == RELEASE) return 0f;
-        if (cut == RETREAT) return blend(0f,ready,(time-.58f)/.27f,1f);
+        if (cut == AIM) return time < aimDelay ? 0f : profile((time - aimDelay) / IGNITION, 1f);
+        if (cut == RELEASE || cut == RETREAT) return ready;
         // Fold the inspection blades as the first wind-up begins. Ignite only at the inward stop.
         if (cut == 0 && time < .12f) return blend(ready, 0f, time / .12f, 1f);
         // The blade of the first twin cut keeps fading through the hand-off.
@@ -445,7 +438,7 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
 
     private boolean piloting() {
         CombatUIAPI ui = engine.getCombatUI();
-        return ship == engine.getPlayerShip() && ui != null && !ui.isAutopilotOn();
+        return ship == engine.getPlayerShip() && ship.getShipAI() == null && ui != null && !ui.isAutopilotOn();
     }
 
     private boolean canShipSwing() {
@@ -454,106 +447,187 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
                 && !ship.isHoldFire() && !ship.isHoldFireOneFrame();
     }
 
-    private boolean saberParticipates(WeaponAPI saber, WeaponGroupAPI triggerGroup) {
-        if (!saberUsable(saber) || triggerGroup == null) return false;
-        WeaponGroupAPI group = ship.getWeaponGroupFor(saber);
-        if (group == null) return false;
-        if (group == triggerGroup) return true;
-        return group.isAutofiring() || (!piloting() && group == ship.getSelectedGroupAPI());
+    private static final String[] READY_L = {"ARM_L"}, READY_R = {"ARM_R"}, READY_BOTH = {"ARM_L", "ARM_R"};
+    private static final String[] CUT_L = {"ARM_L", "BODY"}, CUT_R = {"ARM_R", "BODY"},
+            CUT_BOTH = {"ARM_L", "ARM_R", "BODY"};
+    private MechActionAPI.Action action;
+
+    private WeaponGroupAPI groupOf(WeaponAPI saber) {
+        return saberUsable(saber) ? ship.getWeaponGroupFor(saber) : null;
     }
 
-    private boolean canFireInBackground(WeaponGroupAPI group, ShipAPI enemy) {
-        return group.isAutofiring() && group != ship.getSelectedGroupAPI()
-                && validTarget(enemy) && KshatriyaSaberAutofireAI.inSwingArc(ship, enemy);
+    private SaberHands handsFor(WeaponGroupAPI group, boolean ready) {
+        if (group == null) return SaberHands.NONE;
+        boolean left = groupOf(leftSaber) == group, right = groupOf(rightSaber) == group;
+        if (!left && !right) return SaberHands.NONE;
+        // A separate auto group joins a real cut. Merely selecting a saber reserves only its own hand.
+        if (!ready) {
+            boolean pilot = piloting();
+            left = left || saberUsable(leftSaber) && SaberHands.participates(ship, leftSaber, group, pilot);
+            right = right || saberUsable(rightSaber) && SaberHands.participates(ship, rightSaber, group, pilot);
+        }
+        return left ? (right ? SaberHands.DUAL : SaberHands.LEFT) : SaberHands.RIGHT;
     }
 
-    /**
-     * AI / 自动开火光剑触发入口：由 KshatriyaSaberAutofireAI 调用。
-     * 玩家手操期间仅允许“已开启自动开火”的光剑组触发，绝不打断玩家手动连段。
-     */
-    public boolean triggerAiAttack(WeaponGroupAPI group, ShipAPI enemy) {
-        if (engine == null || engine.isPaused() || !canShipSwing() || group == null) {
-            return false;
-        }
-        boolean background = piloting();
-        if (!(background ? canFireInBackground(group, enemy) : validTarget(enemy))) return false;
-        if (leftArm == null || rightArm == null) return false;
-        boolean groupHasUsable = (leftSaber != null && group == ship.getWeaponGroupFor(leftSaber) && saberUsable(leftSaber))
-                || (rightSaber != null && group == ship.getWeaponGroupFor(rightSaber) && saberUsable(rightSaber));
-        if (!groupHasUsable) return false;
-        boolean leftOk = saberParticipates(leftSaber, group);
-        boolean rightOk = saberParticipates(rightSaber, group);
-        if (!leftOk && !rightOk) return false;
-        KshatriyaChestCannon cannon = KshatriyaChestCannon.current(ship);
-        if (cannon != null && cannon.posesArms()) return false;
+    private SaberHands currentHands() {
+        return !singleHand ? SaberHands.DUAL : singleLeft ? SaberHands.LEFT : SaberHands.RIGHT;
+    }
 
-        if (active()) {
-            if (!aiControlled) return false;
-            target = enemy;
-            queued = true;
-            return true;
-        }
-        firingGroup = group;
-        aiControlled = true;
-        singleHand = !(leftOk && rightOk);
-        singleLeft = leftOk && !rightOk;
-        target = enemy;
-        aimRate = 0f;
-        previousPosition.set(ship.getLocation());
-        previousFacing = ship.getFacing();
-        returnTime = -1f;
-        Move dualOpener = background ? Move.TWIN_CUT : Move.CROSS_CUT;
-        begin(singleHand ? Move.SINGLE_1 : dualOpener, true);
-        return true;
+    private boolean enabled(SaberHands hands) {
+        return (!hands.left || saberUsable(leftSaber)) && (!hands.right || saberUsable(rightSaber));
+    }
+
+    private WeaponGroupAPI automaticGroup(boolean pilot) {
+        WeaponGroupAPI l = groupOf(leftSaber), r = groupOf(rightSaber);
+        WeaponGroupAPI selected = ship.getSelectedGroupAPI();
+        if (!pilot && selected != null && (selected == l || selected == r)) return selected;
+        if (l != null && l != selected && l.isAutofiring()) return l;
+        if (r != null && r != selected && r.isAutofiring()) return r;
+        return null;
+    }
+
+    private boolean acceptsManual() {
+        return piloting() && !engine.isUIShowingDialog() && !engine.getCombatUI().isShowingCommandUI()
+                && !engine.getCombatUI().isShowingDeploymentDialog();
     }
 
     @Override public void processInputPreCoreControls(float dt, List<InputEventAPI> events) {
-        if (events == null || engine.isPaused() || !piloting() || !canShipSwing() || engine.isUIShowingDialog()
-                || engine.getCombatUI().isShowingCommandUI() || engine.getCombatUI().isShowingDeploymentDialog()) return;
-        WeaponGroupAPI group = ship.getSelectedGroupAPI();
-        if (group == null || leftArm == null || rightArm == null) return;
-        boolean leftInGroup = leftSaber != null && group == ship.getWeaponGroupFor(leftSaber);
-        boolean rightInGroup = rightSaber != null && group == ship.getWeaponGroupFor(rightSaber);
-        if (!leftInGroup && !rightInGroup) return;
-        boolean groupHasUsable = (leftInGroup && saberUsable(leftSaber)) || (rightInGroup && saberUsable(rightSaber));
-        boolean leftOk = groupHasUsable && saberParticipates(leftSaber, group);
-        boolean rightOk = groupHasUsable && saberParticipates(rightSaber, group);
-
+        if (events == null) return;
         for (InputEventAPI event : events) {
-            if (event.isConsumed() || event.isRepeat() || !event.isControlDownEvent("SHIP_FIRE")) continue;
-            KshatriyaChestCannon cannon = KshatriyaChestCannon.current(ship);
-            if (active()) {
-                if (aiControlled) {
-                    // 玩家手动接管自动开火中的连段
-                    aiControlled = false;
-                    firingGroup = group;
-                }
-                // Buffer one press. The running attack hands over to the next entry when it finishes.
-                queued = true;
-            } else if ((cannon == null || !cannon.posesArms()) && (leftOk || rightOk)) {
-                firingGroup = group;
-                aiControlled = false;
-                singleHand = !(leftOk && rightOk);
-                singleLeft = leftOk && !rightOk;
-                target = null;
-                aimRate = 0f;
-                previousPosition.set(ship.getLocation());
-                previousFacing = ship.getFacing();
-                returnTime = -1f;
-                begin(singleHand ? Move.SINGLE_1 : Move.CROSS_CUT, true);
+            if (event.isConsumed()) continue;
+            if (event.isControlUpEvent("SHIP_FIRE")) {
+                held = false;
+                if (retry) pressed = null;
             }
-            // Mixed groups still get their native fire input.
+            if (event.isRepeat() || !event.isControlDownEvent("SHIP_FIRE")
+                    || engine.isPaused() || !canShipSwing() || !acceptsManual()) continue;
+            WeaponGroupAPI group = ship.getSelectedGroupAPI();
+            if (handsFor(group, true) == SaberHands.NONE) continue;
+            pressed = group;
+            held = true;
+            retry = false;
+            // Mixed groups must still deliver their native trigger to the free hand.
             if (group.getWeaponsCopy().stream().allMatch(w -> w == leftSaber || w == rightSaber)) event.consume();
-            break;
         }
     }
 
+    void cancelAutomaticRequest(WeaponAPI weapon) {
+        // forceOff is sent to individual mounts when groups change. Never tear down a started move.
+        WeaponGroupAPI group = ship.getWeaponGroupFor(weapon);
+        if (group != null && (group == requestedGroup || group == firingGroup)) {
+            aim.clear();
+            if (followupAuto) followupGroup = null;
+        }
+    }
+
+    static void collect(ShipAPI ship, MechActionAPI.Action action, float dt) {
+        KshatriyaSaberCombo combo = current(ship);
+        if (combo != null) combo.collect(action, dt);
+    }
+
+    private void include(SaberHands hands) {
+        for (int i = 0; i < action.memberCount(); i++) {
+            WeaponAPI blade = action.member(i);
+            if (hands.left && blade == leftSaber || hands.right && blade == rightSaber) action.include(blade);
+        }
+    }
+
+    private void collect(MechActionAPI.Action action, float dt) {
+        this.action = action;
+        requestedGroup = null;
+        requestedHands = SaberHands.NONE;
+        requestedTarget = null;
+        readyHands = SaberHands.NONE;
+        approach = false;
+        if (leftArm == null || rightArm == null || !canShipSwing() || active() && !enabled(currentHands())) {
+            stopCombo();
+            return;
+        }
+        boolean pilot = piloting();
+        WeaponGroupAPI selected = ship.getSelectedGroupAPI();
+        if (pressed != null && (pressed != selected || !acceptsManual() || handsFor(pressed, true) == SaberHands.NONE)) {
+            pressed = null;
+            held = retry = false;
+        }
+        if (active()) {
+            if (aiControlled) aim.track(engine, ship);
+            include(currentHands());
+            action.commit();
+            return;
+        }
+        boolean manual = pilot && handsFor(selected, true) != SaberHands.NONE;
+        boolean ready = manual && pressed == null;
+        if (manual) {
+            aim.clear();
+            requestedGroup = selected;
+        } else {
+            requestedGroup = automaticGroup(pilot);
+            if (requestedGroup == null || !pilot && ship.getShipAI() == null) {
+                aim.clear();
+                return;
+            }
+            requestedTarget = aim.update(engine, ship, pilot, dt);
+            if (requestedTarget == null) return;
+            if (!KshatriyaSaberAutofireAI.inSwingArc(ship, requestedTarget)) {
+                approach = !pilot;
+                return;
+            }
+        }
+        requestedHands = handsFor(requestedGroup, ready);
+        if (requestedHands == SaberHands.NONE) return;
+        include(requestedHands);
+        String[] groups = switch (requestedHands) {
+            case LEFT -> ready ? READY_L : CUT_L;
+            case RIGHT -> ready ? READY_R : CUT_R;
+            default -> ready ? READY_BOTH : CUT_BOTH;
+        };
+        action.request(manual ? MechActionAPI.MANUAL : MechActionAPI.MELEE, groups);
+    }
+
+    static void afterDecision(ShipAPI ship, float dt) {
+        KshatriyaSaberCombo combo = current(ship);
+        if (combo != null && combo.action != null) combo.applyDecision();
+    }
+
+    private void applyDecision() {
+        if (approach && MechActions.free(ship, "BODY")) aim.approach(ship);
+        if (!action.isGranted()) {
+            if (active()) stopCombo();
+            // A tap gets one opportunity. Holding the trigger retries until the first grant.
+            retry = held;
+            if (!held) pressed = null;
+            return;
+        }
+        if (active() || requestedHands == SaberHands.NONE) return;
+        if (requestedTarget == null && pressed == null) {
+            readyHands = requestedHands;
+            return;
+        }
+        firingGroup = requestedGroup;
+        aiControlled = requestedTarget != null;
+        background = aiControlled && piloting();
+        singleHand = requestedHands != SaberHands.DUAL;
+        singleLeft = requestedHands == SaberHands.LEFT;
+        target = requestedTarget;
+        pressed = null;
+        held = retry = false;
+        aimRate = 0f;
+        previousPosition.set(ship.getLocation());
+        previousFacing = ship.getFacing();
+        boolean chain = followupGroup == firingGroup && followupHands == requestedHands
+                && followupAuto == aiControlled && (!background || followupMove == Move.TWIN_CUT
+                || followupMove == Move.SINGLE_1 || followupMove == Move.SINGLE_2);
+        Move opener = singleHand ? Move.SINGLE_1 : background ? Move.TWIN_CUT : Move.CROSS_CUT;
+        begin(chain ? followupMove : opener);
+    }
+
     // Enter the first phase of an attack, either from rest or straight out of the previous attack.
-    private void begin(Move next, boolean fromRest) {
+    private void begin(Move next) {
+        followupGroup = null;
         move = next;
         cut = next.entry;
         time = 0f;
-        queued = awaiting = wingsRetracting = false;
+        wingsRetracting = false;
         aimDelay = cutEntry = 0f;
         resetHits();
         leftStart = (float) Math.IEEEremainder(leftArm.getCurrAngle() - ship.getFacing(), 360);
@@ -561,17 +635,24 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
         switch (next) {
             case CROSS_CUT -> {
                 // From rest the arms fold inward first and the blades ignite at the inward stop.
-                aimDelay = fromRest ? TUCK - IGNITION : 0f;
+                aimDelay = TUCK - IGNITION;
                 plannedAngle = requestedRate = aimRate = 0f;
                 wingDirection = 0;
                 acquireTarget();
             }
             case TWIN_CUT -> {
-                if (!isBackgroundAutofire()) assist.begin(activeSaberRange());
-                startAngle = plannedAngle;
-                cueWings();
+                // A manual follow-up and a buffered second press both enter here. An autonomous
+                // weapon group must never take the player's propulsion wings.
+                if (isBackgroundAutofire()) startTwinSwing();
+                else {
+                    attackBearing = ship.getFacing();
+                    plannedAngle = requestedRate = aimRate = 0f;
+                    wingDirection = 0;
+                }
             }
             case SPIN_CUT -> {
+                // A fresh grant follows releaseMove(), which cleared the previous target.
+                acquireTarget();
                 plannedAngle = requestedRate = aimRate = 0f;
                 wingDirection = 0;
                 spinTravel = 0f;
@@ -594,6 +675,17 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
                 }
             }
         }
+    }
+
+    private void startTwinSwing() {
+        // Keep any third press made during the retreat. Acquire the surface lock from the new position.
+        cut = 0;
+        time = 0f;
+        leftStart = (float) Math.IEEEremainder(leftArm.getCurrAngle() - ship.getFacing(), 360);
+        rightStart = (float) Math.IEEEremainder(rightArm.getCurrAngle() - ship.getFacing(), 360);
+        if (!isBackgroundAutofire()) assist.begin(activeSaberRange());
+        startAngle = plannedAngle;
+        cueWings();
     }
 
     private float activeSaberRange() {
@@ -621,14 +713,35 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
         }
     }
 
-    private void stopCombo() {
+    private void finishMove() {
+        // The second half of a twin cut stays inside the same move. All other transitions,
+        // including an AI continuation, must win a fresh grant with the current loadout.
+        boolean follow = aiControlled || pressed != null || cut == CROSS && piloting() && ship.getSelectedGroupAPI() == firingGroup;
+        followupGroup = follow ? firingGroup : null;
+        followupHands = currentHands();
+        followupMove = follow ? nextMove(move) : null;
+        followupAuto = aiControlled;
+        followupRemaining = CHAIN_WINDOW;
+        releaseMove();
+    }
+
+    private void releaseMove() {
         firingGroup=null;
-        aiControlled=false;
+        aiControlled=background=false;
         singleHand=false;
-        queued=awaiting=wingsRetracting=false;
+        wingsRetracting=false;
         requestedRate=plannedAngle=aimRate=0f;
         wingDirection=0;
-        returnTime=-1f;
+        target = null;
+        resetHits();
+    }
+
+    private void stopCombo() {
+        if (active()) releaseMove();
+        followupGroup = pressed = null;
+        held = retry = false;
+        readyHands = SaberHands.NONE;
+        aim.clear();
     }
 
     private void spinContacts(float first,float last,float dt) {
@@ -653,10 +766,10 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
         float correction=requestedRate-omega;
         if (Math.abs(correction)>4f) wingDirection=(int)Math.signum(correction);
         if (Math.abs(remaining)<.75f && Math.abs(omega)<7f) {
-            // The spin lands in the ready pose of the cross cut. A buffered or timely press starts the next loop.
-            boolean chained=queued;
-            begin(nextMove(move),false);
-            awaiting=!chained;
+            // Fold the wing blades before releasing the move. A fresh grant is needed to strike again.
+            cut=RELEASE;
+            time=requestedRate=aimRate=0f;
+            wingDirection=0;
             wingsRetracting=true;
         } else if (time>5f) stopCombo();
     }
@@ -669,11 +782,6 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
             attackBearing=(float)Math.toDegrees(Math.atan2(point.y-ship.getLocation().y,point.x-ship.getLocation().x));
         float error=(float)Math.IEEEremainder(attackBearing-ship.getFacing(),360f);
         aimRate=Math.max(-215f,Math.min(215f,error*6.5f));
-        if (awaiting) {
-            if (queued) { awaiting=queued=false; aimDelay=time; }
-            else if (time>=CHAIN_WINDOW) { cut=RELEASE;time=0f;aimRate=0f; }
-            return;
-        }
         if (time>=aimDelay+IGNITION && Math.abs(error)<4f && Math.abs(ship.getAngularVelocity())<21f) {
             cut=CROSS;time=0;aimRate=0;attackBearing=ship.getFacing();
         } else if (time>aimDelay+3.2f) stopCombo();
@@ -682,74 +790,41 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
     @Override public void advance(float amount, List<InputEventAPI> events) {
         advanceCombo(amount);
         if (active() && amount > 0f && !engine.isPaused() && !engine.isInFastTimeAdvance()) {
-            if (leftSaber != null) playBladeLoop(leftSaber, extension(true, false));
-            if (rightSaber != null) playBladeLoop(rightSaber, extension(false, false));
+            SaberAudio.playLoop(leftSaber, extension(true, false));
+            SaberAudio.playLoop(rightSaber, extension(false, false));
             float level = wingExtension();
             if (level > 0f) {
-                for (KshatriyaWingSaber wing : wings) if (wing.powered()) playBladeLoop(wing.cover, level);
+                for (KshatriyaWingSaber wing : wings) if (wing.powered()) SaberAudio.playLoop(wing.cover, level);
             }
         }
     }
 
-    private void playBladeLoop(WeaponAPI mount, float level) {
-        if (level > 0f) {
-            Global.getSoundPlayer().playLoop("moci_wpn_beam_sabre", mount, 1f, level, mount.getLocation(), ship.getVelocity());
-        }
-    }
-
-    private boolean sabersValidForActiveMode() {
-        boolean leftOk = saberParticipates(leftSaber, firingGroup);
-        boolean rightOk = saberParticipates(rightSaber, firingGroup);
-        if (singleHand) {
-            return singleLeft ? leftOk : rightOk;
-        }
-        if (leftOk && rightOk) return true;
-        // 双剑连段中途若损坏一把或另一组关闭自动开火，立即无痛降级或安全结束
-        if (leftOk || rightOk) {
-            singleHand = true;
-            singleLeft = leftOk;
-            return false;
-        }
-        return false;
-    }
-
     private void advanceCombo(float amount) {
-        if (!ship.isAlive() || !engine.isEntityInPlay(ship)) {
-            firingGroup = null;
-            aiControlled = false;
-            returnTime = -1f;
+        if (!ship.isAlive() || ship.wasRemoved() || engine.isCombatOver() || !engine.isEntityInPlay(ship)) {
+            stopCombo();
             ship.removeCustomData(KEY);
             engine.removePlugin(this);
             return;
         }
         if (engine.isPaused()) return;
-        if ((active() || returnTime >= 0f) && !canShipSwing()
-                || isBackgroundAutofire() && !canFireInBackground(firingGroup, target)) {
-            stopCombo();
-        }
+        if (!canShipSwing() || active() && !enabled(currentHands())) stopCombo();
         float dt = amount * ship.getMutableStats().getTimeMult().getModifiedValue();
         if (dt <= 0f) return;
+        if (followupGroup != null) {
+            followupRemaining -= dt;
+            if (followupRemaining <= 0f || !followupAuto && (!piloting() || ship.getSelectedGroupAPI() != followupGroup)
+                    || handsFor(followupGroup, false) != followupHands) followupGroup = null;
+        }
         for (KshatriyaWingSaber wing : wings) wing.track(dt);
-        if (!active() && returnTime < 0f) return;
-
-        boolean controlLost = !aiControlled && (!piloting() || firingGroup != ship.getSelectedGroupAPI());
-        if (active() && (controlLost || !sabersValidForActiveMode())) {
-            if (cut >= SPIN) { stopCombo(); return; }
-            firingGroup = null;
-            aiControlled = false;
-            startAngle = plannedAngle;
-            startRate = requestedRate;
-            aimRate = 0f;
-            returnTime = wingDirection == 0 ? -1f : 0f;
-        }
-        if (!active()) {
-            if (returnTime >= 0f) interruptWings(dt);
-            return;
-        }
+        if (!active()) return;
         if (cut==SPIN || cut==AIM || cut==RETREAT || cut==RELEASE) {
             if (cut==SPIN) advanceSpin(dt);
             else if (cut==AIM) advanceAim(dt);
-            else { time+=dt; if (time>=(cut==RELEASE?RELEASE_TIME:.92f)) stopCombo(); }
+            else {
+                time += dt;
+                if (cut == RETREAT && time >= RETREAT_TIME) startTwinSwing();
+                else if (cut == RELEASE && time >= RELEASE_TIME) finishMove();
+            }
             previousPosition.set(ship.getLocation());previousFacing=ship.getFacing();
             return;
         }
@@ -777,20 +852,7 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
                     time = cutEntry = TUCK;
                     continue;
                 }
-                if (queued) {
-                    begin(nextMove(move), false);
-                    break;
-                }
-                if (cut == CROSS) {
-                    resetHits();
-                    cut = RETREAT;
-                    time = 0f;
-                    leftStart = rightStart = 0f;
-                    plannedAngle=requestedRate=aimRate=0f;
-                    wingDirection=0;
-                    break;
-                }
-                stopCombo();
+                finishMove();
                 return;
             }
         }
@@ -804,7 +866,7 @@ public final class KshatriyaSaberCombo extends BaseEveryFrameCombatPlugin {
                     target.getLocation().x - ship.getLocation().x));
             float error = (float) Math.IEEEremainder(targetBearing - ship.getFacing(), 360f);
             goal = Math.max(-180f, Math.min(180f, error * 7f));
-        } else if (assist.update(dt) && (cut < 2 || cut == SINGLE_SLASH_1 || cut == SINGLE_SLASH_2)) {
+        } else if ((cut < 2 || cut == SINGLE_SLASH_1 || cut == SINGLE_SLASH_2) && assist.update(dt)) {
             float error = (float)Math.IEEEremainder(assist.bearing()+plannedAngle-ship.getFacing(),360f);
             goal = Math.max(-170f,Math.min(170f,error*8f));
             // Finish braking before the symmetric cross cut starts.

@@ -127,6 +127,8 @@ public final class AdaptiveShieldGuard {
     private static boolean matchesHull(ShipAPI ship,String id) {return id.equals(ship.getHullSpec().getHullId())||id.equals(ship.getHullSpec().getBaseHullId());}
     private static String blocked(CombatEngineAPI engine,ShipAPI ship,WeaponAPI arm,ShieldGuardManager.Loadout loadout) {
         if(ship.controlsLocked())return "Native controls are locked";
+        if(MechActions.managed(ship))return MechActions.allowed(ship,MechActions.GUARD)
+                ? null : "Left arm assigned to another action";
         if(Moci_HiNuShieldCannon.ownsArm(ship))return "HWS shield cannon owns the left arm";
         if(FullSalvoPose.isBlockingRifle(ship))return "Full salvo pose has priority";
         if(RifleBracedPose.blocksGuard(ship))return "Two-hand rifle support owns the left arm";

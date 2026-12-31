@@ -31,8 +31,11 @@
 
 自绘弹体和手动尾迹统一交给每场战斗唯一的 `Moci_ProjectileVisuals`，由 `Moci_CombatBus` 推进。先读[弹体特效规范](docs/Moci_弹体特效规范.md)，区分随弹层与离体后独立消散的世界坐标余迹。不要为每发或每把武器另挂绘制插件。MagicLib CSV 自动尾迹沿用原入口。崇高无匹的两门超分流武器由 Java 手动投放，纳入统一管理。
 
+改战斗每帧逻辑、特效或 HUD 前，先读[战斗每帧开销](CONTRIBUTING.md#战斗每帧开销)。检查多舰同屏时有无重复扫描、分配、上传或逐件绘制。实体盾复用 [ShieldGuardManager](src/xi/arsenal/ShieldGuardManager.java) 的武器索引，动作仍由各自的原生回调推进。改贴膜盾前置时另读该仓库 `AGENTS.md` 的“渲染性能与回归”。
+
 ## 容易漏掉的检查
 
+- **改玩家可见文案前必读[玩家文案约定](CONTRIBUTING.md#玩家文案)。** 装备描述、图鉴、剧情和提示严禁写脚本实现、代码自证词（“原生/离散/硬编码/刷新”）、测试备注或按键操作流程；操作指引放在专门的按键提示、设置或教程中。人名与星系、行星、空间站名一律保留英文原名。戒断“不是…而是…”“诠释…哲学”“恐怖/毁灭性”等 AI 腔，只写具体结构、改装取舍、实战代价与符合身份的台词；同类装备优先复用已有名称与描述。
 - 跨 mod 悬赏在 [magicBounty_data.json](MociShipPack/data/config/modFiles/magicBounty_data.json) 用 `required_mods_id` 声明依赖。引用可选 mod 内容的悬赏变体放在同级 `magicBounty_variants/` 下，避免缺少依赖时启动崩溃。
 - 本地有 `tools/` 时，`python tools/check_font_glyphs.py` 可查玩家文本缺字，注意排除日志和注释。`python tools/check_shaders.py` 检查 ASCII 并用真实驱动编译、链接，浏览器预览可能漏报。运行前核对脚本指向的工程和游戏目录。
 - 离线回归用例见本地 `tools/test_*.py`、`tools/tests/` 和 `tools/regression/`。区分离线验证与游戏实测。
@@ -44,5 +47,6 @@
 - 用户说“测一下这次改动”“跑回归”或要求测试指定机体、功能时，优先用同级私有仓库 `../MociTestLab`。先读 `../MociTestLab/WORKFLOW.md`，核对 `lab.local.json` 的 `mociRoot` 指向本次工作树。改了 `src/` 时先按开发指南更新工作区中文包 JAR 和 `target/classes`。Lab 缺失或路径不符时，用当前工程可用的本地测试并说明未覆盖项。
 - 以下命令在 Lab 根目录执行。默认按改动跑离线 `npm run verify:changed`。它只看未提交的 Git 路径，已提交、被忽略或未命中规则的改动要按实际范围补测。快速检查用 `npm run verify:quick`，全部离线用 `node scripts/lite.mjs full`，指定套件如 `node scripts/lite.mjs gacha_reveal landing_refit`。
 - 按用户要求选择范围。仅离线时不启动游戏。实机按目标选测。小队、整备和舰船系统用 `npm run verify:standard`，GN 盾重开受击用 `npm run verify:gn`，战役存读档用 `npm run verify:campaign`，画面录像用 `npm run verify:visual`，故障恢复用 `npm run verify:recovery`。指定机体或场景时核对实际装配和覆盖范围，按手册用 `moci_test_lab` MCP 或 `node scripts/call.mjs` 执行。完整验收用 `npm run verify:full`。
+- 实体盾拦截、盾炮交接和变形用 `npm run verify:guard`。贴膜盾用 `node scripts/filmshield-render.mjs paired` 对照同版逐舰与合批路径，参数换成 `interleave` 测混战，换成 `flat` 验证关闭法线后合成次数归零。`node scripts/filmshield-compare.mjs` 对照同帧画面，隐藏了 HUD。比较两个版本或评估 HUD、推进器、持盾耗时时，另取对应基线计时。
 - 只有用户明确要求长测时才加 `--soak`，发布和复测也一样。排查内存和性能先检查对象释放、缓存和每帧开销，必要时做针对性短测。
 - 只用隔离实例和测试存档，仅关闭本次启动且身份已核实的实例。分别汇报离线与实机结果，列出失败、待复核和未测范围，附本次 `.lab/reports/` 报告及相关影像。`review_logs` 需复核，即使退出码为 0。

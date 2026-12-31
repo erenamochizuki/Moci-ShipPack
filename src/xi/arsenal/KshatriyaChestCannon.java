@@ -101,6 +101,7 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
         return (KshatriyaChestCannon)ship.getCustomData().get(KEY);
     }
     public boolean posesArms() { return charge>.001f || relax>.005f; }
+    public boolean ownsArms() { return posesArms() && MechActions.allowed(gun.getShip(),MechActions.CHEST); }
     /** 原生武器可能已经开始蓄力，而双臂姿态要到本次武器回调才建立。冷却期的残余 charge 不占用双臂。 */
     static boolean usingArms(ShipAPI ship) {
         KshatriyaChestCannon cannon = current(ship);
@@ -149,13 +150,16 @@ public final class KshatriyaChestCannon implements EveryFrameWeaponEffectPlugin,
         if(engine.isPaused() || dt<=0)return;
         if (endpoints != null && !engine.isInFastTimeAdvance()) endpoints.advance(engine);
         time+=dt;
-        KshatriyaSaberCombo combo=KshatriyaSaberCombo.current(ship);
+        boolean managed = MechActions.managed(ship);
         boolean blocked=ship.isPhased() || ship.controlsLocked() || ship.getFluxTracker().isOverloadedOrVenting()
-                || gun.isDisabled() || combo!=null && combo.active();
-        if(blocked){gun.setForceNoFireOneFrame(true);gun.stopFiring();}
+                || gun.isDisabled() || !MechActions.allowed(ship,MechActions.CHEST);
+        if(blocked){
+            if(!managed)gun.setForceNoFireOneFrame(true);
+            if(gun.isFiring())gun.stopFiring();
+        }
         float raw=gun.getChargeLevel();
         // 步枪首亮和导弹齐射只能推迟尚未开始的米加炮。原生蓄力一旦开始，双臂归米加炮。
-        if (fixedPorts != null && ship.getShipAI() != null && raw <= 0f
+        if (!managed && fixedPorts != null && ship.getShipAI() != null && raw <= 0f
                 && (BeamRifleModes.aiBeamActive(ship) || FullSalvoPose.ownsArms(ship))) {
             gun.setForceNoFireOneFrame(true);
         }

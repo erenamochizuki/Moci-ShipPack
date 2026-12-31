@@ -33,8 +33,10 @@ public final class PsychoWeaponClock implements EveryFrameWeaponEffectPluginWith
         // 光学收尾的所有者由这把武器自己创建，不再是全局插件。
         PsychoArmamentVisuals.ensure(engine);
         PsychoTelemetry.clock(engine, weapon, amount);
-        coordinator.advance(amount, weapon);
-        coordinator.prepare(weapon);
+        if (!MechActions.managed(weapon.getShip())) {
+            coordinator.advance(amount, weapon);
+            coordinator.prepare(weapon);
+        }
         coordinator.beforeNativeCharge(weapon, amount);
         if (remaining <= 0) return;
         String invalid = invalidReason(engine, weapon);

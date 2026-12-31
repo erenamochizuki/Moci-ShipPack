@@ -44,11 +44,10 @@ public final class FullSalvoPose {
         state.opening = clamp(state.opening + (active ? amount / OPEN_SECONDS : -amount / CLOSE_SECONDS));
         // Make the current pose available to the original shield-follow listener
         // immediately; the per-weapon advanceAfter hooks reassert it after aim.
-        for (WeaponAPI weapon : ship.getAllWeapons()) state.apply(weapon, smooth(state.opening));
+        state.applyAll();
         if (!active && state.opening <= EPSILON) {
             // Restore the captured local pose only once; native aim owns it again
             // from the next frame. Never touch body/head/shoulder/leg animation.
-            for (WeaponAPI weapon : ship.getAllWeapons()) state.apply(weapon, 0f);
             clear(ship);
         }
     }
@@ -77,16 +76,19 @@ public final class FullSalvoPose {
     static void followNativeOpening(ShipAPI ship, float progress) {
         if (!Float.isFinite(progress) || progress < 0f)
             throw new IllegalArgumentException("Native opening progress must be finite and nonnegative");
-        setActive(ship, true, 0f);
+        if (!isActive(ship)) setActive(ship, true, 0f);
         Pose state = state(ship);
         if (state == null) return;
-        state.opening = Math.max(state.opening, clamp(progress));
-        for (WeaponAPI weapon : ship.getAllWeapons()) state.apply(weapon, smooth(state.opening));
+        if (state.opening >= clamp(progress)) return;
+        state.opening = clamp(progress);
+        state.applyAll();
     }
 
     /** The rifle remains blocked until the hands have returned to their normal pose. */
     public static boolean isBlockingRifle(ShipAPI ship) {
-        return ownsArms(ship) || ChestCannonBrace.active(ship) || KshatriyaChestCannon.usingArms(ship);
+        if (MechActions.managed(ship)) return !MechActions.allowed(ship, MechActions.RIFLE);
+        return ownsArms(ship) || ChestCannonBrace.active(ship) || KshatriyaChestCannon.usingArms(ship)
+                || XiSaber.ownsArms(ship);
     }
 
     /** This overlay's own claim on the arms, without the chest cannon brace. */
@@ -97,7 +99,7 @@ public final class FullSalvoPose {
 
     /** Before the native trigger, without changing cooldown, ammo or weapon groups. */
     public static void beforeWeaponUpdate(WeaponAPI weapon) {
-        if (weapon != null && isRightSource(weapon) && isBlockingRifle(weapon.getShip())) {
+        if (weapon != null && isRightSource(weapon) && !MechActions.managed(weapon.getShip()) && isBlockingRifle(weapon.getShip())) {
             weapon.setForceNoFireOneFrame(true);
         }
     }
@@ -146,6 +148,8 @@ public final class FullSalvoPose {
     private static final class Pose {
         private final ShipAPI ship;
         private final Map<String, Float> baseline = new LinkedHashMap<>();
+        private final WeaponAPI[] joints = new WeaponAPI[3];
+        private WeaponAPI cover;
         private float opening;
         private boolean active;
 
@@ -153,12 +157,22 @@ public final class FullSalvoPose {
             this.ship = ship;
             for (WeaponAPI weapon : ship.getAllWeapons()) {
                 String key = armKey(weapon);
-                if (key != null) baseline.put(key, shortest(weapon.getCurrAngle() - ship.getFacing()));
+                if (key != null) {
+                    baseline.put(key, shortest(weapon.getCurrAngle() - ship.getFacing()));
+                    joints["ARM_L".equals(key) ? 0 : "ARM_R".equals(key) ? 1 : 2] = weapon;
+                } else if (weapon.getSlot() != null && "SHIELD_L_COVER".equals(weapon.getSlot().getId())) {
+                    cover = weapon;
+                }
             }
             // Right hand and carried rifle are one limb, even if the original
             // noHide callback had not run yet when the first charge began.
             Float sourceAngle = baseline.get("ARM_R_SOURCE");
             if (sourceAngle != null) baseline.put("ARM_R", sourceAngle);
+        }
+
+        private void applyAll() {
+            float blend = smooth(opening);
+            for (WeaponAPI joint : joints) if (joint != null) apply(joint,blend);
         }
 
         private void apply(WeaponAPI weapon, float blend) {
@@ -170,14 +184,9 @@ public final class FullSalvoPose {
             weapon.setCurrAngle(normalize(ship.getFacing() + relative));
             if ("ARM_L".equals(key)) {
                 // 盾牌装饰与左臂同槽，跟左臂一起转
-                for (WeaponAPI cover : ship.getAllWeapons()) {
-                    if (cover.getSlot() != null && "SHIELD_L_COVER".equals(cover.getSlot().getId())) {
-                        cover.setCurrAngle(weapon.getCurrAngle());
-                        break;
-                    }
-                }
+                if (cover != null) cover.setCurrAngle(weapon.getCurrAngle());
             }
-            if (isRightSource(weapon) && (active || opening > EPSILON)) {
+            if (isRightSource(weapon) && !MechActions.managed(ship) && (active || opening > EPSILON)) {
                 weapon.setForceNoFireOneFrame(true);
             }
         }

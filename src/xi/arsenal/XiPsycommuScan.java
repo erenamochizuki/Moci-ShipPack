@@ -16,7 +16,7 @@ public final class XiPsycommuScan extends Moci_PsycommuScan {
     private final PsychoSalvoCoordinator launchers;
     private final List<ShipAPI> contacts = new ArrayList<>();
     private float held, aiDelay;
-    private boolean pressed, sent;
+    private boolean pressed, sent, automaticScan;
     private int next;
     private final List<XiMissileWake> wakes=new ArrayList<>();
     private final SpriteAPI missileGhost=Global.getSettings().getSprite("graphics/missiles/missile_SRM.png");
@@ -49,7 +49,7 @@ public final class XiPsycommuScan extends Moci_PsycommuScan {
     }
     @Override protected float lockLifetime() { return 8f; }
     private boolean manual() {
-        return engine.getPlayerShip() == ship && engine.getCombatUI() != null && !engine.getCombatUI().isAutopilotOn();
+        return engine.getPlayerShip() == ship && ship.getShipAI() == null && engine.getCombatUI() != null;
     }
     private boolean launchGroup(WeaponGroupAPI group) {
         return group != null && group.getWeaponsCopy().stream().anyMatch(w -> PsychoSalvoProfile.ownsWeapon(w.getId()));
@@ -73,14 +73,16 @@ public final class XiPsycommuScan extends Moci_PsycommuScan {
                 event.consume();
         }
     }
-    private void scan(boolean full, Vector2f aim) {
-        if (scanning) return;
+    private void scan(boolean full, Vector2f aim) { scan(full,aim,false); }
+    private void scan(boolean full, Vector2f aim, boolean automatic) {
+        if (scanning || launchers.pending()) return;
         if (!full) {
             if (aim!=null && shortWaves.size()<6 && (launchers.tapVolley() || (!PsychoSalvoCoordinator.isActive(ship) && launchers.ready())))
                 beginShortWave(aim);
             return;
         }
         if (!shortWaves.isEmpty() || PsychoSalvoCoordinator.isActive(ship) || !launchers.ready()) return;
+        automaticScan = automatic;
         tapTarget=null;
         contacts.clear();
         beginWave(full,aim);
@@ -108,10 +110,10 @@ public final class XiPsycommuScan extends Moci_PsycommuScan {
             if (!inputOpen()) pressed=false;
             else if (!sent && (held+=dt)>=HOLD) { sent=true; scan(true,null); }
         }
-        if (!scanning && (aiDelay-=dt)<=0) {
+        if (!scanning && !launchers.pending() && (aiDelay-=dt)<=0) {
             aiDelay=.45f;
             boolean autonomous = !manual() && ship.getShipAI()!=null;
-            if (autonomous || (manual() && ship.getWeaponGroupsCopy().stream().anyMatch(g -> g!=ship.getSelectedGroupAPI() && g.isAutofiring() && launchGroup(g)))) {
+            if (autonomous || (manual() && backgroundEnabled())) {
                 ShipAPI target=ship.getShipTarget();
                 if (!hostile(target)) {
                     float closest=Float.POSITIVE_INFINITY;
@@ -125,7 +127,7 @@ public final class XiPsycommuScan extends Moci_PsycommuScan {
                     Vector2f at = ship.getLocation(), there = target.getLocation();
                     float dx = there.x - at.x, dy = there.y - at.y;
                     float reach = RANGE + target.getCollisionRadius();
-                    if (dx * dx + dy * dy <= reach * reach) scan(true, null);
+                    if (dx * dx + dy * dy <= reach * reach) scan(true, null, true);
                 }
             }
         }
@@ -152,7 +154,27 @@ public final class XiPsycommuScan extends Moci_PsycommuScan {
         });
         next=0; primaryIssued=false;
         int limit=contacts.isEmpty()?fighterQueue.size():Integer.MAX_VALUE;
-        if (limit>0) launchers.beginScannedSalvo(all,limit);
+        if (limit>0) launchers.submitScan(all,limit,all && automaticScan);
+    }
+
+    boolean validOrder(boolean automatic) {
+        if (automatic) {
+            if (manual()) {
+                if (!backgroundEnabled()) return false;
+            } else if (ship.getShipAI() == null) return false;
+        } else if (!inputOpen()) return false;
+        for (int i=0; i<contacts.size(); i++) if (locked(contacts.get(i))) return true;
+        for (ShipAPI fighter : fighterQueue) if (locked(fighter)) return true;
+        return false;
+    }
+
+    private boolean backgroundEnabled() {
+        var groups = ship.getWeaponGroupsCopy();
+        for (int i=0; i<groups.size(); i++) {
+            WeaponGroupAPI g = groups.get(i);
+            if (g != ship.getSelectedGroupAPI() && g.isAutofiring() && launchGroup(g)) return true;
+        }
+        return false;
     }
     private void advanceShortWaves(float dt) {
         for (var it=shortWaves.iterator();it.hasNext();) {
