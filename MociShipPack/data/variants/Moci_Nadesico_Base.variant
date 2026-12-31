@@ -5,6 +5,7 @@
     "goalVariant": true,
     "hullId": "Moci_Nadesico",
     "hullMods": [
+        "Moci_GravityBlastRefit",
         "hardenedshieldemitter",
         "stabilizedshieldemitter",
         "targetingunit",

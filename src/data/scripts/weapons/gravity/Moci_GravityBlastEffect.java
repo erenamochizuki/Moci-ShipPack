@@ -22,7 +22,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * 重力波炮·重力冲击：同一点射出、张开 ±4° 的九条射线合成一道锥形光束（参照机战 V 里抚子号 B 的重力冲击炮）。
- * 本类负责射击阶段、战术系统封锁、音效、充能时被吸进炮口的粒子、命中火花和收炮时沿光路的小爆炸；
+ * 本类负责射击阶段、战术系统封锁、音效、充能时被吸进炮口的粒子、命中火花和收炮时的单次坍缩；
  * 画面交给 {@link Moci_GravityBlastRenderer}，开火期间的随机闪电由 .wpn 的 beamEffect
  * （Moci_GravityBlastRayEffect）逐条射线生成。
  */
@@ -40,7 +40,7 @@ public final class Moci_GravityBlastEffect implements EveryFrameWeaponEffectPlug
     private float shotTime, ignitionTime, chargeLevel, beamLevel, seed;
     private float sparkTimer;
     private double pendingBatches;
-    private final Moci_GravityBlastChargeDown chargeDown = new Moci_GravityBlastChargeDown();
+    private final Moci_GravityCollapse collapse = new Moci_GravityCollapse(Moci_GravityCollapse.Pattern.BLAST);
     private final Moci_WaveMotionGunIntake intake = new Moci_WaveMotionGunIntake(
             CombatEngineLayers.BELOW_SHIPS_LAYER, Moci_WaveMotionGunIntake.Palette.GRAVITY_BLAST);
 
@@ -52,6 +52,7 @@ public final class Moci_GravityBlastEffect implements EveryFrameWeaponEffectPlug
     float chargeLevel() { return chargeLevel; }
     float beamLevel() { return beamLevel; }
     float seed() { return seed; }
+    List<Moci_GravityCollapse.Burst> collapses() { return collapse.active(); }
 
     @Override
     public void advance(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
@@ -60,7 +61,6 @@ public final class Moci_GravityBlastEffect implements EveryFrameWeaponEffectPlug
         boolean charging = weapon.isFiring() && weapon.getCooldownRemaining() <= 0f && !weapon.isDisabled();
         if (charging) blockSystem(engine, ship, weapon.getChargeLevel() >= 1f);
 
-        chargeDown.advance(amount, engine, weapon);
         advanceIntake(amount, engine, weapon, charging);
 
         List<BeamAPI> beams = weapon.getBeams();
@@ -69,6 +69,7 @@ public final class Moci_GravityBlastEffect implements EveryFrameWeaponEffectPlug
             for (BeamAPI beam : beams) brightness = Math.max(brightness, beam.getBrightness());
         }
 
+        collapse.advance(amount, engine, weapon, beams, brightness);
         if (charging && !engaged) startShot(weapon);
         if (!engaged) return;
         shotTime += amount;
@@ -78,7 +79,7 @@ public final class Moci_GravityBlastEffect implements EveryFrameWeaponEffectPlug
             chargeLevel = charging ? weapon.getChargeLevel() : Math.max(0f, chargeLevel - amount * 3f);
             if (charging && brightness >= 0.99999f) ignite(weapon);
         }
-        beamLevel = ignited ? brightness : 0f;
+        beamLevel = ignited ? collapse.visibleLevel(brightness) : 0f;
         if (ignited && !shutdown && weapon.getCooldownRemaining() > 0f && brightness < 0.99999f) shutdown = true;
 
         if (ignited && beamLevel > 0.2f) spawnSparks(amount, engine, weapon, beams);

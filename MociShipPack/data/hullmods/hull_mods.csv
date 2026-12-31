@@ -58,7 +58,8 @@ Omega特征,Moci_omega_engine,,,,,,,,TRUE,,100,100,100,100,data.hullmods.Moci_Om
 ,,,,,,,,,,,,,,,,,,,
 重力波天线,Moci_GravityAntenna,,,独行轻骑兵,,,,,TRUE,,3,7,10,15,data.hullmods.Moci_GravityAntenna,<Tooltip created in script>,为附近重力波接收器机体无线供能并大幅减少船员需求。,,graphics/hullmods/Moci_GravityAntenna.png
 重力波炮控制器,Moci_GravityCannonMount,,,尼尔加重工,,,,,TRUE,TRUE,0,0,0,0,data.hullmods.ships.nadesico.Moci_GravityCannonRefit,根据本舰改装配置选择舰首重力波炮。,重力波炮控制器,,
-引力奔流炮组,Moci_GravityStreamRefit,,,尼尔加重工,no_build_in,,,TRUE,,,0,0,0,0,data.hullmods.ships.nadesico.Moci_GravityCannonRefit,<Tooltip created in script>,将舰首重力波炮切换为聚束坍缩的引力奔流。,,graphics/hullmods/Moci_GravityAntenna.png
+重力冲击炮组,Moci_GravityBlastRefit,,,尼尔加重工,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.ships.nadesico.Moci_GravityCannonRefit,<Tooltip created in script>,拆下后换装引力奔流炮组。,,graphics/hullmods/Moci_GravityAntenna.png
+引力奔流炮组,Moci_GravityStreamRefit,,,尼尔加重工,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.ships.nadesico.Moci_GravityCannonRefit,<Tooltip created in script>,拆下后换装重力冲击炮组。,,graphics/hullmods/Moci_GravityAntenna.png
 重力波接收器,Moci_GravityReceiver,,,独行轻骑兵,,特殊,,TRUE,,,4,8,12,20,data.hullmods.Moci_GravityReceiver,<Tooltip created in script>,通用款的重力波接收器，在安装后即可接受来自抚子号的重力波。,"尼尔加重工的舰船：获得 %s 。
 非尼尔加重工的舰船： %s 。",graphics/hullmods/Moci_GravityReceiver.png
 ,,,,,,,,,,,,,,,,,,,

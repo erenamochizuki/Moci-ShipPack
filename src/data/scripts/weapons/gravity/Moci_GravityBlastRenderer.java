@@ -65,6 +65,7 @@ final class Moci_GravityBlastRenderer extends BaseCombatLayeredRenderingPlugin {
     private final WeaponAPI weapon;
     private final ShipAPI ship;
     private final Moci_GravityBlastEffect state;
+    private final Moci_GravityStreamRenderer.CollapsePass collapsePass = new Moci_GravityStreamRenderer.CollapsePass();
     private final Moci_GravityCannonLights lights;
 
     // 射线按偏转角从小到大排序后的槽位，4 是中线。着色器按同样顺序读 uEnds/uHits/uAngles
@@ -201,6 +202,12 @@ final class Moci_GravityBlastRenderer extends BaseCombatLayeredRenderingPlugin {
                 maxY = Math.max(maxY, ey);
             }
         }
+        for (Moci_GravityCollapse.Burst b : state.collapses()) {
+            minX = Math.min(minX, b.point.x);
+            maxX = Math.max(maxX, b.point.x);
+            minY = Math.min(minY, b.point.y);
+            maxY = Math.max(maxY, b.point.y);
+        }
         for (Scar scar : scars) {
             Vector2f p = scarPoint(scar);
             minX = Math.min(minX, p.x);
@@ -212,6 +219,7 @@ final class Moci_GravityBlastRenderer extends BaseCombatLayeredRenderingPlugin {
         // 远端的光束包络约为 3.3 倍半径，透镜环和炮口光在近处，取两者的较大值做余量
         float reach = raysLive ? maxVis() : 0f;
         float pad = Math.max(1.6f * RING_RADIUS + RING_OFFSET, STRIP_SPREAD * coneRadius(reach) + STRIP_PAD);
+        if (!state.collapses().isEmpty()) pad = Math.max(pad, Moci_GravityCollapse.DRAW_RADIUS);
         renderRadius = 0.5f * (float) Math.hypot(maxX - minX, maxY - minY) + pad;
     }
 
@@ -356,7 +364,7 @@ final class Moci_GravityBlastRenderer extends BaseCombatLayeredRenderingPlugin {
         float beamLevel = ignited && raysLive ? state.beamLevel() : 0f;
         float muzzleLevel = ignited ? state.beamLevel() : state.chargeLevel();
         boolean ring = ignited && beamLevel > 0f && state.sinceIgnition() < RING_TIME;
-        if (muzzleLevel <= 0f && beamLevel <= 0f && scars.isEmpty()) return;
+        if (muzzleLevel <= 0f && beamLevel <= 0f && scars.isEmpty() && state.collapses().isEmpty()) return;
         float alpha = viewport.getAlphaMult();
         if (alpha <= 0f || !shaderReady()) return;
         float shipAlpha = ship.getAlphaMult() * ship.getExtraAlphaMult() * ship.getExtraAlphaMult2();
@@ -388,6 +396,7 @@ final class Moci_GravityBlastRenderer extends BaseCombatLayeredRenderingPlugin {
             GL11.glColor4f(1f, 1f, 1f, alpha);
             if (beamLevel > 0f && seeShip) drawImpacts(beamLevel, fog);
             drawScars(fog);
+            collapsePass.draw(state.collapses(), fog, program);
         } finally {
             GL20.glUseProgram(previous);
             GL11.glPopAttrib();

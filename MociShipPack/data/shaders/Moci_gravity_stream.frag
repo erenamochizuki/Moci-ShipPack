@@ -9,7 +9,7 @@ uniform float uTime;    // seconds; shot time for beam and singularity, own cloc
 uniform float uSeed;
 uniform float uLevel;   // beam brightness / impact strength
 uniform float uCharge;  // charge 0..1 (mode 0)
-uniform float uPulse;   // per-mode 0..1 animation progress
+uniform float uPulse;   // mode 4: -1..0 contraction, 0..1 burst; other modes: 0..1
 uniform float uSize;    // size reference for quad modes
 uniform float uShield;  // 1 on shields, 0 on hulls
 uniform float uEnds[5]; // visible end of each of the five rays, sorted from right to left
@@ -349,43 +349,44 @@ vec3 ignition() {
 }
 
 // ---------------------------------------------------------------- shutdown collapse
+// Shared by both Nadesico B cannons. Radius 1.0 is the outer damage radius.
+// The weapon supplies signed progress so the brightest frame is tied to damage.
 vec3 collapse() {
-    vec2 p = uv;
+    vec2 p = uv / max(uSize, 1.0);
     float r = length(p);
+    if (r > 1.55) return vec3(0.0);
+    vec2 dir = p / max(r, 0.0001);
+    if (uPulse < 0.0) {
+        float t = clamp(1.0 + uPulse, 0.0, 1.0);
+        float n = noise(dir * 2.5 + vec2(uSeed, t * 3.0));
+        float ringR = 1.18 * (1.0 - t * t) * (0.92 + 0.16 * n);
+        float rim = gauss((r - ringR) / (0.025 + 0.055 * (1.0 - t))) * smoothstep(0.0, 0.1, t);
+        float fill = exp(-r * 3.6) * t * t;
+        float lane = noise(dir * 13.0 + uSeed);
+        float stream = smoothstep(0.58, 0.82, lane) * gauss((r - ringR - 0.12) * 7.0)
+                     * smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(0.75, 1.0, t));
+        return (CYAN * rim * 1.3 + ICE * fill + LILAC * stream) * (1.0 - smoothstep(1.35, 1.55, r));
+    }
+
+    // Flash, rapidly expanding uneven shell and short jets in the thinning ejecta.
     float t = clamp(uPulse, 0.0, 1.0);
-    float S = max(uSize, 1.0);
-    float a = atan(p.y, p.x + 0.00001);
-    vec2 dir = p / max(r, 0.001);
-    float n = noise(dir * 2.5 + vec2(uSeed, t * 3.0));
-
-    // First part: the residual field contracts
-    float inward = step(t, 0.55);
-    float t1 = clamp(t / 0.55, 0.0, 1.0);
-    float ringR = S * (1.0 - t1 * t1);
-    float rd = (r - ringR * (0.92 + 0.16 * n)) / (3.0 + 0.06 * S * (1.0 - t1));
-    float rim = exp(-rd * rd) * inward * smoothstep(0.0, 0.1, t);
-    float fill = exp(-r / (0.25 * S + 4.0)) * t1 * t1 * inward;
-
-    float bins = 28.0;
-    float ang = (a / TAU + 0.5) * bins;
-    float id = floor(ang);
-    float fa = fract(ang) - 0.5;
-    float hs = hash1(id + uSeed * 3.0);
-    float v = fract(r / (0.4 * S) + t * 3.5 + hs);
-    float ad = fa * TAU * r / bins;
-    float streak = (1.0 - smoothstep(0.0, 0.4, v)) * exp(-ad * ad / 2.0) * step(0.45, hs)
-                 * smoothstep(0.1 * S, 0.3 * S, r) * smoothstep(ringR + 12.0, ringR - 12.0, r) * inward;
-
-    // Second part: bursts after bottoming out
-    float t2 = clamp((t - 0.55) / 0.45, 0.0, 1.0);
-    float burst = 1.0 - inward;
-    float bloom = exp(-r / (0.18 * S * (0.4 + t2))) * (1.0 - t2) * (1.0 - t2) * 1.8 * burst;
-    float od = (r - t2 * 1.1 * S) / (4.0 + 0.08 * S * t2);
-    float shell = exp(-od * od) * (1.0 - t2) * burst * (0.6 + 0.4 * n);
-
-    vec3 col = CYAN * rim * 1.3 + ICE * fill * 0.9 + vec3(0.75, 0.9, 1.0) * streak
-             + WHITE * bloom + mix(CYAN, LILAC, t2) * shell * 1.1;
-    return col * smoothstep(1.35 * S, 1.2 * S, r);
+    float life = 1.0 - t;
+    float expand = 1.0 - life * life * life;
+    float flash = exp(-t * 10.0);
+    float core = exp(-r / (0.14 + 0.16 * expand)) * flash;
+    float n = fbm(dir * 4.0 + vec2(uSeed, t * 1.6));
+    float radius = (0.08 + expand) * (0.90 + 0.20 * n);
+    float shell = gauss((r - radius) / (0.031 + 0.058 * expand))
+                * (0.35 + 1.15 * n) * pow(life, 1.35);
+    float cloud = noise(p * 8.0 + dir * (3.0 - 6.0 * expand) + uSeed);
+    float mist = gauss((r - radius * 0.74) * 4.0) * cloud * life * life;
+    float jetNoise = fbm(dir * 8.0 + vec2(uSeed * 0.7, uSeed));
+    float jetLength = radius * (0.47 + 0.67 * smoothstep(0.5, 0.85, jetNoise));
+    float jets = smoothstep(0.55, 0.76, jetNoise) * smoothstep(0.02, 0.18, r)
+               * (1.0 - smoothstep(0.55 * jetLength, jetLength, r)) * life * life;
+    vec3 col = WHITE * core * 3.0 + mix(CYAN, LILAC, expand) * shell * 2.1
+             + mix(ICE, LILAC, cloud) * mist * 1.4 + mix(CYAN, WHITE, jetNoise) * jets * 1.8;
+    return col * (1.0 - smoothstep(1.35, 1.55, r));
 }
 
 // ---------------------------------------------------------------- hull scar
