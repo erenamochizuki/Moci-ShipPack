@@ -29,7 +29,7 @@ final class WolfMaceRig {
     static float maxGrip(boolean giant){return giant ? 3f : 21f;}
 
     WolfMaceRig(JSONObject clip, int[] sides, int[] shoulders, int[] forearms,
-                int torsoPart, int tailPart, int packPart, float[][] frames) throws JSONException {
+                int torsoPart, int tailPart, int packPart, float[][] frames, boolean giant) throws JSONException {
         this.frames=frames;
         this.shoulders=shoulders;
         this.forearms=forearms;
@@ -38,7 +38,7 @@ final class WolfMaceRig {
         pack=3*packPart;
         int weapon=clip.getInt("maceShaft");
         shaft=3*weapon;
-        giant=clip.getJSONArray("parts").getJSONObject(weapon).getJSONArray("size").getDouble(1)>250;
+        this.giant=giant;
         attached=sides.clone();
         attached[weapon]=1;
         for(int fore:forearms)attached[fore]=-1;

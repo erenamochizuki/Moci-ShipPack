@@ -21,6 +21,7 @@ public final class WolfArmaments extends BaseHullMod {
     private static final String LAST_GIANT = "moci.wolf.lastGiantMace";
     static final String DOCK = WolfClawStrike.ROOT + "mace-equip/giant-dock.png";
     static final String GIANT_SPRITE = WolfClawStrike.ROOT + "mace-equip/giant-hammer.png";
+    static final float GIANT_WIDTH = 68f, GIANT_HEIGHT = 300f;
 
     static boolean giant(ShipAPI ship) {
         return ship != null && ship.getVariant() != null && HULL.equals(ship.getHullSpec().getHullId())
