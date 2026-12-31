@@ -59,6 +59,7 @@ final class Moci_GravityStreamRenderer extends BaseCombatLayeredRenderingPlugin 
     private final WeaponAPI weapon;
     private final ShipAPI ship;
     private final Moci_GravityStreamEffect state;
+    private final CollapsePass collapsePass = new CollapsePass();
     private final Moci_GravityCannonLights lights;
 
     // 射线按横向位置从右到左排序后的槽位，2 是中线。着色器按同样顺序读 uEnds/uHits
@@ -181,7 +182,7 @@ final class Moci_GravityStreamRenderer extends BaseCombatLayeredRenderingPlugin 
             minY = Math.min(minY, ey);
             maxY = Math.max(maxY, ey);
         }
-        for (Moci_GravityStreamEffect.Collapse c : state.collapses()) {
+        for (Moci_GravityCollapse.Burst c : state.collapses()) {
             minX = Math.min(minX, c.point.x);
             maxX = Math.max(maxX, c.point.x);
             minY = Math.min(minY, c.point.y);
@@ -195,7 +196,9 @@ final class Moci_GravityStreamRenderer extends BaseCombatLayeredRenderingPlugin 
             maxY = Math.max(maxY, p.y);
         }
         entity.getLocation().set((minX + maxX) * 0.5f, (minY + maxY) * 0.5f);
-        renderRadius = 0.5f * (float) Math.hypot(maxX - minX, maxY - minY) + IGNITION_HALF + 50f;
+        float pad = IGNITION_HALF + 50f;
+        if (!state.collapses().isEmpty()) pad = Math.max(pad, Moci_GravityCollapse.DRAW_RADIUS);
+        renderRadius = 0.5f * (float) Math.hypot(maxX - minX, maxY - minY) + pad;
     }
 
     private float maxVis() {
@@ -304,7 +307,7 @@ final class Moci_GravityStreamRenderer extends BaseCombatLayeredRenderingPlugin 
                 program = 0;
                 return false;
             }
-            program = Moci_ShaderManager.getInstance().createShader(SHADER + ".vert", SHADER + ".frag", "Moci_gravity_stream");
+            program = streamShader();
             if (program > 0) {
                 modeLoc = GL20.glGetUniformLocation(program, "uMode");
                 timeLoc = GL20.glGetUniformLocation(program, "uTime");
@@ -364,7 +367,7 @@ final class Moci_GravityStreamRenderer extends BaseCombatLayeredRenderingPlugin 
             GL11.glColor4f(1f, 1f, 1f, alpha);
             if (beamLevel > 0f && seeShip) drawImpacts(beamLevel, fog);
             drawScars(fog);
-            drawCollapses(fog);
+            collapsePass.draw(state.collapses(), fog, program);
         } finally {
             GL20.glUseProgram(previous);
             GL11.glPopAttrib();
@@ -453,20 +456,38 @@ final class Moci_GravityStreamRenderer extends BaseCombatLayeredRenderingPlugin 
         GL20.glUniform1f(seedLoc, state.seed());
     }
 
-    private void drawCollapses(FogOfWarAPI fog) {
-        List<Moci_GravityStreamEffect.Collapse> collapses = state.collapses();
-        if (collapses.isEmpty()) return;
-        GL20.glUniform1i(modeLoc, 4);
-        float size = Moci_GravityStreamEffect.COLLAPSE_SIZE;
-        float half = 1.4f * size;
-        for (Moci_GravityStreamEffect.Collapse c : collapses) {
-            if (fog != null && !fog.isVisible(c.point)) continue;
-            GL20.glUniform1f(pulseLoc, c.age / Moci_GravityStreamEffect.COLLAPSE_TIME);
-            GL20.glUniform1f(sizeLoc, size);
-            GL20.glUniform1f(seedLoc, c.seed);
-            quad(c.point, 0f, -half, half, -half, half);
+    private static int streamShader() {
+        return Moci_ShaderManager.getInstance().createShader(SHADER + ".vert", SHADER + ".frag", "Moci_gravity_stream");
+    }
+
+    /** 两种主炮共用引力奔流的第 4 个绘制模式。放在各自上层绘制的最后，由调用者恢复 GL 状态。 */
+    static final class CollapsePass {
+        private int shader = -1;
+        private int mode, pulse, size, seed;
+
+        void draw(List<Moci_GravityCollapse.Burst> bursts, FogOfWarAPI fog, int boundProgram) {
+            if (bursts.isEmpty()) return;
+            if (shader < 0) {
+                shader = streamShader();
+                if (shader > 0) {
+                    mode = GL20.glGetUniformLocation(shader, "uMode");
+                    pulse = GL20.glGetUniformLocation(shader, "uPulse");
+                    size = GL20.glGetUniformLocation(shader, "uSize");
+                    seed = GL20.glGetUniformLocation(shader, "uSeed");
+                }
+            }
+            if (shader <= 0) return;
+            if (shader != boundProgram) GL20.glUseProgram(shader);
+            GL20.glUniform1i(mode, 4);
+            for (Moci_GravityCollapse.Burst b : bursts) {
+                if (fog != null && !fog.isVisible(b.point)) continue;
+                GL20.glUniform1f(pulse, b.pulse());
+                GL20.glUniform1f(size, b.radius);
+                GL20.glUniform1f(seed, b.seed);
+                float half = Moci_GravityCollapse.DRAW_RADIUS;
+                quad(b.point, 0f, -half, half, -half, half);
+            }
         }
-        GL20.glUniform1f(seedLoc, state.seed());
     }
 
     /** 以 origin 为原点、朝 angle 方向的矩形；纹理坐标就是局部世界坐标。 */
