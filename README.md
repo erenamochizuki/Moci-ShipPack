@@ -1,6 +1,11 @@
 # Moci 的随意之作 · Moci ShipPack
 
-适用于 Starsector 0.98a。中文发布包位于 `MociShipPack/`，源码和构建说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。[下载 Beta5.7 中文安装包](https://github.com/erenamochizuki/Moci-ShipPack/releases/tag/vBeta5.7)。请同时安装 [MechLib 1.5.0](https://github.com/erenamochizuki/MechLib/releases/tag/v1.5.0)、[贴膜盾前置 1.2.1](https://github.com/erenamochizuki/Moci-FilmShield/releases/tag/v1.2.1)、LazyLib、MagicLib、BoxUtil、GraphicsLib 及其依赖。升级前请备份存档，完整替换本体和 MechLib 目录，每个 Mod 只保留一份。
+适用于 Starsector 0.98a。中文发布包位于 `MociShipPack/`，源码和构建说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。[下载 Beta5.7.1 中文安装包](https://github.com/erenamochizuki/Moci-ShipPack/releases/tag/vBeta5.7.1)。请同时安装 [MechLib 1.5.0](https://github.com/erenamochizuki/MechLib/releases/tag/v1.5.0)、[贴膜盾前置 1.2.1](https://github.com/erenamochizuki/Moci-FilmShield/releases/tag/v1.2.1)、LazyLib、MagicLib、BoxUtil、GraphicsLib 及其依赖。升级前请备份存档，完整替换本体和 MechLib 目录，每个 Mod 只保留一份。
+
+## Beta5.7.1 武器轮换与设置修复
+
+- 修复夜莺、海牛、元祖高达、杰刚队长型与 Nu 高达切换武装后，旧武器留在货舱的问题。海牛右臂展开炮试装型也包含在内。
+- 修复打开 LunaLib 军官设置页时的崩溃。
 
 ## Beta5.7 机体武器协同与抚子号改装
 

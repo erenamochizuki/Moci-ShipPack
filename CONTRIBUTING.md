@@ -112,6 +112,7 @@ mvn package
     - 差（AI 腔）：*“这门主炮追求的不是单纯的火力，而是极致的压制哲学，其恐怖的光束能造成毁灭性打击，成为撕裂防线的标杆之作！”*
     - 好（本包标杆）：*“直连中央主反应堆的脊轴高能主炮。激发回路本身并不算繁复，但唯有将整艘无畏舰的龙骨与电网都围绕炮身排布，才能承受单次齐射时的峰值功率。”*
 - **字段边界与高亮校验**：
+  - **LunaLib 设置** [LunaSettings.csv](MociShipPack/data/config/LunaSettings.csv) 的 `fieldDescription` 中，百分比统一写全角 `％`（如 `75％，`）。批量整理标点时保留全角百分号。LunaLib 用空参数调用 `addPara` 格式化说明，单个半角 `%`（如 `75%，`）或占位符 `%s` 都会导致打开对应设置页时崩溃。改完运行 `rg -n '%' MociShipPack/data/config/LunaSettings.csv`，确认说明列没有半角百分号。
   - **武器表** `weapon_data.csv`：`primaryRoleStr` 优先沿用原版标准短词（`反护盾`、`反装甲`、`通用`、`点防御`、`打击`、`终结打击`、`远程支援`、`鱼雷`、`近战`），机制细节放入 `customPrimary` / `customAncillary` 且数值须与代码/CSV 一致。
   - **战术系统** `descriptions.csv`（`SHIP_SYSTEM`）：`text1` 写完整战术效果与代价（不写按键教学或分镜外观说明），`text2` 必填分类标签（`进攻`、`防御`、`特殊`、`移动`、`防御/移动`、`战术`、`旅行驱动`），`text3` 必填供舰船悬浮窗显示的一句精炼摘要（不留空、不原样塞入百字长文）；战斗左下角 `StatusData` 与准星提示 `getInfoText` 统一用简明中文，不留英文占位词。
   - **高亮与字库**：所有 `%s` 两侧必须留半角空格（` %s `）并与高亮项数量严格相等；`hull_mods.csv` 字面量 `%` 双写为 `%%`；改完运行 `python tools/check_font_glyphs.py` 确认 0 缺字。

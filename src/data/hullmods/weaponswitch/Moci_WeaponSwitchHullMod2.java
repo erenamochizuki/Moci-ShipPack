@@ -80,8 +80,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：MSN-04-2手臂武器组，显示顺序3000-3099
         config.displaySortOrder = 3000;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理手臂武器相关的武器ID
-        config.managedWeaponPrefixes.add("MSN_04_2_arm_right");
 
         // 光束战斧模式（手臂武器）
         config = new hullModComfig("Moci_MSN_04_2_right_mode_axe");
@@ -96,8 +94,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：MSN-04-2手臂武器组
         config.displaySortOrder = 3001;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理手臂武器相关的武器ID
-        config.managedWeaponPrefixes.add("MSN_04_2_arm_right");
 
         // MSN-04-2 夜莺武器切换系统配置 - 身体武器轮替
         // 扩散式米加粒子炮（身体武器源插件 - 默认安装）
@@ -113,8 +109,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：MSN-04-2身体武器组，显示顺序3100-3199
         config.displaySortOrder = 3100;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理身体武器相关的武器ID
-        config.managedWeaponPrefixes.add("MSN_04_2_body");
 
         // 接近战用牵引光束（身体武器）
         config = new hullModComfig("Moci_MSN_04_2_right_mode_warpbeam");
@@ -129,8 +123,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：MSN-04-2身体武器组
         config.displaySortOrder = 3101;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理身体武器相关的武器ID
-        config.managedWeaponPrefixes.add("MSN_04_2_body");
 
         // Moci_Gespenst 量产型亡灵武器切换系统配置
         // 左臂冲锋枪模式（左臂队列源插件 - 默认安装）
@@ -147,9 +139,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：Gespenst左臂武器组，显示顺序3200-3299
         config.displaySortOrder = 3200;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理Gespenst左臂武器相关的武器ID
-        config.managedWeaponPrefixes.add("Moci_Gespenst_arm_left");
-        config.managedWeaponPrefixes.add("Moci_Gespenst_left");
 
         // 左臂拳套模式
         config = new hullModComfig("Moci_Gespenst_left_mode_fist");
@@ -165,9 +154,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：Gespenst左臂武器组
         config.displaySortOrder = 3201;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理Gespenst左臂武器相关的武器ID
-        config.managedWeaponPrefixes.add("Moci_Gespenst_arm_left");
-        config.managedWeaponPrefixes.add("Moci_Gespenst_left");
 
         // 右臂冲锋枪模式（右臂队列源插件 - 默认安装）
         config = new hullModComfig("Moci_Gespenst_right_mode_gun");
@@ -183,9 +169,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：Gespenst右臂武器组，显示顺序3300-3399
         config.displaySortOrder = 3300;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理Gespenst右臂武器相关的武器ID
-        config.managedWeaponPrefixes.add("Moci_Gespenst_arm_right");
-        config.managedWeaponPrefixes.add("Moci_Gespenst_right");
 
         // 右臂拳套模式
         config = new hullModComfig("Moci_Gespenst_right_mode_fist");
@@ -201,9 +184,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：Gespenst右臂武器组
         config.displaySortOrder = 3301;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理Gespenst右臂武器相关的武器ID
-        config.managedWeaponPrefixes.add("Moci_Gespenst_arm_right");
-        config.managedWeaponPrefixes.add("Moci_Gespenst_right");
 
         // RX-93 v2系列武器切换系统配置
         // 光束步枪模式（RX-93 v2默认武器）
@@ -220,8 +200,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：RX-93 v2武器组，显示顺序3400-3499
         config.displaySortOrder = 3400;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理RX-93 v2武器相关的武器ID
-        config.managedWeaponPrefixes.add("RX_93_v2_arm_right");
 
         // 高能火箭炮模式
         config = new hullModComfig("Moci_RX_93_v2_WeaponSwap_bazooka");
@@ -237,8 +215,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：RX-93 v2武器组
         config.displaySortOrder = 3401;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理RX-93 v2武器相关的武器ID
-        config.managedWeaponPrefixes.add("RX_93_v2_arm_right");
 
         // 光束军刀模式
         config = new hullModComfig("Moci_RX_93_v2_WeaponSwap_Sabre");
@@ -254,8 +230,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：RX-93 v2武器组
         config.displaySortOrder = 3402;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理RX-93 v2武器相关的武器ID
-        config.managedWeaponPrefixes.add("RX_93_v2_arm_right");
 
         // Hi-ν 右臂展开炮试装型：只在光束步枪和高能火箭炮之间轮换
         // 光束步枪模式（默认武器）
@@ -268,7 +242,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         config.sourceHullMod = "Moci_RX_93_v2_hand_WeaponSwap_rifle";
         config.displaySortOrder = 3410;
         config.displayCategoryIndex = 2; // 舰船系统类
-        config.managedWeaponPrefixes.add("RX_93_v2_arm_right");
 
         // 高能火箭炮模式
         config = new hullModComfig("Moci_RX_93_v2_hand_WeaponSwap_bazooka");
@@ -280,7 +253,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         config.sourceHullMod = "Moci_RX_93_v2_hand_WeaponSwap_rifle";
         config.displaySortOrder = 3411;
         config.displayCategoryIndex = 2; // 舰船系统类
-        config.managedWeaponPrefixes.add("RX_93_v2_arm_right");
 
         // RX-78-2系列武器切换系统配置
         // 右手武器轮替组
@@ -297,8 +269,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：RX-78-2右手武器组，显示顺序3500-3549
         config.displaySortOrder = 3500;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理RX-78-2右手武器相关的武器ID
-        config.managedWeaponPrefixes.add("RX_78_2_arm_right");
 
         // 右手高能火箭炮模式
         config = new hullModComfig("Moci_RX_78_2_WeaponSwap_right_bazooka");
@@ -313,8 +283,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：RX-78-2右手武器组
         config.displaySortOrder = 3501;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理RX-78-2右手武器相关的武器ID
-        config.managedWeaponPrefixes.add("RX_78_2_arm_right");
 
         // 右手光束军刀模式
         config = new hullModComfig("Moci_RX_78_2_WeaponSwap_right_Sabre");
@@ -329,8 +297,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：RX-78-2右手武器组
         config.displaySortOrder = 3502;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理RX-78-2右手武器相关的武器ID
-        config.managedWeaponPrefixes.add("RX_78_2_arm_right");
 
         // 左手武器轮替组
         // 高能火箭炮模式（左手默认武器）
@@ -346,8 +312,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：RX-78-2左手武器组，显示顺序3550-3599（位于右手武器下方）
         config.displaySortOrder = 3550;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理RX-78-2左手武器相关的武器ID
-        config.managedWeaponPrefixes.add("RX_78_2_arm_left");
 
         // 左手光束军刀模式
         config = new hullModComfig("Moci_RX_78_2_WeaponSwap_left_Sabre");
@@ -362,8 +326,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：RX-78-2左手武器组
         config.displaySortOrder = 3551;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理RX-78-2左手武器相关的武器ID
-        config.managedWeaponPrefixes.add("RX_78_2_arm_left");
 
         // RGM-89系列武器切换系统配置
         // 光束步枪模式（RGM-89默认武器）
@@ -379,8 +341,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：RGM-89武器组，显示顺序3600-3699
         config.displaySortOrder = 3600;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理RGM-89武器相关的武器ID
-        config.managedWeaponPrefixes.add("RGM_89_arm_right");
 
         // 高能火箭炮模式
         config = new hullModComfig("Moci_RGM_89_leader_WeaponSwap_right_bazooka");
@@ -395,8 +355,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：RGM-89武器组
         config.displaySortOrder = 3601;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理RGM-89武器相关的武器ID
-        config.managedWeaponPrefixes.add("RGM_89_arm_right");
 
         // 光束军刀模式
         config = new hullModComfig("Moci_RGM_89_leader_WeaponSwap_right_Sabre");
@@ -411,8 +369,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：RGM-89武器组
         config.displaySortOrder = 3602;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理RGM-89武器相关的武器ID
-        config.managedWeaponPrefixes.add("RGM_89_arm_right");
 
         // RX-93系列武器切换系统配置
         // 光束步枪模式（RX-93默认武器）
@@ -428,8 +384,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：RX-93武器组，显示顺序3800-3899
         config.displaySortOrder = 3800;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理RX-93武器相关的武器ID
-        config.managedWeaponPrefixes.add("RX_93_arm_right");
 
         // 高能火箭炮模式
         config = new hullModComfig("Moci_RX_93_WeaponSwap_bazooka");
@@ -444,8 +398,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：RX-93武器组
         config.displaySortOrder = 3801;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理RX-93武器相关的武器ID
-        config.managedWeaponPrefixes.add("RX_93_arm_right");
 
         // 光束军刀模式
         config = new hullModComfig("Moci_RX_93_WeaponSwap_Sabre");
@@ -460,8 +412,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：RX-93武器组
         config.displaySortOrder = 3802;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理RX-93武器相关的武器ID
-        config.managedWeaponPrefixes.add("RX_93_arm_right");
 
         // Moci_Aestivalis系列武器切换系统配置
         // 右臂武器轮替组
@@ -480,9 +430,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：Aestivalis右臂武器组，显示顺序3700-3749
         config.displaySortOrder = 3700;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理Aestivalis右臂武器相关的武器ID
-        config.managedWeaponPrefixes.add("Moci_Aestivalis_AKITO_right");
-        config.managedWeaponPrefixes.add("Moci_Aestivalis_AKITO_arm_right");
 
         // 右臂轨道炮模式
         config = new hullModComfig("Moci_Aestivalis_WeaponSwap_right_railcannon");
@@ -499,9 +446,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：Aestivalis右臂武器组
         config.displaySortOrder = 3701;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理Aestivalis右臂武器相关的武器ID
-        config.managedWeaponPrefixes.add("Moci_Aestivalis_AKITO_right");
-        config.managedWeaponPrefixes.add("Moci_Aestivalis_AKITO_arm_right");
 
         // 左臂武器轮替组
         // 左臂步枪模式（左臂默认武器）
@@ -519,10 +463,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：Aestivalis左臂武器组，显示顺序3750-3799（位于右臂武器下方）
         config.displaySortOrder = 3750;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理Aestivalis左臂武器相关的武器ID
-        config.managedWeaponPrefixes.add("Moci_Aestivalis_AKITO_left");
-        config.managedWeaponPrefixes.add("Moci_Aestivalis_AKITO_arm_left");
-        config.managedWeaponPrefixes.add("Moci_Aestivalis_Gekiganflare");
 
         // 左臂轨道炮模式
         config = new hullModComfig("Moci_Aestivalis_WeaponSwap_left_railcannon");
@@ -539,10 +479,6 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：Aestivalis左臂武器组
         config.displaySortOrder = 3751;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理Aestivalis左臂武器相关的武器ID
-        config.managedWeaponPrefixes.add("Moci_Aestivalis_AKITO_left");
-        config.managedWeaponPrefixes.add("Moci_Aestivalis_AKITO_arm_left");
-        config.managedWeaponPrefixes.add("Moci_Aestivalis_Gekiganflare");
 
         // 左臂激钢爆炎模式
         config = new hullModComfig("Moci_Aestivalis_WeaponSwap_left_Gekiganflare");
@@ -559,11 +495,15 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         // 显示控制：Aestivalis左臂武器组
         config.displaySortOrder = 3752;
         config.displayCategoryIndex = 2; // 舰船系统类
-        // 武器清理：管理Aestivalis左臂武器相关的武器ID
-        config.managedWeaponPrefixes.add("Moci_Aestivalis_AKITO_left");
-        config.managedWeaponPrefixes.add("Moci_Aestivalis_AKITO_arm_left");
-        config.managedWeaponPrefixes.add("Moci_Aestivalis_Gekiganflare");
 
+        // 每组只在首个模式保存全组武器 ID。切换后退回货舱的是上一个模式的武器。
+        for (hullModComfig mode : HULL_MOD_CONFIGS.values()) {
+            if (mode.replaceSlots.isEmpty()) continue;
+            hullModComfig source = HULL_MOD_CONFIGS.get(mode.sourceHullMod);
+            for (String weapon : mode.replaceSlots.values()) {
+                if (weapon != null && !weapon.isEmpty()) source.managedWeapons.add(weapon);
+            }
+        }
     }
 
     @Override
@@ -617,8 +557,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
         private int displaySortOrder = 2000; // 默认显示顺序
         private int displayCategoryIndex = 2; // 默认舰船系统分类
 
-        // 新增：武器清理管理
-        private final Set<String> managedWeaponPrefixes = new HashSet<>(); // 管理的武器ID前缀
+        private final Set<String> managedWeapons = new HashSet<>();
 
         private hullModComfig(String modId) {
             this.modId = modId;
@@ -634,8 +573,7 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
 
         public void applyEffectsAfterShipCreation(ShipAPI ship, String id) {
             applySlotReplace(ship);
-            // 新增：应用武器清理逻辑
-            cleanupManagedWeapons(ship);
+            HULL_MOD_CONFIGS.get(sourceHullMod).cleanupManagedWeapons(ship);
         }
 
         public void applySlotReplace(ShipAPI ship) {
@@ -652,34 +590,20 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
             }
         }
 
-        /**
-         * TpcWeaponSwap的仓库管理
-         */
         private void cleanupManagedWeapons(ShipAPI ship) {
-            if (managedWeaponPrefixes.isEmpty()) return;
-            if (ship.getOriginalOwner() < 0) { // 仅处理玩家舰船
-                // 确保玩家舰队货物存在
-                if (Global.getSector() != null
-                        && Global.getSector().getPlayerFleet() != null
-                        && Global.getSector().getPlayerFleet().getCargo() != null) {
+            if (managedWeapons.isEmpty() || ship.getOriginalOwner() >= 0) return;
+            var sector = Global.getSector();
+            if (sector == null || sector.getPlayerFleet() == null) return;
+            var cargo = sector.getPlayerFleet().getCargo();
+            if (cargo == null) return;
 
-                    // 遍历所有货物
-                    for (CargoStackAPI stack : Global.getSector().getPlayerFleet().getCargo().getStacksCopy()) {
-                        if (stack.isWeaponStack()) {
-                            String weaponId = stack.getWeaponSpecIfWeapon().getWeaponId();
-                            // 检查是否是当前配置管理的武器类型
-                            for (String prefix : managedWeaponPrefixes) {
-                                if (weaponId.startsWith(prefix)) {
-                                    // 移除被轮替的武器（防止重复）
-                                    Global.getSector().getPlayerFleet().getCargo().removeStack(stack);
-                                    Global.getLogger(this.getClass()).info(
-                                            "武器切换系统：清理玩家仓库中的轮替武器 " + weaponId +
-                                                    " (配置: " + modId + ")");
-                                    break; // 找到匹配的前缀后跳出内层循环
-                                }
-                            }
-                        }
-                    }
+            for (CargoStackAPI stack : cargo.getStacksCopy()) {
+                if (!stack.isWeaponStack()) continue;
+                String weaponId = stack.getWeaponSpecIfWeapon().getWeaponId();
+                if (managedWeapons.contains(weaponId)) {
+                    cargo.removeStack(stack);
+                    Global.getLogger(this.getClass()).info(
+                            "武器切换系统：清理玩家仓库中的轮替武器 " + weaponId + " (轮换组: " + modId + ")");
                 }
             }
         }
